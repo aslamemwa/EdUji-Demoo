@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Prototipe UI/UX EduExam — Tahap 3 (data contoh)</title>
+<link rel="stylesheet" href="assets/tokens.css">
+<style>
+ body{max-width:820px;margin:32px auto;padding:0 16px;line-height:22px}
+ h1{font-size:22px} h2{font-size:16px;margin-top:24px}
+ .card{background:#fff;border:1px solid var(--border);border-radius:8px;padding:16px;margin:12px 0}
+ a.btn{display:inline-block;background:var(--primary);color:#fff;text-decoration:none;border-radius:6px;padding:8px 14px;font-weight:600;margin-right:8px}
+ .warn{background:#FFFBEB;border:1px dashed var(--caution-bd);border-radius:8px;padding:12px;color:var(--caution-fg)}
+ table{border-collapse:collapse;width:100%;font-size:13px} td,th{border-bottom:1px solid var(--border);padding:6px 8px;text-align:left}
+</style>
+</head>
+<body>
+<h1>Prototipe UI/UX <span id="an"></span> — Tahap 3</h1>
+<p id="sn" style="color:var(--text-secondary)"></p>
+<div class="warn"><b>Ini prototipe visual statis, bukan aplikasi.</b> Semua data adalah data contoh. Tidak ada backend, database, autentikasi, atau sinkronisasi nyata. Semua perubahan hanya di memori browser dan hilang saat dimuat ulang. Desain belum final dan kontras WCAG belum diuji.</div>
+<div class="card"><h2 style="margin-top:0">Website Admin/Guru</h2><p>W01–W24. Ganti peran, state halaman, koneksi, dan sesi lewat Kontrol Demo di bagian atas.</p><a class="btn" href="web/index.html#/login">Buka prototipe web</a></div>
+<div class="card"><h2 style="margin-top:0">Aplikasi Android siswa (simulasi HTML)</h2><p>A01–A16 dalam bingkai ponsel. Bukan aplikasi Android asli.</p><a class="btn" href="android/index.html">Buka layar Android</a></div>
+<h2>Keputusan terbuka yang hanya berupa placeholder</h2>
+<table><tr><th>ID</th><th>Di prototipe</th></tr>
+<tr><td>OQ-18 / OQ-12</td><td>Kewenangan publikasi dan nilai sementara: W13, W17, A10 (tiga varian hasil untuk ditinjau)</td></tr>
+<tr><td>OQ-31</td><td>Nama ganda: A05 dan W19 (hanya peringatan, tanpa mekanisme)</td></tr>
+<tr><td>OQ-01</td><td>Jam kunci default: hanya <i>contoh</i> di web. Tidak tampil di Android</td></tr>
+<tr><td>OQ-07, OQ-13, OQ-15, OQ-17, OQ-24, OQ-25</td><td>Ditandai di halaman terkait</td></tr></table>
+<script src="assets/config.js"></script>
+<script>document.getElementById('an').textContent=PROTO_CONFIG.appName;document.getElementById('sn').textContent=PROTO_CONFIG.schoolName;</script>
+</body>
+</html>

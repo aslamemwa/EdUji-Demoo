@@ -1,0 +1,24 @@
+/* Token desain awal Tahap 3 (UI_UX_GUIDELINES §12, D-48). Kontras = target, BELUM diuji. */
+:root{
+  --bg-canvas:#F8FAFC; --bg-surface:#FFFFFF; --bg-subtle:#F1F5F9;
+  --text-primary:#0F172A; --text-secondary:#475569; --text-muted:#64748B;
+  --border:#E2E8F0; --border-strong:#CBD5E1; --focus:#1D4ED8;
+  --primary:#1D4ED8; --primary-hover:#1E40AF;
+  --danger:#B91C1C; --danger-hover:#991B1B;
+  --neutral-fg:#334155; --neutral-bg:#F1F5F9; --neutral-bd:#CBD5E1;
+  --positive-fg:#166534; --positive-bg:#DCFCE7; --positive-bd:#86EFAC;
+  --caution-fg:#92400E; --caution-bg:#FEF3C7; --caution-bd:#FCD34D;
+  --info-fg:#1E40AF; --info-bg:#DBEAFE; --info-bd:#93C5FD;
+  --critical-fg:#991B1B; --critical-bg:#FEE2E2; --critical-bd:#FCA5A5;
+  --font-sans:"Plus Jakarta Sans","Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --font-mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:var(--font-sans);color:var(--text-primary);background:var(--bg-canvas)}
+.num,.mono{font-family:var(--font-mono);font-variant-numeric:tabular-nums}
+.tone-neutral{color:var(--neutral-fg);background:var(--neutral-bg);border-color:var(--neutral-bd)}
+.tone-positive{color:var(--positive-fg);background:var(--positive-bg);border-color:var(--positive-bd)}
+.tone-caution{color:var(--caution-fg);background:var(--caution-bg);border-color:var(--caution-bd)}
+.tone-info{color:var(--info-fg);background:var(--info-bg);border-color:var(--info-bd)}
+.tone-critical{color:var(--critical-fg);background:var(--critical-bg);border-color:var(--critical-bd)}
