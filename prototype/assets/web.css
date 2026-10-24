@@ -29,6 +29,7 @@ a:hover {
 
 /* ---------- Bar Kontrol Simulasi (Tenang, Tanpa Border Putus-Putus Kuning) ---------- */
 .demo {
+  flex: none;
   background: var(--slate-950);
   color: var(--slate-300);
   padding: 5px 14px;
@@ -38,8 +39,7 @@ a:hover {
   gap: 6px 10px;
   align-items: center;
   font-size: 11.5px;
-  position: sticky;
-  top: 0;
+  position: relative;
   z-index: 60;
   border-bottom: 1px solid var(--slate-800);
 }
@@ -118,8 +118,8 @@ a:hover {
   align-items: center;
   gap: 10px;
   padding: 0 16px;
-  position: sticky;
-  top: 36px;
+  position: relative;
+  flex: none;
   z-index: 45;
 }
 
@@ -271,14 +271,31 @@ a:hover {
 }
 
 /* ---------- Layout & Collapsible Sidebar + Accordion Submenu ---------- */
-.layout {
+/* Kerangka aplikasi setinggi layar: sidebar dan konten utama masing-masing punya area scroll sendiri. */
+html, body {
+  height: 100%;
+}
+
+#app {
+  height: 100vh;
+  height: 100dvh;
   display: flex;
-  min-height: calc(100vh - 88px);
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.layout {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  position: relative;
 }
 
 .side {
-  width: 248px;
+  width: 264px;
   flex: none;
+  overflow-y: auto;
+  overflow-x: hidden;
   background: var(--bg-surface);
   border-right: 1px solid var(--border);
   padding: 10px 8px;
@@ -343,11 +360,6 @@ a:hover {
   font-weight: 600;
 }
 
-.nav-parent.active-grp {
-  color: var(--slate-900);
-  font-weight: 600;
-}
-
 .nav-ic {
   width: 16px;
   height: 16px;
@@ -359,7 +371,6 @@ a:hover {
 }
 
 .nav-item.on .nav-ic,
-.nav-parent.active-grp .nav-ic,
 .nav-item:hover .nav-ic,
 .nav-parent:hover .nav-ic {
   color: var(--slate-900);
@@ -368,9 +379,8 @@ a:hover {
 .nav-txt {
   flex: 1;
   min-width: 0;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: normal;
+  line-height: 18px;
 }
 
 .nav-count {
@@ -385,58 +395,6 @@ a:hover {
   line-height: 16px;
 }
 
-.nav-chev {
-  width: 14px;
-  height: 14px;
-  color: var(--slate-400);
-  transition: transform 0.15s ease;
-  flex: none;
-}
-
-.nav-group.is-open .nav-chev {
-  transform: rotate(90deg);
-  color: var(--slate-600);
-}
-
-.nav-children {
-  display: none;
-  margin: 2px 0 4px 17px;
-  padding-left: 9px;
-  border-left: 1px solid var(--slate-200);
-  flex-direction: column;
-  gap: 1px;
-}
-
-.nav-group.is-open .nav-children {
-  display: flex;
-}
-
-.nav-sub {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 10px;
-  border-radius: var(--radius-sm);
-  color: var(--text-secondary);
-  font-size: 13px;
-  font-weight: 450;
-  line-height: 18px;
-  text-decoration: none;
-  transition: background 0.12s, color 0.12s;
-}
-
-.nav-sub:hover {
-  background: var(--slate-100);
-  color: var(--slate-900);
-  text-decoration: none;
-}
-
-.nav-sub.on {
-  background: var(--slate-100);
-  color: var(--slate-900);
-  font-weight: 600;
-}
-
 /* Mode Sidebar Diciutkan (Desktop Collapsed Icon Rail) */
 @media (min-width: 1024px) {
   .side.collapsed {
@@ -445,10 +403,8 @@ a:hover {
     align-items: center;
   }
   .side.collapsed .nav-txt,
-  .side.collapsed .nav-chev,
   .side.collapsed .nav-count,
-  .side.collapsed .nav-sec-label,
-  .side.collapsed .nav-children {
+  .side.collapsed .nav-sec-label {
     display: none !important;
   }
   .side.collapsed .nav-item,
@@ -458,15 +414,18 @@ a:hover {
     width: 42px;
     height: 36px;
   }
-  .side.collapsed .nav-parent.active-grp {
-    background: var(--slate-100);
-  }
 }
 
 /* ---------- Area Konten Utama, Breadcrumb, & Header Halaman ---------- */
 .main {
   flex: 1;
   min-width: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  outline: none;
+}
+
+.main-in {
   padding: 20px 28px 40px;
   max-width: 1220px;
 }
@@ -579,45 +538,40 @@ h2 {
   gap: 16px;
 }
 
-/* ---------- Badge & Pill 5 Sumbu Status (Tenang, Jelas, Tidak Dicampur) ---------- */
-.pill {
+/* ---------- Komponen Status Bersama: [Ikon] Teks (tanpa latar, border, atau pill) ---------- */
+.st {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  border-width: 1px;
-  border-style: solid;
-  border-radius: 999px;
-  padding: 3px 10px;
-  font-size: 12px;
-  line-height: 16px;
+  font-size: 13px;
+  line-height: 18px;
   font-weight: 500;
+  color: var(--text-primary);
   white-space: nowrap;
 }
 
-.pill small {
-  opacity: 0.78;
-  font-weight: 400;
-}
-
-.badge {
+.st-ic {
   display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  border-width: 1px;
-  border-style: solid;
-  border-radius: var(--radius-sm);
-  padding: 2px 8px;
-  font-size: 12px;
-  line-height: 16px;
-  font-weight: 500;
-  white-space: nowrap;
+  flex: none;
+  width: 16px;
+  height: 16px;
 }
 
-.badge svg,
-.pill svg {
-  width: 12px;
-  height: 12px;
-  flex: none;
+.st-ic svg {
+  width: 16px;
+  height: 16px;
+}
+
+.st-neutral .st-ic { color: var(--slate-500); }
+.st-positive .st-ic { color: var(--positive-fg); }
+.st-caution .st-ic { color: var(--caution-fg); }
+.st-info .st-ic { color: var(--info-fg); }
+.st-critical .st-ic { color: var(--critical-fg); }
+
+.st-note {
+  color: var(--text-muted);
+  font-weight: 400;
+  font-size: 12px;
 }
 
 .dot {
@@ -628,7 +582,6 @@ h2 {
   display: inline-block;
   flex: none;
 }
-
 /* ---------- Sistem Tombol (shadcn/ui Style) ---------- */
 .btn {
   display: inline-flex;
@@ -1051,9 +1004,9 @@ tr:last-child td {
 }
 
 .drop {
-  position: fixed;
-  right: 16px;
-  top: 92px;
+  position: absolute;
+  right: 12px;
+  top: calc(100% + 6px);
   width: min(380px, calc(100vw - 32px));
   background: var(--bg-surface);
   border: 1px solid var(--border);
@@ -1087,7 +1040,9 @@ tr:last-child td {
 }
 
 .auth {
-  min-height: calc(100vh - 37px);
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1230,37 +1185,43 @@ tr:last-child td {
   display: none;
 }
 
+.side-foot .nav-parent { width: 100%; }
+
 @media (max-width: 1180px) {
   .demo {
-    position: relative;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    white-space: nowrap;
   }
-  .hdr {
-    top: 0;
-  }
+  .demo > * { flex: none; }
+  .hdr .st-note { display: none; }
 }
 
 @media (max-width: 1023px) {
   .side {
-    position: fixed;
-    left: -268px;
-    top: 52px;
+    position: absolute;
+    left: -280px;
+    top: 0;
     bottom: 0;
-    width: 256px;
+    width: 264px;
     z-index: 75;
     box-shadow: var(--shadow-lg);
-    transition: left 0.18s ease;
+    visibility: hidden;
+    transition: left 0.18s ease, visibility 0s linear 0.18s;
   }
   .side.show {
     left: 0;
+    visibility: visible;
+    transition: left 0.18s ease, visibility 0s;
   }
   .side-backdrop.show {
     display: block;
-    position: fixed;
-    inset: 52px 0 0 0;
+    position: absolute;
+    inset: 0;
     background: rgba(15, 23, 42, 0.35);
     z-index: 70;
   }
-  .main {
+  .main-in {
     padding: 16px;
   }
   .grid2 {
@@ -1269,8 +1230,9 @@ tr:last-child td {
   .hide-t {
     display: none;
   }
+  .btn.ghost { height: 36px; }
+  .chips button { min-height: 36px; padding: 4px 12px; }
 }
-
 @media (max-width: 900px) {
   .hdr .pill small {
     display: none;
@@ -1281,6 +1243,7 @@ tr:last-child td {
 }
 
 @media (max-width: 640px) {
+  .hdr-right > .st { display: none; }
   .hdr {
     padding: 0 10px;
     gap: 6px;
@@ -1292,4 +1255,79 @@ tr:last-child td {
   .kv dd {
     margin-bottom: 8px;
   }
+}
+
+/* ---------- Pola Tambahan Tahap 3 revisi: form pembuat ujian, kontrol akses, notifikasi ---------- */
+input[type=checkbox],
+input[type=radio] {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--slate-900);
+  flex: none;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.cls-tag {
+  min-width: 24px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.inl {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13.5px;
+  font-weight: 500;
+  cursor: pointer;
+  color: var(--slate-800);
+}
+
+.f-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--slate-700);
+  margin: 12px 0 6px;
+}
+
+.opt-row {
+  flex-wrap: nowrap;
+  margin-bottom: 8px;
+}
+
+.opt-l {
+  width: 18px;
+  text-align: center;
+}
+
+.bulkbar {
+  padding: 10px 14px;
+  margin-bottom: 10px;
+}
+
+.sticky-act {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  background: var(--bg-canvas);
+  padding: 12px 0;
+  margin-top: 14px;
+  border-top: 1px solid var(--border);
+}
+
+.notif.unread {
+  background: var(--slate-50);
+}
+
+.notif .meta {
+  margin-top: 1px;
+}
+
+.qcard textarea {
+  margin-bottom: 4px;
 }

@@ -1,0 +1,564 @@
+/*
+ * Halaman Revisi Tahap 3 (pemisahan peran Admin vs Guru, alur berbasis kelas).
+ * Mencakup: Dashboard (Admin & Guru), Ujian dan Soal (Guru), Pembuat Ujian (Guru),
+ * Kontrol Akses Ujian (Admin), Pemantauan dan Hasil Ujian (Admin & Guru), Notifikasi.
+ *
+ * SEMUA DATA ADALAH DATA CONTOH di memori peramban. Tidak ada backend, tidak ada penyimpanan permanen,
+ * dan pembatasan peran di sini hanya penjelasan antarmuka (penegakan nyata ada di backend, Tahap 4+).
+ */
+(function () {
+  var P = WebApp.page, S = S_get(), H = WebApp.H;
+  var CLASSES = ["3A", "3B", "4A", "4B", "5A", "5B", "6A", "6B"]; // kelompok kelas sesuai baseline (3A–6B)
+  var TYPE_LABEL = { pg: "Pilihan ganda", es: "Esai", bs: "Benar/Salah", js: "Jawaban singkat" };
+
+  function call(fn) {
+    var a = [].slice.call(arguments, 1).map(function (x) { return typeof x === "string" ? "'" + x + "'" : x; }).join(",");
+    return "A." + fn + "(" + a + ")";
+  }
+  function esc(s) { return H.esc(s); }
+  function num(n) { return '<span class="num">' + n + "</span>"; }
+
+  /* ---------- Data contoh ---------- */
+  function mkQs(pg, es) {
+    var q = [], i;
+    for (i = 0; i < pg; i++) q.push({ t: "pg", text: "Soal pilihan ganda contoh " + (i + 1), opts: ["Pilihan A", "Pilihan B", "Pilihan C", "Pilihan D"], key: i % 4 });
+    for (i = 0; i < es; i++) q.push({ t: "es", text: "Soal esai contoh " + (i + 1), guide: "" });
+    return q;
+  }
+  S.teacherName = "Guru Contoh";
+  S.exams = [
+    { id: "e1", title: "Latihan Matematika Bab Pecahan", by: "Guru Contoh", created: "20 Okt 2026", prep: "READY", qs: mkQs(20, 0),
+      acc: { "4A": { st: "OPEN", at: "Hari ini 07.30" }, "4B": { st: "NOT_OPEN" } } },
+    { id: "e2", title: "Ulangan IPAS Siklus Air", by: "Guru Contoh", created: "19 Okt 2026", prep: "READY", qs: mkQs(15, 3),
+      acc: { "5A": { st: "ACCESS_CLOSED", at: "Kemarin 15.30" }, "5B": { st: "COMPLETED", at: "Kemarin 15.30" } } },
+    { id: "e3", title: "Evaluasi Bahasa Indonesia", by: "Guru Contoh", created: "22 Okt 2026", prep: "READY", qs: mkQs(10, 0),
+      acc: { "3A": { st: "NOT_OPEN" } } },
+    { id: "e4", title: "Kuis Perkalian (draf)", by: "Guru Contoh", created: "23 Okt 2026", prep: "DRAFT", qs: mkQs(5, 1),
+      acc: { "4A": { st: "NOT_OPEN" }, "4B": { st: "NOT_OPEN" } } }
+  ];
+  // Peserta contoh per "idUjian|kelas". Hanya kombinasi yang ada di sini yang punya data pengerjaan.
+  var PART = {
+    "e1|4A": [
+      { n: "Siswa Contoh A", att: "IN_PROGRESS", ans: "12 / 20", sec: "1 indikasi pindah aplikasi (bukan bukti pasti)" },
+      { n: "Siswa Contoh B", att: "SUBMITTED", ans: "20 / 20", prov: 85, fin: 85 },
+      { n: "Siswa Contoh C", att: "NONE" },
+      { n: "Siswa Contoh D", att: "SUBMITTED", ans: "20 / 20", prov: 60, fin: null },
+      { n: "Siswa Contoh E", att: "NONE" }
+    ],
+    "e2|5A": [
+      { n: "Siswa Contoh D", att: "SUBMITTED", ans: "18 / 18", rev: 2, prov: 60, fin: null, late: true },
+      { n: "Siswa Contoh G", att: "SUBMITTED", ans: "18 / 18", rev: 3, prov: 55, fin: null, late: true },
+      { n: "Siswa Contoh H", att: "SUBMITTED", ans: "18 / 18", prov: 90, fin: 90 },
+      { n: "Siswa Contoh I", att: "IN_PROGRESS", ans: "9 / 18" },
+      { n: "Siswa Contoh E", att: "NONE" }
+    ]
+  };
+  function exById(id) { var r = null; S.exams.forEach(function (e) { if (e.id === id) r = e; }); return r; }
+  function examsFor(cls, readyOnly) { return S.exams.filter(function (e) { return e.acc[cls] && (!readyOnly || e.prep === "READY"); }); }
+  function counts(e) { var o = { pg: 0, es: 0, bs: 0, js: 0 }; e.qs.forEach(function (q) { o[q.t]++; }); return o; }
+  function countText(e) {
+    var c = counts(e), p = [];
+    if (c.pg) p.push(c.pg + " pilihan ganda"); if (c.es) p.push(c.es + " esai"); if (c.bs) p.push(c.bs + " benar/salah"); if (c.js) p.push(c.js + " jawaban singkat");
+    return p.length ? p.join(" · ") : "Belum ada soal";
+  }
+  function hasReview(e) { return e.qs.some(function (q) { return q.t === "es" || q.t === "js"; }); }
+  function partOf(id, cls) { return PART[id + "|" + cls] || []; }
+  function pushNotif(roles, kind, t, d, to) {
+    S.notifs.unshift({ id: "n" + Date.now() + Math.floor(Math.random() * 1000), roles: roles, kind: kind, read: false, t: t, d: d, time: "Baru saja (simulasi)", to: to });
+  }
+  function accRow(e, cls) { return e.acc[cls]; }
+  function otherAccessText(e) {
+    var ks = Object.keys(e.acc);
+    if (e.prep === "DRAFT") return '<span class="meta">Belum bisa dibuka (masih draf)</span>';
+    return '<div class="stack">' + ks.map(function (c) { return '<div class="row" style="gap:8px"><span class="mono cls-tag">' + c + "</span>" + H.B.access(e.acc[c].st) + "</div>"; }).join("") + "</div>";
+  }
+
+  /* =====================================================================
+   * DASHBOARD
+   * ===================================================================== */
+  P("/dashboard", {
+    wf: "W04/W05", title: "Dashboard",
+    empty: ["Belum ada ujian.", "Ujian dibuat oleh Guru, lalu aksesnya diatur oleh Admin per kelas."],
+    render: function (S, H) {
+      return S.role === "admin" ? adminDash(S, H) : teacherDash(S, H);
+    }
+  });
+
+  function accGroup(title, states, S, H) {
+    var rows = [];
+    S.exams.forEach(function (e) {
+      if (e.prep !== "READY") return;
+      Object.keys(e.acc).forEach(function (c) {
+        if (states.indexOf(e.acc[c].st) < 0) return;
+        var p = partOf(e.id, c), w = p.filter(function (x) { return x.att === "IN_PROGRESS"; }).length, s = p.filter(function (x) { return x.att === "SUBMITTED"; }).length;
+        rows.push(["<b>" + esc(e.title) + "</b>", '<span class="mono">' + c + "</span>", H.B.access(e.acc[c].st), p.length ? num(w) + " mengerjakan · " + num(s) + " mengirim" : '<span class="meta">—</span>',
+          '<button class="btn ghost" onclick="' + call("accGo", c) + '">Atur akses</button>']);
+      });
+    });
+    return "<h2>" + title + " (" + rows.length + ")</h2>" +
+      (rows.length ? H.table(["Ujian", "Kelas", "Status akses", "Pengerjaan", ""], rows) : '<div class="panel"><p class="meta" style="margin:0">Tidak ada.</p></div>');
+  }
+
+  function adminDash(S, H) {
+    var pend = S.exceptions.filter(function (x) { return x.st === "PENDING"; }).length;
+    var readyNotOpen = 0, firstCls = null;
+    S.exams.forEach(function (e) { if (e.prep === "READY") Object.keys(e.acc).forEach(function (c) { if (e.acc[c].st === "NOT_OPEN") { readyNotOpen++; firstCls = firstCls || c; } }); });
+    var items = [];
+    if (readyNotOpen) items.push(["lockOpen", num(readyNotOpen) + " ujian sudah disiapkan Guru dan menunggu dibuka aksesnya", "A.go('/exams/access')", "Atur akses"]);
+    if (pend) items.push(["clock", num(pend) + " pengajuan pengecualian jawaban terlambat menunggu keputusanmu", "A.go('/exceptions')", "Tinjau"]);
+    items.push(["shieldAlert", "1 indikasi keamanan ujian tercatat (indikasi perpindahan aplikasi, bukan bukti pasti kecurangan)", "A.go('/audit')", "Lihat catatan"]);
+    return H.head("W04", "Dashboard", "Ringkasan operasional ujian sekolah " + H.sample(), H.btn("Kontrol Akses Ujian", "primary", "A.go('/exams/access')")) +
+      '<div class="panel row">' + H.B.session() + '<button class="btn ghost right" onclick="A.go(\'/settings\')">Pengaturan sesi</button></div>' +
+      "<h2>Perlu tindakan</h2>" +
+      '<div class="act-list">' + items.map(function (r) {
+        return '<div class="act-row"><span class="act-ic" aria-hidden="true">' + H.icon(r[0]) + '</span><span style="flex:1">' + r[1] + '</span><button class="btn ghost right" onclick="' + r[2] + '">' + r[3] + "</button></div>";
+      }).join("") + "</div>" +
+      accGroup("Sedang dibuka", ["OPEN"], S, H) +
+      accGroup("Belum dibuka", ["NOT_OPEN"], S, H) +
+      accGroup("Akses ditutup atau selesai", ["ACCESS_CLOSED", "COMPLETED"], S, H);
+  }
+
+  function teacherDash(S, H) {
+    var mine = S.exams.filter(function (e) { return e.by === S.teacherName; });
+    var un = H.myNotifs().filter(function (n) { return !n.read; }).length;
+    var items = [
+      ["fileSearch", num(12) + " jawaban esai Kelas 5A menunggu pemeriksaan", "A.go('/grading')", "Periksa"],
+      ["clock", "1 jawaban terlambat Kelas 5A perlu diajukan pengecualiannya ke Admin", "A.go('/exceptions')", "Lihat"],
+      ["bell", num(un) + " notifikasi belum dibaca", "A.go('/notifications')", "Buka"]
+    ];
+    var rows = mine.map(function (e) {
+      return ["<b>" + esc(e.title) + "</b><div class=\"meta\">" + countText(e) + "</div>", H.B.prep(e.prep), otherAccessText(e),
+        '<button class="btn ghost" onclick="' + (e.prep === "DRAFT" ? call("exEdit", e.id) : call("exPreview", e.id)) + '">' + (e.prep === "DRAFT" ? "Lanjutkan" : "Pratinjau") + "</button>"];
+    });
+    return H.head("W05", "Dashboard", "Ringkasan pekerjaan Guru " + H.sample(), H.btn(H.icon("plus") + " Buat Ujian Baru", "primary", "A.exNew()", true)) +
+      "<h2>Perlu ditindaklanjuti</h2>" +
+      '<div class="act-list">' + items.map(function (r) {
+        return '<div class="act-row"><span class="act-ic" aria-hidden="true">' + H.icon(r[0]) + '</span><span style="flex:1">' + r[1] + '</span><button class="btn ghost right" onclick="' + r[2] + '">' + r[3] + "</button></div>";
+      }).join("") + "</div>" +
+      "<h2>Ujian saya</h2>" + H.table(["Ujian", "Persiapan", "Status akses per kelas", ""], rows) +
+      '<p class="meta" style="margin-top:8px">Akses siswa diatur oleh Admin. Menyimpan atau menandai ujian siap digunakan tidak membuka akses.</p>';
+  }
+  A.accGo = function (c) { S.acc.cls = c; S.acc.sel = {}; A.go("/exams/access"); };
+
+  /* =====================================================================
+   * UJIAN DAN SOAL (GURU)
+   * ===================================================================== */
+  P("/exams", {
+    wf: "W09", title: "Ujian dan Soal", roles: ["teacher"], deniedMsg: "Ujian dan soal dibuat oleh akun Guru. Akun Admin mengatur akses ujian di menu Kontrol Akses Ujian.",
+    empty: ["Belum ada ujian.", "Mulai dengan Buat Ujian Baru. Menyimpan ujian tidak membuka akses siswa."],
+    render: function (S, H) {
+      var mine = S.exams.filter(function (e) { return e.by === S.teacherName; });
+      var rows = mine.map(function (e) {
+        return ["<b>" + esc(e.title) + "</b><div class=\"meta\">" + countText(e) + "</div>",
+          '<span class="mono">' + Object.keys(e.acc).join(", ") + "</span>", H.B.prep(e.prep), otherAccessText(e), '<span class="meta">' + e.created + "</span>",
+          e.prep === "DRAFT"
+            ? '<button class="btn ghost" onclick="' + call("exEdit", e.id) + '">Lanjutkan</button> <button class="btn ghost" onclick="' + call("exPreview", e.id) + '">Pratinjau</button>'
+            : '<button class="btn ghost" onclick="' + call("exPreview", e.id) + '">Pratinjau</button>'];
+      });
+      return H.head("W09", "Ujian dan Soal", "Ujian yang kamu siapkan dan statusnya " + H.sample(),
+        H.btn("Bank Soal", "", "A.go('/questions')") + H.btn(H.icon("plus") + " Buat Ujian Baru", "primary", "A.exNew()", true)) +
+        H.info("neutral", "Menyimpan draf atau menandai ujian <b>siap digunakan</b> tidak membuka akses siswa. Admin yang membuka akses per kelas.") +
+        H.table(["Judul ujian", "Kelas sasaran", "Persiapan", "Akses (diatur Admin)", "Dibuat", ""], rows) +
+        '<div class="count">' + num(mine.length) + " ujian (contoh)</div>";
+    }
+  });
+
+  /* ---------- Pembuat ujian ---------- */
+  function blankDraft() { return { id: null, title: "", classes: [], qs: [] }; }
+  function newQ(t) {
+    if (t === "pg") return { t: "pg", text: "", opts: ["", "", "", ""], key: null };
+    if (t === "bs") return { t: "bs", text: "", key: null };
+    if (t === "js") return { t: "js", text: "", ans: "" };
+    return { t: "es", text: "", guide: "" };
+  }
+  A.exNew = function () { S.draft = blankDraft(); A.go("/exams/new"); };
+  A.exEdit = function (id) {
+    var e = exById(id); if (!e) return;
+    S.draft = { id: e.id, title: e.title, classes: Object.keys(e.acc), qs: JSON.parse(JSON.stringify(e.qs)) };
+    A.go("/exams/new");
+  };
+  A.dSet = function (f, v) { S.draft[f] = v; };
+  A.dCls = function (c, on) { var a = S.draft.classes, i = a.indexOf(c); if (on && i < 0) a.push(c); if (!on && i >= 0) a.splice(i, 1); };
+  A.dQ = function (i, f, v) { S.draft.qs[i][f] = v; liveSummary(); };
+  A.dOpt = function (i, j, v) { S.draft.qs[i].opts[j] = v; };
+  A.dKey = function (i, k) { S.draft.qs[i].key = k; };
+  A.dType = function (i, t) { var o = S.draft.qs[i], n = newQ(t); n.text = o.text; S.draft.qs[i] = n; H.render(); };
+  A.dAdd = function (t) { S.draft.qs.push(newQ(t)); H.render(); setTimeout(function () { var c = document.querySelectorAll(".qcard"); if (c.length) { var l = c[c.length - 1]; l.scrollIntoView({ block: "center" }); var ta = l.querySelector("textarea"); if (ta) ta.focus(); } }, 0); };
+  A.dDelAsk = function (i) {
+    var q = S.draft.qs[i];
+    if (!q.text.trim()) { A.dDel(i); return; }
+    A.modal("Hapus soal " + (i + 1) + "?", "<p style='margin:0'>Soal yang sudah diisi akan dihapus dari draf ini. Soal lain tidak berubah.</p>",
+      '<button class="btn" onclick="A.close()">Batal</button><button class="btn danger" onclick="' + call("dDel", i) + '">Hapus soal</button>');
+  };
+  A.dDel = function (i) { S.draft.qs.splice(i, 1); A.close(); H.render(); A.toast("Soal dihapus dari draf."); };
+  A.dAddOpt = function (i) { var q = S.draft.qs[i]; if (q.opts.length < 5) { q.opts.push(""); H.render(); } };
+  A.dDelOpt = function (i, j) {
+    var q = S.draft.qs[i]; if (q.opts.length <= 2) return;
+    q.opts.splice(j, 1);
+    if (q.key === j) q.key = null; else if (q.key !== null && q.key > j) q.key--;
+    H.render();
+  };
+  function liveSummary() { var el = document.getElementById("qsum"); if (el) el.textContent = countText({ qs: S.draft.qs }); }
+
+  function qCard(q, i) {
+    var L = "ABCDE";
+    var body = "";
+    if (q.t === "pg") {
+      body = '<div class="f-label">Pilihan jawaban <span class="meta">(pilih satu sebagai kunci jawaban)</span></div>' +
+        q.opts.map(function (o, j) {
+          return '<div class="row opt-row"><input type="radio" name="key' + i + '" ' + (q.key === j ? "checked" : "") + ' aria-label="Jadikan pilihan ' + L[j] + ' sebagai kunci" onchange="' + call("dKey", i, j) + '">' +
+            '<b class="mono opt-l">' + L[j] + '</b><input type="text" style="flex:1;min-width:140px" aria-label="Teks pilihan ' + L[j] + ' soal ' + (i + 1) + '" value="' + esc(o) + '" placeholder="Teks pilihan ' + L[j] + '" oninput="A.dOpt(' + i + ',' + j + ',this.value)">' +
+            (q.opts.length > 2 ? '<button class="btn ghost" aria-label="Hapus pilihan ' + L[j] + '" title="Hapus pilihan" onclick="' + call("dDelOpt", i, j) + '">' + H.icon("trash") + "</button>" : "") + "</div>";
+        }).join("") +
+        (q.opts.length < 5 ? '<button class="btn ghost" onclick="' + call("dAddOpt", i) + '">' + H.icon("plus") + " Tambah pilihan</button>" : "");
+    } else if (q.t === "bs") {
+      body = '<div class="f-label">Kunci jawaban</div><div class="row" style="gap:18px">' + [["T", "Benar"], ["F", "Salah"]].map(function (x) {
+        return '<label class="inl"><input type="radio" name="bs' + i + '" ' + (q.key === x[0] ? "checked" : "") + " onchange=\"A.dQ(" + i + ",'key','" + x[0] + "')\"> " + x[1] + "</label>";
+      }).join("") + "</div>";
+    } else if (q.t === "js") {
+      body = '<div class="f-label">Jawaban singkat yang diterima</div><input type="text" style="width:min(420px,100%)" aria-label="Jawaban singkat soal ' + (i + 1) + '" value="' + esc(q.ans || "") + '" oninput="A.dQ(' + i + ",'ans',this.value)\">" +
+        '<p class="meta" style="margin:6px 0 0">Jawaban yang tidak pasti cocok akan ditandai Perlu diperiksa untuk Guru (aturan toleransi ketikan masih terbuka, OQ-15).</p>';
+    } else {
+      body = '<div class="f-label">Pedoman penilaian <span class="meta">(opsional, hanya terlihat Guru)</span></div><textarea rows="2" aria-label="Pedoman esai soal ' + (i + 1) + '" oninput="A.dQ(' + i + ",'guide',this.value)\">" + esc(q.guide || "") + "</textarea>" +
+        '<p class="meta" style="margin:6px 0 0">Esai diperiksa manual oleh Guru. Prototipe ini tidak menilai esai secara otomatis.</p>';
+    }
+    var typeSel = '<select aria-label="Tipe soal ' + (i + 1) + '" onchange="A.dType(' + i + ',this.value)">' +
+      Object.keys(TYPE_LABEL).map(function (k) { return '<option value="' + k + '"' + (k === q.t ? " selected" : "") + ">" + TYPE_LABEL[k] + "</option>"; }).join("") + "</select>";
+    return '<div class="panel qcard"><div class="row" style="margin-bottom:8px"><span class="stepno">' + (i + 1) + "</span><b>Soal " + (i + 1) + "</b>" + typeSel +
+      '<button class="btn ghost right" aria-label="Hapus soal ' + (i + 1) + '" onclick="' + call("dDelAsk", i) + '">' + H.icon("trash") + " Hapus</button></div>" +
+      '<label class="f" style="margin-top:0" for="qt' + i + '">Pertanyaan</label><textarea id="qt' + i + '" rows="2" placeholder="Tulis pertanyaan dengan kalimat yang jelas untuk siswa SD" oninput="A.dQ(' + i + ",'text',this.value)\">" + esc(q.text) + "</textarea>" +
+      body + "</div>";
+  }
+
+  P("/exams/new", {
+    wf: "W10", title: "Ujian Baru", roles: ["teacher"], deniedMsg: "Pembuatan ujian dan soal dilakukan di akun Guru. Akun Admin mengatur akses ujian.",
+    render: function (S, H) {
+      if (!S.draft) S.draft = blankDraft();
+      var d = S.draft;
+      return H.head("W10", d.id ? "Lanjutkan Draf Ujian" : "Buat Ujian Baru", "Isi judul, tambahkan soal satu per satu, lalu simpan draf atau tandai siap digunakan " + H.sample(), H.btn("← Kembali", "", "A.go('/exams')")) +
+        '<div class="panel"><label class="f" style="margin-top:0" for="exTitle">Judul ujian</label>' +
+        '<input id="exTitle" type="text" style="width:100%" placeholder="Mis. Latihan Matematika Bab Pecahan" value="' + esc(d.title) + '" oninput="A.dSet(\'title\',this.value)">' +
+        '<p class="meta" style="margin:6px 0 0">Judul ini menjadi nama ujian yang terlihat oleh Guru, Admin, dan siswa.</p>' +
+        '<div class="f-label" style="margin-top:14px">Kelas sasaran</div><div class="row" style="gap:6px 14px" role="group" aria-label="Kelas sasaran">' +
+        CLASSES.map(function (c) { return '<label class="inl"><input type="checkbox" ' + (d.classes.indexOf(c) >= 0 ? "checked" : "") + " onchange=\"A.dCls('" + c + "',this.checked)\"> " + c + "</label>"; }).join("") + "</div>" +
+        '<p class="meta" style="margin:6px 0 0">Wajib dipilih sebelum ditandai siap digunakan agar Admin dapat menemukan ujian ini pada kelas yang tepat.</p></div>' +
+        '<div class="row" style="margin:18px 0 8px"><h2 style="margin:0">Soal</h2><span class="meta" id="qsum">' + countText(d) + "</span></div>" +
+        (d.qs.length ? '<div id="qlist">' + d.qs.map(qCard).join("") + "</div>" : '<div class="center" style="padding:28px 16px"><h3>Belum ada soal.</h3><p>Tambahkan soal pertama. Jumlah dan campuran soal bebas, tidak perlu ditentukan di awal.</p></div>') +
+        '<div class="row" style="margin:10px 0 4px"><span class="meta">Tambah soal:</span>' +
+        ["pg", "es", "bs", "js"].map(function (t) { return '<button class="btn" onclick="A.dAdd(\'' + t + '\')">' + H.icon("plus") + " " + TYPE_LABEL[t] + "</button>"; }).join("") + "</div>" +
+        '<div class="err" id="exErr" role="alert"></div>' +
+        '<div class="row sticky-act"><button class="btn" onclick="A.go(\'/exams\')">Batal</button><span class="right row"><button class="btn" onclick="A.exDraft()" data-online>Simpan draf</button>' +
+        '<button class="btn" onclick="A.exPreview()">' + H.icon("eye") + ' Pratinjau</button><button class="btn primary" onclick="A.exPublish()" data-online>Tandai siap digunakan</button></span></div>' +
+        '<p class="meta" style="margin-top:8px">Kunci jawaban tetap di server dan tidak dikirim ke aplikasi siswa. Prototipe ini hanya menyimpan data di memori peramban.</p>';
+    }
+  });
+
+  function problems(d, forPublish) {
+    var m = [];
+    if (!d.title.trim()) m.push("Isi judul ujian.");
+    if (forPublish) {
+      if (!d.classes.length) m.push("Pilih minimal satu kelas sasaran.");
+      if (!d.qs.length) m.push("Tambahkan minimal satu soal.");
+      d.qs.forEach(function (q, i) {
+        var n = "Soal " + (i + 1) + ": ";
+        if (!q.text.trim()) m.push(n + "pertanyaan belum diisi.");
+        if (q.t === "pg") {
+          var filled = q.opts.filter(function (o) { return o.trim(); }).length;
+          if (filled < 2) m.push(n + "isi minimal dua pilihan jawaban.");
+          if (q.key === null || !q.opts[q.key] || !q.opts[q.key].trim()) m.push(n + "tentukan kunci jawaban yang pilihannya terisi.");
+        }
+        if (q.t === "bs" && !q.key) m.push(n + "tentukan kunci Benar atau Salah.");
+        if (q.t === "js" && !(q.ans || "").trim()) m.push(n + "isi jawaban singkat yang diterima.");
+      });
+    }
+    return m;
+  }
+  function showErr(list) {
+    var e = document.getElementById("exErr");
+    if (e) e.innerHTML = list.length ? list.map(function (x) { return "• " + esc(x); }).join("<br>") : "";
+  }
+  function store(prep) {
+    var d = S.draft, e = d.id ? exById(d.id) : null;
+    var acc = {};
+    d.classes.forEach(function (c) { acc[c] = (e && e.acc[c]) || { st: "NOT_OPEN" }; });
+    if (!e) {
+      e = { id: "e" + Date.now(), by: S.teacherName, created: "Hari ini" };
+      S.exams.unshift(e);
+    }
+    e.title = d.title.trim(); e.prep = prep; e.qs = JSON.parse(JSON.stringify(d.qs)); e.acc = acc;
+    d.id = e.id;
+    return e;
+  }
+  A.exDraft = function () {
+    var m = problems(S.draft, false); showErr(m); if (m.length) return;
+    store("DRAFT"); A.toast("SIMULASI: draf tersimpan di memori. Akses siswa tetap tertutup."); A.go("/exams");
+  };
+  A.exPublish = function () {
+    var m = problems(S.draft, true); showErr(m); if (m.length) return;
+    var d = S.draft;
+    A.modal("Tandai ujian siap digunakan?",
+      "<p style='margin:0 0 8px'><b>" + esc(d.title.trim()) + "</b> (" + countText(d) + ") akan muncul di daftar Admin untuk kelas: <b>" + d.classes.join(", ") + "</b>.</p>" +
+      "<p style='margin:0'>Tindakan ini <b>tidak membuka akses siswa</b>. Admin yang membuka akses per kelas.</p>",
+      '<button class="btn" onclick="A.close()">Batal</button><button class="btn primary" onclick="A.exPublishGo()">Tandai siap digunakan</button>');
+  };
+  A.exPublishGo = function () {
+    var e = store("READY");
+    pushNotif(["admin"], "Akses ujian", "Ujian baru siap dibuka", e.title + " · Kelas " + Object.keys(e.acc).join(", ") + " · disiapkan " + e.by, "/exams/access");
+    S.draft = null; A.close();
+    A.toast("SIMULASI: ujian ditandai siap digunakan. Status akses semua kelas: Belum dibuka."); A.go("/exams");
+  };
+  A.exPreview = function (id) {
+    var d = id ? exById(id) : S.draft, L = "ABCDE";
+    if (!d || !d.qs.length) { A.modal("Pratinjau", "<p style='margin:0'>Belum ada soal untuk dipratinjau.</p>"); return; }
+    var title = d.title && d.title.trim() ? d.title : "(tanpa judul)";
+    var body = d.qs.map(function (q, i) {
+      var o = "";
+      if (q.t === "pg") o = q.opts.map(function (x, j) { return '<div class="q" style="margin:4px 0">' + L[j] + ". " + esc(x || "…") + "</div>"; }).join("");
+      else if (q.t === "bs") o = '<div class="q" style="margin:4px 0">Benar</div><div class="q" style="margin:4px 0">Salah</div>';
+      else o = '<textarea rows="2" disabled placeholder="Siswa mengetik jawaban di sini"></textarea>';
+      return '<div style="margin:0 0 14px"><div style="font-weight:600">' + (i + 1) + ". " + esc(q.text || "(pertanyaan belum diisi)") + "</div>" + o + "</div>";
+    }).join("");
+    A.modal("Pratinjau: " + esc(title), '<p class="meta" style="margin:0 0 10px">Tampilan seperti yang dilihat siswa, tanpa kunci jawaban. ' + countText(d) + ".</p><div style=\"max-height:52vh;overflow:auto\">" + body + "</div>");
+  };
+
+  /* =====================================================================
+   * KONTROL AKSES UJIAN (ADMIN)
+   * ===================================================================== */
+  S.acc = { cls: null, sel: {} };
+  var ACT = {
+    open: { from: ["NOT_OPEN", "ACCESS_CLOSED"], to: "OPEN", verb: "Buka akses", ready: true },
+    close: { from: ["OPEN"], to: "ACCESS_CLOSED", verb: "Tutup akses", ready: false },
+    finish: { from: ["OPEN", "ACCESS_CLOSED"], to: "COMPLETED", verb: "Selesaikan ujian", ready: false }
+  };
+  A.accCls = function (c) { S.acc.cls = c; S.acc.sel = {}; H.render(); };
+  A.accSel = function (id, on) { if (on) S.acc.sel[id] = true; else delete S.acc.sel[id]; refreshBulk(); };
+  A.accSelAll = function (on) {
+    S.acc.sel = {};
+    if (on) examsFor(S.acc.cls, true).forEach(function (e) { S.acc.sel[e.id] = true; });
+    H.render();
+  };
+  function selIds() { return Object.keys(S.acc.sel).filter(function (id) { return S.acc.sel[id]; }); }
+  function refreshBulk() { var el = document.getElementById("selCount"); if (el) el.textContent = selIds().length + " dipilih"; }
+  function eligible(e, cls, act) {
+    var a = ACT[act], r = e.acc[cls];
+    if (!r) return "Tidak ada untuk kelas ini";
+    if (a.ready && e.prep !== "READY") return "Masih draf Guru";
+    if (a.from.indexOf(r.st) < 0) return "Status saat ini: " + ({ NOT_OPEN: "belum dibuka", OPEN: "sedang dibuka", ACCESS_CLOSED: "akses ditutup", COMPLETED: "selesai" }[r.st]);
+    return "";
+  }
+  // Satu pintu untuk semua perubahan akses: tunjukkan dampak dulu, minta konfirmasi, baru eksekusi.
+  A.accAsk = function (act, ids) {
+    var cls = S.acc.cls, inc = [], exc = [];
+    ids.forEach(function (id) {
+      var e = exById(id), why = eligible(e, cls, act);
+      if (why) exc.push([e, why]); else inc.push(e);
+    });
+    var a = ACT[act], n = inc.length;
+    var working = 0; inc.forEach(function (e) { working += partOf(e.id, cls).filter(function (x) { return x.att === "IN_PROGRESS"; }).length; });
+    var li = function (arr) { return "<ul style='margin:6px 0 10px;padding-left:20px'>" + arr.join("") + "</ul>"; };
+    var body = n
+      ? "<p style='margin:0'>" + a.verb + " untuk <b>" + n + " ujian</b> di <b>Kelas " + cls + "</b>:</p>" + li(inc.map(function (e) { return "<li>" + esc(e.title) + "</li>"; }))
+      : "<p style='margin:0'><b>Tidak ada ujian terpilih yang memenuhi syarat</b> untuk tindakan ini.</p>";
+    if (exc.length) body += "<p style='margin:0;font-weight:600'>Tidak ikut diproses (" + exc.length + "):</p>" + li(exc.map(function (x) { return "<li>" + esc(x[0].title) + ' <span class="meta">· ' + x[1] + "</span></li>"; }));
+    if (act === "open") body += "<p class='meta' style='margin:0'>Siswa tetap dievaluasi terhadap jam penguncian operasional (" + esc(H.lockLabel()) + ", contoh) dan aturan akses lainnya.</p>";
+    if (act === "close") body += "<p class='meta' style='margin:0'>Siswa baru tidak bisa memulai. " + (working ? working + " siswa yang sedang mengerjakan " : "Siswa yang sedang mengerjakan ") + "tidak diputus; jawaban lokal mereka tetap aman dan jawaban yang tiba setelah penutupan dicatat sebagai terlambat.</p>";
+    if (act === "finish") body += "<p class='meta' style='margin:0'>Status menjadi <b>Selesai</b> dan tidak bisa dikembalikan lewat tombol biasa. Jawaban yang tiba setelahnya tetap disimpan untuk ditinjau lewat pengecualian.</p>";
+    var cls2 = act === "finish" ? "danger" : act === "close" ? "warn" : "primary";
+    A.modal(a.verb + (n > 1 ? " (" + n + " ujian)" : ""), body,
+      '<button class="btn" onclick="A.close()">Batal</button><button class="btn ' + cls2 + '" ' + (n ? "" : "disabled") + " onclick=\"A.accDo('" + act + "','" + inc.map(function (e) { return e.id; }).join(",") + "')\">" + a.verb + (n > 1 ? " (" + n + ")" : "") + "</button>");
+  };
+  A.accDo = function (act, idsCsv) {
+    var cls = S.acc.cls, a = ACT[act], ids = idsCsv ? idsCsv.split(",") : [], done = [];
+    ids.forEach(function (id) {
+      var e = exById(id); if (!e || eligible(e, cls, act)) return; // pengaman ganda: yang tidak memenuhi syarat tidak pernah berubah
+      e.acc[cls] = { st: a.to, at: "Baru saja (simulasi)" };
+      done.push(e);
+      S.accessHistory.unshift(["Baru saja (simulasi)", "Admin Contoh", a.verb + ": " + e.title + " · Kelas " + cls, ""]);
+      pushNotif(["teacher"], "Akses ujian", "Akses ujian berubah", "Kelas " + cls + " · " + e.title + " → " + ({ OPEN: "Sedang dibuka", ACCESS_CLOSED: "Akses ditutup", COMPLETED: "Selesai" }[a.to]) + " oleh Admin", "/exams");
+    });
+    S.acc.sel = {}; A.close();
+    A.toast("SIMULASI: " + done.length + " ujian diubah di Kelas " + cls + ". Perubahan hanya di memori."); H.render();
+  };
+  A.accOne = function (id, act) { A.accAsk(act, [id]); };
+  A.accBulk = function (act) {
+    var ids = selIds();
+    if (!ids.length) { A.toast("Pilih ujian terlebih dahulu."); return; }
+    A.accAsk(act, ids);
+  };
+  A.accAllEligible = function () {
+    A.accAsk("open", examsFor(S.acc.cls, false).map(function (e) { return e.id; }));
+  };
+  A.accHist = function () { A.modal("Riwayat perubahan akses", histHtml()); };
+  A.accSpecial = function (id) {
+    var e = exById(id);
+    A.modal("Tindakan khusus pada ujian selesai", "<p style='margin:0'><b>" + esc(e.title) + "</b> · Kelas " + S.acc.cls + "</p><p class='meta'>Khusus Admin (D-34). Wajib menyertakan alasan yang dicatat permanen di Audit Log. Prototipe hanya mencatat ke riwayat; status tidak diubah.</p>" +
+      '<label class="f" for="why">Alasan tindakan khusus (wajib)</label><textarea id="why" rows="3" placeholder="Tuliskan alasan operasional"></textarea><div class="err" id="whye"></div>',
+      '<button class="btn" onclick="A.close()">Batal</button><button class="btn danger" onclick="' + call("accSpecialDo", id) + '">Konfirmasi dan catat audit</button>');
+  };
+  A.accSpecialDo = function (id) {
+    var why = document.getElementById("why").value.trim();
+    if (!why) { document.getElementById("whye").textContent = "Alasan wajib diisi."; return; }
+    var e = exById(id);
+    S.accessHistory.unshift(["Baru saja (simulasi)", "Admin Contoh", "Tindakan khusus: " + e.title + " · Kelas " + S.acc.cls, why]);
+    A.close(); A.toast("SIMULASI: tindakan khusus dicatat. Status tidak diubah oleh prototipe."); H.render();
+  };
+  function histHtml() {
+    if (!S.accessHistory.length) return '<div class="panel"><p class="meta" style="margin:0">Belum ada perubahan akses pada sesi simulasi ini.</p></div>';
+    return H.table(["Waktu", "Aktor", "Tindakan", "Alasan audit"], S.accessHistory.map(function (x) { return [x[0], x[1], esc(x[2]), esc(x[3] || "—")]; }));
+  }
+
+  function classChips(cur, fn) {
+    return '<div class="chips" role="group" aria-label="Pilih kelas">' + CLASSES.map(function (c) {
+      return '<button aria-pressed="' + (c === cur) + '" class="' + (c === cur ? "on" : "") + '" onclick="' + call(fn, c) + '">Kelas ' + c + "</button>";
+    }).join("") + "</div>";
+  }
+
+  function accTimeInfo(r) {
+    if (r.st === "NOT_OPEN") return '<span class="meta">Dibuka manual oleh Admin</span>';
+    return '<span class="meta">' + ({ OPEN: "Dibuka", ACCESS_CLOSED: "Ditutup", COMPLETED: "Diselesaikan" }[r.st]) + " manual · " + esc(r.at || "—") + "</span>";
+  }
+  function accButtons(e, cls) {
+    var r = e.acc[cls];
+    if (e.prep !== "READY") return '<span class="meta">Menunggu Guru</span>';
+    if (r.st === "NOT_OPEN") return H.btn("Buka akses", "primary", call("accOne", e.id, "open"), true);
+    if (r.st === "OPEN") return H.btn("Tutup akses", "warn", call("accOne", e.id, "close"), true) + " " + H.btn("Selesaikan…", "ghost", call("accOne", e.id, "finish"), true);
+    if (r.st === "ACCESS_CLOSED") return H.btn("Buka kembali", "", call("accOne", e.id, "open"), true) + " " + H.btn("Selesaikan…", "ghost", call("accOne", e.id, "finish"), true);
+    return H.btn("Riwayat", "ghost", "A.accHist()") + " " + H.btn("Tindakan khusus…", "ghost", call("accSpecial", e.id), true);
+  }
+
+  P("/exams/access", {
+    wf: "W11", title: "Kontrol Akses Ujian", roles: ["admin"], deniedMsg: "Membuka dan menutup akses ujian per kelas hanya dilakukan oleh akun Admin.",
+    empty: ["Belum ada ujian untuk diatur.", "Ujian muncul di sini setelah Guru menandainya siap digunakan."],
+    render: function (S, H) {
+      var cls = S.acc.cls;
+      var out = H.head("W11", "Kontrol Akses Ujian", "Pilih kelas, lalu atur akses ujian yang sudah disiapkan Guru " + H.sample()) +
+        '<div class="panel row">' + H.B.session() + '<span class="meta">Status akses kelas, sesi operasional, izin remedial, dan percobaan siswa dievaluasi terpisah (D-46).</span></div>' +
+        '<div class="f-label" style="margin-top:4px">1. Pilih kelas</div>' + classChips(cls, "accCls");
+      if (!cls) return out + '<div class="center"><h3>Pilih kelas untuk melihat ujiannya.</h3><p>Admin tidak perlu memilih mata pelajaran. Ujian ditampilkan dengan judul dari Guru.</p></div>';
+      var all = examsFor(cls, false), ready = all.filter(function (e) { return e.prep === "READY"; }), drafts = all.filter(function (e) { return e.prep !== "READY"; });
+      out += '<div class="f-label">2. Atur akses ujian Kelas ' + cls + "</div>";
+      if (!all.length) return out + '<div class="center"><h3>Belum ada ujian untuk Kelas ' + cls + ".</h3><p>Guru perlu menyiapkan ujian untuk kelas ini terlebih dahulu.</p></div>";
+      var nSel = selIds().length, openable = ready.filter(function (e) { return !eligible(e, cls, "open"); }).length;
+      if (ready.length) {
+        out += '<div class="panel row bulkbar"><label class="inl"><input type="checkbox" aria-label="Pilih semua ujian siap pada kelas ini" onchange="A.accSelAll(this.checked)" ' + (nSel && nSel === ready.length ? "checked" : "") + '> Pilih semua</label><span class="meta" id="selCount">' + nSel + ' dipilih</span><span class="right row">' +
+          H.btn("Buka akses terpilih", "", "A.accBulk('open')", true) + H.btn("Tutup akses terpilih", "", "A.accBulk('close')", true) +
+          H.btn("Buka semua yang memenuhi syarat (" + openable + ")", "primary", "A.accAllEligible()", true) + "</span></div>";
+        out += H.table(["", "Ujian", "Status akses", "Informasi waktu", "Aksi"], ready.map(function (e) {
+          var r = e.acc[cls], p = partOf(e.id, cls), w = p.filter(function (x) { return x.att === "IN_PROGRESS"; }).length;
+          return ['<input type="checkbox" aria-label="Pilih ' + esc(e.title) + '" ' + (S.acc.sel[e.id] ? "checked" : "") + " onchange=\"A.accSel('" + e.id + "',this.checked)\">",
+            "<b>" + esc(e.title) + '</b><div class="meta">' + countText(e) + " · disiapkan " + esc(e.by) + (w ? " · " + w + " sedang mengerjakan" : "") + "</div>",
+            H.B.access(r.st), accTimeInfo(r), accButtons(e, cls)];
+        }));
+      }
+      if (drafts.length) {
+        out += '<h2 style="margin-top:18px">Belum bisa diatur</h2><div class="panel" style="padding:4px 16px">' + drafts.map(function (e) {
+          return '<div class="row" style="padding:10px 0;border-bottom:1px solid var(--border)"><b>' + esc(e.title) + "</b>" + H.B.prep(e.prep) + '<span class="meta right">Masih draf Guru. Akses baru bisa diatur setelah Guru menandainya siap digunakan.</span></div>';
+        }).join("") + "</div>";
+      }
+      out += H.openNote("OQ-16", "Jadwal buka/tutup otomatis belum diputuskan (default MVP: tidak ada). Akses saat ini diatur manual oleh Admin; informasi waktu hanya mencatat kapan perubahan dilakukan.") +
+        '<h2>Riwayat perubahan akses</h2><div id="hist">' + histHtml() + "</div>";
+      return out;
+    }
+  });
+
+  /* =====================================================================
+   * PEMANTAUAN DAN HASIL UJIAN (ADMIN & GURU)
+   * ===================================================================== */
+  S.mon = { cls: null, exam: null, tab: "working" };
+  A.monCls = function (c) { S.mon.cls = c; S.mon.exam = null; S.mon.tab = "working"; H.render(); };
+  A.monExam = function (id) { S.mon.exam = id; S.mon.tab = "working"; H.render(); };
+  A.monBack = function () { S.mon.exam = null; H.render(); };
+  A.monTab = function (t) { S.mon.tab = t; H.render(); };
+
+  function monTabs(e, cls) {
+    var p = partOf(e.id, cls), c = function (k) { return p.filter(function (x) { return x.att === k; }).length; };
+    var rv = p.filter(function (x) { return x.rev; }).length;
+    var t = [["working", "Sedang mengerjakan (" + c("IN_PROGRESS") + ")"], ["submitted", "Sudah mengirim (" + c("SUBMITTED") + ")"], ["none", "Belum mulai (" + c("NONE") + ")"]];
+    if (hasReview(e)) t.push(["review", "Perlu diperiksa (" + rv + ")"]);
+    t.push(["results", "Nilai dan hasil"]);
+    return t;
+  }
+
+  P("/monitoring", {
+    wf: "W12/W13", title: "Pemantauan dan Hasil Ujian",
+    empty: ["Belum ada data pengerjaan.", "Data muncul setelah ujian dibuka dan siswa mulai mengerjakan."],
+    render: function (S, H) {
+      var ad = S.role === "admin", m = S.mon, title = H.monLabel();
+      var out = H.head("W12", title, "Lihat per kelas dan ujian. Pemantauan hanya menampilkan status percobaan ujian, bukan absensi sekolah " + H.sample()) +
+        '<div class="f-label" style="margin-top:4px">1. Pilih kelas</div>' + classChips(m.cls, "monCls");
+      if (!m.cls) return out + '<div class="center"><h3>Pilih kelas untuk melihat ujiannya.</h3><p>Data peserta dan nilai ditampilkan setelah kelas dan ujian dipilih.</p></div>';
+      var list = examsFor(m.cls, true);
+      if (!m.exam) {
+        out += '<div class="f-label">2. Pilih ujian Kelas ' + m.cls + "</div>";
+        if (!list.length) return out + '<div class="center"><h3>Belum ada ujian siap untuk Kelas ' + m.cls + ".</h3><p>Ujian yang masih draf belum ditampilkan.</p></div>";
+        return out + H.table(["Ujian", "Status akses", "Pengerjaan", ""], list.map(function (e) {
+          var p = partOf(e.id, m.cls), w = p.filter(function (x) { return x.att === "IN_PROGRESS"; }).length, s = p.filter(function (x) { return x.att === "SUBMITTED"; }).length;
+          return ["<b>" + esc(e.title) + '</b><div class="meta">' + countText(e) + "</div>", H.B.access(e.acc[m.cls].st), p.length ? num(w) + " mengerjakan · " + num(s) + " mengirim" : '<span class="meta">Belum ada pengerjaan</span>',
+            '<button class="btn ghost" onclick="' + call("monExam", e.id) + '">Lihat detail</button>'];
+        }));
+      }
+      var e = exById(m.exam);
+      if (!e || !e.acc[m.cls]) { m.exam = null; return out; }
+      var tabs = monTabs(e, m.cls);
+      if (!tabs.some(function (t) { return t[0] === m.tab; })) m.tab = "working";
+      var p = partOf(e.id, m.cls);
+      out += '<div class="panel row"><button class="btn ghost" onclick="A.monBack()">← Ganti ujian</button><b>' + esc(e.title) + '</b><span class="meta">Kelas ' + m.cls + "</span>" + H.B.access(e.acc[m.cls].st) +
+        '<span class="right row">' + (ad ? H.btn("Atur akses", "ghost", call("accGo", m.cls)) + H.btn("Pengecualian terlambat", "ghost", "A.go('/exceptions')") : H.btn("Izin remedial", "ghost", "A.go('/remedial')") + H.btn("Pengecualian terlambat", "ghost", "A.go('/exceptions')")) + "</span></div>" +
+        H.tabs(m.tab, tabs, "A.monTab");
+      if (!p.length) return out + '<div class="center"><h3>Belum ada data pengerjaan.</h3><p>' + (e.acc[m.cls].st === "NOT_OPEN" ? "Akses ujian ini belum dibuka oleh Admin." : "Belum ada siswa yang memulai ujian ini.") + "</p></div>";
+      var rows;
+      if (m.tab === "working") rows = p.filter(function (x) { return x.att === "IN_PROGRESS"; }).map(function (x) { return [esc(x.n), H.B.attempt(x.att), num(x.ans || "—"), x.sec ? '<span class="st st-caution"><span class="st-ic">' + H.icon("shieldAlert") + '</span><span class="st-tx">' + esc(x.sec) + "</span></span>" : '<span class="meta">—</span>']; });
+      else if (m.tab === "none") rows = p.filter(function (x) { return x.att === "NONE"; }).map(function (x) { return [esc(x.n), H.B.attempt(x.att), '<span class="meta">—</span>', '<span class="meta">—</span>']; });
+      else if (m.tab === "submitted") rows = p.filter(function (x) { return x.att === "SUBMITTED"; }).map(function (x) {
+        return [esc(x.n), H.B.attempt(x.att), num(x.ans), (x.late ? H.B.exc("LATE_NEEDS_EXCEPTION") + " " : "") + (x.rev ? H.B.review("NEEDS_REVIEW", x.rev) : '<span class="meta">Tidak ada yang perlu diperiksa</span>')];
+      });
+      if (m.tab === "review") {
+        var rv = p.filter(function (x) { return x.rev; });
+        if (!rv.length) return out + '<div class="center"><h3>Semua jawaban sudah diperiksa.</h3></div>';
+        return out + H.table(["Siswa", "Jawaban menunggu", "Keterangan", ""], rv.map(function (x) {
+          return [esc(x.n), H.B.review("NEEDS_REVIEW", x.rev), x.late ? H.B.exc("LATE_NEEDS_EXCEPTION") : '<span class="meta">Tepat waktu</span>',
+            ad ? '<span class="meta">Diperiksa oleh Guru</span>' : '<button class="btn primary" style="height:30px;font-size:12.5px" onclick="A.go(\'/grading\')">Periksa jawaban</button>'];
+        })) + '<p class="meta" style="margin-top:8px">Jawaban yang sudah dikirim belum tentu sudah dinilai. Esai dan jawaban singkat yang tidak pasti cocok menunggu pemeriksaan Guru.</p>';
+      }
+      if (m.tab === "results") {
+        var sub = p.filter(function (x) { return x.att === "SUBMITTED"; });
+        if (!sub.length) return out + '<div class="center"><h3>Belum ada jawaban yang dikirim.</h3></div>';
+        return out + H.table(["Siswa", "Nilai sementara otomatis", "Pemeriksaan", "Nilai akhir", ""], sub.map(function (x) {
+          return [esc(x.n), num(x.prov + " / 100") + ' <span class="meta">(otomatis)</span>', x.rev ? H.B.review("NEEDS_REVIEW", x.rev) : H.B.review("DONE"),
+            x.fin === null || x.fin === undefined ? '<span class="meta">Belum final</span>' : "<b class=\"num\">" + x.fin + " / 100</b>", '<button class="btn ghost" onclick="A.go(\'/results/detail\')">Detail</button>'];
+        })) + '<div class="panel row" style="margin-top:12px"><span>Hasil untuk siswa: <b>' + (S.pub[m.cls] ? "Dipublikasikan (simulasi)" : "Belum dipublikasikan") + '</b></span><span class="meta">Siswa baru melihat hasil setelah dipublikasikan sesuai aturan sistem.</span><span class="right row">' +
+          H.btn("Ekspor Excel…", "", "A.go('/publication')") + H.btn("Publikasi hasil…", "primary", "A.go('/publication')") + "</span></div>" +
+          H.openNote("OQ-18 / OQ-12", "Siapa yang berwenang memublikasikan hasil dan apakah nilai sementara boleh dipublikasikan sebelum pemeriksaan selesai belum ditetapkan.");
+      }
+      out += rows.length ? H.table(["Siswa", "Status pengerjaan", m.tab === "submitted" ? "Soal terjawab" : "Soal terjawab (diterima server)", m.tab === "submitted" ? "Pemeriksaan" : "Catatan dan indikasi"], rows) : '<div class="center"><h3>Tidak ada siswa pada kelompok ini.</h3></div>';
+      if (m.tab === "working") out += H.openNote("OQ-17", "Mekanisme teknis deteksi perpindahan aplikasi di Android belum ditetapkan. Peringatan dicatat sebagai indikasi, bukan bukti pasti kecurangan.");
+      return out;
+    }
+  });
+
+  /* =====================================================================
+   * NOTIFIKASI (ADMIN & GURU)
+   * ===================================================================== */
+  var nu = false;
+  var KIND_ICON = { "Jawaban dikirim": "send", "Perlu diperiksa": "fileSearch", "Pengecualian": "clock", "Remedial": "rotate", "Keamanan": "shieldAlert", "Akses ujian": "lockOpen" };
+  A.nFilter = function (v) { nu = v; H.render(); };
+  A.nRead = function (id, go) { S.notifs.forEach(function (n) { if (n.id === id) n.read = true; }); if (go) A.go(go); else H.render(); };
+  A.nAll = function () { H.myNotifs().forEach(function (n) { n.read = true; }); H.render(); };
+  P("/notifications", {
+    wf: "W22", title: "Notifikasi",
+    empty: ["Belum ada notifikasi.", "Pemberitahuan muncul saat ada kejadian yang relevan dengan peranmu."],
+    render: function (S, H) {
+      var mine = H.myNotifs(), l = mine.filter(function (n) { return !nu || !n.read; });
+      var un = mine.filter(function (n) { return !n.read; }).length;
+      return H.head("W22", "Notifikasi", num(un) + " belum dibaca " + H.sample(), H.btn("Tandai semua dibaca", "", "A.nAll()", true)) +
+        '<div class="filters"><label class="inl"><input type="checkbox" ' + (nu ? "checked" : "") + ' onchange="A.nFilter(this.checked)"> Tampilkan hanya yang belum dibaca</label></div>' +
+        (l.length ? '<div class="act-list">' + l.map(function (n) {
+          return '<div class="act-row notif' + (n.read ? "" : " unread") + '"><span class="act-ic" aria-hidden="true">' + H.icon(KIND_ICON[n.kind] || "bell") + "</span>" +
+            '<div style="flex:1;min-width:0"><div class="row" style="gap:8px"><b>' + esc(n.t) + "</b>" + (n.read ? "" : '<span class="st st-info"><span class="st-ic">' + H.icon("circleAlert") + '</span><span class="st-tx">Baru</span></span>') + '</div><div class="meta">' + esc(n.d) + '</div><div class="meta">' + esc(n.kind) + " · " + esc(n.time) + "</div></div>" +
+            (n.read ? "" : '<button class="btn ghost" onclick="' + call("nRead", n.id) + '" data-online>Tandai dibaca</button>') +
+            '<button class="btn ghost" onclick="' + call("nRead", n.id, n.to) + '">Buka detail</button></div>';
+        }).join("") + "</div>" : '<div class="center"><h3>Tidak ada notifikasi yang belum dibaca.</h3></div>') +
+        '<p class="meta">Ini notifikasi contoh (simulasi). Rekomendasi arsitektur (R-08): polling server sekitar tiap 20 detik; prototipe ini belum melakukan polling karena belum ada server.</p>';
+    }
+  });
+})();

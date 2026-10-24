@@ -5,7 +5,7 @@
 (function () {
   var P = WebApp.page, S = S_get(), H = WebApp.H;
   function R(fn) { return function (s, hh) { H = hh; return fn(s, hh); }; }
-  function tone(t, x) { return '<span class="badge tone-' + t + '">' + x + "</span>"; }
+  function tone(t, x) { return H.st(t, H.icon("dot"), x); }
 
   /* ---------- W13 Hasil ujian ---------- */
   var rf = "Semua";
@@ -23,7 +23,7 @@
       ];
       var rows = all.filter(function (r) { return rf === "Semua" || r[6] === rf; });
       var chips = [["Semua", "Semua Percobaan (4)"], ["review", "Perlu Diperiksa"], ["late", "Terlambat"], ["rem", "Percobaan Remedial"]];
-      return H.head("W13", "Hasil Ujian", "Ujian Contoh 1 (Matematika) · Kelas 4A " + H.sample(), H.btn("Ekspor Excel…", "", "A.go('/publication')") + H.btn("Publikasi Hasil…", "primary", "A.go('/publication')")) +
+      return H.head("W13", "Hasil Ujian", "Latihan Matematika Bab Pecahan · Kelas 4A " + H.sample(), H.btn("Ekspor Excel…", "", "A.go('/publication')") + H.btn("Publikasi Hasil…", "primary", "A.go('/publication')")) +
         '<div class="chips">' + chips.map(function (c) { return '<button class="' + (rf === c[0] ? "on" : "") + '" onclick="A.resF(\'' + c[0] + "')\">" + c[1] + "</button>"; }).join("") + "</div>" +
         (rows.length ? H.table(["Siswa (Roster)", "Percobaan", "Nilai Sementara Otomatis", "Status Pemeriksaan / Pengecualian", "Nilai Akhir", "Aksi"], rows.map(function (r) { return r.slice(0, 6); })) : '<div class="center"><h2>Tidak ada percobaan pada filter ini.</h2></div>') +
         '<p class="meta" style="margin-top:10px">Tiga kolom penilaian dipisahkan secara tegas (D-47): Nilai Sementara Otomatis tidak boleh dianggap sama dengan Nilai Akhir. Status publikasi Kelas 4A saat ini: <b>' + (S.pub["4A"] ? "Dipublikasikan (simulasi)" : "Belum dipublikasikan") + "</b>.</p>" +
@@ -37,7 +37,7 @@
     render: R(function (S, H) {
       var x = S.exceptions[0], tch = S.role === "teacher";
       var act = x.st === "LATE_NEEDS_EXCEPTION" ? (tch ? H.btn("Ajukan Pengecualian Terlambat", "warn", "A.excForm('x1')", true) : '<span class="meta">Pengajuan pengecualian dilakukan oleh Guru.</span>') : H.B.exc(x.st);
-      return H.head("W14", "Detail Jawaban Percobaan", "Siswa Contoh D · Kelas 5A · Percobaan ke-1 · diterima {waktu server} " + H.sample(), H.btn("← Kembali ke Hasil", "", "A.go('/results')")) +
+      return H.head("W14", "Detail Jawaban Percobaan", "Siswa Contoh D · Kelas 5A · Percobaan ke-1 · diterima {waktu server} " + H.sample(), H.btn("← Kembali ke " + H.monLabel(), "", "A.go('/monitoring')") + H.btn("Tabel Hasil (W13)", "ghost", "A.go('/results')")) +
         '<div class="panel row" style="justify-content:space-between"><div class="row" style="gap:16px"><span>Status Percobaan: ' + H.B.attempt("SUBMITTED") + '</span><span>Nilai Sementara Otomatis: <b class="num">60 / 100</b></span><span>Pemeriksaan: ' + H.B.review("NEEDS_REVIEW", '<span class="num">2</span>') + '</span><span>Nilai Akhir: <b>Belum Final</b></span></div></div>' +
         H.table(["No", "Soal (Cuplikan)", "Jawaban Siswa", "Kunci / Pedoman (Staf)", "Skor", "Status Penilaian", "Waktu Terima Server"], [
           ['<span class="num">1</span>', "Soal Pilihan Ganda (contoh)", '<b class="mono">B</b>', '<span class="mono">B</span>', '<span class="num">2 / 2</span>', "Otomatis", "Tepat waktu"],
@@ -72,7 +72,7 @@
       var ad = S.role === "admin";
       if (gi >= GQ.length) return H.head("W15", "Pemeriksaan Jawaban", "") + '<div class="center"><h2>Semua jawaban pada antrean contoh telah diperiksa.</h2><p>Nilai akhir dapat dihitung setelah seluruh jawaban NEEDS_REVIEW dan keputusan pengecualian selesai.</p><div style="margin-top:14px"><button class="btn primary" onclick="A.go(\'/results\')">Lihat Hasil Ujian</button> <button class="btn" onclick="gi_reset()">Ulangi Demo Pemeriksaan</button></div></div>';
       var q = GQ[gi];
-      return H.head("W15", "Pemeriksaan Jawaban Manual", "Memeriksa item <span class='num'>" + (gi + 1) + "</span> dari <span class='num'>" + GQ.length + "</span> · Kelas 5A " + H.sample(), H.btn("← Sebelumnya", "", "A.gNav(-1)") + H.btn("Berikutnya →", "", "A.gNav(1)")) +
+      return H.head("W15", "Pemeriksaan Jawaban Manual", "Memeriksa item <span class='num'>" + (gi + 1) + "</span> dari <span class='num'>" + GQ.length + "</span> · Kelas 5A " + H.sample(), H.btn("← Kembali ke " + H.monLabel(), "ghost", "A.go('/monitoring')") + H.btn("← Sebelumnya", "", "A.gNav(-1)") + H.btn("Berikutnya →", "", "A.gNav(1)")) +
         (ad ? H.info("neutral", "Kamu masuk sebagai <b>Admin</b> (mode lihat). Pemeriksaan jawaban esai dan <code>NEEDS_REVIEW</code> dilakukan oleh Guru.") : "") +
         '<div class="panel"><h2>' + q[0] + "</h2><p style='font-size:15px;line-height:24px;margin:6px 0'>" + q[1] + '</p><p class="meta">Pedoman penilaian staf: [pedoman contoh]</p>' +
         '<div class="q"><div class="row" style="justify-content:space-between;margin-bottom:4px"><span class="meta">Jawaban Siswa:</span>' + (q[4] ? H.B.exc("LATE_NEEDS_EXCEPTION") : '<span class="meta">Diterima tepat waktu</span>') + "</div><div>" + q[2] + "</div></div>" +
@@ -99,7 +99,7 @@
         else a = H.btn("Lihat Detail", "ghost", "A.excView('" + x.id + "')");
         return ["<b>" + x.s + "</b>", x.c, '<span class="num">' + x.late + "</span> butir", H.B.exc(x.st), a];
       });
-      return H.head("W16", "Pengecualian Jawaban Terlambat", (ad ? "Admin menyetujui atau menolak pengajuan dengan alasan wajib & AuditLog" : "Guru mengajukan pengecualian per percobaan ujian (ExamAttempt)") + " " + H.sample()) +
+      return H.head("W16", "Pengecualian Jawaban Terlambat", (ad ? "Admin menyetujui atau menolak pengajuan dengan alasan wajib & AuditLog" : "Guru mengajukan pengecualian per percobaan ujian (ExamAttempt)") + " " + H.sample(), H.btn("← Kembali ke " + H.monLabel(), "", "A.go('/monitoring')")) +
         H.table(["Siswa (Roster)", "Kelas", "Jawaban Terlambat", "Status Pengecualian", "Aksi"], rows) +
         '<p class="meta" style="margin-top:10px">Sesuai D-33 &amp; D-35: Jawaban terlambat tidak pernah dihapus dan tetap tersimpan di server apa pun hasil keputusannya. Keputusan menentukan apakah percobaan dapat diproses lebih lanjut ke Nilai Akhir.</p>';
     })
@@ -131,9 +131,9 @@
     empty: ["Belum ada data untuk dipublikasikan atau diekspor.", "Data tersedia setelah terdapat percobaan ujian yang dikirim."],
     render: R(function (S, H) {
       var rows = Object.keys(S.pub).map(function (c) {
-        return ["<b>" + c + "</b>", "Ujian Contoh " + (c === "5A" ? "2 (IPA)" : "1 (Matematika)"), "Perlu Diperiksa: <span class='num'>2</span> · Terlambat menunggu keputusan: <span class='num'>1</span> · Nilai Akhir siap: <span class='num'>24 / 27</span>", S.pub[c] ? tone("info", "Dipublikasikan (simulasi)") : tone("neutral", "Belum dipublikasikan"), S.pub[c] ? '<span class="meta">Sudah dipublikasikan</span>' : '<button class="btn ghost" onclick="A.pubDlg(\'' + c + "')\">Publikasikan…</button>"];
+        return ["<b>" + c + "</b>", (c === "5A" ? "Ulangan IPAS Siklus Air" : "Latihan Matematika Bab Pecahan"), "Perlu Diperiksa: <span class='num'>2</span> · Terlambat menunggu keputusan: <span class='num'>1</span> · Nilai Akhir siap: <span class='num'>24 / 27</span>", S.pub[c] ? tone("info", "Dipublikasikan (simulasi)") : tone("neutral", "Belum dipublikasikan"), S.pub[c] ? '<span class="meta">Sudah dipublikasikan</span>' : '<button class="btn ghost" onclick="A.pubDlg(\'' + c + "')\">Publikasikan…</button>"];
       });
-      return H.head("W17", "Publikasi Hasil & Ekspor Laporan", "Tata letak halaman tersendiri (Varian P-2) " + H.sample()) +
+      return H.head("W17", "Publikasi Hasil & Ekspor Laporan", "Tata letak halaman tersendiri (Varian P-2) " + H.sample(), H.btn("← Kembali ke " + H.monLabel(), "", "A.go('/monitoring')")) +
         H.openNote("OQ-18 / OQ-12", "Kewenangan siapa yang berwenang memublikasikan hasil serta apakah Nilai Sementara Otomatis boleh dipublikasikan sebelum pemeriksaan manual selesai belum ditetapkan. Varian P-2 hanya keputusan tata letak halaman.") +
         "<h2>Status Publikasi Hasil per Kelas &amp; Ujian</h2>" + H.table(["Kelas", "Ujian", "Ringkasan Kelengkapan Pemeriksaan", "Status Publikasi", "Aksi"], rows) +
         '<h2>Ekspor Laporan Excel (Baseline §5.12)</h2><div class="panel"><div style="display:flex;flex-direction:column;gap:8px"><label style="display:flex;align-items:center;gap:8px;font-weight:500"><input type="radio" name="ex" checked> 1. Ekspor Ringkasan Nilai (daftar siswa, percobaan, nilai sementara, nilai akhir)</label><label style="display:flex;align-items:center;gap:8px;font-weight:500"><input type="radio" name="ex"> 2. Ekspor Detail Jawaban (butir jawaban siswa, kunci sesuai kewenangan peran, skor per soal, status pemeriksaan)</label></div>' +
@@ -151,7 +151,7 @@
   /* ---------- W18 Remedial ---------- */
   function gfind(id) { return S.grants.filter(function (g) { return g.id === id; })[0]; }
   P("/remedial", {
-    wf: "W18", title: "Pengelolaan Izin Remedial",
+    wf: "W18", title: "Izin Remedial", roles: ["teacher"], deniedMsg: "Izin remedial diberikan dan dikelola oleh akun Guru.",
     empty: ["Belum ada izin remedial.", "Guru dapat memberikan izin khusus untuk 1 siswa, 1 ujian, dan 1 percobaan tambahan."],
     render: R(function (S, H) {
       var ad = S.role === "admin";
@@ -176,7 +176,7 @@
         '<div class="grid2"><div><p style="margin:0 0 6px"><span class="stepno">1</span><b>Pilih Kelompok Kelas</b></p><select id="rc" style="width:100%" onchange="A.rSum()"><option>4A</option><option>4B</option><option>5A</option><option>5B</option></select></div>' +
         '<div><p style="margin:0 0 6px"><span class="stepno">2</span><b>Pilih Siswa (Satu Siswa dari Roster Admin)</b></p><select id="rs" style="width:100%" onchange="A.rSum()"><option>Siswa Contoh A</option><option>Siswa Contoh C</option><option>Siswa Kembar (penanda sementara #1)</option><option>Siswa Kembar (penanda sementara #2)</option></select></div></div>' +
         H.openNote("OQ-31", "Mekanisme spesifik untuk membedakan dua siswa bernama sama di kelas yang sama belum ditetapkan. Penanda “#1/#2” hanya contoh visual agar form dapat diuji.") +
-        '<p style="margin:14px 0 6px"><span class="stepno">3</span><b>Pilih Ujian</b></p><select id="re" style="width:100%;max-width:420px" onchange="A.rSum()"><option>Ujian Contoh 1</option><option>Ujian Contoh 2</option></select>' +
+        '<p style="margin:14px 0 6px"><span class="stepno">3</span><b>Pilih Ujian</b></p><select id="re" style="width:100%;max-width:420px" onchange="A.rSum()"><option>Latihan Matematika Bab Pecahan</option><option>Ulangan IPAS Siklus Air</option></select>' +
         '<p style="margin:16px 0 6px"><span class="stepno">4</span><b>Aturan Izin &amp; Masa Berlaku</b> — Percobaan tambahan: <b class="num">+1 percobaan</b> (tetap)</p>' +
         '<div style="padding-left:30px;display:flex;flex-direction:column;gap:8px">' +
         '<label style="display:flex;align-items:center;gap:8px"><input type="radio" name="rv" checked onchange="A.rSum()"> Berlaku sampai akhir hari sekolah (' + H.esc(H.lockLabel()) + ', contoh visual)</label>' +
@@ -208,7 +208,7 @@
   A.mCls = function (c) { mc = c; H.render(); };
   var ROSTER = { "4A": ["Siswa Contoh A", "Siswa Contoh B", "Siswa Kembar", "Siswa Kembar", "Siswa Contoh C"], "6B": [] };
   P("/master", {
-    wf: "W19", title: "Data Master Sekolah",
+    wf: "W19", title: "Data Sekolah", roles: ["admin"], deniedMsg: "Data sekolah (akun Guru, kelas, siswa) dikelola oleh akun Admin.",
     empty: ["Belum ada data master.", "Admin mengelola akun guru, roster siswa per kelas, dan mata pelajaran."],
     render: R(function (S, H) {
       var ad = S.role === "admin", body = "";
@@ -232,11 +232,11 @@
         body += '<p class="meta" style="margin-top:8px">Sesuai batasan MVP (D-21, D-45): Tidak ada kolom nomor absensi, PIN, kata sandi siswa, atau QR code.</p>';
       } else {
         body = H.table(["Nama Mata Pelajaran", "Keterkaitan Data", "Status", "Aksi"], [
-          ["<b>Matematika</b>", '<span class="num">12</span> soal · <span class="num">2</span> wadah ujian', tone("positive", "Aktif"), ad ? '<button class="btn ghost" onclick="A.sim(\'ubah mata pelajaran\')">Ubah</button>' : lockText],
-          ["<b>IPA</b>", '<span class="num">8</span> soal · <span class="num">1</span> wadah ujian', tone("positive", "Aktif"), ad ? '<button class="btn ghost" onclick="A.sim(\'ubah mata pelajaran\')">Ubah</button>' : lockText],
-          ["<b>IPS</b>", '<span class="num">4</span> soal · <span class="num">0</span> wadah ujian', tone("positive", "Aktif"), ad ? '<button class="btn ghost" onclick="A.sim(\'ubah mata pelajaran\')">Ubah</button>' : lockText]
+          ["<b>Matematika</b>", '<span class="num">12</span> soal · <span class="num">2</span> ujian', tone("positive", "Aktif"), ad ? '<button class="btn ghost" onclick="A.sim(\'ubah mata pelajaran\')">Ubah</button>' : lockText],
+          ["<b>IPA</b>", '<span class="num">8</span> soal · <span class="num">1</span> ujian', tone("positive", "Aktif"), ad ? '<button class="btn ghost" onclick="A.sim(\'ubah mata pelajaran\')">Ubah</button>' : lockText],
+          ["<b>IPS</b>", '<span class="num">4</span> soal · <span class="num">0</span> ujian', tone("positive", "Aktif"), ad ? '<button class="btn ghost" onclick="A.sim(\'ubah mata pelajaran\')">Ubah</button>' : lockText]
         ]);
-        if (ad) body = '<div class="row" style="margin-bottom:10px"><span class="meta">Satu sistem mata pelajaran kanonis digunakan untuk Bank Soal dan Wadah Ujian (Baseline §19).</span><button class="btn primary right" onclick="A.sim(\'mata pelajaran ditambahkan\')" data-online>+ Tambah Mata Pelajaran</button></div>' + body;
+        if (ad) body = '<div class="row" style="margin-bottom:10px"><span class="meta">Satu sistem mata pelajaran kanonis digunakan untuk Bank Soal dan Ujian (Baseline §19).</span><button class="btn primary right" onclick="A.sim(\'mata pelajaran ditambahkan\')" data-online>+ Tambah Mata Pelajaran</button></div>' + body;
       }
       return H.head("W19", "Data Master Sekolah", (ad ? "Kelola akun guru, roster siswa 8 kelas (3A–6B), dan mata pelajaran" : "Mode hanya lihat (Guru) — perubahan dikelola Admin") + " " + H.sample()) + H.tabs(mt, [["guru", "Akun Guru"], ["kelas", "Kelas & Roster Siswa (3A–6B)"], ["mapel", "Mata Pelajaran"]], "A.mTab") + body;
     })
@@ -248,10 +248,10 @@
 
   /* ---------- W20 Sesi & profil ---------- */
   P("/settings", {
-    wf: "W20", title: "Pengaturan Operasional & Profil Sekolah",
+    wf: "W20", title: "Pengaturan", roles: ["admin"], deniedMsg: "Pengaturan sistem dan profil sekolah khusus akun Admin.",
     render: R(function (S, H) {
       var ad = S.role === "admin", d = ad ? "" : "disabled";
-      return H.head("W20", "Pengaturan Operasional & Profil Sekolah", ad ? "Konfigurasi jam penguncian global (OperationalSession) dan identitas institusi (SchoolProfile)" : "Mode hanya lihat (Guru) — konfigurasi dikelola Admin") +
+      return H.head("W20", "Pengaturan Operasional & Profil Sekolah", ad ? "Konfigurasi jam penguncian global (OperationalSession) dan identitas institusi (SchoolProfile)" : "Mode hanya lihat (Guru) — konfigurasi dikelola Admin", H.btn("Audit Log & Keamanan", "", "A.go('/audit')")) +
         '<div class="panel"><h2>Sesi Operasional Global (Satu Jam Penguncian untuk Seluruh Kelas)</h2><p style="margin:6px 0 12px">Status sesi saat ini: ' + H.B.session() + "</p>" +
         '<label class="f">Jam penguncian otomatis (' + H.C.tzLabel + ')</label><div class="row"><input id="lt" type="text" class="mono" value="' + H.esc(S.lockTime) + '" style="width:110px" ' + d + '><span class="sample">CONTOH VISUAL</span></div><div class="err" id="lte"></div>' +
         H.openNote("OQ-01", "Nilai default final jam penguncian sekolah belum dikonfirmasi pemilik proyek. Pukul 16.00 WITA hanya contoh visual sementara.") +
@@ -282,7 +282,7 @@
   var at = "audit";
   A.aTab = function (t) { at = t; H.render(); };
   P("/audit", {
-    wf: "W21", title: "Audit Log & Peristiwa Keamanan",
+    wf: "W21", title: "Audit Log & Peristiwa Keamanan", roles: ["admin"], deniedMsg: "Audit log sistem khusus akun Admin. Guru melihat indikasi keamanan pada halaman pemantauan ujian.",
     empty: ["Belum ada catatan log.", "Catatan muncul secara otomatis saat terjadi tindakan operasional penting."],
     render: R(function (S, H) {
       var ad = S.role === "admin", body;
@@ -294,36 +294,13 @@
         ])) + '<p class="meta" style="margin-top:8px">AuditLog bersifat append-only (hanya tambah, tidak dapat dihapus atau diubah melalui antarmuka).</p>';
       } else {
         body = H.table(["Waktu Terima Server", "Siswa (Roster)", "Kelas", "Ujian", "Jenis Peristiwa", "Keterangan"], [
-          ['<span class="mono">{waktu contoh}</span>', "<b>Siswa Contoh A</b>", "4A", "Ujian Contoh 1", tone("caution", "Perpindahan Aplikasi"), "Indikasi perpindahan fokus layar, bukan bukti pasti kecurangan"]
+          ['<span class="mono">{waktu contoh}</span>', "<b>Siswa Contoh A</b>", "4A", "Latihan Matematika Bab Pecahan", tone("caution", "Perpindahan Aplikasi"), "Indikasi perpindahan fokus layar, bukan bukti pasti kecurangan"]
         ]) + H.openNote("OQ-17", "Mekanisme teknis deteksi perpindahan aplikasi pada Android belum ditetapkan.");
       }
       return H.head("W21", ad ? "Audit Log & Peristiwa Keamanan" : "Peristiwa Keamanan Ujian", "Jejak audit operasional dan indikasi keamanan pengerjaan ujian " + H.sample()) + H.tabs(at, [["audit", "Audit Log Sistem (Khusus Admin)"], ["sec", "Peristiwa Keamanan Ujian (SecurityEvent)"]], "A.aTab") + body;
     })
   });
 
-  /* ---------- W22 Notifikasi ---------- */
-  var nu = false;
-  A.nFilter = function (v) { nu = v; H.render(); };
-  A.nRead = function (id, go) { S.notifs.forEach(function (n) { if (n.id === id) n.read = true; }); if (go) A.go(go); else H.render(); };
-  A.nAll = function () { S.notifs.forEach(function (n) { n.read = true; }); H.render(); };
-  P("/notifications", {
-    wf: "W22", title: "Pusat Notifikasi",
-    empty: ["Belum ada notifikasi.", "Pemberitahuan akan muncul saat terdapat kejadian operasional yang relevan dengan peran Anda."],
-    render: R(function (S, H) {
-      var l = S.notifs.filter(function (n) { return !nu || !n.read; });
-      var unreadCnt = S.notifs.filter(function (n) { return !n.read; }).length;
-      return H.head("W22", "Pusat Notifikasi", '<span class="num">' + unreadCnt + "</span> pemberitahuan belum dibaca " + H.sample(), H.btn("Tandai Semua Dibaca", "", "A.nAll()", true)) +
-        '<div class="filters"><label style="display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:500;color:var(--slate-700)"><input type="checkbox" ' + (nu ? "checked" : "") + ' onchange="A.nFilter(this.checked)"> Tampilkan hanya yang belum dibaca</label></div>' +
-        (l.length ? '<div class="act-list">' + l.map(function (n) {
-          return '<div class="act-row" style="background:' + (n.read ? "var(--bg-surface)" : "var(--slate-50)") + '">' +
-            '<span style="color:' + (n.read ? "var(--slate-400)" : "var(--info-fg)") + ';display:inline-flex">' + H.icon(n.read ? "dotRing" : "dot") + "</span>" +
-            '<div style="flex:1"><b>' + H.esc(n.t) + '</b><div class="meta">' + H.esc(n.d) + " · <span class='mono'>{waktu contoh}</span></div></div>" +
-            (n.read ? "" : '<button class="btn ghost" onclick="A.nRead(\'' + n.id + "')\" data-online>Tandai dibaca</button>") +
-            '<button class="btn ghost" onclick="A.nRead(\'' + n.id + "','" + n.to + "')\">Buka Konteks →</button></div>";
-        }).join("") + "</div>" : '<div class="center"><h2>Tidak ada notifikasi yang belum dibaca.</h2></div>') +
-        '<p class="meta">Rekomendasi arsitektur (R-08): polling server sekitar setiap 20 detik saat website terbuka dan segarkan saat panel dibuka. Status baca disimpan di server dengan ID stabil yang idempoten.</p>';
-    })
-  });
 
   /* ---------- W23 Akun ---------- */
   P("/account", {

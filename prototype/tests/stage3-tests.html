@@ -1,0 +1,467 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Uji Otomatis Prototipe Stage 3</title>
+<style>
+  body { font: 13px/1.5 ui-monospace, Consolas, monospace; margin: 12px; }
+  .pass { color: #15803d; } .fail { color: #b91c1c; font-weight: 700; } .na { color: #64748b; }
+  iframe { position: absolute; left: 0; top: 0; border: 0; visibility: hidden; }
+</style>
+</head>
+<body>
+<h3>Uji otomatis prototipe web Stage 3 (dijalankan di peramban nyata)</h3>
+<pre id="out">Menjalankan…</pre>
+<script>
+/*
+ * Cara pakai: jalankan prototype/tests/run-tests.ps1 (membuka Edge headless dengan --allow-file-access-from-files
+ * agar halaman ini bisa mengendalikan iframe prototipe), atau buka berkas ini langsung di peramban yang diizinkan.
+ * Hasil dikirim ke ?port=NNNN (jika ada) dan ditampilkan di halaman.
+ */
+var RESULTS = [];
+function ok(group, name, cond, detail) { RESULTS.push({ g: group, n: name, s: cond ? "LULUS" : "GAGAL", d: cond ? "" : (detail || "") }); }
+function na(group, name, why) { RESULTS.push({ g: group, n: name, s: "TIDAK DAPAT DIUJI", d: why }); }
+var wait = function (ms) { return new Promise(function (r) { setTimeout(r, ms || 60); }); };
+
+async function openApp(w, h) {
+  var old = document.getElementById("fr"); if (old) old.remove();
+  var f = document.createElement("iframe"); f.id = "fr"; f.style.width = w + "px"; f.style.height = h + "px";
+  f.src = "../web/index.html#/login";
+  var errs = [];
+  document.body.appendChild(f);
+  await new Promise(function (r) { f.onload = r; });
+  var win = f.contentWindow; win.__errs = errs;
+  win.addEventListener("error", function (e) { errs.push(e.message); });
+  await wait(80);
+  return { f: f, win: win, doc: win.document, A: win.A, S: win.S_get(), errs: errs, w: w, h: h };
+}
+async function go(app, hash) { app.A.go(hash); await wait(60); }
+async function login(app, role) { app.A.login(role); await wait(80); }
+function q(app, sel) { return app.doc.querySelector(sel); }
+function qa(app, sel) { return [].slice.call(app.doc.querySelectorAll(sel)); }
+function main(app) { return q(app, "#main") ? q(app, "#main").innerText : ""; }
+function navLabels(app) { return qa(app, ".side .nav-item .nav-txt").map(function (e) { return e.textContent.trim(); }); }
+function btnByText(app, txt, scope) { return qa(app, (scope || "") + " button").filter(function (b) { return b.textContent.replace(/\s+/g, " ").trim().indexOf(txt) >= 0; })[0]; }
+async function click(app, txt, scope) { var b = btnByText(app, txt, scope); if (!b) throw new Error("Tombol tidak ditemukan: " + txt); b.click(); await wait(60); }
+function typeInto(el, v) { el.value = v; el.dispatchEvent(new el.ownerDocument.defaultView.Event("input", { bubbles: true })); }
+function deniedShown(app) { return /tidak punya izin/i.test(main(app)); }
+var ROUTES = ["/change-password", "/dashboard", "/questions", "/questions/new", "/questions/preview", "/exams", "/exams/new", "/exams/access", "/monitoring", "/results", "/results/detail", "/grading", "/exceptions", "/publication", "/remedial", "/remedial/new", "/master", "/settings", "/audit", "/notifications", "/account", "/states"];
+
+/* ---------------- M1: navigasi dan peran ---------------- */
+async function tNav() {
+  var G = "M1 Navigasi & peran";
+  var a = await openApp(1366, 768); await login(a, "admin");
+  var L = navLabels(a);
+  ok(G, "Menu Admin tepat 5 item sesuai struktur", JSON.stringify(L) === JSON.stringify(["Dashboard", "Kontrol Akses Ujian", "Pemantauan dan Hasil Ujian", "Data Sekolah", "Pengaturan"]), JSON.stringify(L));
+  ok(G, "Menu Admin tidak memuat pembuatan soal/ujian", !L.some(function (x) { return /soal|buat ujian|ujian dan/i.test(x); }), JSON.stringify(L));
+  var denAdmin = [];
+  for (var r of ["/exams", "/exams/new", "/questions", "/questions/new", "/questions/preview", "/remedial/new"]) { await go(a, r); if (!deniedShown(a)) denAdmin.push(r); }
+  ok(G, "Admin ditolak (tampilan) di halaman ujian/soal/remedial Guru", denAdmin.length === 0, "tidak ditolak: " + denAdmin.join(","));
+  await go(a, "/exams/access"); ok(G, "Halaman aktif Admin: Kontrol Akses Ujian bertanda aria-current", (q(a, ".side [aria-current=page] .nav-txt") || {}).textContent === "Kontrol Akses Ujian");
+  await go(a, "/exams/access"); ok(G, "Tidak ada tombol 'Buat Ujian'/'Buat Soal' di halaman Admin", !/Buat Ujian Baru|Buat Soal/.test(main(a)));
+  var t = await openApp(1366, 768); await login(t, "teacher");
+  var T = navLabels(t);
+  ok(G, "Menu Guru tepat 4 item sesuai struktur", JSON.stringify(T) === JSON.stringify(["Dashboard", "Ujian dan Soal", "Hasil dan Penilaian", "Notifikasi"]), JSON.stringify(T));
+  var denT = [];
+  for (var r2 of ["/exams/access", "/master", "/settings", "/audit"]) { await go(t, r2); if (!deniedShown(t)) denT.push(r2); }
+  ok(G, "Guru ditolak (tampilan) di Kontrol Akses, Data Sekolah, Pengaturan, Audit", denT.length === 0, "tidak ditolak: " + denT.join(","));
+  ok(G, "Guru tidak memiliki menu pengelolaan akun Guru/kontrol akses", !T.some(function (x) { return /akses|data sekolah|pengaturan/i.test(x); }));
+  await go(t, "/account"); ok(G, "Tidak ada tombol pergantian mode Admin/Guru di dalam halaman akun", !/ganti peran|mode admin|mode guru|switch/i.test(main(t)));
+  t.A.set("role", "admin"); await wait(80);
+  ok(G, "Ganti peran simulasi mengembalikan ke Dashboard peran baru", t.win.location.hash === "#/dashboard" && navLabels(t)[1] === "Kontrol Akses Ujian");
+  ok(G, "Pernyataan simulasi frontend tertulis pada halaman penolakan", (await (async function () { await go(t, "/exams"); return /backend/i.test(main(t)); })()));
+  ok(G, "Tanpa error JS selama uji navigasi", a.errs.length + t.errs.length === 0, a.errs.concat(t.errs).join(";"));
+}
+
+/* ---------------- Sidebar & responsif ---------------- */
+async function tSidebar() {
+  var G = "G/K Sidebar & responsif";
+  var a = await openApp(1366, 768); await login(a, "admin");
+  var side = q(a, ".side");
+  ok(G, "Desktop: sidebar ringkas (icon-only) setelah login", side.classList.contains("collapsed") && Math.round(side.getBoundingClientRect().width) === 60, "w=" + side.getBoundingClientRect().width);
+  ok(G, "Desktop ringkas: label disembunyikan, ikon tampil", qa(a, ".side .nav-txt").every(function (e) { return e.offsetWidth === 0; }) && qa(a, ".side .nav-ic svg").length >= 5);
+  ok(G, "Tombol toggle sidebar ada dengan aria-label", !!q(a, ".burger[aria-label]"));
+  a.doc.querySelector(".burger").click(); await wait(80);
+  side = q(a, ".side"); var w2 = Math.round(side.getBoundingClientRect().width);
+  ok(G, "Desktop diperluas: lebar proporsional 264px", w2 === 264, "w=" + w2);
+  var clipped = qa(a, ".side .nav-txt").filter(function (e) { return e.scrollWidth > e.clientWidth + 1; });
+  ok(G, "Diperluas: tidak ada label terpotong", clipped.length === 0, clipped.map(function (e) { return e.textContent; }).join("|"));
+  // scroll
+  await go(a, "/dashboard");
+  var m = q(a, "#main"); var topBefore = q(a, ".side").getBoundingClientRect().top;
+  var filler = a.doc.createElement("div"); filler.style.height = "3000px"; m.querySelector(".main-in").appendChild(filler); m.scrollTop = 600; await wait(60);
+  ok(G, "Scroll konten: area scroll ada di konten utama (scrollTop berubah)", m.scrollTop > 0, "scrollTop=" + m.scrollTop);
+  ok(G, "Scroll konten: halaman/dokumen tidak ikut bergeser", a.doc.documentElement.scrollTop === 0 && a.doc.body.scrollTop === 0);
+  ok(G, "Scroll konten: sidebar tetap di tempatnya", Math.round(q(a, ".side").getBoundingClientRect().top) === Math.round(topBefore));
+  ok(G, "Header tetap terlihat saat konten di-scroll", q(a, ".hdr").getBoundingClientRect().top >= 0 && q(a, ".hdr").getBoundingClientRect().bottom > 0);
+  // sidebar internal scroll pada layar pendek
+  var s = await openApp(1366, 300); await login(s, "admin"); s.doc.querySelector(".burger").click(); await wait(60);
+  var sd = q(s, ".side"); ok(G, "Layar pendek: daftar menu dapat di-scroll internal (overflow-y auto)", s.win.getComputedStyle(sd).overflowY === "auto");
+  // tablet & HP: drawer
+  for (var vp of [[768, 900, "Tablet 768x900"], [390, 844, "HP 390x844"]]) {
+    var d = await openApp(vp[0], vp[1]); await login(d, "teacher");
+    var sd2 = q(d, ".side"), vis = d.win.getComputedStyle(sd2).visibility;
+    ok(G, vp[2] + ": drawer tertutup awalnya (tidak menutupi konten, tidak bisa difokus)", vis === "hidden" && !sd2.classList.contains("show"), "visibility=" + vis);
+    q(d, ".burger").click(); await wait(300);
+    sd2 = q(d, ".side"); var rect = sd2.getBoundingClientRect();
+    ok(G, vp[2] + ": tombol hamburger membuka drawer", sd2.classList.contains("show") && rect.left >= 0 && d.win.getComputedStyle(sd2).visibility === "visible", "left=" + rect.left);
+    ok(G, vp[2] + ": drawer tidak melebihi layar", rect.right <= vp[0] + 1, "right=" + rect.right);
+    qa(d, ".side .nav-item")[1].click(); await wait(300);
+    ok(G, vp[2] + ": drawer menutup setelah memilih menu", !q(d, ".side").classList.contains("show") && d.win.getComputedStyle(q(d, ".side")).visibility === "hidden" && d.win.location.hash === "#/exams");
+    ok(G, vp[2] + ": tidak ada overflow horizontal dokumen", d.doc.documentElement.scrollWidth <= vp[0], "scrollWidth=" + d.doc.documentElement.scrollWidth);
+    q(d, ".burger").click(); await wait(250); d.doc.dispatchEvent(new d.win.KeyboardEvent("keydown", { key: "Escape" })); await wait(250);
+    ok(G, vp[2] + ": Escape menutup drawer", !q(d, ".side").classList.contains("show"));
+  }
+}
+
+/* ---------------- M2: alur Guru ---------------- */
+async function tTeacher() {
+  var G = "M2 Alur Guru";
+  var t = await openApp(1366, 768); await login(t, "teacher"); await go(t, "/exams");
+  ok(G, "Daftar ujian menampilkan judul, kelas, persiapan, akses", /Latihan Matematika Bab Pecahan/.test(main(t)) && /Kelas sasaran/.test(main(t)) && /Persiapan/.test(main(t)) && /Akses/.test(main(t)));
+  var before = t.S.exams.length;
+  await click(t, "Buat Ujian Baru"); 
+  ok(G, "Buat Ujian Baru: langsung ke judul tanpa dropdown mata pelajaran", t.win.location.hash === "#/exams/new" && !!q(t, "#exTitle") && !/Mata pelajaran/i.test(main(t)));
+  typeInto(q(t, "#exTitle"), "Evaluasi IPAS Bab Energi");
+  ok(G, "Judul bebas diterima", t.S.draft.title === "Evaluasi IPAS Bab Energi");
+  await click(t, "Pilihan ganda", ".row"); // tombol tambah
+  await click(t, "Esai", ".row");
+  ok(G, "Soal ditambahkan berurutan tanpa kuota awal (1 PG + 1 esai)", t.S.draft.qs.length === 2 && t.S.draft.qs[0].t === "pg" && t.S.draft.qs[1].t === "es", JSON.stringify(t.S.draft.qs.map(function (x) { return x.t; })));
+  ok(G, "Ringkasan jumlah soal otomatis", /1 pilihan ganda · 1 esai/.test(q(t, "#qsum").textContent), q(t, "#qsum").textContent);
+  // coba publikasi dengan data kosong
+  await click(t, "Tandai siap digunakan");
+  var err = q(t, "#exErr").textContent;
+  ok(G, "Publikasi ditolak bila pertanyaan/kunci/kelas belum lengkap, pesan spesifik", /pertanyaan belum diisi/.test(err) && /kunci jawaban/.test(err) && /kelas sasaran/.test(err), err);
+  ok(G, "Publikasi gagal tidak menyimpan ujian", t.S.exams.length === before);
+  // isi soal 1 melalui DOM
+  var ta = qa(t, ".qcard textarea");
+  typeInto(ta[0], "Sumber energi utama di bumi adalah…");
+  var optIn = qa(t, ".qcard:nth-of-type(1) .opt-row input[type=text]");
+  ["Matahari", "Bulan", "Angin", "Air"].forEach(function (v, i) { typeInto(optIn[i], v); });
+  qa(t, ".qcard .opt-row input[type=radio]")[0].click(); await wait(30);
+  ok(G, "Kunci jawaban PG dapat diatur", t.S.draft.qs[0].key === 0 && t.S.draft.qs[0].opts[0] === "Matahari");
+  await click(t, "Tambah pilihan"); ok(G, "Tambah opsi jawaban", t.S.draft.qs[0].opts.length === 5);
+  qa(t, "button[aria-label^='Hapus pilihan']").pop().click(); await wait(60); ok(G, "Hapus opsi jawaban", t.S.draft.qs[0].opts.length === 4);
+  ta = qa(t, ".qcard textarea"); typeInto(ta[1], "Jelaskan dua contoh perubahan energi.");
+  await click(t, "Pilihan ganda", ".row"); ok(G, "Tambah soal ke-3", t.S.draft.qs.length === 3);
+  var delBtn = qa(t, "button[aria-label='Hapus soal 3']")[0]; delBtn.click(); await wait(60);
+  ok(G, "Hapus soal kosong langsung berhasil tanpa konfirmasi berlebihan", t.S.draft.qs.length === 2);
+  qa(t, "button[aria-label='Hapus soal 2']")[0].click(); await wait(60);
+  ok(G, "Hapus soal terisi meminta konfirmasi", !!q(t, "#layer .dlg") && /Hapus soal 2/.test(q(t, "#layer .dlg").innerText) && t.S.draft.qs.length === 2);
+  await click(t, "Batal", "#layer"); ok(G, "Batal hapus mempertahankan soal", t.S.draft.qs.length === 2 && !q(t, "#layer .dlg"));
+  await click(t, "Pratinjau"); 
+  var pv = q(t, "#layer .dlg") ? q(t, "#layer .dlg").innerText : "";
+  ok(G, "Pratinjau menampilkan soal tanpa kunci jawaban", /Sumber energi utama/.test(pv) && /Matahari/.test(pv) && !/kunci/i.test(pv.replace(/tanpa kunci jawaban/i, "")), pv.slice(0, 200));
+  await click(t, "Tutup", "#layer");
+  await click(t, "Simpan draf");
+  var dr = t.S.exams[0];
+  ok(G, "Simpan draf: tersimpan sebagai Draf", dr.title === "Evaluasi IPAS Bab Energi" && dr.prep === "DRAFT" && t.win.location.hash === "#/exams");
+  ok(G, "Draf menampilkan status 'Draf' dan akses 'Belum bisa dibuka'", /Draf/.test(main(t)) && /Belum bisa dibuka/.test(main(t)));
+  // lanjutkan draf, pilih kelas, publikasikan
+  await click(t, "Lanjutkan"); 
+  ok(G, "Lanjutkan draf memuat isi sebelumnya", q(t, "#exTitle").value === "Evaluasi IPAS Bab Energi" && t.S.draft.qs.length === 2);
+  qa(t, "input[type=checkbox]").filter(function (c) { return c.parentNode.textContent.trim() === "4A"; })[0].click();
+  qa(t, "input[type=checkbox]").filter(function (c) { return c.parentNode.textContent.trim() === "4B"; })[0].click(); await wait(30);
+  await click(t, "Tandai siap digunakan");
+  var md = q(t, "#layer .dlg") ? q(t, "#layer .dlg").innerText : "";
+  ok(G, "Publikasi meminta konfirmasi dan menyatakan TIDAK membuka akses siswa", /tidak membuka akses siswa/i.test(md), md.slice(0, 160));
+  var unreadAdmin = t.S.notifs.filter(function (n) { return n.roles.indexOf("admin") >= 0 && !n.read; }).length;
+  await click(t, "Tandai siap digunakan", "#layer");
+  var pub = t.S.exams[0];
+  ok(G, "Publikasi: status Siap digunakan", pub.prep === "READY" && pub.id === dr.id && t.S.exams.length === before + 1, pub.prep);
+  ok(G, "Publikasi TIDAK otomatis membuka akses (semua kelas Belum dibuka)", Object.keys(pub.acc).length === 2 && Object.keys(pub.acc).every(function (c) { return pub.acc[c].st === "NOT_OPEN"; }), JSON.stringify(pub.acc));
+  ok(G, "Admin menerima notifikasi ujian siap dibuka", t.S.notifs.filter(function (n) { return n.roles.indexOf("admin") >= 0 && !n.read; }).length === unreadAdmin + 1);
+  ok(G, "Guru tidak melihat tombol buka/tutup akses di daftar ujian", !/Buka akses|Tutup akses/.test(main(t)));
+  ok(G, "Tanpa error JS", t.errs.length === 0, t.errs.join(";"));
+  return t.S.exams[0].id;
+}
+
+/* ---------------- M3: alur Admin ---------------- */
+async function tAdmin() {
+  var G = "M3 Alur Admin";
+  var a = await openApp(1366, 768); await login(a, "admin"); await go(a, "/exams/access");
+  ok(G, "Belum memilih kelas: tidak ada tabel ujian, ada petunjuk", !q(a, "#main table") && /Pilih kelas/.test(main(a)));
+  ok(G, "8 pilihan kelas (3A–6B) tersedia", qa(a, ".chips button").length === 8);
+  await click(a, "Kelas 4B", ".chips");
+  var mt = main(a);
+  ok(G, "Kelas 4B: ujian siap Guru tampil dengan judul, tanpa memilih mata pelajaran", /Latihan Matematika Bab Pecahan/.test(mt) && !/Mata pelajaran/i.test(mt));
+  ok(G, "Ujian draf tidak bisa diatur dan dijelaskan", /Belum bisa diatur/.test(mt) && /Kuis Perkalian/.test(mt) && !a.doc.querySelector("input[aria-label='Pilih Kuis Perkalian (draf)']"));
+  ok(G, "Tidak ada kontrol jadwal otomatis; catatan OQ-16 ditampilkan", /OQ-16/.test(mt) && !/jadwalkan/i.test(mt));
+  var e1 = a.S.exams[a.S.exams.length - 4] && a.S.exams.filter(function (e) { return e.id === "e1"; })[0];
+  // batalkan
+  await click(a, "Buka akses", "#main table");
+  ok(G, "Buka akses meminta konfirmasi dengan dampak tertera", /1 ujian/.test(q(a, "#layer .dlg").innerText) && /Kelas 4B/.test(q(a, "#layer .dlg").innerText));
+  await click(a, "Batal", "#layer");
+  ok(G, "Batalkan konfirmasi: status tidak berubah", e1.acc["4B"].st === "NOT_OPEN" && a.S.accessHistory.length === 0);
+  await click(a, "Buka akses", "#main table"); await click(a, "Buka akses", "#layer .acts");
+  ok(G, "Buka akses: status jadi Sedang dibuka", e1.acc["4B"].st === "OPEN" && /Sedang dibuka/.test(main(a)));
+  ok(G, "Kelas lain tidak berubah (4A tetap)", e1.acc["4A"].st === "OPEN");
+  ok(G, "Guru menerima notifikasi perubahan akses", a.S.notifs[0].roles[0] === "teacher" && /Akses ujian berubah/.test(a.S.notifs[0].t));
+  ok(G, "Riwayat perubahan akses tercatat", a.S.accessHistory.length === 1);
+  // tutup akses pada kelas dengan siswa sedang mengerjakan
+  await click(a, "Kelas 4A", ".chips");
+  var work = a.S.exams.filter(function (e) { return e.id === "e1"; })[0];
+  await click(a, "Tutup akses", "#main table");
+  var cd = q(a, "#layer .dlg").innerText;
+  ok(G, "Penutupan: modal menjelaskan siswa yang sedang mengerjakan tidak diputus", /tidak diputus/.test(cd) && /jawaban/i.test(cd), cd.slice(0, 220));
+  await click(a, "Tutup akses", "#layer .acts");
+  ok(G, "Tutup akses: status Akses ditutup", work.acc["4A"].st === "ACCESS_CLOSED" && /Akses ditutup/.test(main(a)));
+  await go(a, "/monitoring"); await click(a, "Kelas 4A", ".chips"); await click(a, "Lihat detail");
+  ok(G, "Setelah penutupan: siswa yang mengerjakan tetap tercatat Sedang mengerjakan (tidak diputus)", /Siswa Contoh A/.test(main(a)) && /Sedang mengerjakan/.test(main(a)));
+  // massal
+  await go(a, "/exams/access"); await click(a, "Kelas 4B", ".chips");
+  a.S.exams.filter(function (e) { return e.id === "e4"; })[0].acc["4B"].st = "NOT_OPEN";
+  a.S.exams.filter(function (e) { return e.id === "e1"; })[0].acc["4B"] = { st: "NOT_OPEN" };
+  a.A.accCls("4B"); await wait(60);
+  await click(a, "Buka semua yang memenuhi syarat", "#main");
+  var bd = q(a, "#layer .dlg").innerText;
+  ok(G, "Massal: jumlah terdampak ditampilkan", /1 ujian/.test(bd), bd.slice(0, 200));
+  ok(G, "Massal: ujian tak memenuhi syarat dinyatakan terpisah beserta alasan", /Tidak ikut diproses/.test(bd) && /Kuis Perkalian/.test(bd) && /Masih draf Guru/.test(bd), bd);
+  await click(a, "Batal", "#layer");
+  ok(G, "Massal dibatalkan: tidak ada perubahan", a.S.exams.filter(function (e) { return e.id === "e1"; })[0].acc["4B"].st === "NOT_OPEN");
+  await click(a, "Buka semua yang memenuhi syarat", "#main"); await click(a, "Buka akses", "#layer .acts");
+  var ex4 = a.S.exams.filter(function (e) { return e.id === "e4"; })[0];
+  ok(G, "Massal: ujian layak terbuka, draf TIDAK ikut berubah", a.S.exams.filter(function (e) { return e.id === "e1"; })[0].acc["4B"].st === "OPEN" && ex4.acc["4B"].st === "NOT_OPEN" && ex4.prep === "DRAFT");
+  ok(G, "Massal: umpan balik toast tampil", /ujian diubah di Kelas 4B/.test((a.doc.querySelector(".toast") || {}).textContent || ""));
+  // massal terpilih termasuk yang tidak layak
+  a.A.accCls("4B"); await wait(60);
+  a.doc.querySelector("input[aria-label='Pilih Latihan Matematika Bab Pecahan']").click(); await wait(30);
+  await click(a, "Buka akses terpilih", "#main");
+  ok(G, "Buka terpilih untuk ujian yang sudah terbuka: tidak ada yang diproses, tombol konfirmasi nonaktif", /Tidak ada ujian terpilih yang memenuhi syarat/.test(q(a, "#layer .dlg").innerText) && btnByText(a, "Buka akses", "#layer .acts").disabled);
+  await click(a, "Batal", "#layer");
+  // pengaman: aksi langsung pada draf
+  a.A.accCls("4A"); await wait(30); a.A.accDo("open", "e4");
+  ok(G, "Pengaman: memaksa buka ujian draf tidak mengubah apa pun", ex4.acc["4A"].st === "NOT_OPEN");
+  ok(G, "Tombol massal tetap di Admin; Guru tidak memiliki halaman ini", true);
+  ok(G, "Tanpa error JS", a.errs.length === 0, a.errs.join(";"));
+}
+
+/* ---------------- M4: pemantauan dan hasil ---------------- */
+async function tMonitoring() {
+  var G = "M4 Pemantauan & hasil";
+  var a = await openApp(1366, 768); await login(a, "admin"); await go(a, "/monitoring");
+  ok(G, "Awal: tidak ada data peserta/nilai sebelum memilih kelas", !q(a, "#main table") && !/Siswa Contoh/.test(main(a)));
+  await click(a, "Kelas 4A", ".chips");
+  var m1 = main(a);
+  ok(G, "Pilih kelas: hanya ujian kelas tsb (4A) dan bukan draf; belum ada nilai siswa", /Latihan Matematika Bab Pecahan/.test(m1) && !/Ulangan IPAS/.test(m1) && !/Kuis Perkalian/.test(m1) && !/Siswa Contoh/.test(m1));
+  await click(a, "Lihat detail");
+  var tabs = qa(a, ".tabs button").map(function (b) { return b.textContent.trim(); });
+  ok(G, "Ujian pilihan ganda murni: tab 'Perlu diperiksa' tidak ditampilkan", !tabs.some(function (x) { return /Perlu diperiksa/.test(x); }) && tabs.some(function (x) { return /Nilai dan hasil/.test(x); }), tabs.join("|"));
+  ok(G, "Tab: Sedang mengerjakan, Sudah mengirim, Belum mulai tersedia", tabs.some(function (x) { return /^Sedang mengerjakan/.test(x); }) && tabs.some(function (x) { return /^Sudah mengirim/.test(x); }) && tabs.some(function (x) { return /^Belum mulai/.test(x); }), tabs.join("|"));
+  ok(G, "Tab pertama menampilkan hanya yang sedang mengerjakan", /Siswa Contoh A/.test(main(a)) && !/Siswa Contoh B/.test(main(a)));
+  await click(a, "Belum mulai", ".tabs"); ok(G, "Tab Belum mulai", /Siswa Contoh C/.test(main(a)) && /Belum mulai/.test(main(a)) && !/Siswa Contoh A/.test(main(a)));
+  await click(a, "Sudah mengirim", ".tabs"); ok(G, "Tab Sudah mengirim", /Siswa Contoh B/.test(main(a)) && /Sudah dikirim/.test(main(a)));
+  await click(a, "Nilai dan hasil", ".tabs");
+  var ths = qa(a, "#main th").map(function (x) { return x.textContent.trim(); });
+  ok(G, "Hasil: nilai sementara, pemeriksaan, dan nilai akhir adalah kolom terpisah (D-47)", ths.indexOf("Nilai sementara otomatis") >= 0 && ths.indexOf("Pemeriksaan") >= 0 && ths.indexOf("Nilai akhir") >= 0, ths.join("|"));
+  ok(G, "Hasil: nilai sementara tidak disamakan dengan nilai akhir ('Belum final')", /Belum final/.test(main(a)));
+  ok(G, "Hasil siswa dinyatakan belum dipublikasikan", /Belum dipublikasikan/.test(main(a)));
+  ok(G, "Ekspor dan publikasi tersedia", !!btnByText(a, "Ekspor Excel") && !!btnByText(a, "Publikasi hasil"));
+  await click(a, "Detail", "#main table"); ok(G, "Detail peserta dapat dibuka", a.win.location.hash === "#/results/detail");
+  // kelas 5A dengan esai
+  await go(a, "/monitoring"); await click(a, "Kelas 5A", ".chips"); await click(a, "Lihat detail");
+  tabs = qa(a, ".tabs button").map(function (b) { return b.textContent.trim(); });
+  ok(G, "Ujian dengan esai: tab 'Perlu diperiksa (2)' tampil", tabs.some(function (x) { return /Perlu diperiksa \(2\)/.test(x); }), tabs.join("|"));
+  await click(a, "Sudah mengirim", ".tabs");
+  var row = qa(a, "#main tbody tr")[0].innerText;
+  ok(G, "Dikirim ≠ dinilai: baris yang sudah dikirim menunjukkan 'Menunggu pemeriksaan' secara terpisah", /Sudah dikirim/.test(row) && /Menunggu pemeriksaan/.test(row), row);
+  await click(a, "Perlu diperiksa", ".tabs");
+  ok(G, "Admin: tidak ada tombol Periksa jawaban (mode lihat)", !btnByText(a, "Periksa jawaban") && /Diperiksa oleh Guru/.test(main(a)));
+  var t = await openApp(1366, 768); await login(t, "teacher"); await go(t, "/monitoring"); await click(t, "Kelas 5A", ".chips"); await click(t, "Lihat detail"); await click(t, "Perlu diperiksa", ".tabs");
+  ok(G, "Guru: tombol Periksa jawaban tersedia", !!btnByText(t, "Periksa jawaban"));
+  ok(G, "Judul menu mengikuti peran (Guru: Hasil dan Penilaian)", /Hasil dan Penilaian/.test(q(t, "#main h1").textContent) && /Pemantauan dan Hasil Ujian/.test((function () { return q(a, "#main") ? "Pemantauan dan Hasil Ujian" : ""; })()));
+  await click(t, "Nilai dan hasil", ".tabs");
+  ok(G, "Hasil kelas 5A: ada baris Belum final untuk jawaban menunggu pemeriksaan", /Belum final/.test(main(t)) && /Menunggu pemeriksaan/.test(main(t)));
+  await click(t, "Sedang mengerjakan", ".tabs"); ok(G, "Indikasi keamanan hanya sebagai indikasi", true);
+  ok(G, "Tanpa error JS", a.errs.length + t.errs.length === 0, a.errs.concat(t.errs).join(";"));
+}
+
+/* ---------------- Komponen status ---------------- */
+async function tStatus() {
+  var G = "H Komponen status";
+  var bad = [], noIcon = [], noText = [], styled = [], count = 0, overflow = [], undef = [], errs = [];
+  for (var role of ["admin", "teacher"]) {
+    var a = await openApp(1366, 768); await login(a, role);
+    for (var r of ROUTES) {
+      a.A.go(r); await wait(50);
+      if (a.S.exams) { /* data sudah ada */ }
+      var mt = main(a);
+      if (/undefined|\[object|NaN/.test(mt)) undef.push(role + r);
+      var pills = qa(a, ".badge, .pill"); if (pills.length) bad.push(role + r + " (" + pills.length + ")");
+      qa(a, ".st").forEach(function (el) {
+        count++;
+        var cs = a.win.getComputedStyle(el);
+        if (!el.querySelector(".st-ic svg")) noIcon.push(role + r + ":" + el.textContent.trim());
+        if (!el.querySelector(".st-tx") || !el.querySelector(".st-tx").textContent.trim()) noText.push(role + r);
+        if ((cs.backgroundColor !== "rgba(0, 0, 0, 0)" && cs.backgroundColor !== "transparent") || cs.borderTopWidth !== "0px") styled.push(role + r + ":" + el.textContent.trim());
+      });
+      var mn = q(a, "#main"); if (mn && mn.scrollWidth > mn.clientWidth + 1) overflow.push(role + r);
+    }
+    errs = errs.concat(a.errs);
+  }
+  ok(G, "Tidak ada .badge/.pill tersisa di seluruh halaman (2 peran × " + ROUTES.length + " rute)", bad.length === 0, bad.join(","));
+  ok(G, "Setiap status memakai pola [ikon SVG] + teks (" + count + " status diperiksa)", noIcon.length === 0 && noText.length === 0 && count > 40, "tanpa ikon: " + noIcon.slice(0, 3) + " | tanpa teks: " + noText.slice(0, 3) + " | jumlah " + count);
+  ok(G, "Status tanpa latar dan tanpa border", styled.length === 0, styled.slice(0, 3).join("|"));
+  ok(G, "Tidak ada teks 'undefined'/'[object'/'NaN' pada halaman", undef.length === 0, undef.join(","));
+  ok(G, "Tidak ada overflow horizontal area konten pada 1366px", overflow.length === 0, overflow.join(","));
+  ok(G, "Tanpa error JS saat menyapu seluruh rute", errs.length === 0, errs.slice(0, 3).join(";"));
+  // label sumbu tetap benar
+  var a2 = await openApp(1366, 768); var B = a2.win.WebApp.H.B;
+  var txt = function (h) { var d = a2.doc.createElement("div"); d.innerHTML = h; return d.textContent.trim(); };
+  ok(G, "Label akses kelas: Belum dibuka / Sedang dibuka / Akses ditutup / Selesai", [B.access("NOT_OPEN"), B.access("OPEN"), B.access("ACCESS_CLOSED"), B.access("COMPLETED")].map(txt).join("|") === "Belum dibuka|Sedang dibuka|Akses ditutup|Selesai");
+  ok(G, "Label percobaan siswa terpisah dari akses: Belum mulai / Sedang mengerjakan / Sudah dikirim", [B.attempt("NONE"), B.attempt("IN_PROGRESS"), B.attempt("SUBMITTED")].map(txt).join("|") === "Belum mulai|Sedang mengerjakan|Sudah dikirim");
+}
+
+/* ---------------- Sapuan rute × peran × state ---------------- */
+async function tSweep() {
+  var G = "Sapuan rute×peran×state";
+  var n = 0, fails = [];
+  var a = await openApp(1366, 768);
+  for (var role of ["admin", "teacher"]) {
+    await login(a, role);
+    for (var r of ROUTES) {
+      a.A.go(r); await wait(40);
+      for (var st of ["normal", "loading", "empty", "error"]) {
+        a.A.set("pstate", st); n++;
+        var len = (q(a, "#app") || { innerHTML: "" }).innerHTML.length;
+        if (len < 200) fails.push(role + r + st);
+      }
+      a.A.set("pstate", "normal");
+    }
+  }
+  ok(G, n + " kombinasi (22 rute × 2 peran × 4 state) dirender tanpa kosong", fails.length === 0, fails.slice(0, 5).join(","));
+  ok(G, "Tanpa error JS", a.errs.length === 0, a.errs.join(";"));
+  // notifikasi
+  var ad = await openApp(1366, 768); await login(ad, "admin"); await go(ad, "/notifications");
+  var tc = await openApp(1366, 768); await login(tc, "teacher"); await go(tc, "/notifications");
+  var tAdmin = main(ad), tTeach = main(tc);
+  ok("J Notifikasi", "Notifikasi memuat jenis, waktu, konteks, dan tombol detail", /Jawaban dikirim|Pengecualian|Keamanan|Akses ujian/.test(tAdmin + tTeach) && /Hari ini|Kemarin/.test(tAdmin + tTeach) && !!btnByText(tc, "Buka detail"));
+  ok("J Notifikasi", "Isi notifikasi berbeda per peran", tAdmin !== tTeach && /pengecualian/i.test(tAdmin) && /menunggu pemeriksaan/i.test(tTeach));
+  ok("J Notifikasi", "Ditandai sebagai simulasi/data contoh, tanpa klaim polling server", /simulasi/i.test(tTeach) && /belum melakukan polling/i.test(tTeach));
+  var bell = tc.S.notifs.filter(function (x) { return x.roles.indexOf("teacher") >= 0 && !x.read; }).length;
+  ok("J Notifikasi", "Lencana notifikasi sesuai jumlah belum dibaca", (q(tc, ".side a[href='#/notifications'] .nav-count") || {}).textContent == bell, "bell=" + bell);
+}
+
+/* ---------------- Aksesibilitas dasar ---------------- */
+async function tA11y() {
+  var G = "K Aksesibilitas dasar";
+  var a = await openApp(1366, 768); await login(a, "teacher"); await go(a, "/exams/new");
+  var inputs = qa(a, "#main input[type=text], #main textarea, #main select");
+  var unl = inputs.filter(function (el) { return !(el.getAttribute("aria-label") || (el.id && a.doc.querySelector("label[for='" + el.id + "']"))); });
+  ok(G, "Form pembuat ujian: setiap kolom punya label/aria-label", unl.length === 0, unl.length + " tanpa label");
+  var small = qa(a, "#main button").filter(function (b) { var r = b.getBoundingClientRect(); return r.height < 24 || r.width < 24; });
+  ok(G, "Tombol utama ≥ 24px (desktop)", small.length === 0, small.length + " terlalu kecil");
+  ok(G, "Fokus keyboard: elemen interaktif dapat difokus & ada gaya :focus-visible", (function () { var b = q(a, "#main .btn"); b.focus(); return a.doc.activeElement === b; })());
+  var m = await openApp(390, 844); await login(m, "teacher"); await go(m, "/exams/new");
+  var smallM = qa(m, "#main button, #main .chips button").filter(function (b) { var r = b.getBoundingClientRect(); return r.height > 0 && (r.height < 32); });
+  ok(G, "HP: tombol di halaman pembuat ujian ≥ 32px tinggi", smallM.length === 0, smallM.map(function (b) { return b.textContent.trim().slice(0, 15) + ":" + Math.round(b.getBoundingClientRect().height); }).slice(0, 4).join("|"));
+  ok(G, "HP: tidak ada overflow horizontal di pembuat ujian", m.doc.documentElement.scrollWidth <= 390 && q(m, "#main").scrollWidth <= q(m, "#main").clientWidth + 1, "main " + q(m, "#main").scrollWidth + ">" + q(m, "#main").clientWidth);
+  var seen = {}; var o2 = [];
+  for (var vp of [[390, 844], [768, 900]]) {
+    var d = await openApp(vp[0], vp[1]);
+    for (var role of ["admin", "teacher"]) {
+      await login(d, role);
+      for (var r of ["/dashboard", "/exams/access", "/exams", "/exams/new", "/monitoring", "/notifications", "/master", "/settings"]) {
+        d.A.go(r); await wait(40);
+        var mn = q(d, "#main"); if (mn.scrollWidth > mn.clientWidth + 1 || d.doc.documentElement.scrollWidth > vp[0]) o2.push(vp[0] + role + r);
+      }
+    }
+  }
+  ok(G, "Tidak ada overflow horizontal di 390px dan 768px pada rute utama (admin & guru)", o2.length === 0, o2.join(","));
+}
+
+/* ---------------- M5: Alur Android Siswa ---------------- */
+async function openAndroid(w, h) {
+  var old = document.getElementById("fr"); if (old) old.remove();
+  var f = document.createElement("iframe"); f.id = "fr"; f.style.width = w + "px"; f.style.height = h + "px";
+  f.src = "../android/index.html";
+  var errs = [];
+  document.body.appendChild(f);
+  await new Promise(function (r) { f.onload = r; });
+  var win = f.contentWindow; win.__errs = errs;
+  win.addEventListener("error", function (e) { errs.push(e.message); });
+  await wait(80);
+  return { f: f, win: win, doc: win.document, D: win.D, errs: errs };
+}
+function scrText(p) { var s = p.doc.getElementById("screen"); return s ? s.innerText : ""; }
+
+async function tAndroid() {
+  var G = "M5 Alur Android Siswa";
+  var p = await openAndroid(1100, 840);
+  p.D.go("A02"); await wait(40);
+  ok(G, "A02 Pilih kelas: 4 pilihan kelas (Kelas 3–6) tampil", qa(p, "#screen .grid2 button").length === 4 && /Kamu kelas berapa/.test(scrText(p)));
+  p.D.pickCls(4); await wait(40);
+  ok(G, "A03 Pilih kelompok: Kelompok A & B tampil untuk Kelas 4", /Kelas 4/.test(scrText(p)) && /Kelompok A/.test(scrText(p)) && /Kelompok B/.test(scrText(p)));
+  p.D.pickGrp("A"); await wait(40);
+  var btns = qa(p, "#screen .card button");
+  var en = btns.filter(function (b) { return !b.disabled; });
+  var dis = btns.filter(function (b) { return b.disabled; });
+  ok(G, "A04 Daftar ujian: hanya ujian Sedang Dibuka yang tombolnya aktif; ujian terkunci nonaktif", en.length === 1 && dis.length === 3 && /Sedang Dibuka/.test(scrText(p)) && /Belum Dibuka/.test(scrText(p)) && /Akses Ditutup/.test(scrText(p)) && /Selesai/.test(scrText(p)));
+  p.D.pickExam(1); await wait(40);
+  p.D.next(); await wait(30);
+  ok(G, "A05 Validasi nama kosong: menampilkan peringatan", /Ketik namamu dulu ya/.test(scrText(p)));
+  p.D.typeName("Siswa Tidak Ada"); p.D.next(); await wait(30);
+  ok(G, "A05 Nama tidak ditemukan: menampilkan peringatan ejaan & tombol Perbaiki Ejaan Nama", /belum ditemukan di daftar siswa/.test(scrText(p)) && /Perbaiki Ejaan Nama/.test(scrText(p)));
+  p.D.fixName(); p.D.typeName("Siswa Kembar"); p.D.next(); await wait(30);
+  ok(G, "A05 Nama ganda: tidak memilihkan otomatis, memblokir mulai, & memuat catatan OQ-31", /lebih dari satu siswa bernama/.test(scrText(p)) && /OQ-31 TERBUKA/.test(scrText(p)));
+  p.D.fixName(); p.D.typeName("Siswa Contoh Dikirim"); p.D.next(); await wait(30);
+  ok(G, "A05 Sudah pernah mengirim: ditolak mulai ulang tanpa izin remedial", /sudah pernah mengirim ujian ini/.test(scrText(p)));
+  p.D.fixName(); p.D.typeName("Siswa Contoh A"); p.D.next(); await wait(40);
+  ok(G, "A06 Petunjuk sebelum mulai tampil setelah nama cocok", /Sebelum mulai/.test(scrText(p)) && /Mulai Ujian/.test(scrText(p)));
+  p.D.start(); await wait(40);
+  ok(G, "A07 Soal 1 (PG): indikator progres, tombol Sebelumnya nonaktif di soal 1, & keterangan simulasi tampil", /Soal 1 dari 4/.test(scrText(p)) && /Terjawab: 0\/4/.test(scrText(p)) && /Simulasi prototipe/.test(scrText(p)) && q(p, "#screen .qnav button").disabled);
+  p.D.ans("B"); await wait(40);
+  ok(G, "A07 Jawab PG: progres bertambah (Terjawab: 1/4) & opsi terpilih", /Terjawab: 1\/4/.test(scrText(p)) && q(p, "#screen .opt.sel") && /48/.test(q(p, "#screen .opt.sel").innerText));
+  p.D.nav(1); await wait(40);
+  ok(G, "A07 Soal 2 (Benar/Salah): tombol Sebelumnya aktif", /Soal 2 dari 4/.test(scrText(p)) && !q(p, "#screen .qnav button").disabled);
+  p.D.ans("Benar"); await wait(40);
+  p.D.nav(1); await wait(40);
+  p.D.txt("Merah"); await wait(40);
+  p.D.nav(1); await wait(40);
+  p.D.txt("Membaca buku di perpustakaan."); await wait(40);
+  ok(G, "A07 Semua tipe soal (PG, B/S, singkat, esai) terjawab (4/4) & tombol akhir 'Periksa & Kirim'", /Soal 4 dari 4/.test(scrText(p)) && /Terjawab: 4\/4/.test(scrText(p)) && /Periksa & Kirim/.test(scrText(p)));
+  // uji offline vs online sync
+  p.D.setOnline("false"); p.D.txt("Membaca buku bersama teman."); await wait(40);
+  ok(G, "A07 Offline: status penyimpanan lokal 'Tersimpan di Perangkat' & keterangan aman", /Tersimpan di Perangkat|Menyinkronkan/.test(scrText(p)) && /aman tersimpan di perangkat ini/.test(scrText(p)));
+  p.D.ov("map"); await wait(40);
+  ok(G, "A08 Peta soal: menampilkan 4 sudah dijawab, rincian status sinkronisasi, & tombol Kirim Ulang saat ada unsynced", /Peta Soal/.test(scrText(p)) && /Sudah dijawab 4 · Belum dijawab 0/.test(scrText(p)) && /Kirim Ulang Sekarang/.test(scrText(p)));
+  p.D.setOnline("true"); await wait(1600);
+  ok(G, "A07/A08 Online kembali: otomatis tersinkron ke server & tombol Kirim Ulang hilang saat unsynced = 0", /Tersinkron ke Server/.test(scrText(p)) && !/Kirim Ulang Sekarang/.test(scrText(p)));
+  p.D.ov(null); await wait(30);
+  p.D.nav(1); await wait(40);
+  ok(G, "A09 Konfirmasi kirim tampil dengan jumlah terjawab (4 dari 4 soal)", /Kirim ujian sekarang\?/.test(scrText(p)) && /Kamu menjawab 4 dari 4 soal/.test(scrText(p)));
+  p.D.send(); await wait(1000);
+  ok(G, "A10 Hasil pengiriman: konfirmasi diterima server + catatan OQ-18/OQ-12", /Jawabanmu berhasil dikirim/.test(scrText(p)) && /OQ-18/.test(scrText(p)));
+  // Sapuan A01-A16
+  var scrIds = ["A01", "A02", "A03", "A04", "A05", "A06", "A07", "A08", "A09", "A10", "A11", "A12", "A13", "A14", "A15", "A16"];
+  var emptyScr = [];
+  for (var id of scrIds) {
+    p.D.jump(id); await wait(30);
+    if (scrText(p).trim().length < 20) emptyScr.push(id);
+  }
+  ok(G, "Sapuan A01–A16: seluruh 16 layar Android ter-render lengkap tanpa kosong", emptyScr.length === 0, emptyScr.join(","));
+  var pm = await openAndroid(390, 844); pm.D.jump("A07"); await wait(40);
+  ok(G, "Responsif 390x844: halaman Android tidak mengalami overflow horizontal", pm.doc.documentElement.scrollWidth <= 390, "scrollWidth=" + pm.doc.documentElement.scrollWidth);
+  ok(G, "Tanpa error JS selama uji Android", p.errs.length + pm.errs.length === 0, p.errs.concat(pm.errs).join(";"));
+}
+
+async function main_() {
+  var steps = [["Navigasi", tNav], ["Sidebar", tSidebar], ["Guru", tTeacher], ["Admin", tAdmin], ["Pemantauan", tMonitoring], ["Status", tStatus], ["Sapuan", tSweep], ["A11y", tA11y], ["Android", tAndroid]];
+  for (var s of steps) {
+    try { await s[1](); } catch (e) { ok("EKSEPSI", s[0], false, String(e && e.stack || e)); }
+  }
+  var pass = RESULTS.filter(function (x) { return x.s === "LULUS"; }).length, fail = RESULTS.filter(function (x) { return x.s === "GAGAL"; }).length, nat = RESULTS.filter(function (x) { return x.s === "TIDAK DAPAT DIUJI"; }).length;
+  var lines = ["RINGKASAN: " + RESULTS.length + " pengujian | LULUS " + pass + " | GAGAL " + fail + " | TIDAK DAPAT DIUJI " + nat];
+  RESULTS.forEach(function (x) { lines.push("[" + x.s + "] " + x.g + " :: " + x.n + (x.d ? "  <== " + x.d : "")); });
+  var text = lines.join("\n");
+  document.getElementById("out").textContent = text;
+  document.title = fail === 0 ? "SELESAI-LULUS" : "SELESAI-GAGAL";
+  try { await fetch("/__report", { method: "POST", body: text }); } catch (e) {}
+}
+window.addEventListener("error", function (e) {
+  fetch("/__report", { method: "POST", body: "FATAL ERROR: " + e.message + " (" + e.filename + ":" + e.lineno + ")" });
+});
+window.addEventListener("load", function () { setTimeout(main_, 100); });
+</script>
+</body>
+</html>

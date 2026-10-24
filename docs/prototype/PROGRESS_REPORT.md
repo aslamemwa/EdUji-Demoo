@@ -1,8 +1,9 @@
 # PROGRESS REPORT — REVISI DESAIN TAHAP 3 (UI/UX EduExam)
 
 **Waktu Pencatatan Awal (Audit):** 2026-10-18 22:12:00 WITA (UTC+8)  
-**Pembaruan Terakhir (Implementasi Revisi Misi B):** 2026-10-24 19:40:00 WITA (UTC+8)  
-**Status Sesi:** Revisi UI/UX Website Tahap 3 ("Clean Slate & Calm Precision") Selesai Diimplementasikan — **Menunggu Review Visual Pemilik**  
+**Pembaruan Revisi Misi B:** 2026-10-24 20:42:00 WITA (UTC+8)  
+**Pembaruan Finalisasi Stage 3 (Misi Utama A–N):** 2026-10-25 02:00:00 WITA (UTC+8)  
+**Status Sesi:** Revisi & Pengujian UI/UX Stage 3 (Website Admin/Guru & Polish Android Siswa) Selesai dan Terverifikasi (`141 LULUS / 0 GAGAL`) — **Siap untuk Persetujuan Akhir Pemilik Produk**  
 **Lokasi Direktori Proyek:** `c:\Users\Aslam Azlan\OneDrive\Documents\Proyek\Aplikasi\EduExamm`
 
 ---
@@ -126,4 +127,116 @@ Seluruh poin rencana pada Bagian 6 di atas telah dieksekusi pada prototipe stati
 4. **Penyelarasan Halaman `W01–W24` & Pengujian Nyata ([`prototype/web/pages-1.js`](../../prototype/web/pages-1.js), [`prototype/web/pages-2.js`](../../prototype/web/pages-2.js)):**
    - Mengganti 4 kartu angka besar dekoratif pada Dashboard Guru `W05` menjadi tabel ikhtisar operasional lintas kelas dan daftar antrean kerja nyata (patuh `PROJECT_BASELINE.md` §5.2 & §22).
    - Memverifikasi **184 kombinasi rute–peran–state** (`23` rute mencakup `W01–W24` × `2` peran × `4` state) + **48 pemanggilan handler interaktif (`window.A.*`)** menggunakan JScript engine (**0 error**), memverifikasi **16 layar Android (`A01–A16`)** (**0 error**), serta melakukan inspeksi tangkapan layar (*screenshot*) nyata melalui Microsoft Edge Headless (`1366×768` dan `768×900`).
-5. **Status Saat Ini:** Implementasi Tahap 3 selesai sepenuhnya dan **menunggu review serta persetujuan pemilik proyek** sebelum melangkah ke Tahap 4.
+5. **Status Saat Ini:** Dilanjutkan dengan penyempurnaan komprehensif **Misi Utama Stage 3 (Misi A s.d. Misi N)** pada Bagian 9 di bawah.
+
+---
+
+## 9. Pembaruan Finalisasi Stage 3 — Misi Utama A s.d. N (2026-10-25)
+
+Berdasarkan catatan review pemilik produk pada instruksi **MISI UTAMA — AUDIT, REVISI, DAN FINALISASI STAGE 3 UI/UX EDUEXAM**, berikut adalah rincian 13 poin perubahan, verifikasi otomatis, dan kesiapan persetujuan akhir Stage 3:
+
+### 9.1 Struktur Menu Baru yang Datar & Sederhana (Admin vs Guru)
+- **Menu Admin (5 Menu Utama Datar, Tanpa Submenu Bertingkat):**
+  1. `Dashboard` (`#/dashboard` — `W04`)
+  2. `Kontrol Akses Ujian` (`#/exams/access` — `W11`)
+  3. `Pemantauan dan Hasil Ujian` (`#/monitoring` — `W12/W13`, mencakup sub-rute detail hasil, pemeriksaan mode lihat, pengecualian, dan publikasi/ekspor)
+  4. `Data Sekolah` (`#/master` — `W19`)
+  5. `Pengaturan` (`#/settings` — `W20`, dilengkapi tautan ke `Audit & Keamanan` `#/audit`)
+- **Menu Guru (4 Menu Utama Datar, Tanpa Submenu Bertingkat):**
+  1. `Dashboard` (`#/dashboard` — `W05`)
+  2. `Ujian dan Soal` (`#/exams` — `W09`, mencakup pembuat ujian `#/exams/new` dan bank soal `#/questions`)
+  3. `Hasil dan Penilaian` (`#/monitoring` — `W12/W13`, mencakup pemeriksaan `#/grading`, detail jawaban `#/results/detail`, pengecualian `#/exceptions`, izin remedial `#/remedial`, dan publikasi/ekspor `#/publication`)
+  4. `Notifikasi` (`#/notifications` — `W22`)
+
+### 9.2 Pemisahan Hak Akses Admin vs Guru (`Misi C`)
+- **Admin** berfokus pada operasional sekolah, pembukaan/penutupan akses ujian per kelas, pemantauan pengerjaan, keputusan pengecualian jawaban terlambat, data master sekolah, serta pengaturan sesi operasional. Admin **tidak membuat/mengedit soal atau ujian** (rute `/exams`, `/exams/new`, `/questions`, `/questions/new`, `/questions/preview`, `/remedial/new` menampilkan halaman penolakan akses `denied()` ketika dibuka sebagai Admin).
+- **Guru** berfokus pada pembuatan ujian dan soal, pemeriksaan jawaban esai/`NEEDS_REVIEW`, pengajuan pengecualian jawaban terlambat, pemberian izin remedial, dan pemantauan nilai. Guru **tidak mengelola akun Guru lain, tidak mengelola data master sekolah, dan tidak membuka/menutup akses ujian per kelas** (rute `/exams/access`, `/master`, `/settings`, `/audit` menampilkan halaman penolakan akses ketika dibuka sebagai Guru).
+- Tidak ada tombol ganti peran di dalam halaman akun pengguna (`#/account`); pemilih peran hanya berada pada bilah atas `KONTROL SIMULASI` (`.demo`) yang ditandai bukan bagian produk.
+- Halaman penolakan akses menyatakan secara jujur bahwa pembatasan pada prototipe ini adalah simulasi antarmuka frontend, sedangkan penegakan otorisasi sesungguhnya wajib dilakukan oleh backend server pada Tahap 4+.
+
+### 9.3 Penyederhanaan Alur Pembuatan Ujian Guru (`Misi F` — [`prototype/web/pages-3.js`](../../prototype/web/pages-3.js))
+- Di halaman `Ujian dan Soal` (`#/exams`) → `Buat Ujian Baru` (`#/exams/new`):
+  - Guru **langsung mengetik judul ujian secara bebas** (mis. *"Evaluasi IPAS Bab Energi"*) tanpa diwajibkan memilih dropdown mata pelajaran di awal.
+  - Guru memilih kelas sasaran (`3A–6B`) dengan kotak centang.
+  - Guru menambahkan soal **secara berurutan satu per satu** (`+ Pilihan ganda`, `+ Esai`, `+ Benar/Salah`, `+ Jawaban singkat`) **tanpa harus menetapkan kuota/jumlah soal di awal**. Ringkasan jumlah dan komposisi soal (`#qsum`) dihitung otomatis.
+  - Pada soal pilihan ganda, Guru dapat menambah/menghapus opsi jawaban (2–5 opsi) dan menetapkan kunci jawaban melalui tombol radio.
+  - Menghapus soal kosong langsung menghapus kartu soal, sedangkan menghapus soal yang sudah terisi menampilkan modal konfirmasi.
+  - Tersedia 3 aksi jelas: **Simpan draf** (`prep = DRAFT`, akses `Belum bisa dibuka`), **Pratinjau** (menampilkan tampilan siswa tanpa membocorkan kunci jawaban), dan **Tandai siap digunakan** (`prep = READY`, memvalidasi kelengkapan soal/kunci/kelas, meminta konfirmasi yang menegaskan bahwa tindakan ini **tidak membuka akses siswa**, serta mengirim notifikasi ke Admin).
+
+### 9.4 Penyederhanaan Dashboard Admin & Kontrol Akses Ujian per Kelas (`Misi D` — [`prototype/web/pages-3.js`](../../prototype/web/pages-3.js))
+- **Dashboard Admin (`W04`):** Menampilkan status sesi operasional, daftar tindakan prioritas (`Perlu tindakan`), serta tabel ujian yang dikelompokkan menurut status akses (`Sedang dibuka`, `Belum dibuka`, `Akses ditutup atau selesai`) tanpa kartu angka dekoratif.
+- **Kontrol Akses Ujian (`W11` — `#/exams/access`):**
+  - Alur 2 langkah: **1. Pilih kelas (`3A–6B`)** → **2. Atur akses ujian Kelas X**.
+  - Sebelum kelas dipilih, tabel ujian tidak ditampilkan agar halaman tidak penuh.
+  - Setelah kelas dipilih, Admin langsung melihat daftar ujian yang sudah disiapkan Guru untuk kelas tersebut beserta judul dari Guru (tanpa wajib memilih mata pelajaran).
+  - Ujian yang masih berstatus `Draf` ditampilkan terpisah pada bagian **Belum bisa diatur** dengan penjelasan bahwa akses baru dapat dibuka setelah Guru menandainya siap digunakan.
+  - Mendukung aksi per ujian (`Buka akses`, `Tutup akses`, `Selesaikan…`) maupun aksi massal (`Pilih semua`, `Buka akses terpilih`, `Tutup akses terpilih`, `Buka semua yang memenuhi syarat (N)`).
+  - Setiap perubahan akses wajib melewati modal konfirmasi yang menampilkan jumlah dan nama ujian terdampak, ujian yang tidak ikut diproses beserta alasannya (mis. *Masih draf Guru*), serta jaminan bahwa penutupan akses **tidak memutus siswa yang sedang mengerjakan (`IN_PROGRESS`)**.
+
+### 9.5 Penyatuan Pemantauan dan Hasil Ujian Berbasis Kelas (`Misi E` — [`prototype/web/pages-3.js`](../../prototype/web/pages-3.js))
+- Halaman `#/monitoring` (`Pemantauan dan Hasil Ujian` untuk Admin / `Hasil dan Penilaian` untuk Guru) menggabungkan pemantauan pengerjaan dan hasil nilai dalam alur berbasis kelas:
+  1. Pilih kelas (`3A–6B`).
+  2. Pilih ujian pada kelas tersebut.
+  3. Gunakan tab terfokus:
+     - `Sedang mengerjakan (N)`
+     - `Sudah mengirim (N)`
+     - `Belum mulai (N)`
+     - `Perlu diperiksa (N)` *(hanya muncul bila ujian memiliki soal esai atau jawaban singkat)*
+     - `Nilai dan hasil` *(menampilkan tabel 3 kolom nilai terpisah sesuai `D-47`: `Nilai sementara otomatis`, `Pemeriksaan`, dan `Nilai akhir`, dilengkapi status publikasi serta tombol `Detail`, `Ekspor Excel…`, dan `Publikasi hasil…`)*.
+- Sub-halaman terkait (`#/results/detail`, `#/grading`, `#/exceptions`, `#/publication`, `#/remedial`) dilengkapi tombol kembali langsung ke `#/monitoring`.
+
+### 9.6 Perbaikan Sidebar Collapsible & Scroll Independen (`Misi G` — [`prototype/assets/web.css`](../../prototype/assets/web.css), [`prototype/web/web-core.js`](../../prototype/web/web-core.js))
+- Pada desktop (`>=1024px`), sidebar mulai dalam keadaan **ringkas (`icon-only`, lebar `60px`)** setelah login agar ruang kerja utama lega, dan dapat diperluas menjadi **`264px`** melalui tombol toggle di header (`.burger`) maupun di kaki sidebar tanpa ada label menu yang terpotong (`scrollWidth <= clientWidth`).
+- Kontainer `.body` (`flex: 1; min-height: 0; overflow: hidden`) memisahkan area scroll secara independen antara `.side` (`overflow-y: auto`) dan `#main` (`overflow-y: auto`) sehingga saat konten utama di-scroll panjang, header dan sidebar tetap stabil di tempatnya.
+- Pada tablet dan HP (`<=1023px`), sidebar berubah menjadi *slide-over drawer* (`visibility: hidden` saat tertutup agar tidak menerima fokus keyboard) yang membuka lewat tombol hamburger dan otomatis menutup saat memilih menu, mengklik backdrop, atau menekan `Escape`.
+
+### 9.7 Komponen Status Natural Tanpa Kotak/Border Berlebihan (`Misi H` — [`prototype/web/web-core.js`](../../prototype/web/web-core.js), [`prototype/assets/web.css`](../../prototype/assets/web.css))
+- Seluruh status di aplikasi Web menggunakan komponen tunggal `H.st(tone, iconSvg, label)` (`.st`, `.st-ic`, `.st-tx`) dengan pola **`[Ikon SVG Lucide 15px] Teks status`**, tanpa latar kotak, tanpa border, dan tanpa bentuk *pill*.
+- Warna semantik (`st-neutral`, `st-positive`, `st-caution`, `st-info`, `st-critical`) hanya diterapkan pada ikon, sementara teks menggunakan warna teks utama sehingga makna status selalu jelas lewat ikon + teks (tidak bergantung pada warna saja).
+- Hasil pemeriksaan DOM otomatis memastikan **`0` elemen `.badge` atau `.pill`** tersisa di seluruh 22 rute × 2 peran (`111` instans `.st` terverifikasi memiliki SVG + teks tanpa background/border).
+
+### 9.8 Polish Terarah Aplikasi Android Siswa (`Misi I` — [`prototype/android/android.js`](../../prototype/android/android.js), [`prototype/assets/android.css`](../../prototype/assets/android.css))
+- Mempertahankan desain layar siswa yang hangat dan tenang (`#FCFBF7` di dalam bingkai `.phone`) serta seluruh 16 layar (`A01–A16`).
+- Meningkatkan keterbacaan pada layar pengerjaan soal (`A07`):
+  - Header progres menampilkan nomor soal (`Soal X dari Y`) berdampingan dengan jumlah terjawab (`Terjawab: X/Y` pada `#qdone`) dan progress bar (`role="progressbar"`, `#qprog`) yang **langsung diperbarui secara real-time** baik saat memilih opsi PG/B-S maupun saat mengetik jawaban singkat/esai (`updProg()`).
+  - Menambahkan keterangan jujur di layar pengerjaan bahwa pada prototipe HTML ini penyimpanan perangkat dan sinkronisasi server disimulasikan di memori peramban.
+  - Merapikan bar tombol navigasi bawah `.qnav` (`← Sebelumnya` dan `Berikutnya →` / `Periksa & Kirim`), tinggi dan transisi tombol opsi `.opt` (`min-height: 58px`), kepala panel demo `.panel .demohd` (tanpa border dashed kuning), serta responsivitas penuh pada layar sempit `<=540px` (`390×844` tanpa overflow horizontal).
+
+### 9.9 Sistem Notifikasi Simulasi (`Misi J` — [`prototype/web/pages-3.js`](../../prototype/web/pages-3.js))
+- Notifikasi difilter berdasarkan peran (`H.myNotifs()`): Admin menerima notifikasi ujian baru yang siap dibuka, pengajuan pengecualian terlambat, dan indikasi keamanan; Guru menerima notifikasi pengiriman jawaban siswa, jawaban esai yang menunggu pemeriksaan, perubahan akses ujian oleh Admin, dan pembuatan izin remedial.
+- Setiap item notifikasi menampilkan ikon jenis kejadian, judul, status `Baru`, konteks kelas/ujian, waktu kejadian, tombol `Tandai dibaca`, dan tombol `Buka detail` yang mengarahkan ke halaman terkait.
+- Dilengkapi pernyataan jujur bahwa notifikasi ini adalah simulasi di memori peramban dan belum melakukan *polling* ke server (~20 detik sesuai rekomendasi `R-08`).
+
+### 9.10 Hasil Pengujian Otomatis & Visual Nyata (`Misi M1–M6` — [`prototype/tests/stage3-tests.html`](../../prototype/tests/stage3-tests.html), [`prototype/tests/run-tests.ps1`](../../prototype/tests/run-tests.ps1))
+- **Perbaikan Runner (`Tahap 1`):** `prototype/tests/run-tests.ps1` diperbaiki agar menyajikan folder `prototype/` melalui server HTTP lokal (`http://localhost:<port>/`) menggunakan `System.Net.HttpListener` dan menerima laporan melalui `POST /__report` pada origin yang sama, mengatasi blokir CORS / *Private Network Access* Chromium pada protokol `file://`.
+- **Hasil Eksekusi Suite Uji Otomatis di Microsoft Edge Headless (`141` Pengujian):**
+  - **`PASS` (`LULUS`):** **141**
+  - **`FAIL` (`GAGAL`):** **0**
+  - **`BLOCKED`:** **0**
+  - **`NOT TESTED` (`TIDAK DAPAT DIUJI`):** **0**
+  - Cakupan kelompok uji:
+    1. `M1 Navigasi & peran` (12/12 LULUS)
+    2. `G/K Sidebar & responsif` — desktop `1366×768`, layar pendek `1366×300`, tablet `768×900`, HP `390×844` (22/22 LULUS)
+    3. `M2 Alur Guru` — daftar ujian, buat ujian bebas judul, tambah/hapus soal & opsi PG, validasi publikasi, pratinjau tanpa kunci, simpan/lanjutkan draf, publikasi `READY` tanpa membuka akses, notifikasi ke Admin (24/24 LULUS)
+    4. `M3 Alur Admin` — pilih kelas `3A–6B`, pemisahan draf `Belum bisa diatur`, buka/tutup akses individu & konfirmasi dampak, siswa `IN_PROGRESS` tidak terputus saat akses ditutup, aksi massal `Buka semua yang memenuhi syarat` & `Buka akses terpilih` dengan pengecualian draf eksplisit (24/24 LULUS)
+    5. `M4 Pemantauan & hasil` — pilih kelas & ujian, visibilitas kondisional tab `Perlu diperiksa`, pemisahan 3 kolom nilai `D-47`, mode lihat Admin vs tombol `Periksa jawaban` Guru (19/19 LULUS)
+    6. `H Komponen status` — `0` `.badge`/`.pill` di 22 rute × 2 peran, `111` komponen `.st` berikon SVG + teks tanpa latar/border, pemisahan sumbu `B.access` vs `B.attempt` (8/8 LULUS)
+    7. `Sapuan rute×peran×state` — 176 kombinasi (22 rute × 2 peran × 4 state) ter-render penuh dengan 0 error JS (2/2 LULUS)
+    8. `J Notifikasi` — filter per peran, kelengkapan metadata, lencana belum dibaca, dan pernyataan simulasi jujur (4/4 LULUS)
+    9. `K Aksesibilitas dasar` — asosiasi `label`/`aria-label`, ukuran target sentuh/klik, fokus keyboard, dan 0 overflow horizontal di `390×844` & `768×900` (6/6 LULUS)
+    10. `M5 Alur Android Siswa` — alur lengkap `A02→A03→A04→A05 (4 skenario nama)→A06→A07 (PG, B/S, singkat, esai + offline/online sync)→A08 (Peta soal & Kirim Ulang)→A09→A10`, sapuan `A01–A16`, dan responsivitas `390×844` (20/20 LULUS)
+- **Verifikasi Visual Tangkapan Layar Nyata (`M6`):** 9 tangkapan layar PNG diambil dan diperiksa secara visual menggunakan Microsoft Edge Headless (`1366×768`, `768×900`, `390×844`, dan `1100×840`).
+
+### 9.11 Keterbatasan Prototipe Statis Dibanding Sistem Produksi
+1. **Penyimpanan Sementara di Memori Peramban:** Seluruh perubahan data (pembuatan ujian baru, pembukaan/penutupan akses kelas, pemeriksaan skor, pengajuan/keputusan pengecualian, pemberian izin remedial, dan jawaban siswa di Android) disimpan di memori JavaScript tab peramban dan kembali ke data contoh awal saat halaman dimuat ulang (*refresh*).
+2. **Simulasi Jaringan & Sinkronisasi:** Indikator `Menyinkronkan…` → `Tersinkron ke Server` pada prototipe Android menggunakan pewaktu lokal (`setTimeout`), bukan komunikasi HTTP/API ke server.
+3. **Pembatasan Peran di Sisi Antarmuka:** Penolakan halaman Admin/Guru pada prototipe ini hanya berupa pelindung tampilan (*UI guard*); penegakan keamanan dan otorisasi sesungguhnya wajib diimplementasikan di backend API pada Tahap 5.
+4. **Ekspor Excel Simulasi:** Tombol `Unduh Berkas Excel (.xlsx)` pada `W17` menampilkan simulasi proses tanpa menghasilkan berkas `.xlsx` dari server.
+
+### 9.12 Keputusan Terbuka yang Tetap Dijaga (`[TERBUKA]`)
+Prototipe menjaga seluruh item `[TERBUKA]` di `docs/DECISION_LOG.md` tanpa menguncinya secara sepihak:
+- `OQ-01` (jam penguncian operasional default `16.00 WITA` sebagai contoh visual), `OQ-07` (timeout sesi login), `OQ-12` & `OQ-18` (wewenang publikasi hasil, aturan publikasi nilai sementara, dan bentuk hasil `H-1/H-2/H-3` di Android), `OQ-13` (hak ubah `SchoolProfile`), `OQ-15` (toleransi variasi ketikan jawaban singkat), `OQ-16` (ketiadaan jadwal buka/tutup otomatis di MVP), `OQ-17` (mekanisme teknis deteksi pindah aplikasi Android), `OQ-19`..`OQ-29`, serta `OQ-31` (penyelesaian nama siswa ganda di kelas yang sama).
+
+### 9.13 Rekomendasi Kesiapan Persetujuan Akhir Stage 3
+- Seluruh kebutuhan produk pada `PROJECT_BASELINE.md`, seluruh arahan desain dan penyederhanaan alur pada **MISI UTAMA Stage 3 (`Misi A–N`)**, serta pengujian otomatis dan visual (`141/141 LULUS`) telah terpenuhi dengan **0 error**.
+- **Rekomendasi:** **Stage 3 (Prototipe UI/UX Website Admin/Guru & Aplikasi Android Siswa) SIAP DISETUJUI oleh pemilik produk** sebagai acuan final sebelum memulai Tahap 4 (Struktur Proyek, Model Data Final, dan Kontrak API).

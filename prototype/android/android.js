@@ -97,10 +97,10 @@
     else if (q.t === "js") ar = '<input class="input" aria-label="Jawabanmu" placeholder="Ketik jawabanmu" value="' + esc(ans) + '" oninput="D.txt(this.value)">';
     else ar = '<textarea class="input" aria-label="Jawabanmu" placeholder="Tulis jawabanmu" oninput="D.txt(this.value)">' + esc(ans) + "</textarea>";
     var last = st.qi === Q.length - 1;
-    return '<div class="top"><div class="help"><b>Soal ' + (st.qi + 1) + " dari " + Q.length + ' (contoh)</b></div></div><div class="prog" aria-hidden="true"><i style="width:' + (done / Q.length * 100) + '%"></i></div>' +
-      '<div class="top" style="justify-content:space-between">' + pill() + '<button class="pillb tone-neutral" onclick="D.ov(\'map\')" aria-label="Peta soal">▦ Peta</button></div>' + pillNote() +
-      '<div class="qcard" style="margin-top:8px">' + q.q + "</div>" + ar +
-      '<div style="display:flex;gap:10px;margin-top:auto"><button class="big" style="flex:1" ' + (st.qi === 0 ? "disabled" : "") + ' onclick="D.nav(-1)">← Sebelumnya</button><button class="big primary" style="flex:1" onclick="D.nav(1)">' + (last ? "Periksa & Kirim" : "Berikutnya →") + "</button></div>";
+    return '<div class="top" style="justify-content:space-between;margin-bottom:2px"><div class="help"><b>Soal ' + (st.qi + 1) + " dari " + Q.length + ' (contoh)</b></div><div class="help" id="qdone">Terjawab: <b>' + done + "/" + Q.length + '</b></div></div><div class="prog" role="progressbar" aria-valuenow="' + done + '" aria-valuemin="0" aria-valuemax="' + Q.length + '"><i id="qprog" style="width:' + (done / Q.length * 100) + '%"></i></div>' +
+      '<div class="top" style="justify-content:space-between">' + pill() + '<button class="pillb tone-neutral" onclick="D.ov(\'map\')" aria-label="Peta soal">▦ Peta</button></div><div id="pnote-wrap">' + pillNote() + "</div>" +
+      '<div class="qcard" style="margin-top:8px">' + q.q + "</div>" + ar + '<div class="help" style="font-size:12px;margin:2px 0 8px">Simulasi prototipe: penyimpanan perangkat &amp; sinkronisasi server disimulasikan di memori peramban.</div>' +
+      '<div class="qnav"><button class="big" ' + (st.qi === 0 ? "disabled" : "") + ' onclick="D.nav(-1)">← Sebelumnya</button><button class="big primary" onclick="D.nav(1)">' + (last ? "Periksa & Kirim" : "Berikutnya →") + "</button></div>";
   };
   S.A10 = function () {
     if (st.sub === "WAIT" && unsynced() === 0) st.sub = "OK";
@@ -204,7 +204,8 @@
     if (st.online) setTimeout(function () { if (st.ans[i] === a && a.s === "SYNCING" && st.online) { a.s = "SYNCED"; live(); } }, 700);
   }
   D.ans = function (v) { setAns(v); render(); };
-  D.txt = function (v) { if (!v) { delete st.ans[st.qi]; } else setAns(v); var p = $("pill"); if (p) p.outerHTML = pill(); renderCtl(); };
+  function updProg() { var done = Object.keys(st.ans).length, d = $("qdone"), pr = $("qprog"), pn = $("pnote-wrap"); if (d) d.innerHTML = "Terjawab: <b>" + done + "/" + Q.length + "</b>"; if (pr) { pr.style.width = (done / Q.length * 100) + "%"; pr.parentNode.setAttribute("aria-valuenow", done); } if (pn) pn.innerHTML = pillNote(); }
+  D.txt = function (v) { if (!v) { delete st.ans[st.qi]; } else setAns(v); var p = $("pill"); if (p) p.outerHTML = pill(); updProg(); renderCtl(); };
   D.retry = function () {
     if (unsynced() === 0) return;
     var ks = Object.keys(st.ans).filter(function (k) { return st.ans[k].s !== "SYNCED"; });
@@ -276,6 +277,6 @@
   D.setCK = function (v) { st.closedKind = v; render(); };
   D.setVar = function (v) { st.variant = v; render(); };
   D.sim13 = function () { ensureAns(); D.go("A13"); };
-  D.cfg = function (k, v) { st[k] = v; renderPhone(); };
+  D.cfg = function (k, v) { st[k] = v; renderPhone(); }; try { var qp = new URLSearchParams(location.search); if (qp.get("jump")) setTimeout(function () { D.jump(qp.get("jump")); }, 0); } catch (e) {}
   render();
 })();

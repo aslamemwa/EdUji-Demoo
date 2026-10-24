@@ -4,6 +4,38 @@ Dokumen ini mencatat riwayat pekerjaan proyek **EduExam** secara kronologis dan 
 
 ---
 
+## [2026-10-25 02:02 WITA] — Misi Utama Stage 3 (Misi A–N): Revisi Struktur Menu & Alur Berbasis Kelas, Komponen Status Natural, Polish Android Siswa, dan Suite Uji Otomatis Browser Nyata (`141/141 LULUS`)
+
+- **Tujuan Pekerjaan:**
+  - Menyelesaikan seluruh ruang lingkup **MISI UTAMA — AUDIT, REVISI, DAN FINALISASI STAGE 3 UI/UX EDUEXAM** (dilanjutkan dari laporan Checkpoint) hingga seluruh 14 bagian (`Misi A` s.d. `Misi N`) selesai, diuji secara otomatis di Microsoft Edge Headless, diverifikasi secara visual melalui tangkapan layar pada resolusi desktop/tablet/HP, dan didokumentasikan secara jujur.
+- **File yang Dibaca & Diaudit (`TERVERIFIKASI`):**
+  - `PROJECT_BASELINE.md`, `README.md`, `docs/AI_PROJECT_STATE.md`, `docs/AI_WORKLOG.md`, `docs/AI_RECOVERY_REPORT.md`, `docs/UI_UX_GUIDELINES.md`, `docs/DECISION_LOG.md`, `docs/prototype/PROGRESS_REPORT.md`, serta seluruh file di `prototype/`.
+- **Perubahan Kode yang Dilakukan (`TERVERIFIKASI`):**
+  1. **Pemisahan Menu Datar Admin vs Guru & Komponen Status Natural (`prototype/web/web-core.js`, `prototype/assets/web.css`):**
+     - Menyederhanakan navigasi sidebar menjadi menu datar tanpa submenu bertingkat: **Admin (5 menu)** (`Dashboard`, `Kontrol Akses Ujian`, `Pemantauan dan Hasil Ujian`, `Data Sekolah`, `Pengaturan`) dan **Guru (4 menu)** (`Dashboard`, `Ujian dan Soal`, `Hasil dan Penilaian`, `Notifikasi`).
+     - Mengatur sidebar desktop agar mulai dalam keadaan **ringkas (`icon-only`, `60px`)** setelah login dan dapat diperluas menjadi **`264px`** tanpa label terpotong, dengan scroll independen antara `.side` dan `#main`, serta *slide-over drawer* responsif pada tablet/HP (`<=1023px`) yang otomatis menutup saat memilih menu atau menekan `Escape`.
+     - Mengganti seluruh komponen status di Web menjadi pola tunggal `[Ikon SVG Lucide] Teks status` (`H.st` / `.st`, `.st-ic`, `.st-tx`) tanpa latar warna atau border kotak (`0` elemen `.badge` atau `.pill` tersisa di seluruh halaman Web), tetap menjaga 5 sumbu status terpisah (`D-15`, `D-48`).
+  2. **Alur Berbasis Kelas untuk Admin & Guru (`prototype/web/pages-3.js`, `prototype/web/pages-1.js`, `prototype/web/pages-2.js`, `prototype/web/index.html`):**
+     - **Dashboard Admin (`W04`) & Guru (`W05`):** Berfokus pada daftar tindakan operasional dan tabel status ujian per kelas tanpa kartu angka dekoratif.
+     - **Pembuat Ujian Guru (`W09` `/exams` & `W10` `/exams/new`):** Judul ujian bebas tanpa wajib memilih dropdown mata pelajaran di awal, penambahan soal berurutan satu per satu (`Pilihan ganda`, `Esai`, `Benar/Salah`, `Jawaban singkat`) tanpa kuota awal, tambah/hapus opsi PG & kunci jawaban, konfirmasi hapus untuk soal terisi, `Simpan draf`, `Pratinjau` tanpa kunci jawaban, dan `Tandai siap digunakan` (memvalidasi kelengkapan, meminta konfirmasi bahwa tindakan ini **tidak membuka akses siswa**, dan mengirim notifikasi ke Admin).
+     - **Kontrol Akses Ujian Admin (`W11` `/exams/access`):** Pilih kelas (`3A–6B`) → tampil ujian siap dari Guru berdasarkan judul → buka/tutup individu maupun massal (`Pilih semua`, `Buka akses terpilih`, `Tutup akses terpilih`, `Buka semua yang memenuhi syarat`) melalui modal konfirmasi yang merinci ujian terdampak, mengecualikan draf (`Belum bisa diatur` / `Tidak ikut diproses`), dan menjamin siswa `IN_PROGRESS` tidak diputus saat akses ditutup.
+     - **Pemantauan & Hasil Terpadu (`W12/W13` `/monitoring`):** Pilih kelas → pilih ujian → tab `Sedang mengerjakan`, `Sudah mengirim`, `Belum mulai`, `Perlu diperiksa` (khusus ujian ber-esai/isian singkat), dan `Nilai dan hasil` (3 kolom terpisah sesuai `D-47`: `Nilai sementara otomatis`, `Pemeriksaan`, `Nilai akhir`). Dilengkapi tombol kembali ke `/monitoring` dari `/results/detail`, `/grading`, `/exceptions`, dan `/publication`.
+     - **Notifikasi Peran (`W22` `/notifications`):** Difilter per peran (`H.myNotifs()`), memuat jenis kejadian, waktu, konteks kelas/ujian, tombol `Buka detail`, dan pernyataan jujur bahwa polling ~20 detik (`R-08`) belum aktif tanpa server.
+  3. **Polish Terarah Aplikasi Android Siswa (`prototype/android/android.js`, `prototype/assets/android.css`):**
+     - Mempertahankan desain hangat `#FCFBF7` dan 16 layar (`A01–A16`).
+     - Menambahkan pembaruan progres real-time (`updProg()` pada `#qdone` `Terjawab: X/4` dan `#qprog` `role="progressbar"`) termasuk saat mengetik jawaban singkat dan esai di `A07`, memperjelas bar tombol bawah `.qnav` (`← Sebelumnya` / `Berikutnya →` / `Periksa & Kirim`), menambahkan keterangan jujur simulasi penyimpanan perangkat & sinkronisasi server di memori peramban, merapikan `.panel .demohd`, dan memastikan tampilan bebas overflow horizontal pada `390×844` (`@media (max-width:540px)`).
+  4. **Diagnosis & Perbaikan Runner Uji Otomatis (`prototype/tests/run-tests.ps1`, `prototype/tests/stage3-tests.html`):**
+     - Mengatasi timeout Chromium pada `file://` → `localhost` dengan menyajikan direktori `prototype/` melalui server HTTP lokal PowerShell (`http://localhost:<port>/`) dan mengirim laporan ke `POST /__report` pada origin yang sama, serta menambahkan suite uji `tAndroid()` (`M5`).
+- **Pengujian yang Benar-Benar Dilakukan (`TERVERIFIKASI`):**
+  1. **Suite Uji Otomatis Peramban Nyata (`prototype/tests/run-tests.ps1` di Microsoft Edge Headless):**
+     - **Total Pengujian:** **141 pengujian** (`M1 Navigasi & peran`: 12, `G/K Sidebar & responsif`: 22, `M2 Alur Guru`: 24, `M3 Alur Admin`: 24, `M4 Pemantauan & hasil`: 19, `H Komponen status`: 8, `Sapuan 176 rute×peran×state`: 2, `J Notifikasi`: 4, `K Aksesibilitas dasar`: 6, `M5 Alur Android Siswa`: 20).
+     - **Hasil Aktual:** **`LULUS 141 | GAGAL 0 | TIDAK DAPAT DIUJI 0`**.
+  2. **Inspeksi Visual Tangkapan Layar Nyata (`M6`):**
+     - Mengambil dan memeriksa 9 tangkapan layar PNG menggunakan Microsoft Edge Headless (`--headless=new --force-device-scale-factor=1 --screenshot`) pada ukuran `1366×768` (desktop Admin & Guru, sidebar ringkas & diperluas), `768×900` (tablet), `390×844` (HP drawer & Android siswa), dan `1100×840` (Android siswa + panel kontrol demo).
+- **Keputusan Terbuka:** Seluruh item `OQ-xx` di `docs/DECISION_LOG.md` tetap dijaga terbuka tanpa dikunci sepihak.
+
+---
+
 ## [2026-10-24 20:42 WITA] — Misi Lanjutan: Penyelesaian Tuntas Misi A & Misi B, Inspeksi Visual Browser Nyata, Validasi WCAG 2.1 AA, dan Sinkronisasi Dokumen
 
 - **Tujuan Pekerjaan:**

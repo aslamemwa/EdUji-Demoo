@@ -1,10 +1,10 @@
 /* Android siswa — "Calm & Friendly Learning Space" (spesifikasi awal Tahap 3)
    Representasi HTML yang menyerupai layar Android. BUKAN aplikasi Android asli. */
-body{font-size:14px;margin:0;background:#E2E8F0}
+*,*::before,*::after{box-sizing:border-box}body{font-size:14px;margin:0;background:#E2E8F0;color:var(--text-primary)}
 .stage{display:flex;gap:24px;padding:16px;align-items:flex-start;justify-content:center;flex-wrap:wrap}
 .panel{background:#fff;border:1px solid var(--border);border-radius:8px;padding:14px;width:340px;font-size:13px;line-height:19px}
 .panel h2{font-size:14px;margin:10px 0 6px}
-.panel .demohd{background:#0F172A;color:#FCD34D;margin:-14px -14px 10px;padding:8px 14px;font-weight:700;font-size:12px;border-bottom:3px dashed #FCD34D;border-radius:8px 8px 0 0}
+.panel .demohd{background:#0F172A;color:#F8FAFC;margin:-14px -14px 10px;padding:8px 14px;font-weight:600;font-size:12px;border-bottom:1px solid #334155;border-radius:8px 8px 0 0}
 .panel label{display:flex;gap:6px;align-items:center;margin:4px 0}
 .panel select,.panel input[type=text]{font:inherit;padding:3px 6px;border:1px solid var(--border-strong);border-radius:4px;max-width:170px}
 .jump{display:grid;grid-template-columns:1fr 1fr;gap:4px}
@@ -35,11 +35,11 @@ body{font-size:14px;margin:0;background:#E2E8F0}
 .box{border:1.5px solid;border-radius:12px;padding:12px;margin:10px 0;font-size:15px;line-height:22px}
 .input{width:100%;min-height:56px;border:1.5px solid var(--border-strong);border-radius:12px;padding:10px 12px;font:inherit;font-size:18px;background:#fff}
 textarea.input{min-height:140px}
-.opt{display:flex;align-items:center;gap:12px;min-height:56px;width:100%;text-align:left;background:#fff;border:1.5px solid var(--border-strong);border-radius:12px;padding:8px 12px;margin-bottom:10px;font:inherit;font-size:17px;cursor:pointer}
+.opt{display:flex;align-items:center;gap:12px;min-height:58px;width:100%;text-align:left;background:#fff;border:1.5px solid var(--border-strong);border-radius:12px;padding:10px 14px;margin-bottom:10px;font:inherit;font-size:17px;line-height:24px;cursor:pointer;transition:border-color .12s,background-color .12s}.opt:hover{border-color:#64748B}
 .opt .ltr{width:34px;height:34px;border-radius:999px;border:2px solid var(--border-strong);display:flex;align-items:center;justify-content:center;font-weight:700;flex:none}
 .opt.sel{border:2px solid var(--primary);background:#EFF6FF}
 .opt.sel .ltr{background:var(--primary);border-color:var(--primary);color:#fff}
-.qcard{background:#fff;border:1.5px solid var(--border-strong);border-radius:16px;padding:14px;margin-bottom:12px;font-size:18px;line-height:28px;font-weight:500}
+.qcard{background:#fff;border:1.5px solid var(--border-strong);border-radius:16px;padding:16px;margin-bottom:12px;font-size:18px;line-height:28px;font-weight:500}.qnav{display:flex;gap:10px;margin-top:auto;padding-top:10px;border-top:1px solid var(--border)}.qnav .big{margin-top:0;flex:1}
 .prog{height:8px;background:var(--border);border-radius:99px;overflow:hidden;margin:6px 0 10px}
 .prog i{display:block;height:100%;background:var(--primary)}
 .center{text-align:center;padding:12px 0}
@@ -59,3 +59,9 @@ textarea.input{min-height:140px}
 .sample{font-size:10px;font-weight:700;color:#7C2D12;background:#FFEDD5;border:1px solid #FDBA74;border-radius:4px;padding:0 5px}
 .opennote{border:1.5px dashed var(--caution-bd);background:#FFFBEB;border-radius:10px;padding:8px 10px;font-size:12px;line-height:16px;color:var(--caution-fg);margin:8px 0}
 .foot{margin-top:auto;padding-top:10px;font-size:12px;color:var(--text-muted);text-align:center}
+@media (max-width:540px){
+  .stage{padding:8px;gap:16px}
+  .stage>div{width:100%;max-width:360px}
+  .phone{width:100%;max-width:360px;height:720px;margin:0 auto}
+  .panel,.cap{width:100%;max-width:360px;margin-left:auto;margin-right:auto}
+}
