@@ -64,14 +64,14 @@
     user: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></svg>',
     chev: '<svg class="nav-chev" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>',
     dot: '<span class="dot" aria-hidden="true"></span>',
-    dotRing: '<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="6" r="4"/></svg>',
-    dotHalf: '<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="6" cy="6" r="4.2"/><path d="M6 1.8a4.2 4.2 0 0 1 0 8.4z" fill="currentColor"/></svg>',
-    sq: '<svg viewBox="0 0 12 12" fill="currentColor"><rect x="2.5" y="2.5" width="7" height="7" rx="1.5"/></svg>',
-    check: '<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.2 6.2 4.8 8.8 9.8 3.2"/></svg>',
-    warn: '<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 1.5 11 10H1L6 1.5z"/><path d="M6 5v2.2"/><circle cx="6" cy="8.7" r=".5" fill="currentColor"/></svg>',
-    clock: '<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="4.5"/><path d="M6 3.5V6l1.8 1.2"/></svg>',
-    x: '<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m3 3 6 6M9 3l-6 6"/></svg>',
-    lock: '<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.2" y="5.2" width="7.6" height="5.3" rx="1.2"/><path d="M3.8 5.2V3.8a2.2 2.2 0 0 1 4.4 0v1.4"/></svg>'
+    dotRing: '<svg viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.75"><circle cx="6" cy="6" r="3.3"/></svg>',
+    dotHalf: '<svg viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="6" cy="6" r="3.6"/><path d="M6 2.4a3.6 3.6 0 0 1 0 7.2z" fill="currentColor"/></svg>',
+    sq: '<svg viewBox="0 0 12 12" width="12" height="12" fill="currentColor"><rect x="3" y="3" width="6" height="6" rx="1.2"/></svg>',
+    check: '<svg viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.2 6.2 4.8 8.8 9.8 3.2"/></svg>',
+    warn: '<svg viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 1.5 11 10H1L6 1.5z"/><path d="M6 5v2.2"/><circle cx="6" cy="8.7" r=".5" fill="currentColor"/></svg>',
+    clock: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+    x: '<svg viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m3 3 6 6M9 3l-6 6"/></svg>',
+    lock: '<svg viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.2" y="5.2" width="7.6" height="5.3" rx="1.2"/><path d="M3.8 5.2V3.8a2.2 2.2 0 0 1 4.4 0v1.4"/></svg>'
   };
 
   function icon(name) { return ICONS[name] || ""; }
@@ -300,7 +300,7 @@
         var cnt = c.badge ? '<span class="nav-count">' + c.badge + "</span>" : "";
         return '<a href="#' + c.to + '" class="nav-sub' + (cOn ? " on" : "") + '"' + (cOn ? ' aria-current="page"' : "") + '><span class="nav-txt">' + esc(c.label) + "</span>" + cnt + "</a>";
       }).join("");
-      return '<div class="nav-group' + (isOpen ? " open" : "") + '">' +
+      return '<div class="nav-group' + (isOpen ? " is-open" : "") + '">' +
         '<button type="button" class="nav-parent' + (hasActiveChild ? " active-grp" : "") + '" title="' + esc(item.label) + '" aria-expanded="' + isOpen + '" onclick="A.toggleGrp(\'' + item.id + "','" + item.children[0].to + "')\">" +
         '<span class="nav-ic" aria-hidden="true">' + icon(item.icon) + '</span><span class="nav-txt">' + esc(item.label) + "</span>" + ICONS.chev + "</button>" +
         '<div class="nav-children">' + childrenHtml + "</div></div>";

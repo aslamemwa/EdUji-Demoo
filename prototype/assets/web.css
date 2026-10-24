@@ -31,13 +31,13 @@ a:hover {
 .demo {
   background: var(--slate-950);
   color: var(--slate-300);
-  padding: 6px 16px;
+  padding: 5px 14px;
   min-height: 36px;
   display: flex;
   flex-wrap: wrap;
-  gap: 10px 14px;
+  gap: 6px 10px;
   align-items: center;
-  font-size: 12px;
+  font-size: 11.5px;
   position: sticky;
   top: 0;
   z-index: 60;
@@ -47,21 +47,21 @@ a:hover {
 .demo .demo-tag {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   background: var(--slate-800);
   color: var(--slate-100);
   border: 1px solid var(--slate-700);
   border-radius: 4px;
-  padding: 1px 7px;
+  padding: 1px 6px;
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 500;
   letter-spacing: 0.01em;
 }
 
 .demo label {
   display: inline-flex;
-  gap: 5px;
+  gap: 4px;
   align-items: center;
   color: var(--slate-400);
   font-weight: 500;
@@ -70,9 +70,9 @@ a:hover {
 .demo select,
 .demo input {
   font-family: inherit;
-  font-size: 11.5px;
-  padding: 2px 7px;
-  height: 24px;
+  font-size: 11px;
+  padding: 1px 6px;
+  height: 23px;
   border-radius: 4px;
   border: 1px solid var(--slate-700);
   background: var(--slate-900);
@@ -87,13 +87,13 @@ a:hover {
 }
 
 .demo input {
-  width: 118px;
+  width: 96px;
 }
 
 .demo .demo-links {
   margin-left: auto;
   display: inline-flex;
-  gap: 12px;
+  gap: 10px;
   align-items: center;
 }
 
@@ -393,7 +393,7 @@ a:hover {
   flex: none;
 }
 
-.nav-group.open .nav-chev {
+.nav-group.is-open .nav-chev {
   transform: rotate(90deg);
   color: var(--slate-600);
 }
@@ -407,7 +407,7 @@ a:hover {
   gap: 1px;
 }
 
-.nav-group.open .nav-children {
+.nav-group.is-open .nav-children {
   display: flex;
 }
 
@@ -584,7 +584,8 @@ h2 {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  border: 1px solid;
+  border-width: 1px;
+  border-style: solid;
   border-radius: 999px;
   padding: 3px 10px;
   font-size: 12px;
@@ -602,7 +603,8 @@ h2 {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  border: 1px solid;
+  border-width: 1px;
+  border-style: solid;
   border-radius: var(--radius-sm);
   padding: 2px 8px;
   font-size: 12px;
@@ -872,7 +874,8 @@ tr:last-child td {
 
 /* ---------- Catatan Konteks, Placeholder Keputusan Terbuka (Tanpa Kuning Mencolok), & Chip ---------- */
 .note {
-  border: 1px solid;
+  border-width: 1px;
+  border-style: solid;
   border-radius: var(--radius-sm);
   padding: 10px 14px;
   margin: 10px 0;
@@ -923,7 +926,8 @@ tr:last-child td {
   padding: 8px 16px;
   font-size: 13px;
   font-weight: 500;
-  border-bottom: 1px solid;
+  border-bottom-width: 1px;
+  border-bottom-style: solid;
   display: flex;
   gap: 12px;
   align-items: center;
@@ -1215,16 +1219,31 @@ tr:last-child td {
   flex: none;
 }
 
+.act-ic svg {
+  width: 15px;
+  height: 15px;
+  flex: none;
+}
+
 /* ---------- Responsivitas Tablet & Mobile (<1024px) ---------- */
 .side-backdrop {
   display: none;
+}
+
+@media (max-width: 1180px) {
+  .demo {
+    position: relative;
+  }
+  .hdr {
+    top: 0;
+  }
 }
 
 @media (max-width: 1023px) {
   .side {
     position: fixed;
     left: -268px;
-    top: 88px;
+    top: 52px;
     bottom: 0;
     width: 256px;
     z-index: 75;
@@ -1237,7 +1256,7 @@ tr:last-child td {
   .side-backdrop.show {
     display: block;
     position: fixed;
-    inset: 88px 0 0 0;
+    inset: 52px 0 0 0;
     background: rgba(15, 23, 42, 0.35);
     z-index: 70;
   }
@@ -1249,5 +1268,28 @@ tr:last-child td {
   }
   .hide-t {
     display: none;
+  }
+}
+
+@media (max-width: 900px) {
+  .hdr .pill small {
+    display: none;
+  }
+  .user span:not(.user-role) {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .hdr {
+    padding: 0 10px;
+    gap: 6px;
+  }
+  .kv {
+    grid-template-columns: 1fr;
+    gap: 2px 0;
+  }
+  .kv dd {
+    margin-bottom: 8px;
   }
 }

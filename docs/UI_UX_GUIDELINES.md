@@ -79,7 +79,7 @@ Status `ExamClassAccess = OPEN` (*Sedang Dibuka*) saja **tidak pernah dianggap c
 
 ### 6.3 Kejelasan Alur Penilaian, Jawaban Terlambat, dan Publikasi Hasil (`[DITETAPKAN: D-16, D-35, D-47]` | `[TERBUKA: Kewenangan & Aturan Publikasi OQ-18, OQ-12]`)
 - **Pembedaan Tegas Tiga Komponen Penilaian **[DITETAPKAN]**:**
-  Sistem **tidak boleh menganggap nilai sementara dan nilai akhir sebagai hal yang sama**, serta wajib mempertahankan seluruh kebutuhan baseline ([PROJECT_BASELINE.md §3.3, §5.8, §10](file:///c:/Users/User/Downloads/EduExam/PROJECT_BASELINE.md#L237-L247)):
+  Sistem **tidak boleh menganggap nilai sementara dan nilai akhir sebagai hal yang sama**, serta wajib mempertahankan seluruh kebutuhan baseline ([PROJECT_BASELINE.md §3.3, §5.8, §10](../PROJECT_BASELINE.md)):
   1. **Nilai Sementara Otomatis (`provisional_score`):** Dihitung otomatis dari soal Pilihan Ganda, Benar/Salah, dan Jawaban Singkat yang cocok pasti dengan aturan normalisasi.
   2. **Jawaban yang Perlu Diperiksa (`NEEDS_REVIEW` & Esai) serta Jawaban Terlambat:**
      - Jawaban Esai dan Jawaban Singkat yang tidak dapat dipastikan ditandai **`NEEDS_REVIEW`** (*Perlu Diperiksa*) untuk dinilai manual oleh Guru.

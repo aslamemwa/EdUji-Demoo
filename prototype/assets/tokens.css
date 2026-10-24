@@ -24,7 +24,7 @@
   --bg-muted: #F8FAFC;
   --text-primary: #0F172A;
   --text-secondary: #475569;
-  --text-muted: #64748B;
+  --text-muted: #526071;
 
   /* Batas & Fokus */
   --border: #E2E8F0;
@@ -37,8 +37,8 @@
   --primary-hover: #1E40AF;
   --web-primary: #0F172A;
   --web-primary-hover: #1E293B;
-  --danger: #DC2626;
-  --danger-hover: #B91C1C;
+  --danger: #B91C1C;
+  --danger-hover: #991B1B;
 
   /* Token Semantik Status (Tenang, Terukur, Terpisah per Sumbu) */
   --neutral-fg: #334155;

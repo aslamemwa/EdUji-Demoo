@@ -1,9 +1,9 @@
 # AI PROJECT STATE — MEMORI PROYEK BERKELANJUTAN EDUEXAM
 
-**Pembaruan Terakhir:** 2026-10-24 19:40 WITA (UTC+8)  
+**Pembaruan Terakhir:** 2026-10-24 20:42 WITA (UTC+8)  
 **Sumber Kebenaran Utama:** [`PROJECT_BASELINE.md`](../PROJECT_BASELINE.md) *(DILARANG DIUBAH)*  
 **Repositori GitHub:** `https://github.com/aslamemwa/EduExamm` (branch `main`)  
-**Dokumen Pendukung Kronologis:** [`docs/AI_WORKLOG.md`](AI_WORKLOG.md) · [`docs/DECISION_LOG.md`](DECISION_LOG.md)
+**Dokumen Pendukung Kronologis:** [`docs/AI_WORKLOG.md`](AI_WORKLOG.md) · [`docs/AI_RECOVERY_REPORT.md`](AI_RECOVERY_REPORT.md) · [`docs/DECISION_LOG.md`](DECISION_LOG.md)
 
 Dokumen ini adalah sumber ringkasan tunggal (*single source of truth* ringkasan kerja) yang selalu diperbarui setelah setiap unit pekerjaan selesai agar pemilik proyek, ChatGPT (melalui GitHub), maupun AI coding agent di perangkat mana pun dapat langsung memahami posisi faktual proyek tanpa membaca riwayat chat lama.
 
@@ -134,7 +134,7 @@ Seluruh item berikut berstatus `[TERBUKA]` di [`docs/DECISION_LOG.md`](DECISION_
   - **Header Tabel (`th`):** `12px`, `font-weight: 500`–`600`, `line-height: 16px`, warna `#475569`.
   - **Navigasi Sidebar:** `13.5px`, `font-weight: 500`, `line-height: 20px`.
   - **Badge / Status:** `12px`, `font-weight: 500`, `line-height: 16px`.
-  - **Teks Sekunder & Helper (`.meta`, `.count`):** `12.5px`, `font-weight: 400`, `line-height: 18px`, warna `#64748B`.
+  - **Teks Sekunder & Helper (`.meta`, `.count`):** `12.5px`, `font-weight: 400`, `line-height: 18px`, warna `#526071` (`--text-muted` yang telah diverifikasi lulus kontras WCAG 2.1 AA di atas latar `#FFFFFF` = `6.42:1`, `#F8FAFC` = `6.14:1`, dan `#F1F5F9` = `5.86:1`).
 
 ### 7.4 Navigasi, Layout, dan Komponen
 - **Sidebar Collapsible (Desktop & Mobile):**
@@ -179,51 +179,57 @@ Seluruh item berikut berstatus `[TERBUKA]` di [`docs/DECISION_LOG.md`](DECISION_
    - Audit kelemahan visual prototipe Web v1 terdokumentasi di `docs/prototype/PROGRESS_REPORT.md` dan keempat dokumen serah-terima di `docs/ANTIGRAVITY_*.md`.
 4. **Pemulihan Konteks (Misi 0) & Pembentukan Memori Proyek Berkelanjutan (Misi A) di Laptop Baru (`TERVERIFIKASI` — Commit Lokal `f882ceb`):**
    - Verifikasi keutuhan seluruh file di `c:\Users\Aslam Azlan\OneDrive\Documents\Proyek\Aplikasi\EduExamm`, audit kesesuaian kode prototipe terhadap `PROGRESS_REPORT.md`, serta pembuatan `docs/AI_PROJECT_STATE.md` dan `docs/AI_WORKLOG.md`.
-5. **Implementasi Revisi UI/UX Prototipe Website Tahap 3 (Misi B — `TERVERIFIKASI` di Kode / Commit Lokal `f882ceb`, `MENUNGGU PERSETUJUAN` untuk Review Visual Pemilik):**
-   - Pembaruan sistem token tipografi & warna (`prototype/assets/tokens.css`), pembersihan *visual noise* & penataan ulang komponen bergaya SaaS modern (`prototype/assets/web.css`), penambahan ikon SVG Lucide inline + collapsible sidebar (desktop `248px` / `60px` icon-rail & mobile drawer) + collapsible accordion submenu + breadcrumb dinamis (`prototype/web/web-core.js`), penghapusan 4 kartu statistik dekoratif pada Dashboard Guru `W05` serta penyelarasan seluruh halaman `W01–W24` (`prototype/web/pages-1.js`, `prototype/web/pages-2.js`, `prototype/web/index.html`, `prototype/index.html`).
-   - Terverifikasi melalui pengujian eksekusi runtime JScript pada 184 kombinasi rute–peran–state (`23` rute mencakup `W01–W24` × `2` peran × `4` state) + toggle sidebar/submenu dengan **0 error**, serta pemeriksaan kelengkapan 52 token CSS pada `web.css` dan `android.css` (**0 token hilang**).
-6. **Audit Pasca-Baterai Habis & Laporan Pemulihan (`TERVERIFIKASI`):**
-   - Pemeriksaan `git fsck --full`, keutuhan byte seluruh file (`NUL=False`), pengujian ulang 184 kombinasi rute JScript pasca-reboot, serta pembuatan `docs/AI_RECOVERY_REPORT.md`.
+5. **Implementasi Revisi UI/UX Prototipe Website Tahap 3 (Misi B — `TERVERIFIKASI` di Kode & Headless Browser, `MENUNGGU PERSETUJUAN` untuk Review Pemilik):**
+   - Pembaruan sistem token tipografi & warna (`prototype/assets/tokens.css`), pembersihan *visual noise* & penataan ulang komponen bergaya SaaS modern (`prototype/assets/web.css`), penambahan ikon SVG Lucide inline + collapsible sidebar (desktop `248px` / `60px` icon-rail & mobile drawer) + collapsible accordion submenu (`.nav-group.is-open`) + breadcrumb dinamis (`prototype/web/web-core.js`), penghapusan 4 kartu statistik dekoratif pada Dashboard Guru `W05` serta penyelarasan seluruh halaman `W01–W24` (`prototype/web/pages-1.js`, `prototype/web/pages-2.js`, `prototype/web/index.html`, `prototype/index.html`).
+   - Terverifikasi melalui:
+     - Uji eksekusi runtime JScript pada **184 kombinasi rute–peran–state** (`23` rute mencakup `W01–W24` × `2` peran × `4` state) + **48 handler interaktif (`window.A.*`)** dengan **0 error**.
+     - Uji eksekusi runtime JScript pada **16 layar Android (`A01–A16`)** dengan **0 error**.
+     - Inspeksi visual nyata menggunakan tangkapan layar **Microsoft Edge Headless (`--headless=new --screenshot`)** pada resolusi desktop (`1366x768`) dan tablet (`768x900`), serta perbaikan 5 detail visual/responsif (eliminasi bentrokan class `.open` vs `.nav-group.is-open`, perbaikan border-color lembut `.badge`/`.pill`/`.note`, ukuran ikon SVG `.act-ic`, tata letak responsif `.demo` & `.hdr` pada `<1180px` dan `<900px`).
+     - Verifikasi matematis rasio kontras warna **WCAG 2.1 Level AA (`>= 4.5:1`)** pada seluruh **17 pasangan teks/latar** di `tokens.css` (**17/17 LULUS**).
+6. **Audit Pasca-Baterai Habis, Penyelesaian Misi Lanjutan, & Sinkronisasi Dokumen (`TERVERIFIKASI`):**
+   - Pemeriksaan `git fsck --full`, keutuhan byte seluruh file (`NUL=False`), pembuatan `docs/AI_RECOVERY_REPORT.md`, serta penyelarasan `README.md` (status Tahap 3 & tautan memori AI) dan `docs/UI_UX_GUIDELINES.md` (perbaikan tautan relatif `../PROJECT_BASELINE.md`).
 
 ---
 
 ## 10. Pekerjaan yang Belum Selesai dan Langkah Berikutnya
 
 1. **Push Commit Lokal ke GitHub (`origin/main`) oleh Pemilik (`MENUNGGU TINDAKAN PEMILIK`):**
-   - Commit lokal `f882ceb` (beserta commit dokumentasi audit ini) sudah tersimpan aman di Git lokal (`main`), namun belum ter-push ke `origin/main` karena terminal non-interaktif belum memiliki kredensial login GitHub (`fatal: could not read Username for 'https://github.com': terminal prompts disabled`). Pemilik dapat menekan **Push origin** di GitHub Desktop atau menjalankan `git push origin main` di terminal interaktif.
+   - Seluruh commit Misi A, Misi B, Misi Audit, dan Misi Lanjutan sudah tersimpan aman di Git lokal (`main`), namun belum ter-push ke `origin/main` karena terminal non-interaktif belum memiliki kredensial login GitHub (`fatal: could not read Username for 'https://github.com': terminal prompts disabled`). Pemilik dapat menekan **Push origin** di GitHub Desktop atau menjalankan `git push origin main` di terminal interaktif.
 2. **Review Pemilik atas Hasil Visual Revisi Tahap 3 (`MENUNGGU PERSETUJUAN`):**
-   - Pemilik meninjau prototipe hasil revisi Misi B secara visual di browser (`prototype/index.html` dan `prototype/web/index.html`) dan memutuskan apakah sudah siap atau memerlukan penyesuaian tambahan.
-3. **Sinkronisasi Dokumentasi Tahap 3 (`BELUM DIKERJAKAN`):**
-   - Menyelaraskan `README.md`, `docs/UI_UX_GUIDELINES.md`, `docs/prototype/WEB_WIREFRAMES.md`, dan penambahan nomor keputusan baru di `docs/DECISION_LOG.md` setelah revisi visual disetujui pemilik.
+   - Pemilik meninjau prototipe hasil revisi Misi B secara visual di browser (`prototype/index.html` dan `prototype/web/index.html`) dan memberikan persetujuan akhir Tahap 3 atau catatan revisi tambahan.
+3. **Penomoran Keputusan UI Baru di `DECISION_LOG.md` Pasca-Persetujuan (`MENUNGGU PERSETUJUAN`):**
+   - Menambahkan nomor `D-xx` resmi di `docs/DECISION_LOG.md` setelah pemilik menyetujui hasil akhir Tahap 3.
 4. **Tahap 4 s.d. Tahap 9 (`BELUM DIKERJAKAN`):**
-   - Dilarang dimulai sebelum Tahap 3 dinyatakan selesai oleh pemilik.
+   - Dilarang dimulai sebelum Tahap 3 dinyatakan selesai dan disetujui oleh pemilik.
 
 ---
 
 ## 11. Masalah, Risiko, Konflik Dokumen, dan Hal yang Belum Terverifikasi
 
-1. **Ketidaksinkronan Teks Status di Beberapa Dokumen (`TERVERIFIKASI`):**
-   - `README.md` baris 5 masih menulis *"tahap dokumentasi. Belum ada UI..."*, sementara baris 66 menulis *"Tahap 3 Selesai"*, sedangkan Tahap 3 saat ini berada pada posisi selesai implementasi revisi prototipe Web Misi B dan menunggu review pemilik.
+1. **Sinkronisasi Teks Status `README.md` & Tautan `UI_UX_GUIDELINES.md` (`TERVERIFIKASI — Sudah Diperbaiki`):**
+   - Ketidaksinkronan teks status pada `README.md` baris 5 dan baris 66 serta path laptop lama pada `docs/UI_UX_GUIDELINES.md` baris 82 telah diperbaiki pada Misi Lanjutan.
 2. **Pencatatan Keputusan UI Tahap 3 (`TERVERIFIKASI`):**
-   - Tiga keputusan tata letak di `ANTIGRAVITY_MEMORY.md` §5.2 (halaman publikasi Varian P-2 di `W17`, penyembunyian jam penguncian di layar Android siswa, dan tombol "Kirim Ulang Sekarang" bersyarat `unsynced > 0`) sudah diterapkan di kode prototipe tetapi belum diberi nomor `D-xx` di `DECISION_LOG.md`.
+   - Tiga keputusan tata letak di `ANTIGRAVITY_MEMORY.md` §5.2 (halaman publikasi Varian P-2 di `W17`, penyembunyian jam penguncian di layar Android siswa, dan tombol "Kirim Ulang Sekarang" bersyarat `unsynced > 0`) sudah diterapkan di kode prototipe dan menunggu persetujuan pemilik sebelum diberi nomor `D-xx` baru di `DECISION_LOG.md`.
 3. **Pemisahan Modul pada Submenu Sidebar (`TERVERIFIKASI`):**
-   - Pengelompokan submenu collapsible di sidebar (`Soal & Wadah Ujian`, `Penilaian & Hasil`, `Pengaturan & Sistem`) telah diimplementasikan pada `web-core.js` dengan tetap menjaga keterpisahan modul sesuai `D-44`.
-4. **Path Laptop Lama pada Sebagian Tautan Dokumen (`TERVERIFIKASI`):**
-   - `docs/UI_UX_GUIDELINES.md` baris 82 masih memuat path absolut dari laptop lama (`C:\Users\User\...`), sedangkan `docs/prototype/PROGRESS_REPORT.md` telah diperbarui menggunakan path relatif repositori.
-5. **Pengujian Kontras Warna WCAG 2.1 AA, Pemeriksaan Visual Langsung oleh Pemilik, & Pemeriksaan Merek DJKI (`DILAPORKAN TAPI BELUM DIVERIFIKASI` / `BELUM DIKERJAKAN`):**
-   - Meskipun eksekusi JavaScript (184 kombinasi rute) dan token CSS telah diverifikasi secara terprogram, tampilan visual akhir di browser pemilik, rasio kontras warna aktual WCAG 2.1 AA, serta pemeriksaan merek resmi di DJKI/PDKI (`OQ-29`) masih menunggu verifikasi.
+   - Pengelompokan submenu collapsible di sidebar (`Soal & Wadah Ujian`, `Penilaian & Hasil`, `Pengaturan & Sistem`) telah diimplementasikan pada `web-core.js` (`.nav-group.is-open`) dengan tetap menjaga keterpisahan modul sesuai `D-44`.
+4. **Kontras Warna WCAG 2.1 AA (`TERVERIFIKASI — 17/17 Lulus`):**
+   - Seluruh 17 kombinasi token warna teks dan latar belakang di `prototype/assets/tokens.css` telah diuji secara matematis dan memenuhi standar WCAG 2.1 Level AA (`>= 4.5:1`, rentang aktual `5.10:1` s.d. `19.90:1`).
+5. **Pemeriksaan Merek Resmi DJKI/PDKI (`BELUM DIKERJAKAN` — `OQ-29`):**
+   - Pemeriksaan merek resmi `EduExam` (dan cadangan `EdUji`) di pangkalan data DJKI/PDKI tetap berstatus pekerjaan terpisah di luar pengkodean prototipe.
 
 ---
 
 ## 12. Catatan Perubahan Terakhir
 
-- **Waktu:** `2026-10-24 19:40 WITA (UTC+8)`
+- **Waktu:** `2026-10-24 20:42 WITA (UTC+8)`
 - **Pekerjaan:**
-  - **Misi A:** Pemulihan konteks penuh di laptop baru, audit faktual kondisi desain prototipe v1, serta pembuatan sistem memori proyek berkelanjutan (`docs/AI_PROJECT_STATE.md` dan `docs/AI_WORKLOG.md`).
-  - **Misi B:** Implementasi revisi UI/UX prototipe Website Admin/Guru Tahap 3 (`W01–W24`) sesuai arah visual **"Clean Slate & Calm Precision"** (tipografi `Geist Sans`/`Inter` + `Geist Mono`, palet netral Slate/Zinc, penghapusan border putus-putus kuning & kartu angka dekoratif `W05`, badge 5 sumbu dengan ikon SVG Lucide bersih, collapsible sidebar desktop/mobile, collapsible accordion submenu, dan breadcrumb hierarkis).
-- **File Terdampak:**
-  - `docs/AI_PROJECT_STATE.md` *(baru)*
-  - `docs/AI_WORKLOG.md` *(baru)*
+   - **Misi A & Misi B (Penyelesaian Tuntas / Misi Lanjutan):** Inspeksi visual menggunakan Microsoft Edge Headless (`1366x768` & `768x900`), perbaikan 5 detail visual/CSS/responsif (`.nav-group.is-open`, border lembut `.badge`/`.pill`/`.note`, ukuran SVG `.act-ic`, responsivitas `.demo` & `.hdr`), validasi matematis kontras warna WCAG 2.1 Level AA (`17/17` pasangan lulus `>= 4.5:1`), pengujian otomatis 184 rute Web + 48 handler interaktif + 16 layar Android (`0 error`), serta sinkronisasi `README.md`, `docs/UI_UX_GUIDELINES.md`, `docs/prototype/PROGRESS_REPORT.md`, `docs/AI_RECOVERY_REPORT.md`, `docs/AI_PROJECT_STATE.md`, dan `docs/AI_WORKLOG.md`.
+- **File Terdampak (Kumulatif Misi A, Misi B, Audit, & Misi Lanjutan):**
+  - `README.md` *(diperbarui)*
+  - `docs/UI_UX_GUIDELINES.md` *(diperbarui)*
+  - `docs/AI_PROJECT_STATE.md` *(baru & diperbarui)*
+  - `docs/AI_WORKLOG.md` *(baru & diperbarui)*
+  - `docs/AI_RECOVERY_REPORT.md` *(baru & diperbarui)*
   - `docs/prototype/PROGRESS_REPORT.md` *(diperbarui)*
   - `prototype/index.html` *(diperbarui)*
   - `prototype/web/index.html` *(diperbarui)*
@@ -233,9 +239,9 @@ Seluruh item berikut berstatus `[TERBUKA]` di [`docs/DECISION_LOG.md`](DECISION_
   - `prototype/web/pages-1.js` *(diperbarui)*
   - `prototype/web/pages-2.js` *(diperbarui)*
 - **Hasil Pemeriksaan:**
-  - `PROJECT_BASELINE.md`, spesifikasi inti `docs/`, serta prototipe Android (`prototype/android/*`, `prototype/assets/android.css`) dipastikan tidak berubah.
-  - Uji runtime JScript merender 184 kombinasi rute–peran–state (`W01–W24`) + aksi toggle sidebar/submenu dengan **0 error**.
-  - Uji pencocokan variabel CSS antara `tokens.css`, `web.css`, dan `android.css` menghasilkan **0 variabel hilang**.
+  - `PROJECT_BASELINE.md`, spesifikasi inti `docs/`, serta kode prototipe Android (`prototype/android/*`, `prototype/assets/android.css`) dipastikan tidak berubah.
+  - Uji runtime JScript merender **184 kombinasi rute–peran–state (`W01–W24`) + 48 fungsi interaktif `window.A.*`** dengan **0 error**, serta **16 layar Android (`A01–A16`)** dengan **0 error**.
+  - Uji tangkapan layar browser nyata (Edge Headless) dan uji rasio kontras WCAG 2.1 AA (**17/17 lulus `>= 4.5:1`**) berhasil diverifikasi.
 
 ---
 

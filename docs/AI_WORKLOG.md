@@ -4,6 +4,31 @@ Dokumen ini mencatat riwayat pekerjaan proyek **EduExam** secara kronologis dan 
 
 ---
 
+## [2026-10-24 20:42 WITA] — Misi Lanjutan: Penyelesaian Tuntas Misi A & Misi B, Inspeksi Visual Browser Nyata, Validasi WCAG 2.1 AA, dan Sinkronisasi Dokumen
+
+- **Tujuan Pekerjaan:**
+  - Menyelesaikan seluruh sisa verifikasi visual nyata, audit kontras warna WCAG 2.1 AA, perbaikan detail UI/CSS/responsif, serta penyelarasan dokumentasi hingga ruang lingkup Misi A dan Misi B tuntas 100%.
+- **File yang Dibaca (`TERVERIFIKASI`):**
+  - `docs/AI_RECOVERY_REPORT.md`, `docs/AI_PROJECT_STATE.md`, `docs/AI_WORKLOG.md`, `docs/ANTIGRAVITY_RESTORE_CHECKLIST.md`, `docs/ANTIGRAVITY_HANDOFF.md`, `docs/prototype/PROGRESS_REPORT.md`, `PROJECT_BASELINE.md`, `docs/UI_UX_GUIDELINES.md`, `docs/DECISION_LOG.md`, `README.md`.
+- **Inspeksi Visual Nyata & Perbaikan Kode yang Dilakukan (`TERVERIFIKASI`):**
+  - Mengambil tangkapan layar nyata menggunakan **Microsoft Edge Headless (`msedge.exe --headless=new --screenshot`)** pada resolusi desktop (`1366x768`) dan tablet (`768x900`) untuk halaman `W01` (`/login`), `W04` (`/dashboard`), `W11` (`/exams/access`), dan `W13` (`/results`), lalu memperbaiki 5 temuan visual & aksesibilitas berikut:
+    1. **Perbaikan Bentrokan Class CSS `.open` vs `.nav-group.is-open` ([`prototype/web/web-core.js`](../prototype/web/web-core.js), [`prototype/assets/web.css`](../prototype/assets/web.css)):** Mengubah class state *accordion* grup navigasi dari `.nav-group.open` menjadi `.nav-group.is-open` agar tidak tertimpa aturan kotak catatan `.open` (`OQ-xx`), sehingga header grup navigasi (`Soal & Wadah Ujian`, `Penilaian & Hasil`, `Pengaturan & Sistem`) tampil bersih tanpa bingkai berlebih dan tanpa pemotongan teks.
+    2. **Perbaikan Spesifisitas Border Lembut `.badge`, `.pill`, `.note`, dan `.banner` ([`prototype/assets/web.css`](../prototype/assets/web.css)):** Mengganti shorthand `border: 1px solid;` menjadi `border-width: 1px; border-style: solid;` agar warna border lembut dari `.tone-*` (`--neutral-bd`, `--positive-bd`, `--caution-bd`, `--info-bd`, `--critical-bd`) di `tokens.css` tidak ter-reset menjadi `currentColor`.
+    3. **Proporsi Ikon SVG pada `.act-ic` & Indikator Mikro Badge ([`prototype/assets/web.css`](../prototype/assets/web.css), [`prototype/web/web-core.js`](../prototype/web/web-core.js)):** Menambahkan aturan `.act-ic svg { width: 15px; height: 15px; flex: none; }` dan merapikan dimensi SVG `ICONS.clock`, `ICONS.dotRing`, `ICONS.dotHalf`, dan `ICONS.sq`.
+    4. **Tata Letak Responsif `.demo`, `.hdr`, dan `.kv` pada Desktop `1366px`, Tablet `768px`, & Mobile `<=640px` ([`prototype/assets/web.css`](../prototype/assets/web.css)):** Merapikan padding `.demo` agar muat satu baris (`36px`) di layar `1366px`, mengubah `.demo` menjadi `position: relative` di bawah `1180px` agar tidak menimpa `.hdr`, menyembunyikan subteks sekunder header di bawah `900px` agar identitas `SDIT Al-Farih` tidak terpotong di tablet `768px`, serta mengubah `.kv` menjadi 1 kolom di bawah `640px`.
+    5. **Validasi & Penyesuaian Kontras Warna WCAG 2.1 Level AA ([`prototype/assets/tokens.css`](../prototype/assets/tokens.css)):** Memperbarui `--text-muted` dari `#64748B` menjadi `#526071` (`6.42:1` di atas `#FFFFFF`, `6.14:1` di atas `#F8FAFC`, `5.86:1` di atas `#F1F5F9`) dan `--danger` menjadi `#B91C1C` (`6.47:1` di atas `#FFFFFF`). Seluruh **17 pasangan warna teks/latar** kini lulus WCAG 2.1 Level AA (`>= 4.5:1`).
+- **Sinkronisasi Dokumentasi (`TERVERIFIKASI`):**
+  - [`README.md`](../README.md) — Memperbaiki kontradiksi status pada baris 5 dan menambahkan daftar dokumen memori AI berkelanjutan (`docs/AI_PROJECT_STATE.md`, `docs/AI_WORKLOG.md`, `docs/AI_RECOVERY_REPORT.md`).
+  - [`docs/UI_UX_GUIDELINES.md`](UI_UX_GUIDELINES.md) — Memperbaiki tautan path absolut laptop lama pada baris 82 menjadi path relatif `../PROJECT_BASELINE.md`.
+  - [`docs/prototype/PROGRESS_REPORT.md`](prototype/PROGRESS_REPORT.md), [`docs/AI_PROJECT_STATE.md`](AI_PROJECT_STATE.md), [`docs/AI_RECOVERY_REPORT.md`](AI_RECOVERY_REPORT.md), & [`docs/AI_WORKLOG.md`](AI_WORKLOG.md) — Diperbarui sesuai kondisi akhir.
+- **Pengujian yang Benar-Benar Dilakukan (`TERVERIFIKASI`):**
+  1. **Uji Runtime Otomatis Web (`cscript` JScript):** 23 rute (`W01–W24`) × 2 peran (`admin`, `teacher`) × 4 state (`normal`, `loading`, `empty`, `error`) = **184 kombinasi render + 48 pemanggilan handler interaktif (`window.A.*`)** → **LULUS (0 error)**.
+  2. **Uji Runtime Otomatis Android (`cscript` JScript):** 16 layar (`A01–A16`) via `window.D.jump` → **LULUS (0 error)**.
+  3. **Uji Tangkapan Layar Browser Nyata (Microsoft Edge Headless):** Verifikasi visual sebelum dan sesudah perbaikan pada `1366x768` dan `768x900` (seluruh file PNG sementara di `%TEMP%` telah dibersihkan setelah pemeriksaan).
+  4. **Uji Matematis Kontras WCAG 2.1 Level AA:** **17 dari 17 pasangan token lulus `>= 4.5:1`** (rentang `5.10:1` s.d. `19.90:1`).
+
+---
+
 ## [2026-10-24 12:15 WITA] — Misi Audit: Pemeriksaan Kondisi Terakhir Proyek Pasca-Baterai Habis & Pembuatan `AI_RECOVERY_REPORT.md`
 
 - **Tujuan Pekerjaan:**

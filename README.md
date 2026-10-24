@@ -2,7 +2,7 @@
 
 Platform ujian digital sekolah: website admin/guru, aplikasi Android siswa, backend/API bersama, dan database pusat.
 
-> **Status proyek:** tahap dokumentasi. Belum ada UI, endpoint, migration, atau kode aplikasi. Sumber acuan: [PROJECT_BASELINE.md](PROJECT_BASELINE.md).
+> **Status proyek:** **Tahap 3 (Prototipe UI/UX Statis & Wireframe Selesai Diimplementasikan — Menunggu Review/Persetujuan Pemilik Sebelum Tahap 4).** Belum ada backend, endpoint API produksi, migration database, atau kode aplikasi Next.js/Android native. Sumber acuan utama: [PROJECT_BASELINE.md](PROJECT_BASELINE.md) dan memori proyek berkelanjutan [docs/AI_PROJECT_STATE.md](docs/AI_PROJECT_STATE.md).
 
 ## Konfigurasi identitas (appName dan schoolName)
 
@@ -28,6 +28,9 @@ Keduanya dipakai terpisah di seluruh dokumen dan nanti di kode. Detail: [DATA_MO
 
 | Dokumen | Isi |
 |---|---|
+| [docs/AI_PROJECT_STATE.md](docs/AI_PROJECT_STATE.md) | **[UTAMA]** Ringkasan memori proyek berkelanjutan untuk ChatGPT (via GitHub) & AI coding agent |
+| [docs/AI_WORKLOG.md](docs/AI_WORKLOG.md) | Catatan riwayat pekerjaan kronologis beserta bukti file, pengujian, dan commit |
+| [docs/AI_RECOVERY_REPORT.md](docs/AI_RECOVERY_REPORT.md) | Laporan audit pemulihan dan penyelesaian akhir Misi A & Misi B |
 | [docs/PRD.md](docs/PRD.md) | Tujuan, peran, modul, kebutuhan fungsional/nonfungsional, di luar cakupan |
 | [docs/APP_FLOW.md](docs/APP_FLOW.md) | Alur admin, guru, siswa, dan gangguan; mesin status |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Komponen, lapisan, prinsip, sinkronisasi offline, struktur repo |

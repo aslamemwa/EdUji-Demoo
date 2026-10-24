@@ -113,16 +113,17 @@ Seluruh poin rencana pada Bagian 6 di atas telah dieksekusi pada prototipe stati
 
 1. **Tipografi & Token Desain ([`prototype/assets/tokens.css`](../../prototype/assets/tokens.css), [`prototype/web/index.html`](../../prototype/web/index.html), [`prototype/index.html`](../../prototype/index.html)):**
    - Memuat font **`Geist`**, **`Geist Mono`**, dan **`Inter`** dengan fallback sistem yang aman serta mengaktifkan `tabular-nums` untuk seluruh kolom angka, jam, dan skor.
-   - Menerapkan skala warna netral **Slate/Zinc** (`--slate-50` s.d. `--slate-950`) dan mempertahankan seluruh token yang dipakai `android.css`.
+   - Menerapkan skala warna netral **Slate/Zinc** (`--slate-50` s.d. `--slate-950`), memperbaiki kontras `--text-muted` (`#526071`) dan `--danger` (`#B91C1C`) sehingga seluruh 17 pasangan warna utama & semantik lulus rasio kontras matematis **WCAG 2.1 Level AA (`>= 4.5:1`)**, serta mempertahankan seluruh token yang dipakai `android.css`.
 2. **Pembersihan Visual Noise & Komponen SaaS ([`prototype/assets/web.css`](../../prototype/assets/web.css)):**
    - Menghapus border putus-putus kuning dekoratif pada `.demo` dan `.open`.
-   - Menata ulang tombol (`.primary`, `.secondary`, `.warn`, `.danger`, `.ghost`), input/select dengan focus ring bersih, tabel sticky bergaya Supabase Studio, serta daftar tindakan operasional `.act-list`.
+   - Memisahkan class `.nav-group.is-open` dari `.open` (kotak catatan `OQ-xx`) dan memperbaiki deklarasi `border-width`/`border-style` pada `.badge`, `.pill`, `.note`, dan `.banner` agar warna border lembut `--*-bd` dari `tokens.css` tampil presisi.
+   - Menata ulang tombol (`.primary`, `.secondary`, `.warn`, `.danger`, `.ghost`), input/select dengan focus ring bersih, tabel sticky bergaya Supabase Studio, daftar tindakan operasional `.act-list`, serta responsivitas pada layar laptop (`1366×768`), tablet (`768×900`), dan mobile (`<= 640px`).
 3. **Collapsible Sidebar, Accordion Submenu, Breadcrumbs, & Ikon SVG Lucide ([`prototype/web/web-core.js`](../../prototype/web/web-core.js)):**
    - Mengganti simbol Unicode kasar pada badge dengan **22 ikon vektor SVG Lucide inline** (`ICONS` / `H.icon`), sambil menjaga pemisahan tegas 5 sumbu status (`D-15`, `D-48`).
    - Menambahkan fitur *collapsible sidebar* di desktop (`248px` penuh ↔ `60px` *icon-rail* dengan tooltip) dan *slide-over drawer* di layar `<1024px`.
    - Menambahkan perilaku *collapsible accordion* pada 3 grup submenu (`Soal & Wadah Ujian`, `Penilaian & Hasil`, `Pengaturan & Sistem`) dengan tetap mematuhi pemisahan modul `D-44`.
    - Menambahkan *breadcrumb* hierarkis dinamis (`BC_MAP` + `breadcrumbHtml()`) di atas judul setiap halaman `W03–W24`.
-4. **Penyelarasan Halaman `W01–W24` ([`prototype/web/pages-1.js`](../../prototype/web/pages-1.js), [`prototype/web/pages-2.js`](../../prototype/web/pages-2.js)):**
+4. **Penyelarasan Halaman `W01–W24` & Pengujian Nyata ([`prototype/web/pages-1.js`](../../prototype/web/pages-1.js), [`prototype/web/pages-2.js`](../../prototype/web/pages-2.js)):**
    - Mengganti 4 kartu angka besar dekoratif pada Dashboard Guru `W05` menjadi tabel ikhtisar operasional lintas kelas dan daftar antrean kerja nyata (patuh `PROJECT_BASELINE.md` §5.2 & §22).
-   - Memverifikasi 184 kombinasi rute–peran–state (`23` rute mencakup `W01–W24` × `2` peran × `4` state) + toggle sidebar/submenu menggunakan JScript engine dengan hasil **0 error**.
-5. **Status Saat Ini:** Menunggu review visual dari pemilik proyek sebelum melangkah ke tahap berikutnya.
+   - Memverifikasi **184 kombinasi rute–peran–state** (`23` rute mencakup `W01–W24` × `2` peran × `4` state) + **48 pemanggilan handler interaktif (`window.A.*`)** menggunakan JScript engine (**0 error**), memverifikasi **16 layar Android (`A01–A16`)** (**0 error**), serta melakukan inspeksi tangkapan layar (*screenshot*) nyata melalui Microsoft Edge Headless (`1366×768` dan `768×900`).
+5. **Status Saat Ini:** Implementasi Tahap 3 selesai sepenuhnya dan **menunggu review serta persetujuan pemilik proyek** sebelum melangkah ke Tahap 4.
