@@ -156,6 +156,7 @@ Seluruh item berikut berstatus `[TERBUKA]` di [`docs/DECISION_LOG.md`](DECISION_
 | [`README.md`](../README.md) | Pintu masuk repositori, ringkasan identitas `appName`/`schoolName`, aturan AI, dan tautan prototipe. |
 | [`docs/AI_PROJECT_STATE.md`](AI_PROJECT_STATE.md) | **[UTAMA]** Ringkasan memori proyek berkelanjutan untuk ChatGPT (via GitHub) dan AI coding agent. |
 | [`docs/AI_WORKLOG.md`](AI_WORKLOG.md) | Catatan log pekerjaan kronologis terperinci beserta bukti file, pengujian, dan commit. |
+| [`docs/AI_RECOVERY_REPORT.md`](AI_RECOVERY_REPORT.md) | Laporan audit pemulihan pasca-baterai habis (status faktual Misi A, Misi B, Git/GitHub, dan pengujian). |
 | [`docs/DECISION_LOG.md`](DECISION_LOG.md) | Catatan resmi keputusan `D-01..D-48`, rekomendasi `R-01..R-13`, pertanyaan terbuka `OQ-01..OQ-32`, dan resolusi konflik `I-01..I-11`. |
 | [`docs/PRD.md`](PRD.md) · [`APP_FLOW.md`](APP_FLOW.md) · [`ARCHITECTURE.md`](ARCHITECTURE.md) | Spesifikasi kebutuhan produk, alur peran & mesin status, serta arsitektur evaluasi 4 variabel & sinkronisasi offline. |
 | [`docs/DATA_MODEL.md`](DATA_MODEL.md) · [`API_CONTRACT.md`](API_CONTRACT.md) | Definisi konseptual 17 entitas domain dan matriks kapabilitas kontrak API per peran. |
@@ -176,21 +177,25 @@ Seluruh item berikut berstatus `[TERBUKA]` di [`docs/DECISION_LOG.md`](DECISION_
    - `docs/prototype/WEB_WIREFRAMES.md`, `ANDROID_WIREFRAMES.md`, dan 11 file di `prototype/` mencakup seluruh halaman `W01–W24` dan layar `A01–A16`.
 3. **Audit Desain Website Tahap 3 & Dokumen Serah-Terima Laptop Baru (`TERVERIFIKASI` — Commit `de48928`):**
    - Audit kelemahan visual prototipe Web v1 terdokumentasi di `docs/prototype/PROGRESS_REPORT.md` dan keempat dokumen serah-terima di `docs/ANTIGRAVITY_*.md`.
-4. **Pemulihan Konteks (Misi 0) & Pembentukan Memori Proyek Berkelanjutan (Misi A) di Laptop Baru (`TERVERIFIKASI`):**
+4. **Pemulihan Konteks (Misi 0) & Pembentukan Memori Proyek Berkelanjutan (Misi A) di Laptop Baru (`TERVERIFIKASI` — Commit Lokal `f882ceb`):**
    - Verifikasi keutuhan seluruh file di `c:\Users\Aslam Azlan\OneDrive\Documents\Proyek\Aplikasi\EduExamm`, audit kesesuaian kode prototipe terhadap `PROGRESS_REPORT.md`, serta pembuatan `docs/AI_PROJECT_STATE.md` dan `docs/AI_WORKLOG.md`.
-5. **Implementasi Revisi UI/UX Prototipe Website Tahap 3 (Misi B — `TERVERIFIKASI`):**
+5. **Implementasi Revisi UI/UX Prototipe Website Tahap 3 (Misi B — `TERVERIFIKASI` di Kode / Commit Lokal `f882ceb`, `MENUNGGU PERSETUJUAN` untuk Review Visual Pemilik):**
    - Pembaruan sistem token tipografi & warna (`prototype/assets/tokens.css`), pembersihan *visual noise* & penataan ulang komponen bergaya SaaS modern (`prototype/assets/web.css`), penambahan ikon SVG Lucide inline + collapsible sidebar (desktop `248px` / `60px` icon-rail & mobile drawer) + collapsible accordion submenu + breadcrumb dinamis (`prototype/web/web-core.js`), penghapusan 4 kartu statistik dekoratif pada Dashboard Guru `W05` serta penyelarasan seluruh halaman `W01–W24` (`prototype/web/pages-1.js`, `prototype/web/pages-2.js`, `prototype/web/index.html`, `prototype/index.html`).
    - Terverifikasi melalui pengujian eksekusi runtime JScript pada 184 kombinasi rute–peran–state (`23` rute mencakup `W01–W24` × `2` peran × `4` state) + toggle sidebar/submenu dengan **0 error**, serta pemeriksaan kelengkapan 52 token CSS pada `web.css` dan `android.css` (**0 token hilang**).
+6. **Audit Pasca-Baterai Habis & Laporan Pemulihan (`TERVERIFIKASI`):**
+   - Pemeriksaan `git fsck --full`, keutuhan byte seluruh file (`NUL=False`), pengujian ulang 184 kombinasi rute JScript pasca-reboot, serta pembuatan `docs/AI_RECOVERY_REPORT.md`.
 
 ---
 
 ## 10. Pekerjaan yang Belum Selesai dan Langkah Berikutnya
 
-1. **Review Pemilik atas Hasil Visual Revisi Tahap 3 (`MENUNGGU PERSETUJUAN`):**
+1. **Push Commit Lokal ke GitHub (`origin/main`) oleh Pemilik (`MENUNGGU TINDAKAN PEMILIK`):**
+   - Commit lokal `f882ceb` (beserta commit dokumentasi audit ini) sudah tersimpan aman di Git lokal (`main`), namun belum ter-push ke `origin/main` karena terminal non-interaktif belum memiliki kredensial login GitHub (`fatal: could not read Username for 'https://github.com': terminal prompts disabled`). Pemilik dapat menekan **Push origin** di GitHub Desktop atau menjalankan `git push origin main` di terminal interaktif.
+2. **Review Pemilik atas Hasil Visual Revisi Tahap 3 (`MENUNGGU PERSETUJUAN`):**
    - Pemilik meninjau prototipe hasil revisi Misi B secara visual di browser (`prototype/index.html` dan `prototype/web/index.html`) dan memutuskan apakah sudah siap atau memerlukan penyesuaian tambahan.
-2. **Sinkronisasi Dokumentasi Tahap 3 (`BELUM DIKERJAKAN`):**
+3. **Sinkronisasi Dokumentasi Tahap 3 (`BELUM DIKERJAKAN`):**
    - Menyelaraskan `README.md`, `docs/UI_UX_GUIDELINES.md`, `docs/prototype/WEB_WIREFRAMES.md`, dan penambahan nomor keputusan baru di `docs/DECISION_LOG.md` setelah revisi visual disetujui pemilik.
-3. **Tahap 4 s.d. Tahap 9 (`BELUM DIKERJAKAN`):**
+4. **Tahap 4 s.d. Tahap 9 (`BELUM DIKERJAKAN`):**
    - Dilarang dimulai sebelum Tahap 3 dinyatakan selesai oleh pemilik.
 
 ---
