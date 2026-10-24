@@ -1,0 +1,71 @@
+# AI WORKLOG — CATATAN KRONOLOGIS PEKERJAAN PROYEK EDUEXAM
+
+Dokumen ini mencatat riwayat pekerjaan proyek **EduExam** secara kronologis dan faktual sebagai pendamping [`docs/AI_PROJECT_STATE.md`](AI_PROJECT_STATE.md). Setiap unit pekerjaan yang selesai wajib dicatat di bagian paling atas (urutan terbaru di atas) beserta bukti file, pengujian yang benar-benar dilakukan, masalah terbuka, dan referensi commit.
+
+---
+
+## [2026-10-24 19:40 WITA] — Misi B: Implementasi Revisi UI/UX Prototipe Website Tahap 3 ("Clean Slate & Calm Precision")
+
+- **Tujuan Pekerjaan:**
+  - Mengeksekusi revisi visual, tipografi, tata letak, dan navigasi pada prototipe statis Website Admin/Guru (`W01–W24`) sesuai preferensi pemilik proyek (**"Clean Slate & Calm Precision"**, terinspirasi oleh Supabase Studio, Vercel, Linear, Plain, Cal.com, `shadcn/ui`, dan Lucide Icons) untuk direview pemilik tanpa mengubah `PROJECT_BASELINE.md` dan tanpa melompat ke Tahap 4/backend.
+- **File yang Dibaca (`TERVERIFIKASI`):**
+  - `PROJECT_BASELINE.md`, `docs/UI_UX_GUIDELINES.md`, `docs/prototype/PROGRESS_REPORT.md`, `docs/prototype/WEB_WIREFRAMES.md`, `prototype/index.html`, `prototype/web/index.html`, `prototype/assets/config.js`, `prototype/assets/tokens.css`, `prototype/assets/web.css`, `prototype/assets/android.css`, `prototype/web/web-core.js`, `prototype/web/pages-1.js`, `prototype/web/pages-2.js`.
+- **File yang Diubah (`TERVERIFIKASI`):**
+  1. [`prototype/assets/tokens.css`](../prototype/assets/tokens.css) — Menetapkan skala warna netral Slate/Zinc (`--slate-50` s.d. `--slate-950`), sistem tipografi `--font-sans` (`"Geist", "Geist Sans", "Inter", -apple-system, ...`) dan `--font-mono` (`"Geist Mono", "JetBrains Mono", ...`), radius terukur (`--radius-sm: 6px`, `--radius-md: 8px`, `--radius-lg: 10px`), bayangan halus, serta mempertahankan kompatibilitas penuh dengan seluruh variabel yang digunakan `android.css`.
+  2. [`prototype/assets/web.css`](../prototype/assets/web.css) — Menghilangkan border putus-putus kuning pada `.demo` dan `.open`; menerapkan desain permukaan bersih `1px solid #E2E8F0`; menata ulang header `.hdr`, sidebar `.side` (mendukung mode penuh `248px`, mode ciut desktop `.collapsed` `60px` *icon-rail*, dan *slide-over drawer* mobile `.show` + `.side-backdrop`), grup submenu `.nav-group` *accordion* dengan garis pandu vertikal `.nav-children`, jalur `.bc` (*breadcrumb*), tabel sticky bergaya Supabase Studio, daftar tindakan operasional `.act-list`, serta varian tombol standar `shadcn/ui` (`.primary`, `.secondary`, `.warn`, `.danger`, `.ghost`).
+  3. [`prototype/web/web-core.js`](../prototype/web/web-core.js) — Menambahkan pustaka ikon vektor SVG Lucide inline (`ICONS` / `H.icon`), memperbarui generator badge 5 sumbu (`B.access`, `B.attempt`, `B.review`, `B.exc`, `B.grant`, `B.session`) agar memakai ikon vektor presisi alih-alih simbol Unicode kasar, mengimplementasikan state & fungsi *collapsible sidebar* (`S.collapsed`, `S.drawer`, `A.toggleSidebar`) serta *collapsible accordion submenu* (`S.openGroups`, `A.toggleGrp`), dan menambahkan peta hierarki `BC_MAP` + `breadcrumbHtml()` pada `head()`.
+  4. [`prototype/web/pages-1.js`](../prototype/web/pages-1.js) — Menyelaraskan `W01`, `W02`, `W04/W05`, `W06`, `W07`, `W08`, `W09`, `W10`, `W11`, dan `W12`; secara khusus menghapus 4 kartu angka statistik besar pada Dashboard Guru `W05` dan menggantinya dengan tabel ikhtisar operasional ujian lintas kelas serta daftar tindakan pemeriksaan/remedial yang dapat ditindaklanjuti (patuh `PROJECT_BASELINE.md` §5.2 & §22).
+  5. [`prototype/web/pages-2.js`](../prototype/web/pages-2.js) — Menyelaraskan `W13` s.d. `W24` dengan sistem tipografi, ikon SVG, filter bar, dan komponen baru tanpa mengurangi satu pun kolom nilai (`D-47`), sumbu status (`D-48`), atau catatan terbuka (`OQ-xx`).
+  6. [`prototype/web/index.html`](../prototype/web/index.html) & [`prototype/index.html`](../prototype/index.html) — Memuat *font stylesheet* `Geist`, `Geist Mono`, dan `Inter` (`display=swap`) serta memperbarui tampilan Hub pembuka prototipe agar selaras dengan arah visual Slate/Zinc yang tenang.
+  7. [`docs/prototype/PROGRESS_REPORT.md`](prototype/PROGRESS_REPORT.md) & [`docs/AI_PROJECT_STATE.md`](AI_PROJECT_STATE.md) — Memperbarui laporan progres Tahap 3 dan memori proyek berkelanjutan.
+- **Pengujian yang Dilakukan (`TERVERIFIKASI`):**
+  - **Uji Eksekusi Runtime JavaScript (`cscript` JScript Engine):** Menjalankan seluruh 23 rute hash (mencakup seluruh 24 halaman `W01–W24`) × 2 peran (`admin`, `teacher`) × 4 state (`normal`, `loading`, `empty`, `error`) = **184 kombinasi render halaman** ditambah pemanggilan `A.toggleSidebar()` dan `A.toggleGrp('soal'|'nilai'|'sistem')`. Hasil: **184 kombinasi ter-render penuh dengan 0 error**.
+  - **Uji Konsistensi Variabel CSS & Ikon SVG:** Memeriksa seluruh referensi `var(--...)` pada `web.css` dan `android.css` terhadap `tokens.css` (**52 token terdefinisi, 0 token hilang**) serta memeriksa seluruh pemanggilan `H.icon(...)` terhadap `ICONS` (**0 ikon hilang**).
+  - **Uji Keutuhan File Baseline & Android (`git status` / `git diff`):** Memastikan `PROJECT_BASELINE.md`, `prototype/android/index.html`, `prototype/android/android.js`, `prototype/assets/android.css`, dan `prototype/assets/config.js` sama sekali tidak berubah.
+- **Hal yang Belum Diverifikasi & Menunggu Review Pemilik:**
+  - Peninjauan visual langsung oleh pemilik proyek di browser atas prototipe Website hasil revisi (`MENUNGGU PERSETUJUAN`).
+  - Pengukuran rasio kontras warna aktual WCAG 2.1 AA dan pemeriksaan resmi merek di DJKI/PDKI (`OQ-29`).
+
+---
+
+## [2026-10-24 18:50 WITA] — Misi 0 & Misi A: Pemulihan Konteks Laptop Baru & Pembentukan Sistem Memori Berkelanjutan
+
+- **Tujuan Pekerjaan:**
+  1. Memulihkan konteks proyek EduExam secara menyeluruh di laptop baru (`c:\Users\Aslam Azlan\OneDrive\Documents\Proyek\Aplikasi\EduExamm`) melalui pembacaan dokumen dan kode aktual tanpa mengandalkan memori percakapan lama.
+  2. Memverifikasi kesesuaian kondisi repositori dan kode prototipe terhadap laporan serah-terima (`ANTIGRAVITY_HANDOFF.md` & `PROGRESS_REPORT.md`).
+  3. Membangun sistem memori proyek yang selalu diperbarui (`docs/AI_PROJECT_STATE.md` dan `docs/AI_WORKLOG.md`) agar dapat dibaca langsung oleh ChatGPT melalui GitHub maupun AI agent berikutnya.
+- **File yang Dibaca (`TERVERIFIKASI`):**
+  - Dokumen utama & serah-terima: `PROJECT_BASELINE.md`, `README.md`, `docs/ANTIGRAVITY_MEMORY.md`, `docs/ANTIGRAVITY_HANDOFF.md`, `docs/ANTIGRAVITY_RESUME_PROMPT.md`, `docs/ANTIGRAVITY_RESTORE_CHECKLIST.md`.
+  - Dokumen spesifikasi inti: `docs/PRD.md`, `docs/APP_FLOW.md`, `docs/ARCHITECTURE.md`, `docs/DATA_MODEL.md`, `docs/API_CONTRACT.md`, `docs/UI_UX_GUIDELINES.md`, `docs/SECURITY.md`, `docs/TESTING.md`, `docs/DECISION_LOG.md`.
+  - Dokumen wireframe & progres prototipe: `docs/prototype/README.md`, `docs/prototype/WEB_WIREFRAMES.md`, `docs/prototype/ANDROID_WIREFRAMES.md`, `docs/prototype/PROGRESS_REPORT.md`.
+  - Kode sumber prototipe: `prototype/index.html`, `prototype/assets/config.js`, `prototype/assets/tokens.css`, `prototype/assets/web.css`, `prototype/assets/android.css`, `prototype/web/index.html`, `prototype/web/web-core.js`, `prototype/web/pages-1.js`, `prototype/web/pages-2.js`, `prototype/android/index.html`, `prototype/android/android.js`.
+- **File yang Dibuat / Diubah:**
+  - `docs/AI_PROJECT_STATE.md` *(dibuat baru)*
+  - `docs/AI_WORKLOG.md` *(dibuat baru)*
+- **Hasil Audit Faktual Desain Saat Ini (Misi A §7):**
+  - Prototipe saat ini masih berupa **HTML/CSS/JavaScript statis murni** di dalam folder `prototype/`.
+  - Revisi desain Website Tahap 3 **belum pernah dieksekusi** sebelum sesi ini; kode di `prototype/assets/tokens.css`, `prototype/assets/web.css`, `prototype/web/web-core.js`, `prototype/web/pages-1.js`, dan `prototype/web/pages-2.js` masih berada pada versi awal (v1).
+  - Temuan di `docs/prototype/PROGRESS_REPORT.md` terbukti akurat terhadap kode v1 saat ini:
+    1. `.demo` masih memakai `border-bottom: 3px dashed #FCD34D` (`web.css` baris 5) dan `.open` memakai kotak kuning putus-putus `#FFFBEB` (`web.css` baris 58).
+    2. `badge()` di `web-core.js` baris 44–50 masih memakai karakter simbol Unicode (`○`, `●`, `◐`, `■`, `◔`, `✔`, `⚠`, `⏱`, `⏳`, `✖`) dengan warna latar pekat.
+    3. `.side` masih statis `232px` di desktop dengan `.burger { display: none }` (`web.css` baris 20–27) dan tautan `.sub` belum memiliki perilaku *collapsible accordion*.
+    4. Fungsi `head()` (`web-core.js` baris 64) belum memiliki *breadcrumb* hierarkis.
+    5. Dashboard Guru `W05` (`pages-1.js` baris 83–86) masih menampilkan 4 panel angka besar bergaya kartu statistik.
+  - Bagian yang sudah benar dan wajib dipertahankan pada Misi B: pemisahan 5 sumbu status (`B.access`, `B.attempt`, `B.review`, `B.exc`, `B.grant`, `B.session`), pemisahan `appName` dan `schoolName` via `PROTO_CONFIG`, cakupan lengkap `W01–W24` & `A01–A16`, proteksi tampilan peran Admin vs Guru, serta penandaan eksplisit seluruh keputusan `[TERBUKA]` (`OQ-xx`).
+- **Pengujian yang Dilakukan:**
+  - Pemeriksaan `git status`, `git branch -vv`, `git log -n 5 --oneline`, dan verifikasi keutuhan 31 file proyek di direktori kerja lokal.
+- **Masalah / Keputusan yang Masih Terbuka:**
+  - Pertanyaan terbuka `OQ-01`, `OQ-07`, `OQ-12`, `OQ-13`, `OQ-15`..`OQ-20`, `OQ-22`..`OQ-29`, `OQ-31` tetap berstatus `[TERBUKA]` / `[REKOMENDASI]` sesuai `docs/DECISION_LOG.md`.
+- **Referensi Commit:** Akan dicatat bersama commit Misi A & Misi B.
+
+---
+
+## [2026-10-18 22:43 WITA] — Ringkasan Historis Sesi Laptop Lama (Tahap 1, Tahap 2, Prototipe v1 Tahap 3A, & Handoff)
+
+- **Tujuan Pekerjaan:**
+  - Menyusun dokumen spesifikasi Tahap 1 & Tahap 2 berdasarkan `PROJECT_BASELINE.md` dan keputusan pemilik `D-01` s.d. `D-48`.
+  - Membuat wireframe tekstual dan prototipe HTML/CSS/JS statis v1 (`W01–W24` & `A01–A16`).
+  - Melakukan audit awal desain Website Tahap 3 (`docs/prototype/PROGRESS_REPORT.md`) dan menyiapkan dokumen serah-terima perpindahan perangkat (`docs/ANTIGRAVITY_*.md`).
+- **Referensi Commit Terverifikasi di Git:**
+  - `fde4b3e` — *Initial commit* (25 file spesifikasi, wireframe, kode prototipe v1, dan `PROGRESS_REPORT.md`).
+  - `de48928` — *docs: add Antigravity handoff, memory, resume prompt, and restore checklist*.

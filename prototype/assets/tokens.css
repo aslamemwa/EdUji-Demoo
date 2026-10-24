@@ -1,24 +1,105 @@
-/* Token desain awal Tahap 3 (UI_UX_GUIDELINES §12, D-48). Kontras = target, BELUM diuji. */
-:root{
-  --bg-canvas:#F8FAFC; --bg-surface:#FFFFFF; --bg-subtle:#F1F5F9;
-  --text-primary:#0F172A; --text-secondary:#475569; --text-muted:#64748B;
-  --border:#E2E8F0; --border-strong:#CBD5E1; --focus:#1D4ED8;
-  --primary:#1D4ED8; --primary-hover:#1E40AF;
-  --danger:#B91C1C; --danger-hover:#991B1B;
-  --neutral-fg:#334155; --neutral-bg:#F1F5F9; --neutral-bd:#CBD5E1;
-  --positive-fg:#166534; --positive-bg:#DCFCE7; --positive-bd:#86EFAC;
-  --caution-fg:#92400E; --caution-bg:#FEF3C7; --caution-bd:#FCD34D;
-  --info-fg:#1E40AF; --info-bg:#DBEAFE; --info-bd:#93C5FD;
-  --critical-fg:#991B1B; --critical-bg:#FEE2E2; --critical-bd:#FCA5A5;
-  --font-sans:"Plus Jakarta Sans","Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
-  --font-mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+/*
+ * Token Desain Tahap 3 — "Clean Slate & Calm Precision" (UI_UX_GUIDELINES §12, D-48)
+ * Mencakup token bersama untuk Website Admin/Guru (Slate/Zinc SaaS) dan kompatibilitas penuh Android Siswa.
+ * Catatan: Rasio kontras warna merupakan target perencanaan desain dan BELUM diklaim terverifikasi WCAG.
+ */
+:root {
+  /* Skala Netral Slate / Zinc */
+  --slate-50: #F8FAFC;
+  --slate-100: #F1F5F9;
+  --slate-200: #E2E8F0;
+  --slate-300: #CBD5E1;
+  --slate-400: #94A3B8;
+  --slate-500: #64748B;
+  --slate-600: #475569;
+  --slate-700: #334155;
+  --slate-800: #1E293B;
+  --slate-900: #0F172A;
+  --slate-950: #09090B;
+
+  /* Permukaan & Teks */
+  --bg-canvas: #F8FAFC;
+  --bg-surface: #FFFFFF;
+  --bg-subtle: #F1F5F9;
+  --bg-muted: #F8FAFC;
+  --text-primary: #0F172A;
+  --text-secondary: #475569;
+  --text-muted: #64748B;
+
+  /* Batas & Fokus */
+  --border: #E2E8F0;
+  --border-strong: #CBD5E1;
+  --focus: #2563EB;
+  --ring-web: #0F172A;
+
+  /* Aksi Utama (Kompatibilitas Android & Web) */
+  --primary: #1D4ED8;
+  --primary-hover: #1E40AF;
+  --web-primary: #0F172A;
+  --web-primary-hover: #1E293B;
+  --danger: #DC2626;
+  --danger-hover: #B91C1C;
+
+  /* Token Semantik Status (Tenang, Terukur, Terpisah per Sumbu) */
+  --neutral-fg: #334155;
+  --neutral-bg: #F8FAFC;
+  --neutral-bd: #E2E8F0;
+
+  --positive-fg: #15803D;
+  --positive-bg: #F0FDF4;
+  --positive-bd: #BBF7D0;
+
+  --caution-fg: #B45309;
+  --caution-bg: #FFFBEB;
+  --caution-bd: #FDE68A;
+
+  --info-fg: #1D4ED8;
+  --info-bg: #EFF6FF;
+  --info-bd: #BFDBFE;
+
+  --critical-fg: #B91C1C;
+  --critical-bg: #FEF2F2;
+  --critical-bd: #FECACA;
+
+  /* Tipografi SaaS Profesional: Geist Sans utama, Inter alternatif langsung, System Fallback aman */
+  --font-sans: "Geist", "Geist Sans", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "Geist Mono", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  /* Radius & Bayangan Terkendali */
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-sm: 0 2px 6px rgba(15, 23, 42, 0.06);
+  --shadow-lg: 0 12px 28px -4px rgba(15, 23, 42, 0.14), 0 4px 10px -2px rgba(15, 23, 42, 0.06);
 }
-*{box-sizing:border-box}
-html,body{margin:0}
-body{font-family:var(--font-sans);color:var(--text-primary);background:var(--bg-canvas)}
-.num,.mono{font-family:var(--font-mono);font-variant-numeric:tabular-nums}
-.tone-neutral{color:var(--neutral-fg);background:var(--neutral-bg);border-color:var(--neutral-bd)}
-.tone-positive{color:var(--positive-fg);background:var(--positive-bg);border-color:var(--positive-bd)}
-.tone-caution{color:var(--caution-fg);background:var(--caution-bg);border-color:var(--caution-bd)}
-.tone-info{color:var(--info-fg);background:var(--info-bg);border-color:var(--info-bd)}
-.tone-critical{color:var(--critical-fg);background:var(--critical-bg);border-color:var(--critical-bd)}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: var(--font-sans);
+  color: var(--text-primary);
+  background: var(--bg-canvas);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+.num, .mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.tone-neutral { color: var(--neutral-fg); background: var(--neutral-bg); border-color: var(--neutral-bd); }
+.tone-positive { color: var(--positive-fg); background: var(--positive-bg); border-color: var(--positive-bd); }
+.tone-caution { color: var(--caution-fg); background: var(--caution-bg); border-color: var(--caution-bd); }
+.tone-info { color: var(--info-fg); background: var(--info-bg); border-color: var(--info-bd); }
+.tone-critical { color: var(--critical-fg); background: var(--critical-bg); border-color: var(--critical-bd); }

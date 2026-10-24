@@ -1,0 +1,244 @@
+# AI PROJECT STATE — MEMORI PROYEK BERKELANJUTAN EDUEXAM
+
+**Pembaruan Terakhir:** 2026-10-24 19:40 WITA (UTC+8)  
+**Sumber Kebenaran Utama:** [`PROJECT_BASELINE.md`](../PROJECT_BASELINE.md) *(DILARANG DIUBAH)*  
+**Repositori GitHub:** `https://github.com/aslamemwa/EduExamm` (branch `main`)  
+**Dokumen Pendukung Kronologis:** [`docs/AI_WORKLOG.md`](AI_WORKLOG.md) · [`docs/DECISION_LOG.md`](DECISION_LOG.md)
+
+Dokumen ini adalah sumber ringkasan tunggal (*single source of truth* ringkasan kerja) yang selalu diperbarui setelah setiap unit pekerjaan selesai agar pemilik proyek, ChatGPT (melalui GitHub), maupun AI coding agent di perangkat mana pun dapat langsung memahami posisi faktual proyek tanpa membaca riwayat chat lama.
+
+Legenda status verifikasi:
+- `TERVERIFIKASI` — Telah diperiksa langsung pada file/kode/Git aktual di repositori.
+- `DILAPORKAN TAPI BELUM DIVERIFIKASI` — Tercatat pada laporan/dokumen tetapi belum diuji secara langsung pada lingkungan nyata.
+- `USULAN` — Rekomendasi teknis/desain yang belum dikunci sebagai aturan final.
+- `MENUNGGU PERSETUJUAN` — Menunggu keputusan eksplisit pemilik proyek.
+- `BELUM DIKERJAKAN` — Masuk dalam rencana tahapan proyek namun belum dimulai.
+
+---
+
+## 1. Identitas Proyek dan Tujuan Produk (`TERVERIFIKASI`)
+
+- **`appName` (Nama Produk):** **`EduExam`** — nama kerja sementara untuk eksplorasi visual dan dokumentasi (`D-38`, `OQ-29`). Nama cadangan (*fallback*): **`EdUji`** apabila pemeriksaan resmi merek di DJKI/PDKI menemukan konflik relevan. Pemeriksaan merek resmi DJKI masih berstatus pekerjaan terpisah (`BELUM DIKERJAKAN`).
+- **`schoolName` (Nama Sekolah Pengguna Awal):** **`SDIT Al-Farih`** di **Bima**, zona waktu **`Asia/Makassar` (WITA / UTC+8)** (`D-03`, `D-29`). Nilai ini wajib disimpan di entitas `SchoolProfile` dan dapat diubah Admin tanpa mengubah kode.
+- **Aturan Pemisahan Identitas (`D-03`, `D-38`):** `appName` dan `schoolName` wajib dipisahkan di seluruh dokumentasi, komponen UI, notifikasi, dan kop ekspor Excel. Dilarang melakukan *hardcode* nama sekolah atau jam penguncian operasional ke komponen UI.
+- **Kepemilikan Produk & IP:** EduExam adalah produk dan aset intelektual milik pengembang. Pembayaran penggunaan oleh sekolah tidak otomatis memindahkan kepemilikan produk atau *source code*.
+- **Tujuan Produk (`PROJECT_BASELINE.md` §1–§2):** Membangun platform ujian digital sekolah tingkat SD yang terdiri dari Website Admin, Website Guru, Aplikasi Android Siswa, Backend/API Bersama, Database Pusat, dan Penyimpanan Berkas Pendukung (gambar soal).
+
+---
+
+## 2. Status Proyek Saat Ini dan Tahap Aktif (`TERVERIFIKASI`)
+
+| Tahap (`PROJECT_BASELINE.md` §29) | Status Saat Ini | Ringkasan Faktual |
+|---|---|---|
+| **Tahap 1 — Validasi PRD & App Flow** | `TERVERIFIKASI` (Selesai) | Seluruh dokumen spesifikasi inti (`PRD.md`, `APP_FLOW.md`, `ARCHITECTURE.md`, `DATA_MODEL.md`, `API_CONTRACT.md`, `SECURITY.md`, `TESTING.md`, `DECISION_LOG.md`) tersedia lengkap dan selaras dengan `D-01` s.d. `D-48`. |
+| **Tahap 2 — Sitemap, Eksplorasi Visual, & Design System Awal** | `TERVERIFIKASI` (Selesai sebagai baseline awal Tahap 3) | Sitemap `W01–W24` & `A01–A16`, matriks evaluasi akses 4 variabel, penanganan 3 kondisi identitas siswa, dan spesifikasi awal Design System telah terdokumentasi di `docs/UI_UX_GUIDELINES.md` (`D-44`..`D-48`). |
+| **Tahap 3 — Prototipe UI/UX dan Validasi Alur** | **TAHAP AKTIF** (`TERVERIFIKASI` untuk Implementasi Revisi UI/UX Web Misi B; `MENUNGGU PERSETUJUAN` untuk Review Pemilik) | Wireframe tekstual (`W01–W24`, `A01–A16`) dan prototipe HTML/CSS/JS statis di `prototype/` telah direvisi pada sisi Website Admin/Guru menuju konsep **Clean Slate & Calm Precision** (`Geist Sans`/`Inter`, palet Slate/Zinc, penghapusan border dashed kuning & kartu angka dekoratif `W05`, badge 5 sumbu berikon SVG Lucide, collapsible sidebar + accordion submenu + breadcrumb). Saat ini **menunggu review visual dari pemilik proyek**. |
+| **Tahap 4 — Struktur Proyek, Model Data Final, Kontrak API** | `BELUM DIKERJAKAN` | Belum ada skema SQL, migration database, kontrak OpenAPI rinci, atau struktur monorepo kode aplikasi. Dilarang dimulai sebelum Tahap 3 disetujui pemilik. |
+| **Tahap 5 s.d. Tahap 9 — Frontend, Backend, Android, Uji Beban, Deployment** | `BELUM DIKERJAKAN` | Belum ada kode Next.js, Node.js/Express, database PostgreSQL, maupun proyek Android native Kotlin di repositori. |
+
+---
+
+## 3. Ringkasan Fitur dan Batasan MVP (`TERVERIFIKASI`)
+
+### 3.1 Cakupan MVP per Peran
+- **Admin (Berakun Individual):** Mengelola akun guru (kata sandi sementara, reset, nonaktifkan), kelas (`3A–6B`) & roster siswa (`Student`), mata pelajaran (`Subject`), pengaturan sesi operasional global (`OperationalSession`) & profil sekolah (`SchoolProfile`), membuka/menutup sementara/menyelesaikan akses kelas ujian (`ExamClassAccess`), tindakan khusus mengubah status `COMPLETED` (wajib alasan & `AuditLog`), memutuskan pengecualian jawaban terlambat (`AnswerExceptionRequest`) per `ExamAttempt` (wajib alasan & `AuditLog`), memantau pengerjaan ujian & peristiwa keamanan (`SecurityEvent`), melihat `AuditLog` global, serta mengunduh 2 jenis ekspor Excel.
+- **Guru (Berakun Individual, Melihat Semua Kelas `D-05`):** Mengelola bank soal (`Question` — PG, Benar/Salah, Jawaban Singkat, Esai) dan membuat wadah ujian (`Exam` + kelas target dengan status awal `ExamClassAccess = NOT_OPEN` / *Belum Dibuka*), memantau pengerjaan ujian lintas kelas, memeriksa jawaban Esai & `NEEDS_REVIEW`, mengajukan pengecualian jawaban terlambat per `ExamAttempt` kepada Admin, memberikan/mencabut izin remedial (`RemedialGrant`), serta mengekspor hasil sesuai kewenangan.
+- **Siswa SD Kelas 3–6 (Aplikasi Android Tanpa Akun Individual `D-04`):** Memilih tingkat kelas (`3–6`) → memilih kelompok (`A/B`) → memilih ujian → mengetik nama yang dicocokkan server ke roster `Student` Admin → mengerjakan soal dengan penyimpanan lokal instan → menyinkronkan jawaban dengan *retry* idempoten → mengirim ujian → melihat konfirmasi resmi server dan hasil sesuai status publikasi.
+
+### 3.2 Di Luar Cakupan MVP (Dilarang Ditambahkan Tanpa Izin — `D-21`, `D-44`, `D-45`)
+- Akun atau kata sandi individual siswa, PIN, QR code, atau nomor absensi siswa.
+- Fitur absensi kehadiran sekolah tersendiri (modul pemantauan hanya memantau status `ExamAttempt`).
+- Kalender jadwal pelajaran sekolah.
+- Timer durasi hitung mundur pengerjaan per siswa.
+- Push notification untuk siswa.
+- Jaminan pemblokiran seluruh aplikasi Android lain.
+- Penilaian esai atau kesetaraan semantik jawaban singkat menggunakan AI.
+
+---
+
+## 4. Arsitektur: Keputusan Final vs Kandidat (`TERVERIFIKASI` & `USULAN`)
+
+- **Sudah Diputuskan (`TERVERIFIKASI` — `D-01`, `D-02`, `D-10`, `D-18`, `D-23`, `D-24`, `D-37`):**
+  - 6 komponen: Website Admin, Website Guru, Android Siswa, Backend/API Bersama, Database Pusat, Penyimpanan Berkas Pendukung.
+  - Backend adalah otoritas tunggal aturan bisnis dan waktu resmi (disimpan dalam UTC, dievaluasi terhadap zona waktu sekolah `Asia/Makassar`). Jam perangkat klien tidak pernah menjadi otoritas.
+  - Satu model/service soal untuk alur Bank Soal maupun pembuatan wadah ujian (`D-17`).
+  - Gambar soal disimpan di penyimpanan berkas; database hanya menyimpan referensi (`Question.attachment_ref`, sedangkan entitas `FileAsset` ditunda untuk MVP, `D-37`).
+  - Seluruh perubahan skema database wajib melalui migration berurutan; seed dev terpisah dari produksi (`D-23`).
+- **Masih Berstatus Kandidat / Rekomendasi (`USULAN` — `R-01` s.d. `R-13`, `OQ-19`, `OQ-23`):**
+  - Struktur monorepo (`apps/web`, `apps/android`, `services/api`, `packages/contracts`, `database/`, `docs/` — `R-01`).
+  - Stack teknologi (`R-13`): Next.js (Web), Node.js/Express (API), PostgreSQL (Database), Android Kotlin + Jetpack Compose + Room/SQLite.
+  - Kandidat UUID untuk Primary Key (`R-03` / `OQ-23`) dan OpenAPI untuk dokumentasi kontrak API.
+  - Pilihan hosting, penyimpanan berkas produksi, dan enkripsi lokal Android (`OQ-19` — masih terbuka sampai uji beban 10–300 VU).
+
+---
+
+## 5. Keputusan Penting yang Sudah Final (`D-01` s.d. `D-48` — `TERVERIFIKASI`)
+
+1. **Pemisahan `Exam` dan `ExamClassAccess` (`D-30`, `D-39`, `D-40`):** `Exam` menyimpan metadata dan konfigurasi soal; status operasional utama berada pada `ExamClassAccess` per kelas (`NOT_OPEN`, `OPEN`, `ACCESS_CLOSED`, `COMPLETED`). Guru membuat wadah ujian (`NOT_OPEN`); hanya Admin yang membuka akses operasional.
+2. **Evaluasi Akses 4 Variabel (`D-46`):** Status `ExamClassAccess = OPEN` saja tidak pernah cukup untuk mengizinkan siswa mulai ujian. Backend wajib mengevaluasi kombinasi: `ExamClassAccess`, `OperationalSession`, `RemedialGrant`, dan `ExamAttempt`.
+3. **Penguncian Operasional Global (`D-07`, `D-28`, `D-43`):** Satu jam penguncian global (contoh visual: `16.00 WITA`) mencegah mulai ujian baru setelah batas waktu, tetapi **tidak otomatis memutus percobaan yang sedang berlangsung (`IN_PROGRESS`)** dan tidak mengubah status menjadi `COMPLETED`.
+4. **Pelestarian Jawaban Lokal & Alur Pengecualian (`D-13`, `D-31`, `D-33`, `D-34`, `D-35`):** Jawaban lokal di Android tidak pernah dihapus saat sinyal putus, akses ditutup, atau jam kunci tiba. Bila server gagal memvalidasi, tolak mulai ujian baru tetapi pertahankan jawaban lokal siswa yang sedang mengerjakan. Jawaban terlambat tetap disimpan dan ditandai; pengecualian diajukan Guru per `ExamAttempt` (`AnswerExceptionRequest`) dan diputuskan Admin dengan alasan wajib & `AuditLog`.
+5. **Pencocokan Nama Siswa Tanpa Pilih Diam-Diam (`D-36`, `D-41`, `D-45`):** Ketikan nama siswa dicocokkan ke roster `Student` Admin. Dilarang membuat record `Student` otomatis dari ketikan bebas dan dilarang memilih identitas secara diam-diam saat terjadi nama ganda di kelas yang sama. UI wajib menampilkan 3 kondisi eksplisit: `STUDENT_NOT_FOUND`, `STUDENT_NAME_AMBIGUOUS`, dan `ATTEMPT_ALREADY_USED`.
+6. **Aturan Remedial (`D-11`, `D-12`, `D-42`):** 1 izin (`RemedialGrant`) = 1 siswa roster + 1 ujian + 1 percobaan tambahan (record `ExamAttempt` baru tanpa menimpa percobaan lama). Opsi luar jam nonaktif secara default. Masa berlaku mendukung *sampai akhir hari sekolah* atau *tanggal/jam dipilih*. Dapat dicabut sebelum digunakan (`REVOKED`).
+7. **Pemisahan 5 Sumbu Status (`D-15`, `D-48`) & 3 Komponen Nilai (`D-47`):**
+   - Sumbu 1 — Akses Kelas Ujian (`ExamClassAccess`): `Belum Dibuka` (`NOT_OPEN`), `Sedang Dibuka` (`OPEN`), `Akses Ditutup` (`ACCESS_CLOSED`), `Selesai` (`COMPLETED`).
+   - Sumbu 2 — Sesi Operasional (`OperationalSession`): `Sesi Operasional Aktif` (`OPEN`), `Sesi Terkunci Otomatis` (`LOCKED_AUTO`), `Sesi Ditutup Manual` (`LOCKED_MANUAL`).
+   - Sumbu 3 — Percobaan Ujian (`ExamAttempt`): `Belum Mulai` (`NONE`), `Sedang Mengerjakan` (`IN_PROGRESS`), `Sudah Dikirim` (`SUBMITTED`).
+   - Sumbu 4 — Penilaian & Hasil: `Nilai Sementara Otomatis` (`provisional_score`), `Perlu Diperiksa` (`NEEDS_REVIEW`), `Nilai Akhir` (`final_score`), `Hasil Dipublikasikan`.
+   - Sumbu 5 — Sinkronisasi Jawaban Android: `Tersimpan di Perangkat` (`LOCAL_ONLY`), `Menyinkronkan…` (`SYNCING`), `Tersinkron ke Server` (`SYNCED`), `Belum Terkirim` (`SYNC_FAILED`).
+
+---
+
+## 6. Keputusan Terbuka yang Membutuhkan Persetujuan Pemilik (`MENUNGGU PERSETUJUAN`)
+
+Seluruh item berikut berstatus `[TERBUKA]` di [`docs/DECISION_LOG.md`](DECISION_LOG.md) dan **dilarang dikunci secara sepihak**:
+- **`OQ-01`:** Nilai default final jam penguncian operasional sekolah (`16.00 WITA` saat ini hanya contoh visual sementara).
+- **`OQ-12` & `OQ-18`:** Siapa yang berwenang memublikasikan hasil ujian (Guru, Admin, atau keduanya), apakah nilai sementara otomatis (`provisional_score`) boleh dipublikasikan sebelum pemeriksaan esai/`NEEDS_REVIEW` selesai, batas edit wadah ujian setelah ujian dibuka/berjalan, serta batas kewenangan koreksi nilai yang sudah final.
+- **`OQ-31`:** Mekanisme spesifik penyelesaian nama siswa ganda pada roster kelas yang sama (tanpa memaksakan `full_name` unik secara sepihak dan tanpa menambah nomor absen/PIN/QR).
+- **`OQ-07`:** Konfirmasi angka timeout sesi login (`10 jam` idle, `7 hari` absolut — saat ini masih `[REKOMENDASI]` pada `R-07`).
+- **`OQ-13`:** Apakah peran selain Admin boleh mengubah `SchoolProfile` (default saat ini hanya Admin).
+- **`OQ-15`:** Aturan rinci normalisasi dan toleransi variasi ketikan pada penilaian jawaban singkat.
+- **`OQ-16`:** Apakah ada pembukaan ujian otomatis terjadwal (default MVP tidak ada).
+- **`OQ-17`:** Mekanisme teknis deteksi perpindahan aplikasi di Android.
+- **`OQ-19` & `OQ-20`:** Pilihan hosting, penyimpanan berkas, enkripsi lokal Android, ambang batas performa, dan strategi backup.
+- **`OQ-22`..`OQ-28`:** Retensi data (`OQ-22`), jenis ID final (`OQ-23`), aturan arsip/hapus data master (`OQ-24`), snapshot/versi soal yang sudah dipakai ujian (`OQ-25`), dokumen `DEPLOYMENT.md` (`OQ-26`), perlindungan endpoint siswa tanpa akun (`OQ-27`), dan gaya pagination/filter API (`OQ-28`).
+- **`OQ-29`:** Pemeriksaan resmi merek `EduExam` / `EdUji` di DJKI/PDKI.
+
+---
+
+## 7. Preferensi Desain Lengkap Pemilik (`TERVERIFIKASI`)
+
+### 7.1 Konsep Utama & Referensi Produk
+- **Konsep Visual Website Admin/Guru:** **"Clean Slate & Calm Precision"**.
+- **Referensi Produk SaaS:** **Supabase Studio**, **Vercel**, **Linear**, **Plain**, **Cal.com**, serta pola komponen **`shadcn/ui`** dan **Lucide Icons**.
+- **Prinsip Utama:** Harus terasa seperti aplikasi SaaS profesional yang dirancang dengan sengaja untuk operasional ujian sekolah, bukan dashboard generik hasil generator AI.
+
+### 7.2 Aturan Warna, Permukaan, dan Pengurangan Visual Noise
+- Gunakan palet netral **Slate / Zinc** (`#09090B`, `#0F172A`, `#334155`, `#475569`, `#64748B`, `#E2E8F0`, `#F1F5F9`, `#F8FAFC`, `#FFFFFF`).
+- **Wajib Dihindari:**
+  - Warna kuning/amber yang terlalu dominan di seluruh halaman.
+  - Border putus-putus kuning dekoratif (seperti `border-bottom: 3px dashed #FCD34D` pada `.demo` dan kotak `.open` kuning terang).
+  - Bayangan tebal berlebihan, badge warna-warni mencolok dengan simbol Unicode kasar (`○`, `●`, `◐`, `■`, `◔`), dan *metric cards* angka besar yang tidak memiliki manfaat operasional langsung (seperti 4 kartu angka di Dashboard Guru `W05` v1).
+- **Wajib Diterapkan:**
+  - Permukaan bersih dengan batas tipis `1px solid #E2E8F0`, radius sudut terukur (`6px` untuk kontrol/badge/input, `8px` untuk panel/tabel, `10px`–`12px` untuk modal).
+  - Badge status bergaya tenang (*subtle badge* / *outline badge* dengan indikator titik mikro / ikon vektor SVG Lucide yang presisi) yang tetap membedakan 5 sumbu status secara tegas.
+
+### 7.3 Sistem Tipografi Wajib
+- **Font Utama UI (`--font-sans`):** Utamakan **`Geist Sans`** (`"Geist"`, `"Geist Sans"`), dengan **`Inter`** (`"Inter"`) sebagai pasangan/alternatif langsung yang stabil, diikuti fallback sistem yang aman (`-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`).
+- **Font Angka & Kode (`--font-mono`):** **`Geist Mono`** / **`JetBrains Mono`**, fallback `ui-monospace, SFMono-Regular, Menlo, Consolas, monospace` dengan `font-variant-numeric: tabular-nums` wajib aktif pada seluruh skor, jam, nomor soal, dan jumlah percobaan.
+- **Hierarki Tipografi Konsisten:**
+  - **Judul Halaman (`h1`):** `18px`–`20px` (`1.125rem`–`1.25rem`), `font-weight: 600`, `line-height: 28px`, `letter-spacing: -0.02em`.
+  - **Judul Bagian (`h2`):** `14px`–`15px` (`0.875rem`–`0.9375rem`), `font-weight: 600`, `line-height: 22px`, `letter-spacing: -0.01em`.
+  - **Isi Tabel & Data Operasional (`td`, `body`):** `13.5px`–`14px`, `font-weight: 400`, `line-height: 20px`.
+  - **Label Form (`label.f`):** `13px`, `font-weight: 500`, `line-height: 18px`, warna `#334155`.
+  - **Header Tabel (`th`):** `12px`, `font-weight: 500`–`600`, `line-height: 16px`, warna `#475569`.
+  - **Navigasi Sidebar:** `13.5px`, `font-weight: 500`, `line-height: 20px`.
+  - **Badge / Status:** `12px`, `font-weight: 500`, `line-height: 16px`.
+  - **Teks Sekunder & Helper (`.meta`, `.count`):** `12.5px`, `font-weight: 400`, `line-height: 18px`, warna `#64748B`.
+
+### 7.4 Navigasi, Layout, dan Komponen
+- **Sidebar Collapsible (Desktop & Mobile):**
+  - Mendukung tombol toggle (Hamburger / Panel Left) di header yang bekerja baik di desktop maupun layar sempit.
+  - Di desktop, sidebar dapat diciutkan (*collapse*) ke mode ringkas (*icon-only rail* dengan tooltip) dan diperluas kembali tanpa merusak tata letak tabel.
+  - Submenu dikelompokkan dengan *collapsible accordion* (dapat dibuka-tutup dengan indikator chevron yang jelas) sembari tetap menjaga pemisahan modul sesuai `D-44`.
+- **Header & Breadcrumb:**
+  - Menampilkan posisi hierarki halaman secara dinamis (*Breadcrumb*, mis. `Ringkasan / Soal & Wadah Ujian / Wadah Ujian`), identitas `appName` dan `schoolName` yang terpisah, indikator `OperationalSession`, lonceng notifikasi, dan menu akun.
+- **Standar Komponen (`shadcn/ui` patterns):**
+  - Varian tombol: `primary` (Slate-900), `secondary` (Slate-100), `outline` (putih dengan border `#E2E8F0`/`#CBD5E1`), `warning` (amber terkendali untuk aksi operasional seperti tutup akses sementara), `danger`/`destructive` (merah terkendali), dan `ghost` (aksi baris tabel).
+
+---
+
+## 8. Daftar File Utama Beserta Fungsinya (`TERVERIFIKASI`)
+
+| Lokasi File | Fungsi Utama |
+|---|---|
+| [`PROJECT_BASELINE.md`](../PROJECT_BASELINE.md) | Acuan utama PRD, App Flow, Engineering Standards, & UI/UX (31.455 B — **Jangan Diubah**). |
+| [`README.md`](../README.md) | Pintu masuk repositori, ringkasan identitas `appName`/`schoolName`, aturan AI, dan tautan prototipe. |
+| [`docs/AI_PROJECT_STATE.md`](AI_PROJECT_STATE.md) | **[UTAMA]** Ringkasan memori proyek berkelanjutan untuk ChatGPT (via GitHub) dan AI coding agent. |
+| [`docs/AI_WORKLOG.md`](AI_WORKLOG.md) | Catatan log pekerjaan kronologis terperinci beserta bukti file, pengujian, dan commit. |
+| [`docs/DECISION_LOG.md`](DECISION_LOG.md) | Catatan resmi keputusan `D-01..D-48`, rekomendasi `R-01..R-13`, pertanyaan terbuka `OQ-01..OQ-32`, dan resolusi konflik `I-01..I-11`. |
+| [`docs/PRD.md`](PRD.md) · [`APP_FLOW.md`](APP_FLOW.md) · [`ARCHITECTURE.md`](ARCHITECTURE.md) | Spesifikasi kebutuhan produk, alur peran & mesin status, serta arsitektur evaluasi 4 variabel & sinkronisasi offline. |
+| [`docs/DATA_MODEL.md`](DATA_MODEL.md) · [`API_CONTRACT.md`](API_CONTRACT.md) | Definisi konseptual 17 entitas domain dan matriks kapabilitas kontrak API per peran. |
+| [`docs/UI_UX_GUIDELINES.md`](UI_UX_GUIDELINES.md) · [`SECURITY.md`](SECURITY.md) · [`TESTING.md`](TESTING.md) | Pedoman sitemap & design system awal Tahap 3, model ancaman keamanan, dan matriks pengujian (termasuk uji beban 10–300 VU). |
+| [`docs/ANTIGRAVITY_MEMORY.md`](ANTIGRAVITY_MEMORY.md) · [`ANTIGRAVITY_HANDOFF.md`](ANTIGRAVITY_HANDOFF.md) · [`ANTIGRAVITY_RESUME_PROMPT.md`](ANTIGRAVITY_RESUME_PROMPT.md) · [`ANTIGRAVITY_RESTORE_CHECKLIST.md`](ANTIGRAVITY_RESTORE_CHECKLIST.md) | Dokumen arsip serah-terima perpindahan dari laptop lama ke laptop baru (18 Oktober 2026). |
+| [`docs/prototype/README.md`](prototype/README.md) · [`WEB_WIREFRAMES.md`](prototype/WEB_WIREFRAMES.md) · [`ANDROID_WIREFRAMES.md`](prototype/ANDROID_WIREFRAMES.md) · [`PROGRESS_REPORT.md`](prototype/PROGRESS_REPORT.md) | Spesifikasi wireframe tekstual `W01–W24` & `A01–A16` serta laporan progres/audit desain Tahap 3. |
+| [`prototype/index.html`](../prototype/index.html) · [`prototype/assets/config.js`](../prototype/assets/config.js) · [`tokens.css`](../prototype/assets/tokens.css) · [`web.css`](../prototype/assets/web.css) · [`android.css`](../prototype/assets/android.css) | Hub pembuka prototipe, konfigurasi dinamis `PROTO_CONFIG`, dan stylesheet prototipe Web & Android. |
+| [`prototype/web/index.html`](../prototype/web/index.html) · [`web-core.js`](../prototype/web/web-core.js) · [`pages-1.js`](../prototype/web/pages-1.js) · [`pages-2.js`](../prototype/web/pages-2.js) | Aplikasi prototipe statis Website Admin/Guru (`W01–W24`). |
+| [`prototype/android/index.html`](../prototype/android/index.html) · [`android.js`](../prototype/android/android.js) | Aplikasi simulasi visual layar Android Siswa (`A01–A16`). |
+
+---
+
+## 9. Pekerjaan yang Telah Selesai Beserta Bukti File atau Commit (`TERVERIFIKASI`)
+
+1. **Spesifikasi Tahap 1 & Tahap 2 (`TERVERIFIKASI` — Commit `fde4b3e`):**
+   - Seluruh 9 dokumen spesifikasi di `docs/` dan `README.md` telah selesai disusun dan diselaraskan dengan `PROJECT_BASELINE.md`.
+2. **Wireframe Tekstual & Prototipe HTML Statis v1 (`TERVERIFIKASI` — Commit `fde4b3e`):**
+   - `docs/prototype/WEB_WIREFRAMES.md`, `ANDROID_WIREFRAMES.md`, dan 11 file di `prototype/` mencakup seluruh halaman `W01–W24` dan layar `A01–A16`.
+3. **Audit Desain Website Tahap 3 & Dokumen Serah-Terima Laptop Baru (`TERVERIFIKASI` — Commit `de48928`):**
+   - Audit kelemahan visual prototipe Web v1 terdokumentasi di `docs/prototype/PROGRESS_REPORT.md` dan keempat dokumen serah-terima di `docs/ANTIGRAVITY_*.md`.
+4. **Pemulihan Konteks (Misi 0) & Pembentukan Memori Proyek Berkelanjutan (Misi A) di Laptop Baru (`TERVERIFIKASI`):**
+   - Verifikasi keutuhan seluruh file di `c:\Users\Aslam Azlan\OneDrive\Documents\Proyek\Aplikasi\EduExamm`, audit kesesuaian kode prototipe terhadap `PROGRESS_REPORT.md`, serta pembuatan `docs/AI_PROJECT_STATE.md` dan `docs/AI_WORKLOG.md`.
+5. **Implementasi Revisi UI/UX Prototipe Website Tahap 3 (Misi B — `TERVERIFIKASI`):**
+   - Pembaruan sistem token tipografi & warna (`prototype/assets/tokens.css`), pembersihan *visual noise* & penataan ulang komponen bergaya SaaS modern (`prototype/assets/web.css`), penambahan ikon SVG Lucide inline + collapsible sidebar (desktop `248px` / `60px` icon-rail & mobile drawer) + collapsible accordion submenu + breadcrumb dinamis (`prototype/web/web-core.js`), penghapusan 4 kartu statistik dekoratif pada Dashboard Guru `W05` serta penyelarasan seluruh halaman `W01–W24` (`prototype/web/pages-1.js`, `prototype/web/pages-2.js`, `prototype/web/index.html`, `prototype/index.html`).
+   - Terverifikasi melalui pengujian eksekusi runtime JScript pada 184 kombinasi rute–peran–state (`23` rute mencakup `W01–W24` × `2` peran × `4` state) + toggle sidebar/submenu dengan **0 error**, serta pemeriksaan kelengkapan 52 token CSS pada `web.css` dan `android.css` (**0 token hilang**).
+
+---
+
+## 10. Pekerjaan yang Belum Selesai dan Langkah Berikutnya
+
+1. **Review Pemilik atas Hasil Visual Revisi Tahap 3 (`MENUNGGU PERSETUJUAN`):**
+   - Pemilik meninjau prototipe hasil revisi Misi B secara visual di browser (`prototype/index.html` dan `prototype/web/index.html`) dan memutuskan apakah sudah siap atau memerlukan penyesuaian tambahan.
+2. **Sinkronisasi Dokumentasi Tahap 3 (`BELUM DIKERJAKAN`):**
+   - Menyelaraskan `README.md`, `docs/UI_UX_GUIDELINES.md`, `docs/prototype/WEB_WIREFRAMES.md`, dan penambahan nomor keputusan baru di `docs/DECISION_LOG.md` setelah revisi visual disetujui pemilik.
+3. **Tahap 4 s.d. Tahap 9 (`BELUM DIKERJAKAN`):**
+   - Dilarang dimulai sebelum Tahap 3 dinyatakan selesai oleh pemilik.
+
+---
+
+## 11. Masalah, Risiko, Konflik Dokumen, dan Hal yang Belum Terverifikasi
+
+1. **Ketidaksinkronan Teks Status di Beberapa Dokumen (`TERVERIFIKASI`):**
+   - `README.md` baris 5 masih menulis *"tahap dokumentasi. Belum ada UI..."*, sementara baris 66 menulis *"Tahap 3 Selesai"*, sedangkan Tahap 3 saat ini berada pada posisi selesai implementasi revisi prototipe Web Misi B dan menunggu review pemilik.
+2. **Pencatatan Keputusan UI Tahap 3 (`TERVERIFIKASI`):**
+   - Tiga keputusan tata letak di `ANTIGRAVITY_MEMORY.md` §5.2 (halaman publikasi Varian P-2 di `W17`, penyembunyian jam penguncian di layar Android siswa, dan tombol "Kirim Ulang Sekarang" bersyarat `unsynced > 0`) sudah diterapkan di kode prototipe tetapi belum diberi nomor `D-xx` di `DECISION_LOG.md`.
+3. **Pemisahan Modul pada Submenu Sidebar (`TERVERIFIKASI`):**
+   - Pengelompokan submenu collapsible di sidebar (`Soal & Wadah Ujian`, `Penilaian & Hasil`, `Pengaturan & Sistem`) telah diimplementasikan pada `web-core.js` dengan tetap menjaga keterpisahan modul sesuai `D-44`.
+4. **Path Laptop Lama pada Sebagian Tautan Dokumen (`TERVERIFIKASI`):**
+   - `docs/UI_UX_GUIDELINES.md` baris 82 masih memuat path absolut dari laptop lama (`C:\Users\User\...`), sedangkan `docs/prototype/PROGRESS_REPORT.md` telah diperbarui menggunakan path relatif repositori.
+5. **Pengujian Kontras Warna WCAG 2.1 AA, Pemeriksaan Visual Langsung oleh Pemilik, & Pemeriksaan Merek DJKI (`DILAPORKAN TAPI BELUM DIVERIFIKASI` / `BELUM DIKERJAKAN`):**
+   - Meskipun eksekusi JavaScript (184 kombinasi rute) dan token CSS telah diverifikasi secara terprogram, tampilan visual akhir di browser pemilik, rasio kontras warna aktual WCAG 2.1 AA, serta pemeriksaan merek resmi di DJKI/PDKI (`OQ-29`) masih menunggu verifikasi.
+
+---
+
+## 12. Catatan Perubahan Terakhir
+
+- **Waktu:** `2026-10-24 19:40 WITA (UTC+8)`
+- **Pekerjaan:**
+  - **Misi A:** Pemulihan konteks penuh di laptop baru, audit faktual kondisi desain prototipe v1, serta pembuatan sistem memori proyek berkelanjutan (`docs/AI_PROJECT_STATE.md` dan `docs/AI_WORKLOG.md`).
+  - **Misi B:** Implementasi revisi UI/UX prototipe Website Admin/Guru Tahap 3 (`W01–W24`) sesuai arah visual **"Clean Slate & Calm Precision"** (tipografi `Geist Sans`/`Inter` + `Geist Mono`, palet netral Slate/Zinc, penghapusan border putus-putus kuning & kartu angka dekoratif `W05`, badge 5 sumbu dengan ikon SVG Lucide bersih, collapsible sidebar desktop/mobile, collapsible accordion submenu, dan breadcrumb hierarkis).
+- **File Terdampak:**
+  - `docs/AI_PROJECT_STATE.md` *(baru)*
+  - `docs/AI_WORKLOG.md` *(baru)*
+  - `docs/prototype/PROGRESS_REPORT.md` *(diperbarui)*
+  - `prototype/index.html` *(diperbarui)*
+  - `prototype/web/index.html` *(diperbarui)*
+  - `prototype/assets/tokens.css` *(diperbarui)*
+  - `prototype/assets/web.css` *(diperbarui)*
+  - `prototype/web/web-core.js` *(diperbarui)*
+  - `prototype/web/pages-1.js` *(diperbarui)*
+  - `prototype/web/pages-2.js` *(diperbarui)*
+- **Hasil Pemeriksaan:**
+  - `PROJECT_BASELINE.md`, spesifikasi inti `docs/`, serta prototipe Android (`prototype/android/*`, `prototype/assets/android.css`) dipastikan tidak berubah.
+  - Uji runtime JScript merender 184 kombinasi rute–peran–state (`W01–W24`) + aksi toggle sidebar/submenu dengan **0 error**.
+  - Uji pencocokan variabel CSS antara `tokens.css`, `web.css`, dan `android.css` menghasilkan **0 variabel hilang**.
+
+---
+
+## 13. Instruksi Pemulihan Cepat untuk AI / ChatGPT Berikutnya
+
+Saat memulai sesi baru pada proyek EduExam:
+1. Baca **`docs/AI_PROJECT_STATE.md`** ini terlebih dahulu untuk mengetahui posisi terakhir, keputusan final, keputusan terbuka, dan preferensi desain pemilik.
+2. Baca **`docs/AI_WORKLOG.md`** untuk melihat riwayat pekerjaan dan commit terakhir.
+3. Baca **`PROJECT_BASELINE.md`** dan **`docs/DECISION_LOG.md`** sebelum menyentuh kode atau dokumen spesifikasi.
+4. Periksa `git status` dan `git log -n 3` di direktori kerja lokal.
+5. **Jangan pernah mengubah `PROJECT_BASELINE.md`**, jangan mengarang keputusan berstatus `[TERBUKA]`, jangan melompat ke Tahap 4 / backend tanpa izin eksplisit pemilik, dan **wajib perbarui `docs/AI_PROJECT_STATE.md` serta `docs/AI_WORKLOG.md`** setiap selesai mengerjakan satu unit tugas.
