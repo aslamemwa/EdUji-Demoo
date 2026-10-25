@@ -7,7 +7,7 @@
   var st;
   function fresh() {
     return { screen: "A01", cls: null, grp: null, exam: null, name: "", nres: null, qi: 0, ans: {}, online: true, locked: false,
-      remedial: "NONE", variant: "H1", pstate: "normal", ov: null, sub: null, closedKind: "closed", toast: "", sending: false, sendFail: false, attemptId: null, submitted: false, anim: false, late: false, viaRem: false,
+      remedial: "NONE", variant: "H1", pstate: "normal", ov: null, sub: null, closedKind: "closed", toast: "", sending: false, sendFail: false, attemptId: null, submitted: false, anim: false, late: false, viaRem: false, saving: false,
       appName: st ? st.appName : C.appName, schoolName: st ? st.schoolName : C.schoolName };
   }
   st = fresh();
@@ -70,6 +70,8 @@
   var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
   var $ = function (id) { return document.getElementById(id); };
 
+  var WARN_TRI = '<svg class="warn-tri" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>';
+
   /* ---------- komponen status (dipisah per sumbu) ---------- */
   function accessBadge(k) { var m = { NOT_OPEN: ["neutral", "○", "Belum Dibuka"], OPEN: ["positive", "●", "Sedang Dibuka"], ACCESS_CLOSED: ["caution", "◐", "Akses Ditutup"], COMPLETED: ["info", "■", "Selesai"] }[k]; return '<span class="badge tone-' + m[0] + '"><span aria-hidden="true">' + m[1] + "</span>" + m[2] + "</span>"; }
   function overall() {
@@ -79,25 +81,30 @@
   }
   function unsynced() { return Object.keys(st.ans).filter(function (k) { return st.ans[k].s !== "SYNCED"; }).length; }
   function pill() {
-    var o = overall(), m = { LOCAL_ONLY: ["caution", "📱", "Tersimpan di Perangkat"], SYNCING: ["caution", "⟳", "Menyinkronkan…"], SYNCED: ["positive", "☁✓", "Tersinkron ke Server"], SYNC_FAILED: ["caution", "☁!", "Belum Terkirim"] }[o];
+    var o = overall(), m = { LOCAL_ONLY: ["caution", "📱", "Tersimpan di Perangkat"], SYNCING: ["caution", "⟳", "Menyinkronkan jawaban…"], SYNCED: ["positive", "☁✓", "Tersinkron ke Server"], SYNC_FAILED: ["caution", "☁!", "Belum Terkirim"] }[o];
     return '<button class="pillb tone-' + m[0] + '" id="pill" aria-label="Status pengiriman jawaban: ' + m[2] + '. Buka peta soal." onclick="D.ov(\'map\')"><span aria-hidden="true">' + m[1] + "</span>" + m[2] + "</button>";
   }
-  function pillNote() { return overall() === "SYNCED" ? "" : '<div class="help" id="pnote">Jawabanmu aman tersimpan di perangkat ini dan akan otomatis dikirim saat sinyal kembali.</div>'; }
-  function retryBtn() { return unsynced() > 0 ? '<button class="big" onclick="D.retry()" title="Hanya mencoba ulang pengiriman jawaban yang belum dikonfirmasi server. Tidak membuat percobaan baru, tidak menggandakan jawaban, tidak menghapus data lokal.">Kirim Ulang Sekarang</button><div class="help center">Hanya mengirim ulang jawaban yang belum dikonfirmasi server.</div>' : ""; }
-  function offBanner() { return st.online ? "" : '<div class="banner tone-caution" role="alert">Tidak ada sinyal. Jawabanmu tetap aman di perangkat ini.</div>'; }
+  function pillNote() {
+    if (st.saving) return '<div class="proc-state" id="pnote" role="status"><span aria-hidden="true">💾</span> Menyimpan jawaban… Jawabanmu aman tersimpan di perangkat ini.</div>';
+    var o = overall();
+    if (o === "SYNCING") return '<div class="proc-state" id="pnote" role="status"><span aria-hidden="true">⟳</span> Menyinkronkan jawaban… Jawabanmu aman tersimpan di perangkat ini.</div>';
+    return o === "SYNCED" ? "" : '<div class="help" id="pnote">Jawabanmu aman tersimpan di perangkat ini dan akan otomatis dikirim saat sinyal kembali.</div>';
+  }
+  function retryBtn() { return unsynced() > 0 ? '<button class="big" onclick="D.retry()" title="Hanya mencoba ulang pengiriman jawaban yang belum dikonfirmasi server. Tidak membuat percobaan baru, tidak menggandakan jawaban, tidak menghapus data lokal.">Kirim Ulang Sekarang</button><div class="help center">Hanya mengirim ulang jawaban yang belum dikonfirmasi server (tanpa membuat percobaan baru).</div>' : ""; }
+  function offBanner() { return st.online ? "" : '<div class="banner tone-caution warn-row" role="alert">' + WARN_TRI + "<span>Tidak ada sinyal. Jawabanmu tetap aman di perangkat ini.</span></div>"; }
   function top(back, title) { return '<div class="top">' + (back ? '<button class="back" aria-label="Kembali" onclick="D.go(\'' + back + "')\">←</button>" : "") + (title ? '<div class="help"><b>' + title + "</b></div>" : "") + "</div>"; }
-  function skel(n) { var o = ""; for (var i = 0; i < n; i++) o += '<div class="skel"></div>'; return '<div aria-busy="true" aria-label="Memuat">' + o + "</div>"; }
-  function errBox(msg, fn) { return '<div class="center"><div class="bigicon">⚠</div><div class="title">' + msg + '</div><button class="big primary" onclick="D.state(\'normal\')">Coba Lagi</button></div>'; }
+  function skel(n, label) { var o = ""; for (var i = 0; i < n; i++) o += '<div class="skel"></div>'; return '<div aria-busy="true" aria-label="Memuat"><div class="proc-state" role="status"><span aria-hidden="true">⏳</span> ' + (label || "Memuat ujian…") + "</div>" + o + "</div>"; }
+  function errBox(msg, fn) { return '<div class="center"><div class="bigicon" style="color:var(--caution-fg)">' + WARN_TRI.replace('width="20" height="20"', 'width="44" height="44"') + '</div><div class="title">' + msg + '</div><button class="big primary" onclick="D.state(\'normal\')">Coba Lagi</button></div>'; }
   function note(txt) { return '<div class="opennote"><b>CATATAN DESAIN (tidak tampil di aplikasi):</b> ' + txt + "</div>"; }
 
   /* ---------- layar ---------- */
   var S = {};
   S.A01 = function () {
-    if (st.pstate === "error") return '<div class="center" style="margin-top:80px"><div class="bigicon">📶</div><div class="title">Belum bisa terhubung. Coba lagi ya.</div><button class="big primary" onclick="D.state(\'normal\')">Coba Lagi</button>' + (Object.keys(st.ans).length ? '<button class="big" onclick="D.go(\'A15\')">Lanjutkan Ujian</button>' : "") + "</div>";
-    return '<div class="center" style="margin-top:120px"><div style="font-weight:700;font-size:22px">' + esc(st.appName) + '</div><div class="help">' + esc(st.schoolName) + '</div><div class="bigicon" style="margin-top:24px" aria-hidden="true">⏳</div><div>Menyiapkan…</div></div>';
+    if (st.pstate === "error") return '<div class="center" style="margin-top:80px"><div class="bigicon" style="color:var(--caution-fg)">' + WARN_TRI.replace('width="20" height="20"', 'width="44" height="44"') + '</div><div class="title">Belum bisa terhubung. Coba lagi ya.</div><button class="big primary" onclick="D.state(\'normal\')">Coba Lagi</button>' + (Object.keys(st.ans).length ? '<button class="big" onclick="D.go(\'A15\')">Lanjutkan Ujian</button>' : "") + "</div>";
+    return '<div class="center" style="margin-top:110px"><div style="font-weight:700;font-size:22px">' + esc(st.appName) + '</div><div class="help">' + esc(st.schoolName) + '</div><div class="bigicon" style="margin-top:24px" aria-hidden="true">⏳</div><div class="proc-state" role="status">Memuat ujian…</div><div class="help">Menyiapkan ruang ujian siswa…</div></div>';
   };
   S.A02 = function () {
-    var b = st.pstate === "loading" ? skel(2) : st.pstate === "error" ? errBox("Belum bisa dimuat. Coba lagi ya.") : '<div class="grid2">' + [3, 4, 5, 6].map(function (n) { return '<button class="big" onclick="D.pickCls(' + n + ')">Kelas ' + n + "</button>"; }).join("") + "</div>";
+    var b = st.pstate === "loading" ? skel(2, "Memuat ujian…") : st.pstate === "error" ? errBox("Belum bisa dimuat. Coba lagi ya.") : '<div class="grid2">' + [3, 4, 5, 6].map(function (n) { return '<button class="big" onclick="D.pickCls(' + n + ')">Kelas ' + n + "</button>"; }).join("") + "</div>";
     return '<div class="help"><b>' + esc(st.schoolName) + '</b></div><div class="title">Kamu kelas berapa?</div>' + offBanner() + (st.online ? "" : '<div class="help">Perlu sinyal untuk melihat ujian.</div>') + b;
   };
   S.A03 = function () {
@@ -106,7 +113,7 @@
   S.A04 = function () {
     var cl = "Kelas " + (st.cls || 4) + (st.grp || "A");
     var body;
-    if (st.pstate === "loading") body = skel(3);
+    if (st.pstate === "loading") body = skel(3, "Memuat ujian…");
     else if (st.pstate === "error") body = errBox("Daftar ujian belum bisa dimuat.");
     else if (st.pstate === "empty") body = '<div class="center"><div class="bigicon">📭</div><div class="title">Belum ada ujian untuk ' + cl + " saat ini.</div></div>";
     else if (!exList().length) body = '<div class="center"><div class="title">Belum ada ujian siap untuk ' + cl + '.</div></div>'; else body = exList().map(function (e) {
@@ -118,35 +125,39 @@
       '<div class="help">Status Sedang Dibuka belum menjamin bisa mulai. Pemeriksaan akhir dilakukan server (belum ada di prototipe ini).</div>';
   };
   S.A05 = function () {
-    var n = esc(st.name), r = st.nres === "EMPTY" ? '<div class="box tone-caution" role="alert">Ketik namamu dulu ya.</div>' : "";
+    var n = esc(st.name), r = st.nres === "EMPTY" ? '<div class="box tone-caution warn-row" role="alert">' + WARN_TRI + "<span>Ketik namamu dulu ya.</span></div>" : "";
     return top(st.viaRem ? "A12" : "A04", st.exam ? st.exam.t : "") + '<div class="title">Siapa namamu?</div><div class="help">Tulis namamu seperti biasa. Nama ini akan terlihat oleh Bapak/Ibu Guru.</div>' + offBanner() +
       '<input class="input" id="nm" aria-label="Nama lengkap" placeholder="Nama lengkap" value="' + n + '" oninput="D.typeName(this.value)" style="margin-top:8px">' + r +
       '<button class="big primary" onclick="D.next()">Lanjut</button><div class="help center">Namamu tidak dipakai sebagai kata sandi.</div>' +
-      (st.pstate === "loading" ? '<div class="help center">Memeriksa…</div>' : "") +
+      (st.pstate === "loading" ? '<div class="proc-state center">Memuat ujian…</div>' : "") +
       note("<b>KEBUTUHAN BARU STAGE 3:</b> nama diketik bebas, tidak dicocokkan dengan daftar siswa. Berbeda dari baseline (D-36/D-41/D-45); perlu keputusan formal sebelum backend. Setiap percobaan punya ID unik, sehingga nama yang sama tidak menimpa percobaan lain.");
-  };  S.A06 = function () {
-    return top("A05", st.exam ? st.exam.t : "") + '<div class="title">Sebelum mulai</div><div class="help">' + (st.exam ? st.exam.m : "") + " · " + Q.length + ' soal (contoh)</div><div class="card" style="margin-top:8px">• Jawabanmu tersimpan otomatis di perangkat ini.<br>• Jawabanmu dikirim ke server saat ada sinyal.<br>• Jawaban baru dianggap terkirim setelah ada tanda berhasil.<br>• Kamu bisa kembali ke soal sebelumnya.<br>• Tidak ada batas waktu per orang. Kerjakan dengan tenang.<br>• Jangan pindah ke aplikasi lain selama ujian.</div><button class="big primary" onclick="D.start()">Mulai Ujian</button>' + note("<b>OQ-17 TERBUKA:</b> mekanisme deteksi pindah aplikasi belum ditetapkan; poin terakhir hanya imbauan umum.");
+  };
+  S.A06 = function () {
+    return top("A05", st.exam ? st.exam.t : "") + '<div class="title">Sebelum mulai</div><div class="help">' + (st.exam ? st.exam.m : "") + " · " + Q.length + ' soal (contoh)</div><div class="card" style="margin-top:8px">• Jawabanmu tersimpan otomatis di perangkat ini.<br>• Jawabanmu dikirim ke server saat ada sinyal.<br>• Jawaban baru dianggap terkirim setelah ada tanda berhasil.<br>• Kamu bisa kembali ke soal sebelumnya.<br>• Tidak ada batas waktu per orang. Kerjakan dengan tenang.</div>' +
+      '<div class="box tone-caution warn-row" role="note">' + WARN_TRI + '<span><b>Penting:</b> Jangan pindah ke aplikasi atau layar lain selama ujian berlangsung.</span></div>' +
+      '<button class="big primary" onclick="D.start()">Mulai Ujian</button>' +
+      note("<b>OQ-17 TERBUKA &amp; BATASAN TEKNIS:</b> Di prototipe simulasi ini, perpindahan aplikasi/tab memunculkan peringatan simulasi. Penguncian penuh tingkat sistem operasi Android memerlukan kapabilitas level aplikasi/OS pada aplikasi Android asli.");
   };
   S.A07 = function () {
     var q = Q[st.qi], a = st.ans[st.qi], ans = a ? a.v : "", done = Object.keys(st.ans).length, ar = "";
-    if (st.pstate === "loading") ar = skel(2);
+    if (st.pstate === "loading") ar = skel(2, "Memuat ujian…");
     else if (q.t === "pg") ar = q.o.map(function (o, i) { var L = "ABCDE"[i], sel = ans === L; return '<button class="opt' + (sel ? " sel" : "") + '" aria-pressed="' + sel + '" onclick="D.ans(\'' + L + '\')"><span class="ltr">' + (sel ? "✓" : L) + '</span><span class="otxt">' + esc(o) + imgHtml(q, i) + "</span></button>"; }).join("");
     else if (q.t === "bs") ar = ["Benar", "Salah"].map(function (o) { var sel = ans === o; return '<button class="opt' + (sel ? " sel" : "") + '" aria-pressed="' + sel + '" onclick="D.ans(\'' + o + '\')"><span class="ltr">' + (sel ? "✓" : "○") + "</span>" + o + "</button>"; }).join("");
     else if (q.t === "js") ar = '<input class="input" aria-label="Jawabanmu" placeholder="Ketik jawabanmu" value="' + esc(ans) + '" oninput="D.txt(this.value)">';
     else ar = '<textarea class="input" aria-label="Jawabanmu" placeholder="Tulis jawabanmu" oninput="D.txt(this.value)">' + esc(ans) + "</textarea>";
     var last = st.qi === Q.length - 1, anim = st.anim; st.anim = false;
     return '<div class="top" style="justify-content:space-between;margin-bottom:2px"><div class="help"><b>Soal ' + (st.qi + 1) + " dari " + Q.length + ' (contoh)</b></div><div class="help" id="qdone">Terjawab: <b>' + done + "/" + Q.length + '</b></div></div><div class="prog" role="progressbar" aria-valuenow="' + done + '" aria-valuemin="0" aria-valuemax="' + Q.length + '"><i id="qprog" style="width:' + (done / Q.length * 100) + '%"></i></div>' +
-      '<div class="top" style="justify-content:space-between">' + pill() + '<button class="pillb tone-neutral" onclick="D.ov(\'map\')" aria-label="Peta soal">▦ Peta</button></div><div id="pnote-wrap">' + pillNote() + "</div>" +
+      '<div class="top" style="justify-content:space-between">' + pill() + '<button class="pillb tone-neutral" onclick="D.ov(\'map\')" aria-label="Peta soal">▦ Peta</button></div>' + offBanner() + '<div id="pnote-wrap">' + pillNote() + "</div>" +
       '<div class="qcard' + (anim ? " enter" : "") + '" style="margin-top:8px">' + q.q + "</div>" + ar + '<div class="help" style="font-size:12px;margin:2px 0 8px">Simulasi prototipe: penyimpanan perangkat &amp; sinkronisasi server disimulasikan di memori peramban.</div>' +
       '<div class="qnav"><button class="big" ' + (st.qi === 0 ? "disabled" : "") + ' onclick="D.nav(-1)">← Sebelumnya</button><button class="big primary" onclick="D.nav(1)">' + (last ? "Periksa & Kirim" : "Berikutnya →") + "</button></div>";
   };
   S.A10 = function () {
     if (st.sub === "WAIT" && unsynced() === 0) st.sub = "OK";
     if (st.sub === "OK") markSubmitted();
-    if (st.sub === "WAIT") return '<div class="center" style="margin-top:20px"><div class="bigicon">⏳</div><div class="title">Jawabanmu belum tersinkron</div><div>Jawabanmu aman di perangkat ini. Belum dihitung terkirim. Aplikasi mencoba lagi otomatis saat ada sinyal.</div><div style="margin:10px 0">' + pill() + "</div></div>" + offBanner() + retryBtn() + '<div class="help center">Jangan hapus data aplikasi dulu.</div>';
+    if (st.sub === "WAIT") return '<div class="center" style="margin-top:20px"><div class="bigicon" style="color:var(--caution-fg)">' + WARN_TRI.replace('width="20" height="20"', 'width="44" height="44"') + '</div><div class="title">Jawabanmu belum tersinkron</div><div>Jawabanmu aman di perangkat ini. Belum dihitung terkirim. Aplikasi mencoba lagi otomatis saat ada sinyal.</div><div style="margin:10px 0">' + pill() + "</div></div>" + offBanner() + retryBtn() + '<div class="help center">Jangan hapus data aplikasi dulu.</div>';
     var res;
-    if (st.pstate === "loading") res = skel(1);
-    else if (st.pstate === "error") res = '<div class="box tone-caution">Hasil belum bisa dimuat. Pengirimanmu tetap aman.</div><button class="big" onclick="D.state(\'normal\')">Coba Lagi</button>';
+    if (st.pstate === "loading") res = skel(1, "Memuat ujian…");
+    else if (st.pstate === "error") res = '<div class="box tone-caution warn-row">' + WARN_TRI + '<span>Hasil belum bisa dimuat. Pengirimanmu tetap aman.</span></div><button class="big" onclick="D.state(\'normal\')">Coba Lagi</button>';
     else if (st.variant === "H1") res = '<div class="card center"><b>Hasilmu belum tersedia.</b><div class="help">Guru masih memeriksa.</div></div>';
     else if (st.variant === "H2") res = '<div class="card center"><div class="help">Nilai Sementara (otomatis) <span class="sample">DATA CONTOH</span></div><div style="font-size:34px;font-weight:700" class="num">70 / 100</div><div class="help">Masih sementara. Guru belum selesai memeriksa.</div></div>';
     else res = '<div class="card center"><div class="help">Nilai Akhir <span class="sample">DATA CONTOH</span></div><div style="font-size:34px;font-weight:700" class="num">85 / 100</div><div class="help">Sudah diperiksa guru.</div></div>';
@@ -167,18 +178,19 @@
     return '<div class="center" style="margin-top:10px"><div class="bigicon">🔒</div><div class="title">' + (comp ? "Ujian sudah selesai" : "Akses ujian ditutup") + "</div><div>" + (comp ? "Ujian ini sudah diselesaikan oleh sekolah." : "Akses ujian ini ditutup oleh sekolah.") + '</div></div><div class="box tone-positive">✔ Jawabanmu aman. Tidak ada yang dihapus. Jawaban yang sudah ada di perangkat akan dikirim ke server dan diperiksa Bapak/Ibu Guru.</div><div class="center">' + pill() + "</div>" + offBanner() + (unsynced() > 0 ? '<button class="big" onclick="D.retry()" title="Hanya mencoba ulang pengiriman jawaban yang belum dikonfirmasi server.">Kirim ke Server Sekarang</button>' : "") + '<div class="help center">Jawabanmu belum dihitung terkirim sampai server mengonfirmasi.</div><button class="big" onclick="D.go(\'A02\')">Tutup</button>';
   };
   S.A14 = function () {
-    return '<div class="title">Kondisi gangguan</div><div class="help">Contoh pesan untuk gangguan umum.</div>' +
-      '<div class="card"><b>Offline di daftar</b><div class="banner tone-caution" style="margin-top:6px">Tidak ada sinyal. Daftar terakhir dimuat {waktu}.</div></div>' +
-      '<div class="card"><b>Offline saat mengerjakan</b><div class="help">Hanya penanda pengiriman berubah. Soal tetap berjalan.</div><div style="margin-top:6px"><span class="pillb tone-caution">📱 Tersimpan di Perangkat</span></div></div>' +
-      '<div class="card"><b>Server sibuk</b><div class="help">Server sedang sibuk. Coba lagi sebentar ya.</div><button class="big" onclick="D.toastMsg(\'Simulasi: coba lagi\')">Coba Lagi</button></div>' +
-      '<div class="card"><b>Data di perangkat tidak terbaca</b><div class="help">Ada masalah pada data di perangkat ini. Jangan hapus aplikasi. Panggil Bapak/Ibu Guru.</div></div>' + note("Pemulihan data lokal rusak menunggu kebijakan ARCHITECTURE.");
+    return '<div class="title">Kondisi gangguan &amp; status proses</div><div class="help">Contoh tampilan state proses dan peringatan untuk siswa:</div>' +
+      '<div class="card"><b> Tiga status proses utama</b><div class="proc-state" style="margin-top:6px"><span aria-hidden="true">⏳</span> Memuat ujian…</div><div class="proc-state" style="margin-top:4px"><span aria-hidden="true">💾</span> Menyimpan jawaban…</div><div class="proc-state" style="margin-top:4px"><span aria-hidden="true">⟳</span> Menyinkronkan jawaban…</div></div>' +
+      '<div class="card"><b>Offline di daftar</b><div class="banner tone-caution warn-row" style="margin-top:6px">' + WARN_TRI + '<span>Tidak ada sinyal. Daftar terakhir dimuat {waktu}.</span></div></div>' +
+      '<div class="card"><b>Offline saat mengerjakan</b><div class="help">Hanya penanda pengiriman berubah. Soal tetap berjalan dan jawaban disimpan lokal.</div><div style="margin-top:6px"><span class="pillb tone-caution">📱 Tersimpan di Perangkat</span></div></div>' +
+      '<div class="card"><b>Server sibuk</b><div class="box tone-caution warn-row">' + WARN_TRI + '<span>Server sedang sibuk. Coba lagi sebentar ya.</span></div><button class="big" onclick="D.toastMsg(\'Simulasi: coba lagi\')">Coba Lagi</button></div>' +
+      '<div class="card"><b>Data di perangkat tidak terbaca</b><div class="box tone-caution warn-row">' + WARN_TRI + '<span>Ada masalah pada data di perangkat ini. Jangan hapus aplikasi. Panggil Bapak/Ibu Guru.</span></div></div>' + note("Pemulihan data lokal rusak menunggu kebijakan ARCHITECTURE.");
   };
   S.A15 = function () {
     var n = Object.keys(st.ans).length;
     return '<div class="center" style="margin-top:20px"><div class="bigicon">🔄</div><div class="title">Ujian ' + (st.exam ? st.exam.t : "Ujian Contoh 1") + " belum selesai</div><div>Kamu masih mengerjakan ujian ini.<br>Jawaban di perangkat ini: <b>" + n + ' soal</b>.</div><div style="margin:10px 0">' + pill() + '</div></div><button class="big primary" onclick="D.resume()">Lanjutkan Ujian</button><button class="big" onclick="D.go(\'A02\')">Kembali ke Awal</button><div class="help center">Jawabanmu tetap tersimpan.</div>';
   };
   S.A16 = function () {
-    return '<div class="center" style="margin-top:40px"><div class="bigicon">📶</div><div class="title">Belum bisa memulai ujian</div><div>Aplikasi belum bisa memeriksa ke server. Ujian baru belum bisa dimulai tanpa pemeriksaan itu. Kalau kamu sedang mengerjakan ujian, jawabanmu tetap aman.</div></div>' + offBanner() + '<button class="big primary" onclick="D.retry16()">Coba Lagi</button>';
+    return '<div class="center" style="margin-top:40px"><div class="bigicon" style="color:var(--caution-fg)">' + WARN_TRI.replace('width="20" height="20"', 'width="44" height="44"') + '</div><div class="title">Belum bisa memulai ujian</div><div>Aplikasi belum bisa memeriksa ke server. Ujian baru belum bisa dimulai tanpa pemeriksaan itu. Kalau kamu sedang mengerjakan ujian, jawabanmu tetap aman.</div></div>' + offBanner() + '<button class="big primary" onclick="D.retry16()">Coba Lagi</button>';
   };
 
   /* ---------- overlay: A08, A09, dialog ---------- */
@@ -188,16 +200,16 @@
     if (o === "map") {
       var c = {}; Object.keys(st.ans).forEach(function (k) { c[st.ans[k].s] = (c[st.ans[k].s] || 0) + 1; });
       return '<div class="ov" onclick="if(event.target===this)D.ov(null)"><div class="sheet" role="dialog" aria-label="Peta soal"><div style="display:flex;justify-content:space-between"><div class="title" style="margin:0">Peta Soal</div><button class="back" aria-label="Tutup" onclick="D.ov(null)">✕</button></div><div class="help">Sudah dijawab ' + done + " · Belum dijawab " + (Q.length - done) + '</div><div class="nums">' + Q.map(function (q, i) { return '<button class="' + (st.ans[i] ? "done " : "") + (i === st.qi ? "cur" : "") + '" aria-label="Soal ' + (i + 1) + (st.ans[i] ? ", sudah dijawab" : ", belum dijawab") + '" onclick="D.jumpQ(' + i + ')">' + (i + 1) + (st.ans[i] ? "✓" : "") + "</button>"; }).join("") + '</div><div class="help">✓ dijawab · kotak tebal = soal sekarang</div><div class="title" style="font-size:18px;margin-top:8px">Status pengiriman jawaban</div>' +
-        [["SYNCED", "☁✓ Tersinkron ke Server", "positive"], ["LOCAL_ONLY", "📱 Tersimpan di Perangkat", "caution"], ["SYNCING", "⟳ Menyinkronkan…", "caution"], ["SYNC_FAILED", "☁! Belum Terkirim", "caution"]].map(function (x) { return c[x[0]] ? '<div style="margin:4px 0"><span class="pillb tone-' + x[2] + '">' + x[1] + "</span> " + c[x[0]] + " jawaban</div>" : ""; }).join("") +
+        [["SYNCED", "☁✓ Tersinkron ke Server", "positive"], ["LOCAL_ONLY", "📱 Tersimpan di Perangkat", "caution"], ["SYNCING", "⟳ Menyinkronkan jawaban…", "caution"], ["SYNC_FAILED", "☁! Belum Terkirim", "caution"]].map(function (x) { return c[x[0]] ? '<div style="margin:4px 0"><span class="pillb tone-' + x[2] + '">' + x[1] + "</span> " + c[x[0]] + " jawaban</div>" : ""; }).join("") +
         retryBtn() + '<div class="help">Jawaban di perangkat belum dianggap terkirim resmi sampai server mengonfirmasi.</div></div></div>';
     }
     if (o === "confirm") {
       var blank = Q.map(function (q, i) { return st.ans[i] ? null : i + 1; }).filter(Boolean);
-      return '<div class="ov mid"><div class="sheet" role="dialog" aria-label="Konfirmasi pengiriman"><div class="title">Kirim ujian sekarang?</div><div>Kamu menjawab ' + done + " dari " + Q.length + " soal.</div>" + (blank.length ? '<div class="box tone-caution">⚠ ' + blank.length + " soal belum dijawab: " + blank.join(", ") + "</div>" : "") + (unsynced() > 0 ? '<div class="help">' + unsynced() + " jawaban masih menunggu dikirim ke server. Aplikasi akan mengirimnya dulu.</div>" : "") + '<div class="help">Pengiriman dianggap berhasil setelah server mengonfirmasi.</div>' + (st.sendFail ? '<div class="box tone-caution" role="alert">Belum berhasil terkirim. Jawabanmu aman.</div>' : "") +
-        '<button class="big" ' + (st.sending ? "disabled" : "") + ' onclick="D.ov(null)">Periksa Lagi</button><button class="big primary" ' + (st.sending ? "disabled" : "") + ' onclick="D.send()">' + (st.sending ? "Mengirim…" : st.sendFail ? "Coba Lagi" : "Ya, Kirim") + "</button></div></div>";
+      return '<div class="ov mid"><div class="sheet" role="dialog" aria-label="Konfirmasi pengiriman"><div class="title">Kirim ujian sekarang?</div><div>Kamu menjawab ' + done + " dari " + Q.length + " soal.</div>" + (blank.length ? '<div class="box tone-caution warn-row">' + WARN_TRI + "<span>" + blank.length + " soal belum dijawab: " + blank.join(", ") + "</span></div>" : "") + (unsynced() > 0 ? '<div class="help">' + unsynced() + " jawaban masih menunggu dikirim ke server. Aplikasi akan mengirimnya dulu.</div>" : "") + '<div class="help">Pengiriman dianggap berhasil setelah server mengonfirmasi.</div>' + (st.sendFail ? '<div class="box tone-caution warn-row" role="alert">' + WARN_TRI + "<span>Belum berhasil terkirim. Jawabanmu aman.</span></div>" : "") +
+        '<button class="big" ' + (st.sending ? "disabled" : "") + ' onclick="D.ov(null)">Periksa Lagi</button><button class="big primary" ' + (st.sending ? "disabled" : "") + ' onclick="D.send()">' + (st.sending ? "Menyinkronkan jawaban…" : st.sendFail ? "Coba Lagi" : "Ya, Kirim") + "</button></div></div>";
     }
-    if (o === "exit") return '<div class="ov mid"><div class="sheet" role="dialog"><div class="title">Keluar dari ujian?</div><div>Jawabanmu tetap tersimpan.</div><button class="big primary" onclick="D.ov(null)">Tetap di Ujian</button><button class="big" onclick="D.ov(null);D.go(\'A15\')">Keluar</button></div></div>';
-    if (o === "switch") return '<div class="ov mid"><div class="sheet" role="dialog"><div class="title">Kamu sempat membuka aplikasi lain</div><div>Kerjakan ujian di sini saja ya. Jawabanmu tidak hilang.</div><button class="big primary" onclick="D.ov(null)">Lanjut</button>' + note("<b>OQ-17 TERBUKA:</b> mekanisme deteksi belum ditetapkan. Pesan tidak menuduh curang.") + "</div></div>";
+    if (o === "exit") return '<div class="ov mid"><div class="sheet" role="dialog" aria-label="Peringatan keluar ujian"><div class="box tone-caution warn-row" role="alert">' + WARN_TRI + '<span><b>Peringatan:</b> Kamu menekan tombol keluar dari layar ujian.</span></div><div class="title">Keluar dari ujian?</div><div>Jawabanmu tetap tersimpan di perangkat ini. Sebaiknya selesaikan ujian terlebih dahulu.</div><button class="big primary" onclick="D.ov(null)">Tetap di Ujian</button><button class="big" onclick="D.ov(null);D.go(\'A15\')">Keluar</button></div></div>';
+    if (o === "switch") return '<div class="ov mid"><div class="sheet" role="dialog" aria-label="Peringatan pindah aplikasi"><div class="box tone-caution warn-row" role="alert">' + WARN_TRI + '<span><b>Peringatan:</b> Kamu terdeteksi keluar dari layar ujian atau membuka aplikasi/tab lain.</span></div><div class="title">Kamu sempat membuka aplikasi lain</div><div>Kerjakan ujian di sini saja ya. Jawabanmu tetap aman dan tidak hilang.</div><button class="big primary" onclick="D.ov(null)">Lanjut Kerjakan</button>' + note("<b>OQ-17 TERBUKA &amp; BATASAN TEKNIS:</b> Penguncian penuh sistem operasi Android memerlukan kapabilitas level aplikasi/OS pada implementasi Android asli. Pesan tidak menuduh curang.") + "</div></div>";
     return "";
   }
 
@@ -212,7 +224,7 @@
   function render() { renderPhone(); renderCtl(); }
   function live() {
     var a = document.activeElement;
-    if (a && (a.tagName === "TEXTAREA" || a.tagName === "INPUT") && $("screen").contains(a)) { var p = $("pill"); if (p) p.outerHTML = pill(); renderCtl(); return; }
+    if (a && (a.tagName === "TEXTAREA" || a.tagName === "INPUT") && $("screen").contains(a)) { var p = $("pill"); if (p) p.outerHTML = pill(); updProg(); renderCtl(); return; }
     render();
   }
   D.go = function (s) { clr(); st.screen = s; st.ov = null; st.nres = null; if (s === "A05" && !st.exam) st.exam = firstEx(); render(); };
@@ -239,11 +251,12 @@
   D.ov = function (o) { st.ov = o; render(); };
   D.jumpQ = function (i) { st.anim = true; st.qi = i; st.ov = null; render(); };
   function setAns(v) {
-    var i = st.qi, a = { v: v, s: st.online ? "SYNCING" : "LOCAL_ONLY" }; st.ans[i] = a;
+    var i = st.qi, a = { v: v, s: st.online ? "SYNCING" : "LOCAL_ONLY" }; st.ans[i] = a; st.saving = true;
+    setTimeout(function () { if (st.saving) { st.saving = false; updProg(); } }, 260);
     if (st.online) setTimeout(function () { if (st.ans[i] === a && a.s === "SYNCING" && st.online) { a.s = "SYNCED"; live(); } }, 700);
     recordAns();
   }
-  D.ans = function (v) { setAns(v); D.toastMsg(st.online ? "Jawaban tersimpan di perangkat" : "Tersimpan di perangkat. Menunggu sinyal.", 1300); };
+  D.ans = function (v) { setAns(v); D.toastMsg(st.online ? "Menyimpan jawaban… Tersimpan di perangkat" : "Menyimpan jawaban… Menunggu sinyal.", 1300); };
   function updProg() { var done = Object.keys(st.ans).length, d = $("qdone"), pr = $("qprog"), pn = $("pnote-wrap"); if (d) d.innerHTML = "Terjawab: <b>" + done + "/" + Q.length + "</b>"; if (pr) { pr.style.width = (done / Q.length * 100) + "%"; pr.parentNode.setAttribute("aria-valuenow", done); } if (pn) pn.innerHTML = pillNote(); }
   D.txt = function (v) { if (!v) { delete st.ans[st.qi]; recordAns(); } else setAns(v); var p = $("pill"); if (p) p.outerHTML = pill(); updProg(); renderCtl(); };
   D.retry = function () {

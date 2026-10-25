@@ -257,7 +257,13 @@ async function tMonitoring() {
   ok(G, "Hasil: nilai sementara, pemeriksaan, dan nilai akhir adalah kolom terpisah (D-47)", ths.indexOf("Nilai sementara otomatis") >= 0 && ths.indexOf("Pemeriksaan") >= 0 && ths.indexOf("Nilai akhir") >= 0, ths.join("|"));
   ok(G, "Hasil: nilai sementara tidak disamakan dengan nilai akhir ('Belum final')", /Belum final/.test(main(a)));
   ok(G, "Hasil siswa dinyatakan belum dipublikasikan", /Belum dipublikasikan/.test(main(a)));
-  ok(G, "Ekspor dan publikasi tersedia", !!btnByText(a, "Ekspor Excel") && !!btnByText(a, "Publikasi hasil"));
+  ok(G, "Admin di #/monitoring: tombol Pengecualian, Publikasi, dan Ekspor tidak ditampilkan, tombol Atur akses tersedia",
+    !btnByText(a, "Pengecualian terlambat") &&
+    !btnByText(a, "Publikasi & Ekspor") &&
+    !btnByText(a, "Publikasi hasil") &&
+    !btnByText(a, "Ekspor Excel") &&
+    !!btnByText(a, "Atur akses")
+  );
   await click(a, "Detail", "#main table"); ok(G, "Detail peserta dapat dibuka", a.win.location.hash === "#/results/detail");
   // kelas 5A dengan esai
   await go(a, "/monitoring"); await click(a, "Kelas 5A", ".chips"); await click(a, "Lihat detail");
@@ -273,6 +279,7 @@ async function tMonitoring() {
   ok(G, "Judul menu mengikuti peran (Guru: Hasil dan Penilaian)", /Hasil dan Penilaian/.test(q(t, "#main h1").textContent) && /Pemantauan dan Hasil Ujian/.test((function () { return q(a, "#main") ? "Pemantauan dan Hasil Ujian" : ""; })()));
   await click(t, "Nilai dan hasil", ".tabs");
   ok(G, "Hasil kelas 5A: ada baris Belum final untuk jawaban menunggu pemeriksaan", /Belum final/.test(main(t)) && /Menunggu pemeriksaan/.test(main(t)));
+  ok(G, "Guru di #/monitoring: tombol Publikasi hasil & Ekspor Excel tersedia", !!btnByText(t, "Publikasi hasil") && !!btnByText(t, "Ekspor Excel") && !!btnByText(t, "Publikasi & Ekspor"));
   await click(t, "Sedang mengerjakan", ".tabs"); ok(G, "Indikasi keamanan hanya sebagai indikasi", true);
   ok(G, "Tanpa error JS", a.errs.length + t.errs.length === 0, a.errs.concat(t.errs).join(";"));
 }
@@ -358,22 +365,22 @@ async function tA11y() {
   ok(G, "HP: tombol di halaman pembuat ujian ≥ 32px tinggi", smallM.length === 0, smallM.map(function (b) { return b.textContent.trim().slice(0, 15) + ":" + Math.round(b.getBoundingClientRect().height); }).slice(0, 4).join("|"));
   ok(G, "HP: tidak ada overflow horizontal di pembuat ujian", m.doc.documentElement.scrollWidth <= 390 && q(m, "#main").scrollWidth <= q(m, "#main").clientWidth + 1, "main " + q(m, "#main").scrollWidth + ">" + q(m, "#main").clientWidth);
   var seen = {}; var o2 = [];
-  for (var vp of [[390, 844], [768, 900]]) {
+  for (var vp of [[320, 680], [375, 812], [390, 844], [430, 932], [768, 900], [1280, 800], [1440, 900]]) {
     var d = await openApp(vp[0], vp[1]);
     for (var role of ["admin", "teacher"]) {
       await login(d, role);
-      for (var r of ["/dashboard", "/exams/access", "/exams", "/exams/new", "/monitoring", "/notifications", "/master", "/settings"]) {
-        d.A.go(r); await wait(40);
-        var mn = q(d, "#main"); if (mn.scrollWidth > mn.clientWidth + 1 || d.doc.documentElement.scrollWidth > vp[0]) o2.push(vp[0] + role + r);
+      for (var r of ["/dashboard", "/exams/access", "/exams", "/exams/new", "/monitoring", "/notifications", "/master", "/settings", "/publication", "/results", "/exceptions", "/remedial", "/audit"]) {
+        d.A.go(r); await wait(30);
+        var mn = q(d, "#main"); if (mn.scrollWidth > mn.clientWidth + 1 || d.doc.documentElement.scrollWidth > vp[0]) o2.push(vp[0] + "px:" + role + r);
         if (r === "/dashboard" && d.A.openAllAcc) {
-          d.A.openAllAcc(); d.win.WebApp.H.render(); await wait(30);
-          mn = q(d, "#main"); if (mn.scrollWidth > mn.clientWidth + 1 || d.doc.documentElement.scrollWidth > vp[0]) o2.push(vp[0] + role + r + "(expanded)");
+          d.A.openAllAcc(); d.win.WebApp.H.render(); await wait(25);
+          mn = q(d, "#main"); if (mn.scrollWidth > mn.clientWidth + 1 || d.doc.documentElement.scrollWidth > vp[0]) o2.push(vp[0] + "px:" + role + r + "(expanded)");
           d.A.resetAcc();
         }
       }
     }
   }
-  ok(G, "Tidak ada overflow horizontal di 390px dan 768px pada rute utama (admin & guru)", o2.length === 0, o2.join(","));
+  ok(G, "Tidak ada overflow horizontal di 320px, 375px, 390px, 430px, 768px, 1280px, dan 1440px pada rute utama (admin & guru)", o2.length === 0, o2.join(","));
 }
 
 /* ---------------- M5: Alur Android Siswa ---------------- */
@@ -494,18 +501,19 @@ async function tTahap2() {
   var htmlAfterBold = a.S.draft.qs[0].html;
   ok(G, "Rich-text per rentang: hanya kata terpilih ('penting') yang menjadi tebal, bukan seluruh kalimat", /<b>penting<\/b>/i.test(htmlAfterBold) && !/<b>Perhatikan/i.test(htmlAfterBold), htmlAfterBold);
 
-  // Pilih kata "besar" lalu ubah ukuran ke 22px
+  // Pilih kata "besar" lalu ubah ukuran ke 22px secara langsung melalui input angka tanpa tombol preset/Terapkan
   selectWord(ed, "besar");
-  q(a, '.rt-bar button[data-rt="size"][data-px="22"]').click(); await wait(30);
+  var szIn = q(a, ".rt-bar .rt-size");
+  typeInto(szIn, "22"); await wait(30);
   var htmlAfterSize = a.S.draft.qs[0].html;
-  ok(G, "Rich-text per rentang: ukuran 22px hanya pada kata 'besar' & berdampingan dengan kata tebal 'penting'", /<b>penting<\/b>/i.test(htmlAfterSize) && /<span style="font-size:22px">besar<\/span>/i.test(htmlAfterSize), htmlAfterSize);
+  ok(G, "Rich-text per rentang: ukuran 22px langsung diterapkan pada kata 'besar' tanpa tombol Terapkan & berdampingan dengan kata tebal 'penting'", /<b>penting<\/b>/i.test(htmlAfterSize) && /<span style="font-size:22px">besar<\/span>/i.test(htmlAfterSize), htmlAfterSize);
+  ok(G, "Rich-text toolbar tidak lagi menampilkan preset ukuran (Kecil/Normal/Besar/Judul) atau tombol Terapkan, serta memakai ikon SVG gambar", !q(a, '.rt-bar button[data-rt="size"]') && !q(a, '.rt-bar button[data-rt="size-custom"]') && !!q(a, '.rt-bar button[data-rt="image"] svg'));
 
-  // Kombinasi format pada rentang yang sama ("penting" diberi miring + ukuran khusus 26px)
+  // Kombinasi format pada rentang yang sama ("penting" diberi miring + ukuran khusus 26px langsung)
   selectWord(ed, "penting");
   q(a, '.rt-bar button[data-rt="italic"]').click(); await wait(20);
   selectWord(ed, "penting");
-  var szIn = q(a, ".rt-bar .rt-size"); typeInto(szIn, "26");
-  q(a, '.rt-bar button[data-rt="size-custom"]').click(); await wait(30);
+  typeInto(szIn, "26"); await wait(30);
   var htmlCombo = a.S.draft.qs[0].html;
   ok(G, "Rich-text kombinasi: satu rentang kata mendukung tebal + miring + ukuran khusus (26px) sekaligus", /font-size:26px/.test(htmlCombo) && /<i>/i.test(htmlCombo) && /<b>/i.test(htmlCombo) && /font-size:22px/.test(htmlCombo), htmlCombo);
 
@@ -567,16 +575,27 @@ async function tTahap2() {
   await click(a, "Buka akses", "#layer .acts");
   ok(G, "Admin membuka akses ujian baru untuk Kelas 3A", a.S.exams[0].acc["3A"].st === "OPEN");
 
-  // 4. Uji Collapsible Sections (Default Collapsed) & Class Card Grid di Dashboard Admin & Guru (Misi E & Visual Refinement)
+  // 4. Uji Collapsible Sections (Default Collapsed) & Class Card Grid di Dashboard Admin & Guru (Misi E & Prompt B–C)
   await go(a, "/dashboard");
+  ok(G, "Navbar Admin menampilkan indikator sesi operasional, sedangkan halaman root (/dashboard) tidak menampilkan breadcrumb redundan", /Sesi operasional aktif/.test(q(a, ".hdr-right").innerText) && !q(a, "#main .bc"));
+  var adminAccKeys = ["adminTodo", "adminOpen", "adminNotOpen", "adminClosed", "adminDone"];
+  var allAdminCollapsed = adminAccKeys.every(function (k) {
+    var b = q(a, "#acch-" + k), bd = q(a, "#accb-" + k), sm = q(a, "#acch-" + k + " .acc-sum");
+    return !!b && b.getAttribute("aria-expanded") === "false" && !!bd && bd.hidden === true && !!sm && sm.hidden === false;
+  });
   var btnAdminTodo = q(a, "#acch-adminTodo"), bodyAdminTodo = q(a, "#accb-adminTodo"), sumAdminTodo = q(a, "#acch-adminTodo .acc-sum");
-  ok(G, "Dashboard Admin: 'Perlu tindakan' dimulai dalam kondisi tertutup (collapsed) saat pertama dibuka", !!btnAdminTodo && btnAdminTodo.getAttribute("aria-expanded") === "false" && bodyAdminTodo.hidden === true && sumAdminTodo.hidden === false);
+  ok(G, "Dashboard Admin: seluruh 5 bagian ('Perlu tindakan', 'Ujian yang sedang dibuka', 'Ujian yang belum dibuka', 'Akses ditutup', 'Ujian selesai') dimulai dalam kondisi tertutup (collapsed) saat pertama dibuka", allAdminCollapsed, adminAccKeys.map(function (k) { return k + ":" + (q(a, "#acch-" + k) ? q(a, "#acch-" + k).getAttribute("aria-expanded") : "missing"); }).join(","));
   btnAdminTodo.click(); await wait(40);
   ok(G, "Dashboard Admin: klik 'Perlu tindakan' memperluas daftar tindakan operasional", btnAdminTodo.getAttribute("aria-expanded") === "true" && bodyAdminTodo.hidden === false);
   btnAdminTodo.click(); await wait(40);
   ok(G, "Dashboard Admin: klik ulang 'Perlu tindakan' menutup bagian kembali", btnAdminTodo.getAttribute("aria-expanded") === "false" && bodyAdminTodo.hidden === true);
+  var btnAdminOpen = q(a, "#acch-adminOpen"), bodyAdminOpen = q(a, "#accb-adminOpen");
+  btnAdminOpen.click(); await wait(40);
+  ok(G, "Dashboard Admin: bagian status ujian menggunakan kartu 4 baris bersih per kelas (.cls-grid > .cls-card dengan .cls-tag-clean, .cls-exam-t, dan .cls-prog-box)", btnAdminOpen.getAttribute("aria-expanded") === "true" && bodyAdminOpen.hidden === false && !!bodyAdminOpen.querySelector(".cls-grid .cls-card .cls-tag-clean") && !!bodyAdminOpen.querySelector(".cls-grid .cls-card .cls-prog-box .pbar") && !bodyAdminOpen.querySelector(".donut-svg"));
+  btnAdminOpen.click(); await wait(40);
 
   await login(a, "teacher"); await go(a, "/dashboard");
+  ok(G, "Navbar Guru menyembunyikan indikator kunci sesi 16.00 WITA & halaman root (/dashboard) bebas breadcrumb redundan", !/Sesi operasional aktif|16\.00 WITA/.test(q(a, ".hdr-right").innerText) && !q(a, "#main .bc"));
   var btnTodo = q(a, "#acch-todo"), bodyTodo = q(a, "#accb-todo"), sumTodo = q(a, "#acch-todo .acc-sum");
   var btnMine = q(a, "#acch-mine"), bodyMine = q(a, "#accb-mine"), sumMine = q(a, "#acch-mine .acc-sum");
   ok(G, "Dashboard Guru: 'Perlu ditindaklanjuti' & 'Ujian saya' dimulai tertutup (collapsed) saat pertama dibuka", !!btnTodo && !!btnMine && btnTodo.getAttribute("aria-expanded") === "false" && btnMine.getAttribute("aria-expanded") === "false" && bodyTodo.hidden === true && bodyMine.hidden === true && sumTodo.hidden === false && sumMine.hidden === false);
@@ -584,24 +603,46 @@ async function tTahap2() {
   ok(G, "Accordion 'Perlu ditindaklanjuti' dapat dibuka & menyembunyikan ringkasan pendek", btnTodo.getAttribute("aria-expanded") === "true" && bodyTodo.hidden === false && sumTodo.hidden === true);
   btnMine.click(); await wait(40);
   ok(G, "Accordion 'Ujian saya' dapat dibuka & mempertahankan status saat interaksi lain terjadi", btnMine.getAttribute("aria-expanded") === "true" && bodyMine.hidden === false);
-  var xgHeaders = qa(a, ".cls-grid .cls-card.xg .xg-h").map(function (x) { return x.textContent.trim(); });
-  ok(G, "Bagian 'Ujian saya' menampilkan grid kartu per kelas (.cls-grid > .cls-card) beserta progress bar", xgHeaders.some(function (x) { return /Kelas 3A/.test(x); }) && xgHeaders.some(function (x) { return /Kelas 4A/.test(x); }) && !!q(a, ".cls-card .pbar"));
-  var examEntries = qa(a, ".cls-card .cls-exam");
-  var singleStatusOnly = examEntries.length > 0 && examEntries.every(function (el) { return el.querySelectorAll(".st").length === 1; });
-  ok(G, "Setiap ujian di dalam kartu kelas hanya menampilkan 1 status operasional non-redundan", singleStatusOnly, "entries=" + examEntries.length);
-  var cardText = q(a, ".cls-grid").innerText;
-  ok(G, "Kartu ujian per kelas menampilkan aksi kontekstual (Pantau ujian, Tinjau, Lihat hasil, Lanjutkan)", /Pantau ujian/.test(cardText) && /Tinjau/.test(cardText) && /Lihat hasil/.test(cardText) && /Lanjutkan/.test(cardText));
+  var clsTags = qa(a, "#accb-mine .cls-grid .cls-card .cls-tag-clean").map(function (x) { return x.textContent.trim(); });
+  var subjTitles = qa(a, "#accb-mine .cls-grid .cls-card .cls-exam-t").map(function (x) { return x.textContent.trim(); });
+  ok(G, "Bagian 'Ujian saya' menampilkan struktur kartu 4 baris baru (.cls-tag-clean kelas, .cls-exam-t mata pelajaran, satu .pbar di dalam .cls-prog-box tanpa .donut-svg dan tanpa .cls-subj-hd)", clsTags.some(function (x) { return /Kelas 3A/.test(x); }) && clsTags.some(function (x) { return /Kelas 4A/.test(x); }) && subjTitles.some(function (x) { return /Bahasa Indonesia|Matematika|IPAS/.test(x); }) && !!q(a, "#accb-mine .cls-card .cls-prog-box .pbar") && !q(a, "#accb-mine .donut-svg") && !q(a, "#accb-mine .cls-subj-hd"));
+  var examCards = qa(a, "#accb-mine .cls-grid .cls-card");
+  var singleStatusOnly = examCards.length > 0 && examCards.every(function (el) { return el.querySelectorAll(".st").length === 1; });
+  ok(G, "Setiap kartu ujian hanya menampilkan 1 status operasional ('Sedang dibuka') non-redundan", singleStatusOnly, "cards=" + examCards.length);
+  var cardText = q(a, "#accb-mine .cls-grid").innerText;
+  ok(G, "Kartu 'Ujian saya' di Dashboard hanya menampilkan ujian yang sedang berlangsung (tanpa draf 'Kuis Perkalian', tanpa rincian jumlah soal PG/esai, menampilkan Sudah mengumpulkan / Belum & tombol 'Pantau ujian')", /Pantau ujian/.test(cardText) && /Sudah mengumpulkan/.test(cardText) && /Belum:/.test(cardText) && /siswa mengumpulkan/.test(cardText) && !/Kuis Perkalian/.test(cardText) && !/pilihan ganda|esai/i.test(cardText));
+
+  // Uji halaman /exams, /monitoring (header natural), /publication (2 file Excel), dan /login (ilustrasi SVG)
+  await go(a, "/exams");
+  ok(G, "Halaman Ujian dan Soal (/exams) menyimpan draf ('Kuis Perkalian') & menyediakan filter pencarian/kelas/status", /Kuis Perkalian/.test(main(a)) && !!q(a, 'input[aria-label="Cari ujian"]') && !!q(a, 'select[aria-label="Filter kelas"]') && !!q(a, 'select[aria-label="Filter status ujian"]'));
+  await go(a, "/monitoring");
+  await click(a, "Kelas 4A", ".chips");
+  var monHeadersTxt = main(a);
+  ok(G, "Halaman Hasil dan Penilaian (/monitoring) menggunakan header natural ('Pilih Kelas' & 'Pilih Ujian — Kelas 4A') tanpa penomoran kaku '1.' atau '2.'", /Pilih Kelas/.test(monHeadersTxt) && /Pilih Ujian — Kelas 4A/.test(monHeadersTxt) && !/1\.\s*Pilih kelas|2\.\s*Pilih ujian/i.test(monHeadersTxt));
+  await click(a, "Lihat detail");
+  var ctxLeft = q(a, "#main .ctx-panel .ctx-panel-left"), ctxActs = q(a, "#main .ctx-panel .act-group");
+  ok(G, "Detail pemantauan (/monitoring) menyatukan toolbar konteks (.ctx-panel-left + .act-group) dengan nama mata pelajaran & status tanpa pengulangan Kelas X dan tanpa blok .sum-strip redundan", !!ctxLeft && !!ctxActs && /Matematika/.test(ctxLeft.innerText) && /Sedang dibuka/.test(ctxLeft.innerText) && !/Kelas 4A/.test(ctxLeft.innerText) && !q(a, "#main .sum-strip"));
+  await go(a, "/publication");
+  var pubTxt = main(a);
+  ok(G, "Halaman Ekspor (/publication) menyediakan dua file Excel terpisah sesuai baseline (File 1 Rekap nilai siswa & File 2 Rincian jawaban siswa) dan mempertahankan breadcrumb pada sub-halaman", /File 1 — Rekap nilai siswa/.test(pubTxt) && /File 2 — Rincian jawaban siswa/.test(pubTxt) && !!q(a, "#btnExpRekap") && !!q(a, "#btnExpRincian") && !!q(a, "#main .bc"));
+  await go(a, "/login");
+  ok(G, "Halaman Login (/login) menampilkan panel ilustrasi vektor SVG bertema ujian pada desktop", !!q(a, ".auth-illo svg.login-svg"));
 
   // 5. Uji End-to-End Siswa Nama Bebas, Duplikasi Nama Aman, & Sinkronisasi ke Pemantauan Guru (Misi F, H, I)
   var p1 = await openAndroid(1100, 840, true);
+  p1.D.go("A01"); await wait(20);
+  var a01Txt = scrText(p1);
   p1.D.pickCls(3); p1.D.pickGrp("A"); await wait(40);
-  ok(G, "Android A04 Kelas 3A menampilkan ujian yang baru dibuka Admin", /Ujian Sains Terpadu Kelas 3A/.test(scrText(p1)));
+  ok(G, "Android A04 Kelas 3A menampilkan ujian yang baru dibuka Admin & A01 menampilkan state 'Memuat ujian…'", /Ujian Sains Terpadu Kelas 3A/.test(scrText(p1)) && /Memuat ujian…/.test(a01Txt));
   p1.D.pickExam(newExId); await wait(40);
   p1.D.typeName("Rina Putri"); p1.D.next(); await wait(40);
+  var a06HasWarnTri = !!p1.doc.querySelector("#screen svg.warn-tri") && /OQ-17/.test(scrText(p1));
   p1.D.start(); await wait(40);
   var a07Html = p1.doc.getElementById("screen").innerHTML;
-  ok(G, "Android A07 merender soal dari Guru beserta format rich-text/gambar tanpa membocorkan kunci", /Ujian Sains|Perhatikan|Matahari|Planet|tumbuhan/.test(scrText(p1)) && !/Merkurius/.test(scrText(p1)));
+  ok(G, "Android A06/A07 menampilkan ikon segitiga peringatan SVG (.warn-tri), catatan OQ-17, dan merender soal dari Guru tanpa membocorkan kunci", a06HasWarnTri && /Ujian Sains|Perhatikan|Matahari|Planet|tumbuhan/.test(scrText(p1)) && !/Merkurius/.test(scrText(p1)));
   p1.D.ans("A"); await wait(30);
+  var savingOrSyncTxt = scrText(p1);
+  ok(G, "Android A07 menampilkan state proses 'Menyimpan jawaban…' dan 'Menyinkronkan jawaban…' dengan jelas", /Menyimpan jawaban…/.test(savingOrSyncTxt) && /Menyinkronkan jawaban…/.test(savingOrSyncTxt));
   p1.D.nav(1); await wait(30);
   ok(G, "Android A07 memberikan umpan balik transisi (.qcard.enter) saat pindah nomor soal (Misi H)", !!p1.doc.querySelector("#screen .qcard.enter"));
   p1.D.ans("B"); p1.D.nav(1); p1.D.ans("A"); p1.D.nav(1); p1.D.ans("B"); p1.D.nav(1); await wait(30);
@@ -630,9 +671,97 @@ async function tTahap2() {
   win.Sim.clearAll();
 }
 
+async function tRevisiFiturLogin() {
+  var G = "Tahap 3 Revisi Fitur & Redesign Login";
+  
+  // 1. Uji Redesign Halaman Login W01 pada 8 Viewport (320, 375, 390, 430, 768, 1280, 1366, 1440)
+  var vps = [320, 375, 390, 430, 768, 1280, 1366, 1440];
+  for (var w of vps) {
+    var app = await openApp(w, 800);
+    await go(app, "/login");
+    var doc = app.doc;
+    var docEl = doc.documentElement;
+    var hasOverflow = docEl.scrollWidth > w;
+    ok(G, "Login pada viewport " + w + "px: 0 horizontal overflow", !hasOverflow, "scrollWidth=" + docEl.scrollWidth + " > " + w);
+    var hasLogo = !!q(app, ".eduji-mark");
+    var hasNucField = qa(app, ".nucleus-field").length === 2;
+    var hasChips = qa(app, ".chips button").length === 5;
+    if (w > 860) {
+      var hasSvg = !!q(app, ".login-svg");
+      var illoVisible = !!q(app, ".auth-illo") && app.win.getComputedStyle(q(app, ".auth-illo")).display !== "none";
+      ok(G, "Login desktop (" + w + "px): split-screen aktif, ilustrasi .login-svg & logo .eduji-mark tampil", hasSvg && illoVisible && hasLogo && hasNucField && hasChips);
+    } else {
+      var illoHidden = !q(app, ".auth-illo") || app.win.getComputedStyle(q(app, ".auth-illo")).display === "none";
+      ok(G, "Login responsif (" + w + "px): panel kiri ilustrasi disembunyikan secara anggun", illoHidden && hasLogo && hasNucField && hasChips);
+    }
+  }
+
+  // 2. Tombol Ganti Kelas: Dihapus dari Guru #/monitoring, tetap ada di Admin #/monitoring & #/exams/access
+  var app = await openApp(1366, 768);
+
+  // Uji Admin:
+  await login(app, "admin");
+  await go(app, "/monitoring");
+  await click(app, "Kelas 4A", ".chips");
+  var taBtns = qa(app, "#main button").map(function (b) { return b.textContent.trim(); });
+  ok(G, "Admin di #/monitoring: tombol '← Ganti Kelas' tetap tersedia", taBtns.some(function (t) { return /Ganti Kelas/.test(t); }));
+  await go(app, "/exams/access");
+  await click(app, "Kelas 4A", ".chips");
+  var taAccBtns = qa(app, "#main button").map(function (b) { return b.textContent.trim(); });
+  ok(G, "Admin di #/exams/access: tombol '← Ganti Kelas' tetap tersedia", taAccBtns.some(function (t) { return /Ganti Kelas/.test(t); }));
+  await go(app, "/exceptions");
+  var excAdmTxt = main(app);
+  ok(G, "W16 Admin: mode pemantauan saja (tidak ada tombol Putuskan Pengecualian)", !btnByText(app, "Putuskan Pengecualian") && /mode pemantauan/i.test(excAdmTxt));
+
+  // Uji Guru:
+  await login(app, "teacher");
+  await go(app, "/monitoring");
+  await click(app, "Kelas 4A", ".chips");
+  var tgBtns = qa(app, "#main button").map(function (b) { return b.textContent.trim(); });
+  ok(G, "Guru di #/monitoring: tombol 'Ganti Kelas' tidak ditampilkan", !tgBtns.some(function (t) { return /Ganti Kelas/.test(t); }));
+
+  // 3. Kewenangan Pengecualian Terlambat & Izin Remedial penuh pada Guru
+  await go(app, "/exceptions");
+  var excTxt = main(app);
+  ok(G, "W16 Pengecualian: kewenangan penuh Guru tanpa persetujuan Admin", /kewenangan penuh Guru/i.test(excTxt) && !!btnByText(app, "Putuskan Pengecualian"));
+
+  await go(app, "/remedial");
+  var remTxt = main(app);
+  ok(G, "W18 Remedial: Guru berwenang penuh memberi dan mencabut izin remedial", !!btnByText(app, "+ Beri Izin Remedial") && /Kewenangan penuh Guru/i.test(remTxt));
+
+  // 4. Halaman Publikasi Hasil & Ekspor: Dua File CSV Terpisah
+  await go(app, "/publication");
+  ok(G, "W17 Publikasi: Tombol Unduh Rekap Nilai (#btnExpRekap) & Rincian Jawaban (#btnExpRincian) tersedia", !!q(app, "#btnExpRekap") && !!q(app, "#btnExpRincian"));
+
+  // Uji trigger unduhan nyata di browser lokal
+  var downloads = [];
+  var origCreate = app.doc.createElement.bind(app.doc);
+  app.doc.createElement = function (tag) {
+    var el = origCreate(tag);
+    if (tag.toLowerCase() === "a") {
+      el.click = function () { downloads.push({ fn: el.download, href: el.href }); };
+    }
+    return el;
+  };
+
+  app.win.A.expRun("rekap");
+  ok(G, "A.expRun('rekap') menghasilkan file unduhan nyata File 1 (Rekap_Nilai_*.csv)", downloads.length >= 1 && /^Rekap_Nilai_/.test(downloads[0].fn));
+
+  app.win.A.expRun("rincian");
+  ok(G, "A.expRun('rincian') menghasilkan file unduhan nyata File 2 (Rincian_Jawaban_*.csv)", downloads.length >= 2 && /^Rincian_Jawaban_/.test(downloads[1].fn));
+  ok(G, "Status konfirmasi berkas berhasil diunduh muncul di #exs", /BERKAS BERHASIL DIUNDUH/.test((q(app, "#exs") || {}).innerText));
+
+  // Verifikasi tombol ekspor langsung di #/monitoring tab results
+  await go(app, "/monitoring");
+  await click(app, "Kelas 4A", ".chips");
+  await click(app, "Lihat detail");
+  await click(app, "Nilai dan hasil", ".tabs");
+  ok(G, "#/monitoring tab Nilai dan hasil: tombol unduh langsung Rekap Nilai & Rincian Jawaban tersedia", !!btnByText(app, "Unduh Rekap Nilai (.csv)") && !!btnByText(app, "Unduh Rincian Jawaban (.csv)"));
+}
+
 async function main_() {
   try { localStorage.clear(); } catch (e) {}
-  var steps = [["Navigasi", tNav], ["Sidebar", tSidebar], ["Guru", tTeacher], ["Admin", tAdmin], ["Pemantauan", tMonitoring], ["Status", tStatus], ["Sapuan", tSweep], ["A11y", tA11y], ["Android", tAndroid], ["Tahap2", tTahap2]];
+  var steps = [["Navigasi", tNav], ["Sidebar", tSidebar], ["Guru", tTeacher], ["Admin", tAdmin], ["Pemantauan", tMonitoring], ["Status", tStatus], ["Sapuan", tSweep], ["A11y", tA11y], ["Android", tAndroid], ["Tahap2", tTahap2], ["RevisiFiturLogin", tRevisiFiturLogin]];
   for (var s of steps) {
     try { await s[1](); } catch (e) { ok("EKSEPSI", s[0], false, String(e && e.stack || e)); }
   }

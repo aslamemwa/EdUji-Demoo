@@ -4,7 +4,34 @@ Dokumen ini mencatat riwayat pekerjaan proyek **EduExam** secara kronologis dan 
 
 ---
 
-## [2026-10-25 02:02 WITA] — Misi Utama Stage 3 (Misi A–N): Revisi Struktur Menu & Alur Berbasis Kelas, Komponen Status Natural, Polish Android Siswa, dan Suite Uji Otomatis Browser Nyata (`141/141 LULUS`)
+## [2026-10-26 07:35 WITA] — Revisi Fitur Admin/Guru, Redesign Login W01 Nucleus UI, Pengunduhan Dua File Ekspor Excel, dan Isolasi Fitur Pemantauan (#/monitoring) Khusus Admin (`210/210 LULUS`)
+
+- **Tujuan Pekerjaan:**
+  - Melakukan penyempurnaan fitur dan tampilan Stage 3 pada website Admin/Guru EdUji:
+    1. Memperbaiki bagian Rekap Nilai dan Rincian Jawaban di `#/publication` (W17) dan `#/monitoring` agar tampil jelas dengan tombol unduh nyata yang memicu pengunduhan berkas CSV ber-BOM UTF-8 secara terpisah untuk File 1 (`Nama`, `Kelas`, `Pelajaran`, `Nilai`) dan File 2 (`Nama`, `No. soal`, `Jawaban siswa`, `Kunci`).
+    2. Mengalihkan kewenangan penuh pengambilan keputusan Pengecualian Jawaban Terlambat (`W16`) dan pemberian Izin Remedial (`W18`) kepada Guru tanpa dependensi persetujuan Admin; Admin berada pada mode pemantauan audit.
+    3. Menghapus tombol "← Ganti Kelas" dari tampilan Guru di `#/monitoring` (Guru menggunakan chips kelas), tetap mempertahankannya pada Admin di `#/monitoring` dan `#/exams/access`.
+    4. Melakukan *redesign* total halaman Login W01 (`#/login`) bergaya Nucleus UI Split-Screen terpadu (panel kiri bertema editorial senja terracotta/espresso/golden hour dengan ilustrasi SVG ruang kerja guru `.login-svg`, kutipan, dan identitas dinamis sekolah; panel kanan form putih bersih presisi dengan field modern `.nucleus-field`, tombol primer `#3221F5`, tombol Guru, dan chip state simulasi) dengan responsivitas anggun $\le 860\text{px}$ kartu tunggal terpusat tanpa horizontal overflow di seluruh 8 viewport.
+    5. Mengisolasi halaman Pemantauan dan Hasil Ujian (`#/monitoring`) khusus peran Admin: menghapus tombol "Pengecualian terlambat" dan "Publikasi & Ekspor" dari toolbar konteks ujian Admin (`.ctx-panel -> .act-group`), menyisakan hanya "Atur akses"; serta menyembunyikan blok tombol aksi publikasi/ekspor pada tab *Nilai dan hasil* untuk Admin (murni memantau tabel nilai siswa). Guru mempertahankan akses penuh ke seluruh tombol tersebut.
+- **File yang Dimodifikasi (`TERVERIFIKASI`):**
+  - `prototype/web/pages-3.js`: Isolasi peran Admin di `#/monitoring` (penghapusan tombol Pengecualian terlambat & Publikasi & Ekspor pada toolbar Admin; penyembunyian kontrol ekspor/publikasi pada tab *Nilai dan hasil* Admin; penghapusan tombol Ganti Kelas pada Guru).
+  - `prototype/web/pages-2.js`: Halaman `W17` (`/publication`) dengan 2 panel ekspor terpisah, tabel pratinjau kolom wajib, tombol unduh `#btnExpRekap` dan `#btnExpRincian`, fungsi `A.expRun(kind)` dengan Blob CSV UTF-8 BOM (`\uFEFF`); halaman `W16` (`/exceptions`) dengan kewenangan penuh Guru (`A.excDecide`, `A.excDo`); halaman `W18` (`/remedial`) dengan kewenangan penuh Guru.
+  - `prototype/web/pages-1.js`: Redesign total Login `W01` (`#/login`) split-screen Nucleus UI, ilustrasi SVG senja `.login-svg`, field `.nucleus-field`, label `for`, dan penyesuaian login state.
+  - `prototype/web/web-core.js`: Konstanta `EDUJI_LOGO_SVG`, integrasi logo baru pada topbar `.brand-mark`, penyesuaian notifikasi per peran (`n3` untuk Admin audit, `n3t` untuk Guru keputusan).
+  - `prototype/assets/web.css`: Penambahan styling Nucleus UI split-screen login, `.eduji-mark`, `.nucleus-field`, `.auth-submit` (#3221F5), serta media query responsif login ($\le 860\text{px}$ dan $\le 480\text{px}$).
+  - `prototype/android/android.js`: Penyesuaian teks status proses `pillNote()` pada kondisi offline agar selalu memuat penegasan "Jawabanmu aman tersimpan di perangkat ini".
+  - `prototype/tests/stage3-tests.html`: Penyesuaian asersi `tMonitoring()` agar memverifikasi isolasi tombol Admin di `#/monitoring` dan ketersediaan tombol publikasi/ekspor pada Guru; penambahan modul pengujian `tRevisiFiturLogin` (uji 8 viewport login, pemisahan tombol Ganti Kelas, kewenangan Guru, dan trigger unduhan nyata).
+- **Pengujian yang Dilakukan (`TERVERIFIKASI`):**
+  - **Rangkaian Tes Otomatis Peramban (`prototype/tests/run-tests.ps1` di Microsoft Edge Headless):**
+    - **Total Pengujian:** **210 pengujian**.
+    - **Hasil Aktual:** **`RINGKASAN: 210 pengujian | LULUS 210 | GAGAL 0 | TIDAK DAPAT DIUJI 0`**.
+    - Seluruh pengujian navigasi, sidebar, alur Guru, alur Admin, pemantauan terisolasi, komponen status, konsistensi, aksesibilitas, alur Android, dan modul revisi Stage 3 lulus 100%.
+  - **Uji Responsivitas & Overflow 8 Viewport pada `#/login` (`TERVERIFIKASI`):**
+    - `320px`, `375px`, `390px`, `430px`, `768px`, `1280px`, `1366px`, `1440px` mencatat **0 horizontal overflow**.
+  - **Verifikasi Unduhan Nyata:**
+    - Memverifikasi pembuatan berkas nyata Blob CSV `Rekap_Nilai_*.csv` (File 1: `Nama`, `Kelas`, `Pelajaran`, `Nilai`) dan `Rincian_Jawaban_*.csv` (File 2: `Nama`, `No. soal`, `Jawaban siswa`, `Kunci`).
+- **Integritas Dokumen Baseline:**
+  - `PROJECT_BASELINE.md` (31.455 byte) dan `docs/PRD.md` (19.190 byte) **100% tidak berubah (0 diff)**.
 
 - **Tujuan Pekerjaan:**
   - Menyelesaikan seluruh ruang lingkup **MISI UTAMA — AUDIT, REVISI, DAN FINALISASI STAGE 3 UI/UX EDUEXAM** (dilanjutkan dari laporan Checkpoint) hingga seluruh 14 bagian (`Misi A` s.d. `Misi N`) selesai, diuji secara otomatis di Microsoft Edge Headless, diverifikasi secara visual melalui tangkapan layar pada resolusi desktop/tablet/HP, dan didokumentasikan secara jujur.

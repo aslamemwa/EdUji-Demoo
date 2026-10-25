@@ -1,7 +1,7 @@
 # AI HANDOFF — LAPORAN KONDISI TERKINI PROYEK EDUEXAM
 **Dokumen Serah Terima Antar-Akun AI / Laporan Status Faktual Terverifikasi**
 
-- **Tanggal & Waktu Pembaruan:** 2026-10-25 22:25 WITA (UTC+8)
+- **Tanggal & Waktu Pembaruan:** 2026-10-26 07:35 WITA (UTC+8)
 - **Status Tahap Proyek:** **STAGE 3: REVISI & PENYEMPURNAAN FRONTEND PROTOTIPE** *(DILARANG MEMULAI STAGE 4)*
 - **Sumber Kebenaran Mutlak:** [`PROJECT_BASELINE.md`](../PROJECT_BASELINE.md) *(Ukuran: 31.455 byte, 0 diff — DILARANG DIUBAH)*
 - **Dokumen Spesifikasi Inti:** [`docs/PRD.md`](PRD.md) *(Ukuran: 19.190 byte, 0 diff — DILARANG DIUBAH)*
@@ -15,7 +15,7 @@
 
 1. **PROYEK MASIH STAGE 3:** Dilarang memulai Stage 4. Dilarang menulis skema database SQL produksi, migration, backend API (Express/NestJS/FastAPI), otentikasi server JWT, atau sinkronisasi produksi.
 2. **ZERO DIFF PADA BASELINE & PRD:** File `PROJECT_BASELINE.md` dan `docs/PRD.md` adalah kontrak terkunci. Jangan memodifikasi satu karakter pun pada kedua dokumen tersebut.
-3. **DILARANG MERESET / MENGHAPUS PERUBAHAN KERJA:** Seluruh perubahan di direktori `prototype/` adalah hasil implementasi teruji (182 pengujian lulus). Dilarang melakukan `git reset --hard`, `git checkout .`, `git clean -fd`, atau membuang modifikasi yang ada di working tree.
+3. **DILARANG MERESET / MENGHAPUS PERUBAHAN KERJA:** Seluruh perubahan di direktori `prototype/` adalah hasil implementasi teruji (210 pengujian lulus). Dilarang melakukan `git reset --hard`, `git checkout .`, `git clean -fd`, atau membuang modifikasi yang ada di working tree.
 4. **PEMISAHAN IDENTITAS:** `appName` ("EduExam", fallback "EdUji") dan `schoolName` ("SDIT Al-Farih", zona waktu `Asia/Makassar` WITA) wajib dipisahkan di seluruh teks, komponen UI, notifikasi, dan ekspor.
 5. **DOKUMENTASI WAJIB DIPERBARUI:** Setiap unit pekerjaan selesai wajib dicatat di `docs/AI_PROJECT_STATE.md` dan `docs/AI_WORKLOG.md`.
 
@@ -25,7 +25,7 @@
 
 ### A. SUDAH DIVERIFIKASI (`TERVERIFIKASI` melalui Kode & Pengujian Browser Nyata)
 
-Seluruh poin berikut telah diimplementasikan pada kode prototipe di direktori `prototype/` dan diverifikasi dengan suite pengujian otomatis (`prototype/tests/run-tests.ps1`) di Microsoft Edge Headless dengan hasil **182/182 LULUS (0 Gagal, 0 Tidak Dapat Diuji, 0 JavaScript Error)**:
+Seluruh poin berikut telah diimplementasikan pada kode prototipe di direktori `prototype/` dan diverifikasi dengan suite pengujian otomatis (`prototype/tests/run-tests.ps1`) di Microsoft Edge Headless dengan hasil **210/210 LULUS (0 Gagal, 0 Tidak Dapat Diuji, 0 JavaScript Error)**:
 
 1. **Dashboard Guru (`#/dashboard`, `W05`):**
    - Bagian *collapsible* `Perlu ditindaklanjuti` dan `Ujian saya` dimulai dalam keadaan tertutup (`collapsed` / `aria-expanded="false"`) saat halaman pertama dibuka.
@@ -50,36 +50,49 @@ Seluruh poin berikut telah diimplementasikan pada kode prototipe di direktori `p
    - Menggunakan tabel terstruktur (`examsTable`) dengan filter pencarian instan, filter kelas, dan filter status ujian.
    - Menampung draf ujian dan ujian mendatang tanpa membebani Dashboard Guru.
 
-5. **Hasil, Penilaian, & Ekspor Dua File Excel (`#/publication`, `W17`):**
+5. **Hasil, Penilaian, & Ekspor Dua File Excel Nyata (`#/publication`, `W17`):**
    - Menggunakan header natural (`Pilih Kelas`, `Pilih Ujian — Kelas X`) tanpa penomoran kaku (`1.`, `2.`).
-   - Menyediakan 2 tombol aksi dan pratinjau ekspor Excel terpisah sesuai `PROJECT_BASELINE.md` §5.12:
-     - **File 1:** Rekap nilai siswa (`Nama, Kelas, Pelajaran, Nilai`).
-     - **File 2:** Rincian jawaban siswa (`Nama, No. soal, Jawaban siswa, Kunci`).
+   - Menyediakan 2 tombol aksi dan pratinjau ekspor Excel terpisah dengan pengunduhan nyata Blob CSV ber-BOM UTF-8 (`\uFEFF`) sesuai `PROJECT_BASELINE.md` §5.12:
+     - **File 1:** Rekap nilai siswa (`Nama`, `Kelas`, `Pelajaran`, `Nilai`) via `#btnExpRekap`.
+     - **File 2:** Rincian jawaban siswa (`Nama`, `No. soal`, `Jawaban siswa`, `Kunci`) via `#btnExpRincian`.
+   - Tombol unduh langsung disematkan pada tab *Nilai dan hasil* halaman Guru di `#/monitoring`.
 
-6. **Penyederhanaan Toolbar Konteks Pemantauan (`#/monitoring`):**
-   - Menghapus blok ringkasan angka `.sum-strip` yang redundan pada `#/monitoring` (angka sudah ada di tab peserta).
-   - Menyatukan toolbar `.ctx-panel` menjadi 1 baris di desktop dan 2 baris rapi di mobile (`<= 640px`): tombol `← Ganti ujian` + nama mata pelajaran heading `<b>${inferSubject(e)}</b>` (tanpa pengulangan kata `Kelas X` yang redundan) + status `H.B.access` di kiri, dan kelompok aksi `.act-group` di kanan.
+6. **Penyederhanaan Toolbar Konteks & Isolasi Peran Pemantauan (`#/monitoring`):**
+   - Menghapus blok ringkasan angka `.sum-strip` yang redundan pada `#/monitoring`.
+   - Menyatukan toolbar `.ctx-panel` menjadi 1 baris di desktop dan 2 baris rapi di mobile (`<= 640px`): tombol `← Ganti ujian` + nama mata pelajaran heading `<b>${inferSubject(e)}</b>` + status `H.B.access` di kiri, dan kelompok aksi `.act-group` di kanan.
+   - **Isolasi Peran Pemantauan Khusus Admin:**
+     - Pada toolbar `.ctx-panel -> .act-group`, tombol untuk Admin **hanya menyisakan aksi operasional "Atur akses"** (tombol "Pengecualian terlambat" dan "Publikasi & Ekspor" dihapus).
+     - Pada tab *Nilai dan hasil*, blok tombol publikasi/ekspor disembunyikan untuk Admin (murni memantau nilai siswa).
+     - Peran Guru mempertahankan seluruh tombol aksi kontekstual: "Izin remedial", "Pengecualian terlambat", "Publikasi & Ekspor", serta tombol unduh langsung di tab *Nilai dan hasil*.
+   - **Pemisahan Tombol "← Ganti Kelas":** Dihilangkan dari tampilan Guru di `#/monitoring` (Guru menggunakan chips kelas), tetap ada pada Admin di `#/monitoring` dan `#/exams/access`.
 
-7. **Editor Soal Rich-Text (`prototype/assets/rich.js`, `prototype/web/pages-3.js`):**
+7. **Kewenangan Pengecualian Terlambat (`W16`) & Izin Remedial (`W18`) pada Guru:**
+   - Keputusan pengecualian jawaban terlambat sepenuhnya dialihkan kepada Guru (`A.excDecide`, `A.excDo`) tanpa persetujuan Admin; Admin berada pada mode lihat audit (`A.excView`).
+   - Pemberian dan pencabutan izin remedial sepenuhnya berada di bawah kewenangan Guru (`A.rSave`, `A.gRevoke`).
+
+8. **Editor Soal Rich-Text (`prototype/assets/rich.js`, `prototype/web/pages-3.js`):**
    - Format per rentang teks (*per-range formatting*): tebal, miring, garis bawah, dan kombinasi multi-format pada satu kalimat.
    - Input ukuran font langsung dalam piksel (`px`, rentang 8–72 px) yang langsung diterapkan tanpa tombol `Terapkan` dan tanpa preset kaku.
    - Ikon SVG gambar ringkas dengan tooltip `"Tambahkan gambar"` pada toolbar soal dan setiap opsi jawaban pilihan ganda.
    - Pengacakan deterministik soal dan pilihan jawaban (`Sim.arrange` dengan seed unik percobaan siswa) tanpa mengubah urutan asli di bank soal Guru.
 
-8. **Prototipe Aplikasi Android Siswa (`prototype/android/android.js`, `prototype/assets/android.css`):**
+9. **Prototipe Aplikasi Android Siswa (`prototype/android/android.js`, `prototype/assets/android.css`):**
    - Siswa SD Kelas 3–6 memilih kelas → rombel → ujian → mengetik nama bebas (didukung isolasi percobaan unik `att-...` sehingga nama sama tidak saling menimpa — `D-49`).
    - Tipografi ramah anak dengan keterbacaan tinggi.
    - 3 state proses eksplisit: `"Memuat ujian…"`, `"Menyimpan jawaban…"`, dan `"Menyinkronkan jawaban…"`.
    - Ikon segitiga peringatan SVG (`WARN_TRI`) dengan bahasa ramah anak.
    - Catatan teknis penguncian aplikasi OS Android (`OQ-17`).
 
-9. **Halaman Login (`#/login`, `W01`):**
-   - Ilustrasi vektor SVG desktop bertema ujian (`LOGIN_SVG` / `.auth-illo`), disembunyikan otomatis pada layar sempit (`<= 860px`).
+10. **Redesign Halaman Login W01 (`#/login`, `W01` — Nucleus UI Split-Screen & Logo Baru EdUji):**
+    - Split-screen kartu terpadu 440px + 460px (lebar maks 900px, border-radius 26px, bayangan halus).
+    - **Panel kiri:** Nuansa editorial senja hangat (terracotta, espresso `#130B08`, aksen golden hour `#F59E0B`, daun zaitun `#4D5E3E`), logo baru EdUji (`.eduji-mark`), ilustrasi SVG ruang kerja guru `.login-svg`, kutipan inspiratif, dan nama sekolah dinamis `H.esc(S.schoolName)`.
+    - **Panel kanan:** Form putih bersih Nucleus UI, field modern `.nucleus-field` dengan ring fokus indigo `#3221F5`, label `for="em"` & `for="pw"`, tombol primer Admin (`#3221F5`), tombol sekunder Guru, simulasi W02, lupa sandi OQ-07, dan 5 chips simulasi login state.
+    - **Responsivitas:** Pada layar $\le 860\text{px}$, panel kiri disembunyikan secara anggun dan beralih ke form tunggal terpusat dengan **0 horizontal overflow** pada seluruh 8 ukuran viewport (`320px`, `375px`, `390px`, `430px`, `768px`, `1280px`, `1366px`, `1440px`).
 
-10. **Tata Letak & Responsivitas Multi-Viewport (Prompt C):**
+11. **Tata Letak & Responsivitas Multi-Viewport:**
     - Komponen bersama: `.ph-main`, `.ph-acts`, `.ses-card`, `.ctx-bar`, `.ctx-panel`, `.sum-strip`, `.act-group`, `.td-acts`, `.act-btns`, `.cls-acc-row`, `.f-search`, `.bulkbar`, dan `.tw[tabindex="0"]`.
-    - Diuji pada 7 ukuran layar: `320px`, `375px`, `390px`, `430px`, `768px`, `1280px`, dan `1440px`.
-    - **Hasil: 0 horizontal document overflow di seluruh 7 ukuran layar.**
+    - Diuji pada 8 ukuran layar: `320px`, `375px`, `390px`, `430px`, `768px`, `1280px`, `1366px`, dan `1440px`.
+    - **Hasil: 0 horizontal document overflow di seluruh 8 ukuran layar.**
     - Kontras warna WCAG 2.1 Level AA: 17/17 kombinasi token warna lulus uji matematis (`>= 4.5:1`).
 
 ---

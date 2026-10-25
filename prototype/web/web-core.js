@@ -24,7 +24,8 @@
     notifs: [
       { id: "n1", roles: ["teacher"], kind: "Jawaban dikirim", read: false, t: "Siswa mengirim jawaban", d: "Siswa Contoh A · Kelas 4A · Latihan Matematika Bab Pecahan", time: "Hari ini 09.12", to: "/monitoring" },
       { id: "n2", roles: ["teacher"], kind: "Perlu diperiksa", read: false, t: "Jawaban menunggu pemeriksaan", d: "Kelas 5A · Ulangan IPAS Siklus Air · 5 jawaban esai", time: "Hari ini 08.47", to: "/grading" },
-      { id: "n3", roles: ["admin"], kind: "Pengecualian", read: false, t: "Pengajuan pengecualian jawaban terlambat", d: "Siswa Contoh D · Kelas 5A · diajukan Guru Contoh", time: "Kemarin 14.20", to: "/exceptions" },
+      { id: "n3", roles: ["admin"], kind: "Pengecualian", read: false, t: "Pengecualian jawaban terlambat diputuskan oleh Guru", d: "Siswa Contoh D · Kelas 5A · diputuskan Guru tanpa menunggu persetujuan Admin", time: "Kemarin 14.20", to: "/audit" },
+      { id: "n3t", roles: ["teacher"], kind: "Pengecualian", read: false, t: "Jawaban terlambat memerlukan keputusan Guru", d: "Siswa Contoh D · Kelas 5A · 1 butir jawaban terlambat", time: "Kemarin 14.20", to: "/exceptions" },
       { id: "n4", roles: ["teacher"], kind: "Remedial", read: true, t: "Izin remedial dibuat", d: "Siswa Contoh C · Latihan Matematika Bab Pecahan", time: "Kemarin 10.05", to: "/remedial" },
       { id: "n5", roles: ["teacher"], kind: "Keamanan", read: true, t: "Indikasi perpindahan aplikasi", d: "Siswa Contoh A · Kelas 4A · bukan bukti pasti kecurangan", time: "Hari ini 09.03", to: "/monitoring" },
       { id: "n8", roles: ["admin"], kind: "Keamanan", read: true, t: "Peristiwa keamanan ujian tercatat", d: "Kelas 4A · Latihan Matematika Bab Pecahan · 1 indikasi", time: "Hari ini 09.03", to: "/audit" },
@@ -89,8 +90,19 @@
     dotRing: svg('<circle cx="12" cy="12" r="6"/>'),
     check: svg('<path d="M20 6 9 17l-5-5"/>'),
     x: svg('<path d="M18 6 6 18"/><path d="m6 6 12 12"/>'),
-    lock: svg('<rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>')
+    lock: svg('<rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>'),
+    image: svg('<rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>')
   };
+
+  var EDUJI_LOGO_SVG = '<svg class="eduji-logo-svg" viewBox="0 0 32 32" width="22" height="22" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
+    '<circle cx="10" cy="10" r="3.4" fill="#FBBF24"/>' +
+    '<circle cx="22" cy="10" r="3.4" fill="#FFFFFF"/>' +
+    '<circle cx="10" cy="22" r="3.4" fill="#FFFFFF"/>' +
+    '<circle cx="22" cy="22" r="3.4" fill="#A5B4FC"/>' +
+    '<path d="M10 10L22 22M22 10L10 22" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-opacity="0.82"/>' +
+    '<circle cx="16" cy="16" r="2.8" fill="#FBBF24"/>' +
+  '</svg>';
+  window.EDUJI_LOGO_SVG = EDUJI_LOGO_SVG;
 
   function icon(name) { return ICONS[name] || ""; }
 
@@ -191,26 +203,22 @@
 
   function breadcrumbHtml(r, wf, title) {
     var trail = (BC_MAP[r] || [[title]]).map(function (seg) { return [seg[0] === "@MON" ? monLabel() : seg[0], seg[1]]; });
-    var parts = ['<a href="#/dashboard">Home</a>'];
-    if (r !== "/dashboard") {
-      trail.forEach(function (seg, idx) {
-        parts.push('<span class="bc-sep" aria-hidden="true">›</span>');
-        if (idx < trail.length - 1 && seg[1]) {
-          parts.push('<a href="#' + seg[1] + '">' + esc(seg[0]) + "</a>");
-        } else {
-          parts.push('<span class="bc-cur">' + esc(seg[0]) + "</span>");
-        }
-      });
-    } else {
-      parts.push('<span class="bc-sep" aria-hidden="true">›</span>');
-      parts.push('<span class="bc-cur">Dashboard</span>');
-    }
-    return '<nav class="bc" aria-label="Breadcrumb">' + parts.join("") + '<span class="right"><span class="wf">' + wf + "</span></span></nav>";
+    if (trail.length <= 1) return "";
+    var parts = [];
+    trail.forEach(function (seg, idx) {
+      if (idx > 0) parts.push('<span class="bc-sep" aria-hidden="true">›</span>');
+      if (idx < trail.length - 1 && seg[1]) {
+        parts.push('<a href="#' + seg[1] + '">' + esc(seg[0]) + "</a>");
+      } else {
+        parts.push('<span class="bc-cur">' + esc(seg[0]) + "</span>");
+      }
+    });
+    return '<nav class="bc" aria-label="Breadcrumb">' + parts.join("") + "</nav>";
   }
 
   /* ---------- Komponen Kecil Bersama ---------- */
   function table(heads, rows, cls) {
-    return '<div class="tw"><table><thead><tr>' + heads.map(function (h) { return "<th>" + h + "</th>"; }).join("") + "</tr></thead><tbody>" +
+    return '<div class="tw" tabindex="0" role="region" aria-label="Tabel data"><table><thead><tr>' + heads.map(function (h) { return "<th>" + h + "</th>"; }).join("") + "</tr></thead><tbody>" +
       rows.map(function (r) { return "<tr>" + r.map(function (c) { return "<td" + (cls ? "" : "") + ">" + c + "</td>"; }).join("") + "</tr>"; }).join("") + "</tbody></table></div>";
   }
   function openNote(id, text) { return '<div class="open"><b class="t">TERBUKA · ' + id + "</b>" + text + "</div>"; }
@@ -218,7 +226,7 @@
   function head(wf, title, meta, actions) {
     var r = route();
     return breadcrumbHtml(r, wf, title) +
-      '<div class="ph"><div><div class="ph-title-row"><h1>' + title + '</h1></div>' + (meta ? '<div class="meta">' + meta + "</div>" : "") + '</div><div class="row">' + (actions || "") + "</div></div>";
+      '<div class="ph"><div class="ph-main"><div class="ph-title-row"><h1>' + title + '</h1></div>' + (meta ? '<div class="meta">' + meta + "</div>" : "") + '</div>' + (actions ? '<div class="ph-acts">' + actions + "</div>" : "") + "</div>";
   }
   function btn(label, cls, onclick, online) {
     return '<button class="btn ' + (cls || "") + '" onclick="' + onclick + '"' + (online ? " data-online" : "") + ">" + label + "</button>";
@@ -317,12 +325,12 @@
       '<header class="hdr">' +
       '<button type="button" class="burger" aria-label="Buka atau tutup menu navigasi" title="Buka atau tutup menu" onclick="A.toggleSidebar()">' + icon("panel") + "</button>" +
       '<div class="hdr-identity">' +
-      '<div class="brand" title="Identitas Produk (appName)"><span class="brand-mark" aria-hidden="true">' + esc(initial) + '</span><span id="hdrApp">' + esc(S.appName) + "</span></div>" +
+      '<div class="brand" title="Identitas Produk (appName)"><span class="brand-mark" aria-hidden="true">' + EDUJI_LOGO_SVG + '</span><span id="hdrApp">' + esc(S.appName) + "</span></div>" +
       '<span class="hdr-sep" aria-hidden="true">/</span>' +
       '<div class="school" id="hdrSchool" title="Nama Sekolah (schoolName dari SchoolProfile)">' + esc(S.schoolName) + "</div>" +
       "</div>" +
       '<div class="hdr-right">' +
-      B.session() +
+      (S.role === "admin" ? B.session() : "") +
       '<button type="button" class="bell" aria-label="Notifikasi (' + un + ' belum dibaca)" title="Notifikasi" onclick="A.set(\'bell\',!S_get().bell)">' + icon("bell") + (un > 0 ? "<i>" + un + "</i>" : "") + "</button>" +
       '<button type="button" class="user" title="Akun" onclick="A.go(\'/account\')">' + icon("user") + "<span>" + (S.role === "admin" ? "Admin Contoh" : "Guru Contoh") + '</span><span class="user-role">' + (S.role === "admin" ? "ADMIN" : "GURU") + "</span></button>" +
       "</div>" + drop + "</header>" + off +
