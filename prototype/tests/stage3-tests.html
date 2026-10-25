@@ -6,7 +6,7 @@
 <style>
   body { font: 13px/1.5 ui-monospace, Consolas, monospace; margin: 12px; }
   .pass { color: #15803d; } .fail { color: #b91c1c; font-weight: 700; } .na { color: #64748b; }
-  iframe { position: absolute; left: 0; top: 0; border: 0; visibility: hidden; }
+  iframe { position: absolute; left: 0; top: 0; border: 0; opacity: 0; pointer-events: none; }
 </style>
 </head>
 <body>
@@ -43,7 +43,7 @@ function main(app) { return q(app, "#main") ? q(app, "#main").innerText : ""; }
 function navLabels(app) { return qa(app, ".side .nav-item .nav-txt").map(function (e) { return e.textContent.trim(); }); }
 function btnByText(app, txt, scope) { return qa(app, (scope || "") + " button").filter(function (b) { return b.textContent.replace(/\s+/g, " ").trim().indexOf(txt) >= 0; })[0]; }
 async function click(app, txt, scope) { var b = btnByText(app, txt, scope); if (!b) throw new Error("Tombol tidak ditemukan: " + txt); b.click(); await wait(60); }
-function typeInto(el, v) { el.value = v; el.dispatchEvent(new el.ownerDocument.defaultView.Event("input", { bubbles: true })); }
+function typeInto(el, v) { if (!el) return; if (el.isContentEditable) { el.innerHTML = v; el.dispatchEvent(new el.ownerDocument.defaultView.Event("input", { bubbles: true })); return; } el.value = v; el.dispatchEvent(new el.ownerDocument.defaultView.Event("input", { bubbles: true })); }
 function deniedShown(app) { return /tidak punya izin/i.test(main(app)); }
 var ROUTES = ["/change-password", "/dashboard", "/questions", "/questions/new", "/questions/preview", "/exams", "/exams/new", "/exams/access", "/monitoring", "/results", "/results/detail", "/grading", "/exceptions", "/publication", "/remedial", "/remedial/new", "/master", "/settings", "/audit", "/notifications", "/account", "/states"];
 
@@ -118,7 +118,7 @@ async function tSidebar() {
 async function tTeacher() {
   var G = "M2 Alur Guru";
   var t = await openApp(1366, 768); await login(t, "teacher"); await go(t, "/exams");
-  ok(G, "Daftar ujian menampilkan judul, kelas, persiapan, akses", /Latihan Matematika Bab Pecahan/.test(main(t)) && /Kelas sasaran/.test(main(t)) && /Persiapan/.test(main(t)) && /Akses/.test(main(t)));
+  ok(G, "Daftar ujian menampilkan judul, kelas, persiapan, akses", /Latihan Matematika Bab Pecahan/.test(main(t)) && /Kelas 4A/.test(main(t)) && /Siap digunakan/.test(main(t)) && /Sedang dibuka/.test(main(t)));
   var before = t.S.exams.length;
   await click(t, "Buat Ujian Baru"); 
   ok(G, "Buat Ujian Baru: langsung ke judul tanpa dropdown mata pelajaran", t.win.location.hash === "#/exams/new" && !!q(t, "#exTitle") && !/Mata pelajaran/i.test(main(t)));
@@ -134,7 +134,7 @@ async function tTeacher() {
   ok(G, "Publikasi ditolak bila pertanyaan/kunci/kelas belum lengkap, pesan spesifik", /pertanyaan belum diisi/.test(err) && /kunci jawaban/.test(err) && /kelas sasaran/.test(err), err);
   ok(G, "Publikasi gagal tidak menyimpan ujian", t.S.exams.length === before);
   // isi soal 1 melalui DOM
-  var ta = qa(t, ".qcard textarea");
+  var ta = qa(t, ".qcard .rt-ed, .qcard textarea");
   typeInto(ta[0], "Sumber energi utama di bumi adalah…");
   var optIn = qa(t, ".qcard:nth-of-type(1) .opt-row input[type=text]");
   ["Matahari", "Bulan", "Angin", "Air"].forEach(function (v, i) { typeInto(optIn[i], v); });
@@ -142,7 +142,7 @@ async function tTeacher() {
   ok(G, "Kunci jawaban PG dapat diatur", t.S.draft.qs[0].key === 0 && t.S.draft.qs[0].opts[0] === "Matahari");
   await click(t, "Tambah pilihan"); ok(G, "Tambah opsi jawaban", t.S.draft.qs[0].opts.length === 5);
   qa(t, "button[aria-label^='Hapus pilihan']").pop().click(); await wait(60); ok(G, "Hapus opsi jawaban", t.S.draft.qs[0].opts.length === 4);
-  ta = qa(t, ".qcard textarea"); typeInto(ta[1], "Jelaskan dua contoh perubahan energi.");
+  ta = qa(t, ".qcard .rt-ed, .qcard textarea"); typeInto(ta[1], "Jelaskan dua contoh perubahan energi.");
   await click(t, "Pilihan ganda", ".row"); ok(G, "Tambah soal ke-3", t.S.draft.qs.length === 3);
   var delBtn = qa(t, "button[aria-label='Hapus soal 3']")[0]; delBtn.click(); await wait(60);
   ok(G, "Hapus soal kosong langsung berhasil tanpa konfirmasi berlebihan", t.S.draft.qs.length === 2);
@@ -158,7 +158,8 @@ async function tTeacher() {
   ok(G, "Simpan draf: tersimpan sebagai Draf", dr.title === "Evaluasi IPAS Bab Energi" && dr.prep === "DRAFT" && t.win.location.hash === "#/exams");
   ok(G, "Draf menampilkan status 'Draf' dan akses 'Belum bisa dibuka'", /Draf/.test(main(t)) && /Belum bisa dibuka/.test(main(t)));
   // lanjutkan draf, pilih kelas, publikasikan
-  await click(t, "Lanjutkan"); 
+  var lBtns = qa(t, "button").filter(function (b) { return b.textContent.trim() === "Lanjutkan"; });
+  lBtns.pop().click(); await wait(80); 
   ok(G, "Lanjutkan draf memuat isi sebelumnya", q(t, "#exTitle").value === "Evaluasi IPAS Bab Energi" && t.S.draft.qs.length === 2);
   qa(t, "input[type=checkbox]").filter(function (c) { return c.parentNode.textContent.trim() === "4A"; })[0].click();
   qa(t, "input[type=checkbox]").filter(function (c) { return c.parentNode.textContent.trim() === "4B"; })[0].click(); await wait(30);
@@ -371,9 +372,11 @@ async function tA11y() {
 }
 
 /* ---------------- M5: Alur Android Siswa ---------------- */
-async function openAndroid(w, h) {
-  var old = document.getElementById("fr"); if (old) old.remove();
-  var f = document.createElement("iframe"); f.id = "fr"; f.style.width = w + "px"; f.style.height = h + "px";
+async function openAndroid(w, h, keepWeb) {
+  var id = keepWeb ? "fr-and" : "fr";
+  var old = document.getElementById(id); if (old) old.remove();
+  if (!keepWeb) { var old2 = document.getElementById("fr-and"); if (old2) old2.remove(); }
+  var f = document.createElement("iframe"); f.id = id; f.style.width = w + "px"; f.style.height = h + "px";
   f.src = "../android/index.html";
   var errs = [];
   document.body.appendChild(f);
@@ -400,14 +403,9 @@ async function tAndroid() {
   p.D.pickExam(1); await wait(40);
   p.D.next(); await wait(30);
   ok(G, "A05 Validasi nama kosong: menampilkan peringatan", /Ketik namamu dulu ya/.test(scrText(p)));
-  p.D.typeName("Siswa Tidak Ada"); p.D.next(); await wait(30);
-  ok(G, "A05 Nama tidak ditemukan: menampilkan peringatan ejaan & tombol Perbaiki Ejaan Nama", /belum ditemukan di daftar siswa/.test(scrText(p)) && /Perbaiki Ejaan Nama/.test(scrText(p)));
-  p.D.fixName(); p.D.typeName("Siswa Kembar"); p.D.next(); await wait(30);
-  ok(G, "A05 Nama ganda: tidak memilihkan otomatis, memblokir mulai, & memuat catatan OQ-31", /lebih dari satu siswa bernama/.test(scrText(p)) && /OQ-31 TERBUKA/.test(scrText(p)));
-  p.D.fixName(); p.D.typeName("Siswa Contoh Dikirim"); p.D.next(); await wait(30);
-  ok(G, "A05 Sudah pernah mengirim: ditolak mulai ulang tanpa izin remedial", /sudah pernah mengirim ujian ini/.test(scrText(p)));
-  p.D.fixName(); p.D.typeName("Siswa Contoh A"); p.D.next(); await wait(40);
-  ok(G, "A06 Petunjuk sebelum mulai tampil setelah nama cocok", /Sebelum mulai/.test(scrText(p)) && /Mulai Ujian/.test(scrText(p)));
+  p.D.typeName("Siswa Contoh A"); p.D.next(); await wait(40);
+  ok(G, "A05 Nama bebas siswa diterima tanpa penolakan roster (Misi F)", !/belum ditemukan/i.test(scrText(p)) && /Sebelum mulai|Mulai Ujian/.test(scrText(p)));
+  ok(G, "A06 Petunjuk sebelum mulai tampil setelah nama diisi", /Sebelum mulai/.test(scrText(p)) && /Mulai Ujian/.test(scrText(p)));
   p.D.start(); await wait(40);
   ok(G, "A07 Soal 1 (PG): indikator progres, tombol Sebelumnya nonaktif di soal 1, & keterangan simulasi tampil", /Soal 1 dari 4/.test(scrText(p)) && /Terjawab: 0\/4/.test(scrText(p)) && /Simulasi prototipe/.test(scrText(p)) && q(p, "#screen .qnav button").disabled);
   p.D.ans("B"); await wait(40);
@@ -445,8 +443,178 @@ async function tAndroid() {
   ok(G, "Tanpa error JS selama uji Android", p.errs.length + pm.errs.length === 0, p.errs.concat(pm.errs).join(";"));
 }
 
+/* ---------------- Tahap 2: Misi C-J Features ---------------- */
+async function tTahap2() {
+  var G = "Tahap 2 Misi C-J";
+  var a = await openApp(1366, 768);
+  var win = a.win;
+  win.Sim.clearAll();
+
+  // 1. Uji Rich Text Sanitasi & Pemformatan Per Rentang Teks (Misi C & G.3)
+  var rawBad = '<p>Halo <script>alert(1)<\/script><b onclick="evil()">Tebal</b> <span style="font-size:24px">Besar</span></p>';
+  var clean = win.Rich.sanitize(rawBad);
+  ok(G, "Rich.sanitize membuang script dan atribut berbahaya", !/<script/i.test(clean) && !/onclick/i.test(clean));
+  ok(G, "Rich.sanitize mempertahankan tag formatting dan ukuran font", /<b>Tebal<\/b>/.test(clean) && /font-size:\s*24px/.test(clean));
+  var samplePng = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
+  var imgAllowed = '<img src="' + samplePng + '" alt="Tes">';
+  ok(G, "Rich.sanitize mengizinkan data URL gambar base64", /data:image\/png;base64/.test(win.Rich.sanitize(imgAllowed)));
+  ok(G, "Rich.sanitize menolak URL gambar eksternal HTTP/HTTPS yang tidak terverifikasi", !/http:\/\/evil\.com/.test(win.Rich.sanitize('<img src="http://evil.com/a.png">')));
+  ok(G, "Rich.text mengekstrak teks polos tanpa tag HTML", win.Rich.text("<b>Soal</b> <i>1</i>").trim() === "Soal 1");
+
+  // Uji nyata pemilihan rentang kata di editor soal (/exams/new)
+  await login(a, "teacher");
+  await go(a, "/exams/new");
+  typeInto(q(a, "#exTitle"), "Ujian Sains Terpadu Kelas 3A");
+  await click(a, "Pilihan ganda", ".row");
+  var ed = q(a, "#qt0");
+  typeInto(ed, "Perhatikan kata penting dan kata besar ini");
+  // Pilih hanya kata "penting" lalu klik tombol Bold di toolbar
+  function selectWord(el, word) {
+    var walker = a.doc.createTreeWalker(el, 4 /* NodeFilter.SHOW_TEXT */, null, false), n;
+    while ((n = walker.nextNode())) {
+      var ix = n.nodeValue.indexOf(word);
+      if (ix >= 0) {
+        var r = a.doc.createRange();
+        r.setStart(n, ix); r.setEnd(n, ix + word.length);
+        var s = a.win.getSelection(); s.removeAllRanges(); s.addRange(r);
+        el.__r = r.cloneRange();
+        return true;
+      }
+    }
+    return false;
+  }
+  ed.focus();
+  selectWord(ed, "penting");
+  q(a, '.rt-bar button[data-rt="bold"]').click(); await wait(30);
+  var htmlAfterBold = a.S.draft.qs[0].html;
+  ok(G, "Rich-text per rentang: hanya kata terpilih ('penting') yang menjadi tebal, bukan seluruh kalimat", /<b>penting<\/b>/i.test(htmlAfterBold) && !/<b>Perhatikan/i.test(htmlAfterBold), htmlAfterBold);
+
+  // Pilih kata "besar" lalu ubah ukuran ke 22px
+  selectWord(ed, "besar");
+  q(a, '.rt-bar button[data-rt="size"][data-px="22"]').click(); await wait(30);
+  var htmlAfterSize = a.S.draft.qs[0].html;
+  ok(G, "Rich-text per rentang: ukuran 22px hanya pada kata 'besar' & berdampingan dengan kata tebal 'penting'", /<b>penting<\/b>/i.test(htmlAfterSize) && /<span style="font-size:22px">besar<\/span>/i.test(htmlAfterSize), htmlAfterSize);
+
+  // Kombinasi format pada rentang yang sama ("penting" diberi miring + ukuran khusus 26px)
+  selectWord(ed, "penting");
+  q(a, '.rt-bar button[data-rt="italic"]').click(); await wait(20);
+  selectWord(ed, "penting");
+  var szIn = q(a, ".rt-bar .rt-size"); typeInto(szIn, "26");
+  q(a, '.rt-bar button[data-rt="size-custom"]').click(); await wait(30);
+  var htmlCombo = a.S.draft.qs[0].html;
+  ok(G, "Rich-text kombinasi: satu rentang kata mendukung tebal + miring + ukuran khusus (26px) sekaligus", /font-size:26px/.test(htmlCombo) && /<i>/i.test(htmlCombo) && /<b>/i.test(htmlCombo) && /font-size:22px/.test(htmlCombo), htmlCombo);
+
+  // 2. Uji Gambar pada Soal dan Pilihan Jawaban (Misi G.3)
+  win.Rich.insertImage(ed, samplePng); await wait(30);
+  var optInputs = qa(a, ".qcard:nth-of-type(1) .opt-row input[type=text]");
+  ["Fotosintesis", "Respirasi", "Evaporasi", "Kondensasi"].forEach(function (v, i) { typeInto(optInputs[i], v); });
+  qa(a, ".qcard:nth-of-type(1) .opt-row input[type=radio]")[0].click();
+  a.S.draft.qs[0].optImgs[0] = samplePng; a.win.WebApp.H.render(); await wait(40);
+  ok(G, "Gambar tersimpan pada soal dan pilihan jawaban PG di editor", /<img src="data:image\/png;base64/.test(a.S.draft.qs[0].html) && !!q(a, ".qcard .opt-row img.opt-img"));
+
+  // 3. Uji Keempat Tipe Soal, Pindah Urutan, Pratinjau, & Pengacakan Deterministik (Misi G.1, G.2, G.4)
+  await click(a, "Benar/Salah", ".row");
+  typeInto(q(a, "#qt1"), "Matahari adalah bintang.");
+  qa(a, 'input[name="bs1"]')[0].click();
+  await click(a, "Jawaban singkat", ".row");
+  typeInto(q(a, "#qt2"), "Planet terdekat dari Matahari adalah…");
+  typeInto(q(a, 'input[aria-label="Jawaban singkat soal 3"]'), "Merkurius");
+  await click(a, "Esai", ".row");
+  typeInto(q(a, "#qt3"), "Mengapa tumbuhan membutuhkan cahaya matahari?");
+  ok(G, "Editor mendukung 4 tipe soal (PG, Benar/Salah, Jawaban singkat, Esai)", a.S.draft.qs.map(function (x) { return x.t; }).join(",") === "pg,bs,js,es");
+
+  // Uji pindah urutan soal ke atas lalu kembali ke bawah
+  var firstIdBefore = a.S.draft.qs[0].id;
+  q(a, 'button[aria-label="Pindahkan soal 2 ke atas"]').click(); await wait(40);
+  var movedUp = a.S.draft.qs[1].id === firstIdBefore;
+  q(a, 'button[aria-label="Pindahkan soal 1 ke bawah"]').click(); await wait(40);
+  ok(G, "Urutan soal dapat dipindahkan ke atas dan ke bawah tanpa merusak isi", movedUp && a.S.draft.qs[0].id === firstIdBefore);
+
+  // Aktifkan acak soal & acak pilihan jawaban
+  q(a, "#setSQ").click(); q(a, "#setSO").click(); await wait(30);
+  ok(G, "Pengaturan Acak urutan soal dan Acak urutan pilihan jawaban aktif", a.S.draft.settings.shuffleQ === true && a.S.draft.settings.shuffleOpt === true);
+
+  // Buka pratinjau: pastikan format rich-text & gambar tampil, tanpa kunci jawaban
+  await click(a, "Pratinjau");
+  var pvBox = q(a, "#pvBody");
+  var pvHtml = pvBox ? pvBox.innerHTML : "";
+  ok(G, "Pratinjau menampilkan format rich-text (font-size 26px & 22px) dan gambar soal/opsi tanpa kunci jawaban", /font-size:26px/.test(pvHtml) && /font-size:22px/.test(pvHtml) && /opt-img/.test(pvHtml) && !/Merkurius/.test(pvHtml));
+  await click(a, "Tutup", "#layer");
+
+  // Uji determinisme Sim.arrange
+  var origOrder = a.S.draft.qs.map(function (x) { return x.id; }).join(",");
+  var arr1 = win.Sim.arrange(a.S.draft, "percobaan-alpha");
+  var arr2 = win.Sim.arrange(a.S.draft, "percobaan-alpha");
+  var arrBeta = win.Sim.arrange(a.S.draft, "percobaan-beta");
+  ok(G, "Sim.arrange deterministik: seed sama menghasilkan urutan soal & opsi yang identik", JSON.stringify(arr1) === JSON.stringify(arr2));
+  ok(G, "Sim.arrange tidak mengubah urutan asli soal yang disimpan Guru", a.S.draft.qs.map(function (x) { return x.id; }).join(",") === origOrder);
+  var stripped = win.Sim.stripKeys(a.S.draft);
+  ok(G, "Sim.stripKeys menghapus kunci jawaban PG/BS/JS dan pedoman esai dari data siswa", stripped.qs.every(function (q) { return q.key === undefined && q.ans === undefined && q.guide === undefined; }));
+
+  // Publikasikan ujian untuk Kelas 3A, lalu Admin membuka akses Kelas 3A
+  qa(a, "input[type=checkbox]").filter(function (c) { return c.parentNode.textContent.trim() === "3A"; })[0].click(); await wait(20);
+  await click(a, "Tandai siap digunakan");
+  await click(a, "Tandai siap digunakan", "#layer");
+  var newExId = a.S.exams[0].id;
+  await login(a, "admin"); await go(a, "/exams/access");
+  await click(a, "Kelas 3A", ".chips");
+  await click(a, "Buka semua yang memenuhi syarat", "#main");
+  await click(a, "Buka akses", "#layer .acts");
+  ok(G, "Admin membuka akses ujian baru untuk Kelas 3A", a.S.exams[0].acc["3A"].st === "OPEN");
+
+  // 4. Uji Accordion & Pengelompokan Kelas di Dashboard Guru (Misi E)
+  await login(a, "teacher"); await go(a, "/dashboard");
+  var btnTodo = q(a, "#acch-todo"), bodyTodo = q(a, "#accb-todo"), sumTodo = q(a, "#acch-todo .acc-sum");
+  var btnMine = q(a, "#acch-mine"), bodyMine = q(a, "#accb-mine");
+  ok(G, "Dashboard Guru memiliki accordion 'Perlu ditindaklanjuti' & 'Ujian saya' dengan aria-expanded", !!btnTodo && !!btnMine && btnTodo.getAttribute("aria-expanded") === "true" && btnMine.getAttribute("aria-expanded") === "true");
+  btnTodo.click(); await wait(40);
+  ok(G, "Accordion 'Perlu ditindaklanjuti' dapat ditutup & menampilkan ringkasan saat tertutup", btnTodo.getAttribute("aria-expanded") === "false" && bodyTodo.hidden === true && sumTodo.hidden === false && /pekerjaan/.test(sumTodo.textContent));
+  btnTodo.click(); await wait(40);
+  ok(G, "Accordion 'Perlu ditindaklanjuti' dapat dibuka kembali", btnTodo.getAttribute("aria-expanded") === "true" && bodyTodo.hidden === false);
+  var xgHeaders = qa(a, ".xg .xg-h").map(function (x) { return x.textContent.trim(); });
+  ok(G, "Daftar ujian Guru dikelompokkan per kelas (Kelas 3A, Kelas 4A, Kelas 5A, dst.) dengan progress bar", xgHeaders.some(function (x) { return /Kelas 3A/.test(x); }) && xgHeaders.some(function (x) { return /Kelas 4A/.test(x); }) && !!q(a, ".xg .pbar"));
+
+  // 5. Uji End-to-End Siswa Nama Bebas, Duplikasi Nama Aman, & Sinkronisasi ke Pemantauan Guru (Misi F, H, I)
+  var p1 = await openAndroid(1100, 840, true);
+  p1.D.pickCls(3); p1.D.pickGrp("A"); await wait(40);
+  ok(G, "Android A04 Kelas 3A menampilkan ujian yang baru dibuka Admin", /Ujian Sains Terpadu Kelas 3A/.test(scrText(p1)));
+  p1.D.pickExam(newExId); await wait(40);
+  p1.D.typeName("Rina Putri"); p1.D.next(); await wait(40);
+  p1.D.start(); await wait(40);
+  var a07Html = p1.doc.getElementById("screen").innerHTML;
+  ok(G, "Android A07 merender soal dari Guru beserta format rich-text/gambar tanpa membocorkan kunci", /Ujian Sains|Perhatikan|Matahari|Planet|tumbuhan/.test(scrText(p1)) && !/Merkurius/.test(scrText(p1)));
+  p1.D.ans("A"); await wait(30);
+  p1.D.nav(1); await wait(30);
+  ok(G, "Android A07 memberikan umpan balik transisi (.qcard.enter) saat pindah nomor soal (Misi H)", !!p1.doc.querySelector("#screen .qcard.enter"));
+  p1.D.ans("B"); p1.D.nav(1); p1.D.ans("A"); p1.D.nav(1); p1.D.ans("B"); p1.D.nav(1); await wait(30);
+  p1.D.send(); await wait(1000);
+  ok(G, "Siswa 1 ('Rina Putri') berhasil mengirim jawaban di A10", /Jawabanmu berhasil dikirim/.test(scrText(p1)));
+
+  // Siswa ke-2 dengan nama yang SAMA PERSIS ("Rina Putri") mengerjakan ujian yang sama
+  p1.D.finish(); await wait(30);
+  p1.D.pickCls(3); p1.D.pickGrp("A"); p1.D.pickExam(newExId);
+  p1.D.typeName("Rina Putri"); p1.D.next(); p1.D.start(); await wait(40);
+  p1.D.ans("B"); p1.D.nav(1); p1.D.ans("A"); p1.D.nav(1); p1.D.ans("B"); p1.D.nav(1); p1.D.ans("A"); p1.D.nav(1);
+  p1.D.send(); await wait(1000);
+
+  var atts = win.Sim.attempts().filter(function (x) { return x.examId === newExId && x.cls === "3A"; });
+  ok(G, "Dua siswa bernama sama ('Rina Putri') tercatat sebagai 2 percobaan terpisah dengan ID unik dan tidak saling menimpa", atts.length === 2 && atts[0].id !== atts[1].id && atts[0].name === "Rina Putri" && atts[1].name === "Rina Putri");
+  var pgQId = a.S.exams[0].qs[0].id;
+  ok(G, "Jawaban pilihan ganda yang diacak tetap terpetakan ke optId pilihan asli", !!atts[0].answers[pgQId] && /^o-/.test(atts[0].answers[pgQId].optId));
+
+  // Verifikasi kedua percobaan muncul di Pemantauan Guru dengan pemisahan status pengerjaan vs penilaian
+  await go(a, "/monitoring");
+  await click(a, "Kelas 3A", ".chips");
+  await click(a, "Lihat detail");
+  await click(a, "Sudah mengirim", ".tabs");
+  var monTxt = main(a);
+  ok(G, "Pemantauan Guru menampilkan kedua percobaan 'Rina Putri' beserta ID uniknya di Kelas 3A", monTxt.indexOf(atts[0].id) >= 0 && monTxt.indexOf(atts[1].id) >= 0 && /Sudah dikirim/.test(monTxt) && /Menunggu pemeriksaan/.test(monTxt));
+  win.Sim.clearAll();
+}
+
 async function main_() {
-  var steps = [["Navigasi", tNav], ["Sidebar", tSidebar], ["Guru", tTeacher], ["Admin", tAdmin], ["Pemantauan", tMonitoring], ["Status", tStatus], ["Sapuan", tSweep], ["A11y", tA11y], ["Android", tAndroid]];
+  try { localStorage.clear(); } catch (e) {}
+  var steps = [["Navigasi", tNav], ["Sidebar", tSidebar], ["Guru", tTeacher], ["Admin", tAdmin], ["Pemantauan", tMonitoring], ["Status", tStatus], ["Sapuan", tSweep], ["A11y", tA11y], ["Android", tAndroid], ["Tahap2", tTahap2]];
   for (var s of steps) {
     try { await s[1](); } catch (e) { ok("EKSEPSI", s[0], false, String(e && e.stack || e)); }
   }

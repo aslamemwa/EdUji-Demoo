@@ -1331,3 +1331,79 @@ input[type=radio] {
 .qcard textarea {
   margin-bottom: 4px;
 }
+
+/* =====================================================================
+   REVISI TERPADU STAGE 3 — aksen warna, accordion, daftar ujian per kelas, editor rich-text
+   (status .st TIDAK diubah: tetap [ikon] + teks tanpa kotak/border)
+   ===================================================================== */
+:root {
+  --accent: #4F46E5;
+  --accent-hover: #4338CA;
+  --accent-soft: #EEF2FF;
+  --accent-ring: rgba(79, 70, 229, 0.28);
+  --web-primary: #4F46E5;
+  --web-primary-hover: #4338CA;
+}
+.btn:focus-visible, .nav-item:focus-visible, .tabs button:focus-visible, .chips button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+input:focus, textarea:focus, select:focus, .rt-ed:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-ring); }
+.tabs button.on { border-color: var(--accent); color: var(--accent-hover); }
+.chips button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.nav-item.on { box-shadow: inset 3px 0 0 var(--accent); }
+.stepno { background: var(--accent); }
+
+/* Accordion (Dashboard Guru) — pemisah tipis, bukan kartu berkotak */
+.acc { border-top: 1px solid var(--border); margin-top: 6px; }
+.acc-h { display: flex; align-items: center; gap: 10px; width: 100%; background: none; border: 0; padding: 14px 2px; text-align: left; cursor: pointer; color: var(--slate-900); border-radius: 6px; }
+.acc-h:hover { background: var(--slate-50); }
+.acc-h:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; }
+.acc-t { font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
+.acc-n { font-family: var(--font-mono); font-size: 12px; font-weight: 600; color: var(--accent-hover); background: var(--accent-soft); border-radius: 999px; padding: 1px 8px; }
+.acc-sum { color: var(--text-muted); font-size: 13px; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.acc-chev { display: inline-flex; color: var(--slate-500); transition: transform 0.18s ease; }
+.acc-h[aria-expanded="true"] .acc-chev { transform: rotate(90deg); }
+.acc-b { padding: 2px 2px 14px; }
+.acc-b[hidden], .acc-sum[hidden] { display: none; }
+@media (prefers-reduced-motion: reduce) { .acc-chev { transition: none; } }
+
+/* Daftar ujian dikelompokkan per kelas */
+.xg { margin: 4px 0 18px; }
+.xg-h { display: flex; align-items: baseline; gap: 10px; font-size: 13px; font-weight: 600; color: var(--slate-700); letter-spacing: 0.01em; padding: 6px 2px; }
+.xg-h .meta { font-weight: 400; }
+.xrow { display: grid; grid-template-columns: minmax(180px, 2.2fr) minmax(150px, 1fr) minmax(190px, 1.4fr) auto; gap: 8px 18px; align-items: center; padding: 11px 2px; border-top: 1px solid var(--slate-100); }
+.xrow:first-of-type { border-top: 0; }
+.xrow-t { font-weight: 600; min-width: 0; }
+.xrow-t .meta { font-weight: 400; }
+.xrow-act { display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap; }
+.pbar { height: 4px; background: var(--slate-100); border-radius: 99px; overflow: hidden; margin-top: 6px; max-width: 200px; }
+.pbar i { display: block; height: 100%; background: var(--accent); border-radius: 99px; transition: width 0.25s ease; }
+@media (max-width: 860px) { .xrow { grid-template-columns: 1fr; } .xrow-act { justify-content: flex-start; } }
+
+/* Pengaturan ujian */
+.opts-set { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
+.opts-set label.inl { align-items: flex-start; }
+.opts-set .meta { display: block; }
+
+/* Editor rich-text */
+.rt { margin-top: 4px; }
+.rt-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 6px; background: var(--slate-50); border-radius: 8px 8px 0 0; border: 1px solid var(--border); border-bottom: 0; }
+.rt-bar button { min-width: 32px; min-height: 32px; padding: 0 9px; background: transparent; border: 0; border-radius: 6px; font-size: 12.5px; font-weight: 500; color: var(--slate-800); cursor: pointer; transition: background 0.12s, color 0.12s; }
+.rt-bar button:hover { background: var(--slate-200); }
+.rt-bar button.on, .rt-bar button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent-hover); }
+.rt-bar button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.rt-sep { width: 1px; height: 18px; background: var(--border-strong); margin: 0 4px; }
+.rt-size { width: 64px; height: 32px; padding: 0 8px; font-size: 12.5px; }
+.rt-ed { min-height: 84px; padding: 10px 12px; border: 1px solid var(--border-strong); border-radius: 0 0 8px 8px; background: #fff; font-size: 15px; line-height: 1.55; overflow-wrap: anywhere; }
+.rt-ed:empty::before { content: attr(data-placeholder); color: var(--text-muted); pointer-events: none; }
+.rt-ed img, .q-rich img { max-width: 100%; height: auto; border-radius: 6px; display: block; margin: 6px 0; }
+.opt-img { max-width: 120px; max-height: 80px; border-radius: 6px; vertical-align: middle; margin-left: 8px; }
+.q-ctl { display: flex; gap: 2px; align-items: center; }
+.q-ctl .btn { height: 32px; padding: 0 8px; }
+
+/* Dashboard Guru: tindakan */
+.todo { display: flex; align-items: center; gap: 12px; padding: 10px 2px; border-top: 1px solid var(--slate-100); }
+.todo:first-child { border-top: 0; }
+.todo-ic { display: inline-flex; color: var(--accent); }
+.todo-ic svg { width: 16px; height: 16px; }
+.todo > span:nth-child(2) { flex: 1; min-width: 0; }
+.todo-empty { padding: 10px 2px; color: var(--text-muted); }
+.todo-note { font-size: 12.5px; color: var(--text-muted); }

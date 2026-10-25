@@ -7,23 +7,66 @@
   var st;
   function fresh() {
     return { screen: "A01", cls: null, grp: null, exam: null, name: "", nres: null, qi: 0, ans: {}, online: true, locked: false,
-      remedial: "NONE", variant: "H1", pstate: "normal", ov: null, sub: null, closedKind: "closed", toast: "", sending: false, sendFail: false, late: false, viaRem: false,
+      remedial: "NONE", variant: "H1", pstate: "normal", ov: null, sub: null, closedKind: "closed", toast: "", sending: false, sendFail: false, attemptId: null, submitted: false, anim: false, late: false, viaRem: false,
       appName: st ? st.appName : C.appName, schoolName: st ? st.schoolName : C.schoolName };
   }
   st = fresh();
   var SCR = [["A01", "Memuat"], ["A02", "Pilih kelas"], ["A03", "Pilih kelompok"], ["A04", "Daftar ujian"], ["A05", "Identitas"], ["A06", "Petunjuk"], ["A07", "Pengerjaan"], ["A08", "Peta & sinkron"], ["A09", "Konfirmasi kirim"], ["A10", "Hasil pengiriman"], ["A11", "Sesi ditutup"], ["A12", "Akses remedial"], ["A13", "Akses ditutup"], ["A14", "Offline / error"], ["A15", "Pemulihan restart"], ["A16", "Server tak validasi"]];
-  var EX = [
-    { id: 1, t: "Ujian Contoh 1", m: "Matematika", k: "OPEN" },
-    { id: 2, t: "Ujian Contoh 2", m: "IPA", k: "NOT_OPEN" },
-    { id: 3, t: "Ujian Contoh 3", m: "IPS", k: "ACCESS_CLOSED" },
-    { id: 4, t: "Ujian Contoh 4", m: "Bahasa Indonesia", k: "COMPLETED" }
+  // Cadangan bila layar siswa dibuka sendiri (tanpa Web Guru/Admin di peramban yang sama).
+  var DEF_Q = [
+    { id: "s1", t: "pg", text: "Berapa hasil 12 × 4? (soal contoh)", opts: ["36", "48", "52", "44"], optIds: ["s1a", "s1b", "s1c", "s1d"] },
+    { id: "s2", t: "bs", text: "Bumi mengelilingi Matahari. (soal contoh)" },
+    { id: "s3", t: "js", text: "Sebutkan warna bendera Indonesia yang di atas. (soal contoh)" },
+    { id: "s4", t: "es", text: "Ceritakan kegiatan favoritmu di sekolah. (soal contoh)" }
   ];
-  var Q = [
-    { t: "pg", q: "Berapa hasil 12 × 4? (soal contoh)", o: ["36", "48", "52", "44"] },
-    { t: "bs", q: "Bumi mengelilingi Matahari. (soal contoh)" },
-    { t: "js", q: "Sebutkan warna bendera Indonesia yang di atas. (soal contoh)" },
-    { t: "es", q: "Ceritakan kegiatan favoritmu di sekolah. (soal contoh)" }
+  var DEF_EX = [
+    { id: 1, examId: "e1", t: "Latihan Matematika Bab Pecahan", m: "Matematika", k: "OPEN" },
+    { id: 2, examId: "e3", t: "Evaluasi Bahasa Indonesia", m: "Bahasa Indonesia", k: "NOT_OPEN" },
+    { id: 3, examId: "e2", t: "Ulangan IPAS Siklus Air", m: "IPA", k: "ACCESS_CLOSED" },
+    { id: 4, examId: "e5", t: "Latihan IPS Lingkungan", m: "IPS", k: "COMPLETED" }
   ];
+  var Q = [], ARR = [];
+  // Daftar ujian untuk kelas yang dipilih: menggabungkan ujian baru yang dibuka di sisi Web (tanpa kunci jawaban) dengan daftar contoh.
+  function exList() {
+    var cl = (st.cls || 4) + (st.grp || "A"), pub = window.Sim ? Sim.exams() : [];
+    var customOpen = pub.filter(function (e) {
+      return e.custom && e.prep === "READY" && e.acc && e.acc[cl] && (cl !== "4A" || e.acc[cl].st === "OPEN");
+    }).map(function (e) {
+      return { id: e.id, examId: e.id, t: e.title, m: "Ujian Sekolah", k: e.acc[cl].st, n: e.qs.length, src: e };
+    });
+    return customOpen.concat(DEF_EX);
+  }
+  function firstEx() { return exList()[0] || DEF_EX[0]; }
+  // Menyusun soal untuk satu percobaan (pengacakan stabil berbasis id soal/pilihan + seed percobaan).
+  function loadExam(ex, seed) {
+    var src = (ex && ex.src) || { qs: DEF_Q, settings: {} };
+    ARR = Sim.arrange(src, seed);
+    Q = ARR.map(function (a) {
+      var q = a.q, o = { id: q.id, t: q.t, q: q.html ? Rich.sanitize(q.html) : esc(q.text || "") };
+      if (q.t === "pg") {
+        o.oi = a.optOrder; o.o = a.optOrder.map(function (j) { return q.opts[j] || "…"; });
+        o.oid = a.optOrder.map(function (j) { return (q.optIds && q.optIds[j]) || String(j); });
+        o.oimg = a.optOrder.map(function (j) { return (q.optImgs && q.optImgs[j]) || null; });
+      }
+      return o;
+    });
+  }
+  function imgHtml(q, i) { var s = q.oimg && q.oimg[i]; return s && /^data:image\/(png|jpeg|gif|webp);base64,/.test(s) ? '<img class="opt-img" src="' + s + '" alt="">' : ""; }
+  // Mencatat jawaban (diurutkan sesuai susunan siswa) ke penyimpanan simulasi; pilihan dipetakan ke id pilihan asli.
+  function recordAns() {
+    if (!st.attemptId) return;
+    var answers = {};
+    Object.keys(st.ans).forEach(function (k) {
+      var q = Q[+k], v = st.ans[k].v; if (!q) return;
+      if (q.t === "pg") { var ix = "ABCDE".indexOf(v); answers[q.id] = { optId: q.oid[ix], optIndex: q.oi[ix] }; } else answers[q.id] = { value: v };
+    });
+    Sim.updateAttempt(st.attemptId, { answered: Object.keys(st.ans).length, answers: answers });
+  }
+  function markSubmitted() {
+    if (!st.attemptId || st.submitted) return; st.submitted = true;
+    var nrev = Q.filter(function (q) { return q.t === "es" || q.t === "js"; }).length;
+    Sim.updateAttempt(st.attemptId, { status: "SUBMITTED", submittedAt: new Date().toISOString(), answered: Object.keys(st.ans).length, review: nrev });
+  }
   var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
   var $ = function (id) { return document.getElementById(id); };
 
@@ -66,44 +109,40 @@
     if (st.pstate === "loading") body = skel(3);
     else if (st.pstate === "error") body = errBox("Daftar ujian belum bisa dimuat.");
     else if (st.pstate === "empty") body = '<div class="center"><div class="bigicon">📭</div><div class="title">Belum ada ujian untuk ' + cl + " saat ini.</div></div>";
-    else body = EX.map(function (e) {
+    else if (!exList().length) body = '<div class="center"><div class="title">Belum ada ujian siap untuk ' + cl + '.</div></div>'; else body = exList().map(function (e) {
       var msg = { NOT_OPEN: "Ujian belum dimulai", ACCESS_CLOSED: "Akses ujian ditutup", COMPLETED: "Ujian sudah selesai" }[e.k] || "";
-      return '<div class="card"><div style="font-weight:700">' + e.t + '</div><div class="help">' + e.m + " · " + Q.length + " soal (contoh)</div><div style=\"margin:6px 0\">" + accessBadge(e.k) + "</div>" + (msg ? '<div class="help">' + msg + "</div>" : "") +
-        (e.k === "OPEN" ? '<button class="big primary" onclick="D.pickExam(' + e.id + ')">Pilih Ujian Ini</button>' : '<button class="big" disabled>Pilih Ujian Ini</button>') + "</div>";
+      return '<div class="card"><div style="font-weight:700">' + e.t + '</div><div class="help">' + (e.m || "Ujian Sekolah") + " · " + (e.n || Q.length) + " soal (contoh)</div><div style=\"margin:6px 0\">" + accessBadge(e.k) + "</div>" + (msg ? '<div class="help">' + msg + "</div>" : "") +
+        (e.k === "OPEN" ? '<button class="big primary" onclick="D.pickExam(\'' + e.id + '\')">Pilih Ujian Ini</button>' : '<button class="big" disabled>Pilih Ujian Ini</button>') + "</div>";
     }).join("");
     return top("A03", cl) + '<div class="banner tone-positive"><span aria-hidden="true">●</span> Sesi Operasional Aktif</div>' + offBanner() + '<div class="title">Pilih ujianmu</div>' + body +
-      '<div class="help">Status Sedang Dibuka belum menjamin bisa mulai. Server memeriksa setelah namamu dicocokkan.</div>';
+      '<div class="help">Status Sedang Dibuka belum menjamin bisa mulai. Pemeriksaan akhir dilakukan server (belum ada di prototipe ini).</div>';
   };
   S.A05 = function () {
-    var r = "", n = esc(st.name);
-    if (st.nres === "EMPTY") r = '<div class="box tone-caution" role="alert">Ketik namamu dulu ya.</div>';
-    if (st.nres === "NF") r = '<div class="box tone-caution" role="alert">Nama “' + n + '” belum ditemukan di daftar siswa Kelas ' + (st.cls || 4) + (st.grp || "A") + '. Coba periksa ejaan namamu. Jika masih belum bisa, panggil Bapak/Ibu Guru ya.</div><button class="big primary" onclick="D.fixName()">Perbaiki Ejaan Nama</button>';
-    if (st.nres === "AMBIG") r = '<div class="box tone-caution" role="alert">Ada lebih dari satu siswa bernama “' + n + '” di Kelas ' + (st.cls || 4) + (st.grp || "A") + '. Aplikasi tidak memilihkan untukmu. Kamu belum bisa mulai sampai ini dibereskan.</div><button class="big primary" onclick="D.fixName()">Kembali, Ubah Nama</button>' + note("<b>OQ-31 TERBUKA:</b> cara membereskan nama ganda belum ditetapkan. Prototipe tidak menampilkan daftar nama, pilihan acak, nomor absen, PIN, atau QR.");
-    if (st.nres === "USED") r = '<div class="box tone-info">Kamu sudah pernah mengirim ujian ini. Kalau kamu akan ikut ujian ulang (remedial), minta izin dulu kepada Bapak/Ibu Guru.</div><button class="big primary" onclick="D.go(\'A04\')">Kembali ke Daftar Ujian</button>';
-    var showBtn = !st.nres || st.nres === "EMPTY";
-    return top(st.viaRem ? "A12" : "A04", st.exam ? st.exam.t : "") + '<div class="title">Siapa namamu?</div><div class="help">Ketik namamu seperti di daftar siswa kelas.</div>' + offBanner() +
+    var n = esc(st.name), r = st.nres === "EMPTY" ? '<div class="box tone-caution" role="alert">Ketik namamu dulu ya.</div>' : "";
+    return top(st.viaRem ? "A12" : "A04", st.exam ? st.exam.t : "") + '<div class="title">Siapa namamu?</div><div class="help">Tulis namamu seperti biasa. Nama ini akan terlihat oleh Bapak/Ibu Guru.</div>' + offBanner() +
       '<input class="input" id="nm" aria-label="Nama lengkap" placeholder="Nama lengkap" value="' + n + '" oninput="D.typeName(this.value)" style="margin-top:8px">' + r +
-      (showBtn ? '<button class="big primary" onclick="D.next()">Lanjut</button><div class="help center">Namamu tidak dipakai sebagai kata sandi.</div>' : "") +
-      (st.pstate === "loading" ? '<div class="help center">Memeriksa…</div>' : "");
-  };
-  S.A06 = function () {
+      '<button class="big primary" onclick="D.next()">Lanjut</button><div class="help center">Namamu tidak dipakai sebagai kata sandi.</div>' +
+      (st.pstate === "loading" ? '<div class="help center">Memeriksa…</div>' : "") +
+      note("<b>KEBUTUHAN BARU STAGE 3:</b> nama diketik bebas, tidak dicocokkan dengan daftar siswa. Berbeda dari baseline (D-36/D-41/D-45); perlu keputusan formal sebelum backend. Setiap percobaan punya ID unik, sehingga nama yang sama tidak menimpa percobaan lain.");
+  };  S.A06 = function () {
     return top("A05", st.exam ? st.exam.t : "") + '<div class="title">Sebelum mulai</div><div class="help">' + (st.exam ? st.exam.m : "") + " · " + Q.length + ' soal (contoh)</div><div class="card" style="margin-top:8px">• Jawabanmu tersimpan otomatis di perangkat ini.<br>• Jawabanmu dikirim ke server saat ada sinyal.<br>• Jawaban baru dianggap terkirim setelah ada tanda berhasil.<br>• Kamu bisa kembali ke soal sebelumnya.<br>• Tidak ada batas waktu per orang. Kerjakan dengan tenang.<br>• Jangan pindah ke aplikasi lain selama ujian.</div><button class="big primary" onclick="D.start()">Mulai Ujian</button>' + note("<b>OQ-17 TERBUKA:</b> mekanisme deteksi pindah aplikasi belum ditetapkan; poin terakhir hanya imbauan umum.");
   };
   S.A07 = function () {
     var q = Q[st.qi], a = st.ans[st.qi], ans = a ? a.v : "", done = Object.keys(st.ans).length, ar = "";
     if (st.pstate === "loading") ar = skel(2);
-    else if (q.t === "pg") ar = q.o.map(function (o, i) { var L = "ABCD"[i], sel = ans === L; return '<button class="opt' + (sel ? " sel" : "") + '" aria-pressed="' + sel + '" onclick="D.ans(\'' + L + '\')"><span class="ltr">' + (sel ? "✓" : L) + "</span>" + o + "</button>"; }).join("");
+    else if (q.t === "pg") ar = q.o.map(function (o, i) { var L = "ABCDE"[i], sel = ans === L; return '<button class="opt' + (sel ? " sel" : "") + '" aria-pressed="' + sel + '" onclick="D.ans(\'' + L + '\')"><span class="ltr">' + (sel ? "✓" : L) + '</span><span class="otxt">' + esc(o) + imgHtml(q, i) + "</span></button>"; }).join("");
     else if (q.t === "bs") ar = ["Benar", "Salah"].map(function (o) { var sel = ans === o; return '<button class="opt' + (sel ? " sel" : "") + '" aria-pressed="' + sel + '" onclick="D.ans(\'' + o + '\')"><span class="ltr">' + (sel ? "✓" : "○") + "</span>" + o + "</button>"; }).join("");
     else if (q.t === "js") ar = '<input class="input" aria-label="Jawabanmu" placeholder="Ketik jawabanmu" value="' + esc(ans) + '" oninput="D.txt(this.value)">';
     else ar = '<textarea class="input" aria-label="Jawabanmu" placeholder="Tulis jawabanmu" oninput="D.txt(this.value)">' + esc(ans) + "</textarea>";
-    var last = st.qi === Q.length - 1;
+    var last = st.qi === Q.length - 1, anim = st.anim; st.anim = false;
     return '<div class="top" style="justify-content:space-between;margin-bottom:2px"><div class="help"><b>Soal ' + (st.qi + 1) + " dari " + Q.length + ' (contoh)</b></div><div class="help" id="qdone">Terjawab: <b>' + done + "/" + Q.length + '</b></div></div><div class="prog" role="progressbar" aria-valuenow="' + done + '" aria-valuemin="0" aria-valuemax="' + Q.length + '"><i id="qprog" style="width:' + (done / Q.length * 100) + '%"></i></div>' +
       '<div class="top" style="justify-content:space-between">' + pill() + '<button class="pillb tone-neutral" onclick="D.ov(\'map\')" aria-label="Peta soal">▦ Peta</button></div><div id="pnote-wrap">' + pillNote() + "</div>" +
-      '<div class="qcard" style="margin-top:8px">' + q.q + "</div>" + ar + '<div class="help" style="font-size:12px;margin:2px 0 8px">Simulasi prototipe: penyimpanan perangkat &amp; sinkronisasi server disimulasikan di memori peramban.</div>' +
+      '<div class="qcard' + (anim ? " enter" : "") + '" style="margin-top:8px">' + q.q + "</div>" + ar + '<div class="help" style="font-size:12px;margin:2px 0 8px">Simulasi prototipe: penyimpanan perangkat &amp; sinkronisasi server disimulasikan di memori peramban.</div>' +
       '<div class="qnav"><button class="big" ' + (st.qi === 0 ? "disabled" : "") + ' onclick="D.nav(-1)">← Sebelumnya</button><button class="big primary" onclick="D.nav(1)">' + (last ? "Periksa & Kirim" : "Berikutnya →") + "</button></div>";
   };
   S.A10 = function () {
     if (st.sub === "WAIT" && unsynced() === 0) st.sub = "OK";
+    if (st.sub === "OK") markSubmitted();
     if (st.sub === "WAIT") return '<div class="center" style="margin-top:20px"><div class="bigicon">⏳</div><div class="title">Jawabanmu belum tersinkron</div><div>Jawabanmu aman di perangkat ini. Belum dihitung terkirim. Aplikasi mencoba lagi otomatis saat ada sinyal.</div><div style="margin:10px 0">' + pill() + "</div></div>" + offBanner() + retryBtn() + '<div class="help center">Jangan hapus data aplikasi dulu.</div>';
     var res;
     if (st.pstate === "loading") res = skel(1);
@@ -176,36 +215,37 @@
     if (a && (a.tagName === "TEXTAREA" || a.tagName === "INPUT") && $("screen").contains(a)) { var p = $("pill"); if (p) p.outerHTML = pill(); renderCtl(); return; }
     render();
   }
-  D.go = function (s) { clr(); st.screen = s; st.ov = null; st.nres = null; if (s === "A05" && !st.exam) st.exam = EX[0]; render(); };
+  D.go = function (s) { clr(); st.screen = s; st.ov = null; st.nres = null; if (s === "A05" && !st.exam) st.exam = firstEx(); render(); };
   D.state = function (v) { st.pstate = v; clr(); render(); };
-  D.toastMsg = function (m) { st.toast = m; render(); clearTimeout(TT); TT = setTimeout(function () { st.toast = ""; render(); }, 2200); };
+  D.toastMsg = function (m, ms) { st.toast = m; render(); clearTimeout(TT); TT = setTimeout(function () { st.toast = ""; render(); }, ms || 2200); };
   D.pickCls = function (n) { st.cls = n; D.go("A03"); };
   D.pickGrp = function (g) { st.grp = g; if (st.locked) D.go("A11"); else D.go("A04"); };
-  D.pickExam = function (id) { st.exam = EX.filter(function (e) { return e.id === id; })[0]; st.viaRem = false; st.name = ""; D.go("A05"); };
+  D.pickExam = function (id) { st.exam = exList().filter(function (e) { return String(e.id) === String(id) || e.examId === String(id); })[0] || DEF_EX[0]; loadExam(st.exam, "preview"); st.viaRem = false; st.name = ""; D.go("A05"); };
   D.typeName = function (v) { st.name = v; if (st.nres) { st.nres = null; renderPhone(); var i = $("nm"); if (i) { i.focus(); i.setSelectionRange(v.length, v.length); } } };
   D.fixName = function () { st.nres = null; render(); var i = $("nm"); if (i) i.focus(); };
   D.next = function () {
-    var n = st.name.trim().toLowerCase();
+    var n = st.name.trim();
     if (!n) { st.nres = "EMPTY"; render(); return; }
     if (!st.online) { D.go("A16"); return; }
     if (st.locked && st.remedial !== "ACTIVE") { D.go("A11"); return; }
-    if (n === "siswa kembar") st.nres = "AMBIG";
-    else if (n === "siswa contoh dikirim") { if (st.remedial === "ACTIVE") { D.go("A06"); return; } st.nres = "USED"; }
-    else if (n === "siswa contoh a" || n === "siswa contoh b") { D.go("A06"); return; }
-    else st.nres = "NF";
-    render();
+    D.go("A06");
   };
-  D.start = function () { st.qi = 0; st.sub = null; D.go("A07"); };
-  D.nav = function (d) { var n = st.qi + d; if (n >= Q.length) { st.sendFail = st.sendFail; D.ov("confirm"); return; } st.qi = Math.max(0, n); render(); };
+  D.start = function () {
+    var ex = st.exam || firstEx(), rec = Sim.addAttempt({ name: st.name.trim(), cls: (st.cls || 4) + (st.grp || "A"), examId: ex.examId || ex.id, examTitle: ex.t, total: 0 });
+    st.attemptId = rec.id; st.submitted = false; loadExam(ex, rec.id); Sim.updateAttempt(rec.id, { total: Q.length });
+    st.qi = 0; st.sub = null; st.ans = {}; D.go("A07");
+  };
+  D.nav = function (d) { st.anim = true; var n = st.qi + d; if (n >= Q.length) { st.sendFail = st.sendFail; D.ov("confirm"); return; } st.qi = Math.max(0, n); render(); };
   D.ov = function (o) { st.ov = o; render(); };
-  D.jumpQ = function (i) { st.qi = i; st.ov = null; render(); };
+  D.jumpQ = function (i) { st.anim = true; st.qi = i; st.ov = null; render(); };
   function setAns(v) {
     var i = st.qi, a = { v: v, s: st.online ? "SYNCING" : "LOCAL_ONLY" }; st.ans[i] = a;
     if (st.online) setTimeout(function () { if (st.ans[i] === a && a.s === "SYNCING" && st.online) { a.s = "SYNCED"; live(); } }, 700);
+    recordAns();
   }
-  D.ans = function (v) { setAns(v); render(); };
+  D.ans = function (v) { setAns(v); D.toastMsg(st.online ? "Jawaban tersimpan di perangkat" : "Tersimpan di perangkat. Menunggu sinyal.", 1300); };
   function updProg() { var done = Object.keys(st.ans).length, d = $("qdone"), pr = $("qprog"), pn = $("pnote-wrap"); if (d) d.innerHTML = "Terjawab: <b>" + done + "/" + Q.length + "</b>"; if (pr) { pr.style.width = (done / Q.length * 100) + "%"; pr.parentNode.setAttribute("aria-valuenow", done); } if (pn) pn.innerHTML = pillNote(); }
-  D.txt = function (v) { if (!v) { delete st.ans[st.qi]; } else setAns(v); var p = $("pill"); if (p) p.outerHTML = pill(); updProg(); renderCtl(); };
+  D.txt = function (v) { if (!v) { delete st.ans[st.qi]; recordAns(); } else setAns(v); var p = $("pill"); if (p) p.outerHTML = pill(); updProg(); renderCtl(); };
   D.retry = function () {
     if (unsynced() === 0) return;
     var ks = Object.keys(st.ans).filter(function (k) { return st.ans[k].s !== "SYNCED"; });
@@ -218,13 +258,13 @@
     st.sending = true; render();
     setTimeout(function () {
       st.sending = false;
-      if (st.online) { Object.keys(st.ans).forEach(function (k) { st.ans[k].s = "SYNCED"; }); st.sub = "OK"; } else st.sub = "WAIT";
+      if (st.online) { Object.keys(st.ans).forEach(function (k) { st.ans[k].s = "SYNCED"; }); st.sub = "OK"; markSubmitted(); } else st.sub = "WAIT";
       st.ov = null; D.go("A10");
     }, 900);
   };
-  D.finish = function () { st.ans = {}; st.sub = null; st.exam = null; st.name = ""; D.go("A02"); };
-  D.remStart = function () { st.exam = EX[0]; st.viaRem = true; st.name = ""; D.go("A05"); };
-  D.resume = function () { var f = 0; for (var i = 0; i < Q.length; i++) if (!st.ans[i]) { f = i; break; } st.qi = f; st.exam = st.exam || EX[0]; D.go("A07"); };
+  D.finish = function () { st.ans = {}; st.sub = null; st.exam = null; st.name = ""; st.attemptId = null; st.submitted = false; D.go("A02"); };
+  D.remStart = function () { st.exam = firstEx(); st.viaRem = true; st.name = ""; D.go("A05"); };
+  D.resume = function () { var f = 0; for (var i = 0; i < Q.length; i++) if (!st.ans[i]) { f = i; break; } st.qi = f; st.exam = st.exam || firstEx(); D.go("A07"); };
   D.retry16 = function () { if (st.online) D.go("A04"); else D.toastMsg("Masih belum ada sinyal."); };
 
   /* ---------- kontrol demo ---------- */
@@ -240,11 +280,11 @@
   D.name = function (n) { st.name = n; if (st.screen === "A05") { st.nres = null; render(); } else D.toastMsg("Nama demo diisi. Buka A05 untuk mencobanya."); };
   D.mkPending = function () { var n = Object.keys(st.ans).length; if (n >= Q.length) { D.toastMsg("Semua soal contoh sudah punya jawaban."); return; } for (var i = 0; i < Q.length; i++) if (!st.ans[i]) { st.ans[i] = { v: i === 2 ? "Merah" : "contoh", s: "LOCAL_ONLY" }; break; } render(); };
   D.reset = function () { clr(); st = fresh(); render(); };
-  function ensureAns() { if (!Object.keys(st.ans).length) { st.ans[0] = { v: "B", s: "SYNCED" }; st.ans[1] = { v: "Benar", s: "SYNCED" }; } if (!st.exam) st.exam = EX[0]; }
+  function ensureAns() { if (!Object.keys(st.ans).length) { st.ans[0] = { v: "B", s: "SYNCED" }; st.ans[1] = { v: "Benar", s: "SYNCED" }; } if (!st.exam) st.exam = firstEx(); }
   D.jump = function (id) {
     clr(); st.nres = null; st.ov = null; st.pstate = st.pstate === "error" && id !== "A01" ? "normal" : st.pstate;
     if (id === "A03" && !st.cls) st.cls = 4;
-    if (["A04", "A05", "A06"].indexOf(id) >= 0) { st.cls = st.cls || 4; st.grp = st.grp || "A"; st.exam = st.exam || EX[0]; }
+    if (["A04", "A05", "A06"].indexOf(id) >= 0) { st.cls = st.cls || 4; st.grp = st.grp || "A"; st.exam = st.exam || firstEx(); }
     if (["A07", "A08", "A09", "A13", "A15"].indexOf(id) >= 0) { ensureAns(); st.cls = st.cls || 4; st.grp = st.grp || "A"; }
     if (id === "A07" || id === "A08" || id === "A09") { st.screen = "A07"; st.ov = id === "A08" ? "map" : id === "A09" ? "confirm" : null; render(); return; }
     if (id === "A10") { ensureAns(); st.sub = st.online ? "OK" : "WAIT"; if (st.sub === "WAIT" && unsynced() === 0) st.ans[Object.keys(st.ans).length] = { v: "contoh", s: "LOCAL_ONLY" }; }
@@ -266,7 +306,7 @@
       '<div class="opennote"><b>TERBUKA OQ-18/OQ-12:</b> varian hasil hanya untuk meninjau tampilan, bukan aturan.</div>' +
       '<label><input type="checkbox" ' + (st.late ? "checked" : "") + ' onchange="D.set(\'late\',this.checked)"> A10: jawaban diterima setelah akses ditutup</label>' +
       '<label><input type="checkbox" ' + (st.sendFail ? "checked" : "") + ' onchange="D.set(\'sendFail\',this.checked)"> Simulasi gagal kirim sekali (A09)</label>' +
-      "<h2>Nama demo untuk A05</h2><div>" + [["Siswa Contoh A", "cocok"], ["Siswa Kembar", "nama ganda"], ["Siswa Contoh Dikirim", "sudah kirim"], ["Siswa Tidak Ada", "tak ditemukan"]].map(function (n) { return '<button class="dbtn" onclick="D.name(\'' + n[0] + "')\">" + n[0] + " (" + n[1] + ")</button>"; }).join("") + '</div><div class="help" style="font-size:12px">Hanya pemicu demo. Aturan pencocokan sebenarnya ada di server.</div>' +
+      "<h2>Nama demo untuk A05</h2><div>" + [["Siswa Contoh A", "nama bebas"], ["Budi", "nama bebas"], ["Siswa Contoh A", "nama sama, percobaan terpisah"]].map(function (n) { return '<button class="dbtn" onclick="D.name(\'' + n[0] + "')\">" + n[0] + " (" + n[1] + ")</button>"; }).join("") + '</div><div class="help" style="font-size:12px">Hanya pengisi cepat untuk demo. Nama diketik bebas.</div>' +
       "<h2>Peristiwa</h2><button class=\"dbtn\" onclick=\"D.jump('A15')\">Simulasi restart aplikasi</button><button class=\"dbtn\" onclick=\"D.sim13()\">Simulasi admin menutup akses</button><button class=\"dbtn\" onclick=\"D.ov('exit')\">Back sistem</button><button class=\"dbtn\" onclick=\"D.ov('switch')\">Kembali dari aplikasi lain</button><button class=\"dbtn\" onclick=\"D.mkPending()\">Buat jawaban belum tersinkron</button><button class=\"dbtn\" onclick=\"D.reset()\">Reset prototipe</button>" +
       "<h2>Konfigurasi terpisah</h2><label>appName <input type=\"text\" value=\"" + esc(st.appName) + "\" oninput=\"D.cfg('appName',this.value)\"></label><label>schoolName <input type=\"text\" value=\"" + esc(st.schoolName) + "\" oninput=\"D.cfg('schoolName',this.value)\"></label>" +
       '<div class="help" style="font-size:12px;margin-top:8px"><b>Belum tersinkron: ' + unsynced() + " jawaban.</b> Tombol Kirim Ulang hanya muncul bila angka ini &gt; 0. Sinkronisasi di sini hanya simulasi berpenghitung waktu. Jam penguncian sengaja tidak ditampilkan di layar siswa.</div>" +
@@ -277,6 +317,7 @@
   D.setCK = function (v) { st.closedKind = v; render(); };
   D.setVar = function (v) { st.variant = v; render(); };
   D.sim13 = function () { ensureAns(); D.go("A13"); };
+  loadExam(DEF_EX[0], "init");
   D.cfg = function (k, v) { st[k] = v; renderPhone(); }; try { var qp = new URLSearchParams(location.search); if (qp.get("jump")) setTimeout(function () { D.jump(qp.get("jump")); }, 0); } catch (e) {}
   render();
 })();

@@ -19,21 +19,21 @@
   function num(n) { return '<span class="num">' + n + "</span>"; }
 
   /* ---------- Data contoh ---------- */
-  function mkQs(pg, es) {
+  function mkQs(pg, es, tag) {
     var q = [], i;
-    for (i = 0; i < pg; i++) q.push({ t: "pg", text: "Soal pilihan ganda contoh " + (i + 1), opts: ["Pilihan A", "Pilihan B", "Pilihan C", "Pilihan D"], key: i % 4 });
-    for (i = 0; i < es; i++) q.push({ t: "es", text: "Soal esai contoh " + (i + 1), guide: "" });
+    for (i = 0; i < pg; i++) q.push({ id: tag + "-q" + (i + 1), t: "pg", text: "Soal pilihan ganda contoh " + (i + 1), html: "", opts: ["Pilihan A", "Pilihan B", "Pilihan C", "Pilihan D"], optIds: ["a", "b", "c", "d"].map(function (x) { return tag + "-q" + (i + 1) + "-" + x; }), optImgs: [], key: i % 4 });
+    for (i = 0; i < es; i++) q.push({ id: tag + "-es" + (i + 1), t: "es", text: "Soal esai contoh " + (i + 1), html: "", guide: "" });
     return q;
   }
   S.teacherName = "Guru Contoh";
   S.exams = [
-    { id: "e1", title: "Latihan Matematika Bab Pecahan", by: "Guru Contoh", created: "20 Okt 2026", prep: "READY", qs: mkQs(20, 0),
+    { id: "e1", title: "Latihan Matematika Bab Pecahan", by: "Guru Contoh", created: "20 Okt 2026", prep: "READY", qs: mkQs(20, 0, "e1"),
       acc: { "4A": { st: "OPEN", at: "Hari ini 07.30" }, "4B": { st: "NOT_OPEN" } } },
-    { id: "e2", title: "Ulangan IPAS Siklus Air", by: "Guru Contoh", created: "19 Okt 2026", prep: "READY", qs: mkQs(15, 3),
+    { id: "e2", title: "Ulangan IPAS Siklus Air", by: "Guru Contoh", created: "19 Okt 2026", prep: "READY", qs: mkQs(15, 3, "e2"),
       acc: { "5A": { st: "ACCESS_CLOSED", at: "Kemarin 15.30" }, "5B": { st: "COMPLETED", at: "Kemarin 15.30" } } },
-    { id: "e3", title: "Evaluasi Bahasa Indonesia", by: "Guru Contoh", created: "22 Okt 2026", prep: "READY", qs: mkQs(10, 0),
+    { id: "e3", title: "Evaluasi Bahasa Indonesia", by: "Guru Contoh", created: "22 Okt 2026", prep: "READY", qs: mkQs(10, 0, "e3"),
       acc: { "3A": { st: "NOT_OPEN" } } },
-    { id: "e4", title: "Kuis Perkalian (draf)", by: "Guru Contoh", created: "23 Okt 2026", prep: "DRAFT", qs: mkQs(5, 1),
+    { id: "e4", title: "Kuis Perkalian (draf)", by: "Guru Contoh", created: "23 Okt 2026", prep: "DRAFT", qs: mkQs(5, 1, "e4"),
       acc: { "4A": { st: "NOT_OPEN" }, "4B": { st: "NOT_OPEN" } } }
   ];
   // Peserta contoh per "idUjian|kelas". Hanya kombinasi yang ada di sini yang punya data pengerjaan.
@@ -62,7 +62,25 @@
     return p.length ? p.join(" · ") : "Belum ada soal";
   }
   function hasReview(e) { return e.qs.some(function (q) { return q.t === "es" || q.t === "js"; }); }
-  function partOf(id, cls) { return PART[id + "|" + cls] || []; }
+  S.exams.forEach(function (e) { e.settings = e.settings || { shuffleQ: false, shuffleOpt: false }; });
+  // Daftar peserta = data contoh awal (id sintetis stabil) + percobaan nyata dari simulasi layar siswa (Sim).
+  function liveRow(a) {
+    var e = exById(a.examId), subm = a.status === "SUBMITTED";
+    var nrev = subm && e ? e.qs.filter(function (q) { return q.t === "es" || q.t === "js"; }).length : 0;
+    function tm(iso) { if (!iso) return ""; var d = new Date(iso); return ("0" + d.getHours()).slice(-2) + "." + ("0" + d.getMinutes()).slice(-2); }
+    return { id: a.id, n: a.name, att: a.status, ans: a.answered + " / " + a.total, prov: null, fin: null, rev: nrev || undefined, live: true, started: tm(a.startedAt), submittedAt: tm(a.submittedAt) };
+  }
+  function partOf(id, cls) {
+    var seed = (PART[id + "|" + cls] || []).map(function (x, i) { var r = {}; Object.keys(x).forEach(function (k) { r[k] = x[k]; }); r.id = "contoh-" + id + "-" + cls + "-" + (i + 1); return r; });
+    return seed.concat(Sim.attempts().filter(function (a) { return a.examId === id && a.cls === cls; }).map(liveRow));
+  }
+  function nm(x) { return esc(x.n) + '<div class="meta mono">' + x.id + (x.started ? " · mulai " + x.started : "") + (x.submittedAt ? " · kumpul " + x.submittedAt : "") + "</div>"; }
+  function publish() { try { Sim.setExams(S.exams); } catch (e) {} }
+  publish();
+  window.addEventListener("storage", function (ev) {
+    if (ev.key !== Sim.KEY) return;
+    var r = (location.hash || "").replace(/^#/, ""); if (r === "/dashboard" || r === "/monitoring") H.render();
+  });
   function pushNotif(roles, kind, t, d, to) {
     S.notifs.unshift({ id: "n" + Date.now() + Math.floor(Math.random() * 1000), roles: roles, kind: kind, read: false, t: t, d: d, time: "Baru saja (simulasi)", to: to });
   }
@@ -118,25 +136,83 @@
       accGroup("Akses ditutup atau selesai", ["ACCESS_CLOSED", "COMPLETED"], S, H);
   }
 
+  /* ---------- Accordion Dashboard Guru ---------- */
+  var accOpen = { todo: true, mine: true };
+  A.accTog = function (k) {
+    accOpen[k] = !accOpen[k];
+    var b = document.getElementById("acch-" + k), p = document.getElementById("accb-" + k), s = b && b.querySelector(".acc-sum");
+    if (!b || !p) return;
+    b.setAttribute("aria-expanded", String(accOpen[k])); p.hidden = !accOpen[k]; if (s) s.hidden = accOpen[k];
+  };
+  function accSection(key, title, count, summary, body) {
+    var open = accOpen[key];
+    return '<section class="acc"><h2 style="margin:0"><button type="button" class="acc-h" id="acch-' + key + '" aria-expanded="' + open + '" aria-controls="accb-' + key + '" onclick="A.accTog(\'' + key + '\')">' +
+      '<span class="acc-chev" aria-hidden="true">' + H.icon("chev") + '</span><span class="acc-t">' + title + '</span><span class="acc-n">' + count + '</span><span class="acc-sum"' + (open ? " hidden" : "") + ">" + summary + "</span></button></h2>" +
+      '<div class="acc-b" id="accb-' + key + '" role="region" aria-labelledby="acch-' + key + '"' + (open ? "" : " hidden") + ">" + body + "</div></section>";
+  }
+  A.monGo = function (c, id, tab) { S.mon.cls = c; S.mon.exam = id; S.mon.tab = tab || "working"; A.go("/monitoring"); };
+
+  function todoItems() {
+    var items = [], sumRev = 0;
+    S.exams.forEach(function (e) {
+      if (e.prep !== "READY" || e.by !== S.teacherName) return;
+      Object.keys(e.acc).forEach(function (c) {
+        var p = partOf(e.id, c), rv = 0, sub = 0, sec = 0;
+        p.forEach(function (x) { if (x.rev) rv += (+x.rev || 1); if (x.live && x.att === "SUBMITTED") sub++; if (x.sec) sec++; });
+        var t = esc(e.title) + " · Kelas " + c;
+        if (rv) { sumRev += rv; items.push({ ic: "fileSearch", kind: "review", text: num(rv) + " jawaban esai/isian menunggu penilaian · " + t, act: "Periksa", go: call("monGo", c, e.id, "review") }); }
+        if (sub) items.push({ ic: "send", kind: "sub", text: num(sub) + " pengumpulan dari layar siswa simulasi · " + t, act: "Lihat", go: call("monGo", c, e.id, "submitted") });
+        if (sec) items.push({ ic: "shieldAlert", kind: "sec", text: num(sec) + " indikasi perpindahan aplikasi (bukan bukti pasti kecurangan) · " + t, act: "Periksa", go: call("monGo", c, e.id, "working") });
+      });
+    });
+    var late = S.exceptions.filter(function (x) { return x.st === "LATE_NEEDS_EXCEPTION"; }).length;
+    if (late) items.push({ ic: "clock", kind: "late", text: num(late) + " jawaban terlambat perlu diajukan pengecualiannya ke Admin", act: "Ajukan", go: "A.go('/exceptions')" });
+    var acc = H.myNotifs().filter(function (n) { return !n.read && n.kind === "Akses ujian"; }).length;
+    if (acc) items.push({ ic: "lockOpen", kind: "acc", text: num(acc) + " perubahan akses ujian oleh Admin belum dibaca", act: "Buka", go: "A.go('/notifications')" });
+    items.sumRev = sumRev; return items;
+  }
+  function todoHtml(items) {
+    if (!items.length) return '<div class="todo-empty">Tidak ada pekerjaan yang menunggu. Pengumpulan baru dari layar siswa simulasi akan muncul di sini.</div>';
+    return items.map(function (r) {
+      return '<div class="todo"><span class="todo-ic" aria-hidden="true">' + H.icon(r.ic) + "</span><span>" + r.text + '</span><button type="button" class="btn ghost" onclick="' + r.go + '">' + r.act + "</button></div>";
+    }).join("") + '<p class="todo-note" style="margin:8px 0 0">Permintaan remedial dari siswa belum disimulasikan (layar siswa belum punya alur permintaan). Izin remedial diberikan Guru di menu Hasil dan Penilaian.</p>';
+  }
+
+  /* ---------- Daftar ujian dikelompokkan per kelas ---------- */
+  function groupedExams(mine) {
+    var groups = {};
+    mine.forEach(function (e) { var ks = Object.keys(e.acc); if (!ks.length) ks = ["__none"]; ks.forEach(function (c) { (groups[c] = groups[c] || []).push(e); }); });
+    var html = CLASSES.concat(["__none"]).filter(function (c) { return groups[c]; }).map(function (c) {
+      var rows = groups[c].map(function (e) {
+        var none = c === "__none", r = none ? null : e.acc[c], st = "", prog = "";
+        if (e.prep === "DRAFT") st = H.B.prep(e.prep) + ' <span class="meta">Belum bisa dibuka (masih draf)</span>';
+        else st = H.B.prep(e.prep) + " " + (none ? '<span class="meta">Pilih kelas sasaran</span>' : H.B.access(r.st));
+        if (!none && e.prep === "READY") {
+          var p = partOf(e.id, c), started = p.filter(function (x) { return x.att === "IN_PROGRESS" || x.att === "SUBMITTED"; }).length, subm = p.filter(function (x) { return x.att === "SUBMITTED"; }).length, rv = p.filter(function (x) { return x.rev; }).length;
+          if (started) prog = num(started) + " mulai · " + num(subm) + " mengumpulkan" + '<div class="pbar" role="img" aria-label="' + subm + " dari " + started + ' siswa yang mulai sudah mengumpulkan"><i style="width:' + Math.round(subm / started * 100) + '%"></i></div>' + (rv ? '<div style="margin-top:4px">' + H.B.review("NEEDS_REVIEW", num(rv)) + "</div>" : "");
+          else prog = '<span class="meta">' + (r.st === "NOT_OPEN" ? "Menunggu Admin membuka akses" : "Belum ada siswa yang mengerjakan") + "</span>";
+        } else prog = '<span class="meta">—</span>';
+        var act = e.prep === "DRAFT"
+          ? '<button type="button" class="btn ghost" onclick="' + call("exEdit", e.id) + '">Lanjutkan</button>'
+          : (none ? "" : '<button type="button" class="btn ghost" onclick="' + call("monGo", c, e.id, "working") + '">Pantau</button>');
+        act += ' <button type="button" class="btn ghost" onclick="' + call("exPreview", e.id) + '">Pratinjau</button>';
+        return '<div class="xrow"><div class="xrow-t">' + esc(e.title) + '<div class="meta">' + countText(e) + " · dibuat " + esc(e.created) + "</div></div><div>" + st + "</div><div>" + prog + '</div><div class="xrow-act">' + act + "</div></div>";
+      }).join("");
+      return '<div class="xg"><div class="xg-h">' + (c === "__none" ? "Belum ada kelas sasaran" : "Kelas " + c) + '<span class="meta">' + groups[c].length + " ujian</span></div>" + rows + "</div>";
+    }).join("");
+    return html || '<div class="center"><h3>Belum ada ujian.</h3><p>Mulai dengan Buat Ujian Baru.</p></div>';
+  }
+
   function teacherDash(S, H) {
     var mine = S.exams.filter(function (e) { return e.by === S.teacherName; });
-    var un = H.myNotifs().filter(function (n) { return !n.read; }).length;
-    var items = [
-      ["fileSearch", num(12) + " jawaban esai Kelas 5A menunggu pemeriksaan", "A.go('/grading')", "Periksa"],
-      ["clock", "1 jawaban terlambat Kelas 5A perlu diajukan pengecualiannya ke Admin", "A.go('/exceptions')", "Lihat"],
-      ["bell", num(un) + " notifikasi belum dibaca", "A.go('/notifications')", "Buka"]
-    ];
-    var rows = mine.map(function (e) {
-      return ["<b>" + esc(e.title) + "</b><div class=\"meta\">" + countText(e) + "</div>", H.B.prep(e.prep), otherAccessText(e),
-        '<button class="btn ghost" onclick="' + (e.prep === "DRAFT" ? call("exEdit", e.id) : call("exPreview", e.id)) + '">' + (e.prep === "DRAFT" ? "Lanjutkan" : "Pratinjau") + "</button>"];
-    });
+    var items = todoItems(), nRead = H.myNotifs().filter(function (n) { return !n.read; }).length;
+    var nDraft = mine.filter(function (e) { return e.prep === "DRAFT"; }).length;
+    var sumTodo = items.length ? items.length + " jenis pekerjaan" + (items.sumRev ? " · " + items.sumRev + " jawaban menunggu penilaian" : "") : "Tidak ada yang menunggu";
+    var sumMine = mine.length + " ujian" + (nDraft ? " · " + nDraft + " draf" : "") + " · diatur per kelas";
     return H.head("W05", "Dashboard", "Ringkasan pekerjaan Guru " + H.sample(), H.btn(H.icon("plus") + " Buat Ujian Baru", "primary", "A.exNew()", true)) +
-      "<h2>Perlu ditindaklanjuti</h2>" +
-      '<div class="act-list">' + items.map(function (r) {
-        return '<div class="act-row"><span class="act-ic" aria-hidden="true">' + H.icon(r[0]) + '</span><span style="flex:1">' + r[1] + '</span><button class="btn ghost right" onclick="' + r[2] + '">' + r[3] + "</button></div>";
-      }).join("") + "</div>" +
-      "<h2>Ujian saya</h2>" + H.table(["Ujian", "Persiapan", "Status akses per kelas", ""], rows) +
-      '<p class="meta" style="margin-top:8px">Akses siswa diatur oleh Admin. Menyimpan atau menandai ujian siap digunakan tidak membuka akses.</p>';
+      accSection("todo", "Perlu ditindaklanjuti", items.length, sumTodo, todoHtml(items)) +
+      accSection("mine", "Ujian saya", mine.length, sumMine, groupedExams(mine)) +
+      '<p class="meta" style="margin-top:8px">Akses siswa diatur oleh Admin. Menyimpan atau menandai ujian siap digunakan tidak membuka akses. ' + (nRead ? nRead + " notifikasi belum dibaca." : "") + "</p>";
   }
   A.accGo = function (c) { S.acc.cls = c; S.acc.sel = {}; A.go("/exams/access"); };
 
@@ -148,69 +224,83 @@
     empty: ["Belum ada ujian.", "Mulai dengan Buat Ujian Baru. Menyimpan ujian tidak membuka akses siswa."],
     render: function (S, H) {
       var mine = S.exams.filter(function (e) { return e.by === S.teacherName; });
-      var rows = mine.map(function (e) {
-        return ["<b>" + esc(e.title) + "</b><div class=\"meta\">" + countText(e) + "</div>",
-          '<span class="mono">' + Object.keys(e.acc).join(", ") + "</span>", H.B.prep(e.prep), otherAccessText(e), '<span class="meta">' + e.created + "</span>",
-          e.prep === "DRAFT"
-            ? '<button class="btn ghost" onclick="' + call("exEdit", e.id) + '">Lanjutkan</button> <button class="btn ghost" onclick="' + call("exPreview", e.id) + '">Pratinjau</button>'
-            : '<button class="btn ghost" onclick="' + call("exPreview", e.id) + '">Pratinjau</button>'];
-      });
-      return H.head("W09", "Ujian dan Soal", "Ujian yang kamu siapkan dan statusnya " + H.sample(),
+      return H.head("W09", "Ujian dan Soal", "Ujian yang kamu siapkan, dikelompokkan per kelas " + H.sample(),
         H.btn("Bank Soal", "", "A.go('/questions')") + H.btn(H.icon("plus") + " Buat Ujian Baru", "primary", "A.exNew()", true)) +
         H.info("neutral", "Menyimpan draf atau menandai ujian <b>siap digunakan</b> tidak membuka akses siswa. Admin yang membuka akses per kelas.") +
-        H.table(["Judul ujian", "Kelas sasaran", "Persiapan", "Akses (diatur Admin)", "Dibuat", ""], rows) +
+        groupedExams(mine) +
         '<div class="count">' + num(mine.length) + " ujian (contoh)</div>";
     }
   });
-
   /* ---------- Pembuat ujian ---------- */
-  function blankDraft() { return { id: null, title: "", classes: [], qs: [] }; }
+  function blankDraft() { return { id: null, title: "", classes: [], qs: [], settings: { shuffleQ: false, shuffleOpt: false } }; }
   function newQ(t) {
-    if (t === "pg") return { t: "pg", text: "", opts: ["", "", "", ""], key: null };
-    if (t === "bs") return { t: "bs", text: "", key: null };
-    if (t === "js") return { t: "js", text: "", ans: "" };
-    return { t: "es", text: "", guide: "" };
+    var id = Sim.uid("q"), base = { id: id, t: t, text: "", html: "" };
+    if (t === "pg") { base.opts = ["", "", "", ""]; base.optIds = [Sim.uid("o"), Sim.uid("o"), Sim.uid("o"), Sim.uid("o")]; base.optImgs = []; base.key = null; }
+    else if (t === "bs") base.key = null;
+    else if (t === "js") base.ans = "";
+    else base.guide = "";
+    return base;
   }
   A.exNew = function () { S.draft = blankDraft(); A.go("/exams/new"); };
   A.exEdit = function (id) {
     var e = exById(id); if (!e) return;
-    S.draft = { id: e.id, title: e.title, classes: Object.keys(e.acc), qs: JSON.parse(JSON.stringify(e.qs)) };
+    S.draft = { id: e.id, title: e.title, classes: Object.keys(e.acc), qs: JSON.parse(JSON.stringify(e.qs)), settings: { shuffleQ: !!(e.settings && e.settings.shuffleQ), shuffleOpt: !!(e.settings && e.settings.shuffleOpt) } };
     A.go("/exams/new");
   };
   A.dSet = function (f, v) { S.draft[f] = v; };
+  A.dSettings = function (k, v) { S.draft.settings[k] = !!v; };
   A.dCls = function (c, on) { var a = S.draft.classes, i = a.indexOf(c); if (on && i < 0) a.push(c); if (!on && i >= 0) a.splice(i, 1); };
+  // Dipanggil editor rich-text pada setiap perubahan; menyimpan HTML tersanitasi + teks polos ke model soal.
+  A.dRich = function (i, ed) { var q = S.draft && S.draft.qs[i]; if (!q) return; q.html = Rich.sanitize(ed.innerHTML); q.text = Rich.text(q.html); liveSummary(); };
   A.dQ = function (i, f, v) { S.draft.qs[i][f] = v; liveSummary(); };
   A.dOpt = function (i, j, v) { S.draft.qs[i].opts[j] = v; };
   A.dKey = function (i, k) { S.draft.qs[i].key = k; };
-  A.dType = function (i, t) { var o = S.draft.qs[i], n = newQ(t); n.text = o.text; S.draft.qs[i] = n; H.render(); };
-  A.dAdd = function (t) { S.draft.qs.push(newQ(t)); H.render(); setTimeout(function () { var c = document.querySelectorAll(".qcard"); if (c.length) { var l = c[c.length - 1]; l.scrollIntoView({ block: "center" }); var ta = l.querySelector("textarea"); if (ta) ta.focus(); } }, 0); };
+  A.dType = function (i, t) { var o = S.draft.qs[i], n = newQ(t); n.id = o.id; n.text = o.text; n.html = o.html; S.draft.qs[i] = n; H.render(); };
+  A.dAdd = function (t) {
+    S.draft.qs.push(newQ(t)); var n = S.draft.qs.length; H.render();
+    A.toast("Soal ke-" + n + " (" + TYPE_LABEL[t] + ") ditambahkan.");
+    setTimeout(function () { var c = document.querySelectorAll(".qcard"); if (c.length) { var l = c[c.length - 1]; l.scrollIntoView({ block: "center" }); var ed = l.querySelector(".rt-ed"); if (ed) ed.focus(); } }, 0);
+  };
+  A.dMove = function (i, d) {
+    var a = S.draft.qs, j = i + d; if (j < 0 || j >= a.length) return;
+    var t = a[i]; a[i] = a[j]; a[j] = t; H.render(); A.toast("Soal dipindahkan ke urutan " + (j + 1) + ".");
+  };
   A.dDelAsk = function (i) {
     var q = S.draft.qs[i];
-    if (!q.text.trim()) { A.dDel(i); return; }
+    if (!q.text.trim() && !/<img/.test(q.html || "")) { A.dDel(i); return; }
     A.modal("Hapus soal " + (i + 1) + "?", "<p style='margin:0'>Soal yang sudah diisi akan dihapus dari draf ini. Soal lain tidak berubah.</p>",
       '<button class="btn" onclick="A.close()">Batal</button><button class="btn danger" onclick="' + call("dDel", i) + '">Hapus soal</button>');
   };
-  A.dDel = function (i) { S.draft.qs.splice(i, 1); A.close(); H.render(); A.toast("Soal dihapus dari draf."); };
-  A.dAddOpt = function (i) { var q = S.draft.qs[i]; if (q.opts.length < 5) { q.opts.push(""); H.render(); } };
+  A.dDel = function (i) { S.draft.qs.splice(i, 1); A.close(); H.render(); A.toast("Soal dihapus dari draf. Sisa " + S.draft.qs.length + " soal."); };
+  A.dAddOpt = function (i) { var q = S.draft.qs[i]; if (q.opts.length < 5) { q.opts.push(""); q.optIds.push(Sim.uid("o")); H.render(); } };
   A.dDelOpt = function (i, j) {
     var q = S.draft.qs[i]; if (q.opts.length <= 2) return;
-    q.opts.splice(j, 1);
+    q.opts.splice(j, 1); q.optIds.splice(j, 1); if (q.optImgs) q.optImgs.splice(j, 1);
     if (q.key === j) q.key = null; else if (q.key !== null && q.key > j) q.key--;
     H.render();
   };
+  A.dOptImg = function (i, j) {
+    Rich.pickImage(function (u) {
+      if (!/^data:image\/(png|jpeg|gif|webp);base64,/.test(u)) { A.toast("Format gambar tidak didukung."); return; }
+      var q = S.draft.qs[i]; q.optImgs = q.optImgs || []; q.optImgs[j] = u; H.render(); A.toast("Gambar ditambahkan pada pilihan.");
+    });
+  };
+  A.dOptImgDel = function (i, j) { var q = S.draft.qs[i]; if (q.optImgs) q.optImgs[j] = null; H.render(); A.toast("Gambar pilihan dihapus."); };
   function liveSummary() { var el = document.getElementById("qsum"); if (el) el.textContent = countText({ qs: S.draft.qs }); }
 
-  function qCard(q, i) {
-    var L = "ABCDE";
-    var body = "";
+  function qCard(q, i, total) {
+    var L = "ABCDE", body = "";
     if (q.t === "pg") {
-      body = '<div class="f-label">Pilihan jawaban <span class="meta">(pilih satu sebagai kunci jawaban)</span></div>' +
+      body = '<div class="f-label">Pilihan jawaban <span class="meta">(pilih satu sebagai kunci jawaban; kunci tidak tampil di pratinjau siswa)</span></div>' +
         q.opts.map(function (o, j) {
+          var img = q.optImgs && q.optImgs[j];
           return '<div class="row opt-row"><input type="radio" name="key' + i + '" ' + (q.key === j ? "checked" : "") + ' aria-label="Jadikan pilihan ' + L[j] + ' sebagai kunci" onchange="' + call("dKey", i, j) + '">' +
             '<b class="mono opt-l">' + L[j] + '</b><input type="text" style="flex:1;min-width:140px" aria-label="Teks pilihan ' + L[j] + ' soal ' + (i + 1) + '" value="' + esc(o) + '" placeholder="Teks pilihan ' + L[j] + '" oninput="A.dOpt(' + i + ',' + j + ',this.value)">' +
-            (q.opts.length > 2 ? '<button class="btn ghost" aria-label="Hapus pilihan ' + L[j] + '" title="Hapus pilihan" onclick="' + call("dDelOpt", i, j) + '">' + H.icon("trash") + "</button>" : "") + "</div>";
+            (img ? '<img class="opt-img" src="' + img + '" alt="Gambar pilihan ' + L[j] + '"><button type="button" class="btn ghost" aria-label="Hapus gambar pilihan ' + L[j] + ' soal ' + (i + 1) + '" onclick="' + call("dOptImgDel", i, j) + '">Hapus gambar</button>'
+              : '<button type="button" class="btn ghost" aria-label="Tambah gambar pada pilihan ' + L[j] + ' soal ' + (i + 1) + '" onclick="' + call("dOptImg", i, j) + '">Gambar</button>') +
+            (q.opts.length > 2 ? '<button type="button" class="btn ghost" aria-label="Hapus pilihan ' + L[j] + '" title="Hapus pilihan" onclick="' + call("dDelOpt", i, j) + '">' + H.icon("trash") + "</button>" : "") + "</div>";
         }).join("") +
-        (q.opts.length < 5 ? '<button class="btn ghost" onclick="' + call("dAddOpt", i) + '">' + H.icon("plus") + " Tambah pilihan</button>" : "");
+        (q.opts.length < 5 ? '<button type="button" class="btn ghost" onclick="' + call("dAddOpt", i) + '">' + H.icon("plus") + " Tambah pilihan</button>" : "");
     } else if (q.t === "bs") {
       body = '<div class="f-label">Kunci jawaban</div><div class="row" style="gap:18px">' + [["T", "Benar"], ["F", "Salah"]].map(function (x) {
         return '<label class="inl"><input type="radio" name="bs' + i + '" ' + (q.key === x[0] ? "checked" : "") + " onchange=\"A.dQ(" + i + ",'key','" + x[0] + "')\"> " + x[1] + "</label>";
@@ -224,26 +314,30 @@
     }
     var typeSel = '<select aria-label="Tipe soal ' + (i + 1) + '" onchange="A.dType(' + i + ',this.value)">' +
       Object.keys(TYPE_LABEL).map(function (k) { return '<option value="' + k + '"' + (k === q.t ? " selected" : "") + ">" + TYPE_LABEL[k] + "</option>"; }).join("") + "</select>";
-    return '<div class="panel qcard"><div class="row" style="margin-bottom:8px"><span class="stepno">' + (i + 1) + "</span><b>Soal " + (i + 1) + "</b>" + typeSel +
-      '<button class="btn ghost right" aria-label="Hapus soal ' + (i + 1) + '" onclick="' + call("dDelAsk", i) + '">' + H.icon("trash") + " Hapus</button></div>" +
-      '<label class="f" style="margin-top:0" for="qt' + i + '">Pertanyaan</label><textarea id="qt' + i + '" rows="2" placeholder="Tulis pertanyaan dengan kalimat yang jelas untuk siswa SD" oninput="A.dQ(' + i + ",'text',this.value)\">" + esc(q.text) + "</textarea>" +
-      body + "</div>";
+    var ctl = '<span class="q-ctl right"><button type="button" class="btn ghost" aria-label="Pindahkan soal ' + (i + 1) + ' ke atas" ' + (i === 0 ? "disabled" : "") + ' onclick="' + call("dMove", i, -1) + '">↑</button>' +
+      '<button type="button" class="btn ghost" aria-label="Pindahkan soal ' + (i + 1) + ' ke bawah" ' + (i === total - 1 ? "disabled" : "") + ' onclick="' + call("dMove", i, 1) + '">↓</button>' +
+      '<button type="button" class="btn ghost" aria-label="Hapus soal ' + (i + 1) + '" onclick="' + call("dDelAsk", i) + '">' + H.icon("trash") + " Hapus</button></span>";
+    return '<div class="panel qcard"><div class="row" style="margin-bottom:8px"><span class="stepno" aria-label="Urutan ' + (i + 1) + '">' + (i + 1) + "</span>" + typeSel + ctl + "</div>" +
+      '<label class="f" style="margin-top:0" for="qt' + i + '">Pertanyaan <span class="meta">(pilih kata atau frasa lalu atur format, ukuran, atau sisipkan gambar)</span></label>' +
+      Rich.editor({ id: "qt" + i, label: "Pertanyaan soal " + (i + 1), qi: i, html: q.html || esc(q.text || ""), placeholder: "Tulis pertanyaan dengan kalimat yang jelas untuk siswa SD" }) + body + "</div>";
   }
-
   P("/exams/new", {
     wf: "W10", title: "Ujian Baru", roles: ["teacher"], deniedMsg: "Pembuatan ujian dan soal dilakukan di akun Guru. Akun Admin mengatur akses ujian.",
     render: function (S, H) {
       if (!S.draft) S.draft = blankDraft();
-      var d = S.draft;
+      var d = S.draft; d.settings = d.settings || { shuffleQ: false, shuffleOpt: false };
       return H.head("W10", d.id ? "Lanjutkan Draf Ujian" : "Buat Ujian Baru", "Isi judul, tambahkan soal satu per satu, lalu simpan draf atau tandai siap digunakan " + H.sample(), H.btn("← Kembali", "", "A.go('/exams')")) +
         '<div class="panel"><label class="f" style="margin-top:0" for="exTitle">Judul ujian</label>' +
         '<input id="exTitle" type="text" style="width:100%" placeholder="Mis. Latihan Matematika Bab Pecahan" value="' + esc(d.title) + '" oninput="A.dSet(\'title\',this.value)">' +
         '<p class="meta" style="margin:6px 0 0">Judul ini menjadi nama ujian yang terlihat oleh Guru, Admin, dan siswa.</p>' +
         '<div class="f-label" style="margin-top:14px">Kelas sasaran</div><div class="row" style="gap:6px 14px" role="group" aria-label="Kelas sasaran">' +
         CLASSES.map(function (c) { return '<label class="inl"><input type="checkbox" ' + (d.classes.indexOf(c) >= 0 ? "checked" : "") + " onchange=\"A.dCls('" + c + "',this.checked)\"> " + c + "</label>"; }).join("") + "</div>" +
-        '<p class="meta" style="margin:6px 0 0">Wajib dipilih sebelum ditandai siap digunakan agar Admin dapat menemukan ujian ini pada kelas yang tepat.</p></div>' +
+        '<p class="meta" style="margin:6px 0 0">Wajib dipilih sebelum ditandai siap digunakan agar Admin dapat menemukan ujian ini pada kelas yang tepat.</p>' +
+        '<div class="f-label" style="margin-top:14px">Pengaturan ujian</div><div class="opts-set">' +
+        '<label class="inl"><input type="checkbox" id="setSQ" ' + (d.settings.shuffleQ ? "checked" : "") + ' onchange="A.dSettings(\'shuffleQ\',this.checked)"> <span>Acak urutan soal<span class="meta">Setiap percobaan siswa mendapat urutan acak yang tetap selama percobaan itu. Urutan asli susunanmu tidak berubah.</span></span></label>' +
+        '<label class="inl"><input type="checkbox" id="setSO" ' + (d.settings.shuffleOpt ? "checked" : "") + ' onchange="A.dSettings(\'shuffleOpt\',this.checked)"> <span>Acak urutan pilihan jawaban<span class="meta">Berlaku untuk soal pilihan ganda. Jawaban siswa tetap dipetakan ke pilihan aslinya.</span></span></label></div></div>' +
         '<div class="row" style="margin:18px 0 8px"><h2 style="margin:0">Soal</h2><span class="meta" id="qsum">' + countText(d) + "</span></div>" +
-        (d.qs.length ? '<div id="qlist">' + d.qs.map(qCard).join("") + "</div>" : '<div class="center" style="padding:28px 16px"><h3>Belum ada soal.</h3><p>Tambahkan soal pertama. Jumlah dan campuran soal bebas, tidak perlu ditentukan di awal.</p></div>') +
+        (d.qs.length ? '<div id="qlist">' + d.qs.map(function (q, i) { return qCard(q, i, d.qs.length); }).join("") + "</div>" : '<div class="center" style="padding:28px 16px"><h3>Belum ada soal.</h3><p>Tambahkan soal pertama. Jumlah dan campuran soal bebas, tidak perlu ditentukan di awal.</p></div>') +
         '<div class="row" style="margin:10px 0 4px"><span class="meta">Tambah soal:</span>' +
         ["pg", "es", "bs", "js"].map(function (t) { return '<button class="btn" onclick="A.dAdd(\'' + t + '\')">' + H.icon("plus") + " " + TYPE_LABEL[t] + "</button>"; }).join("") + "</div>" +
         '<div class="err" id="exErr" role="alert"></div>' +
@@ -252,7 +346,6 @@
         '<p class="meta" style="margin-top:8px">Kunci jawaban tetap di server dan tidak dikirim ke aplikasi siswa. Prototipe ini hanya menyimpan data di memori peramban.</p>';
     }
   });
-
   function problems(d, forPublish) {
     var m = [];
     if (!d.title.trim()) m.push("Isi judul ujian.");
@@ -261,7 +354,7 @@
       if (!d.qs.length) m.push("Tambahkan minimal satu soal.");
       d.qs.forEach(function (q, i) {
         var n = "Soal " + (i + 1) + ": ";
-        if (!q.text.trim()) m.push(n + "pertanyaan belum diisi.");
+        if (!q.text.trim() && !/<img/.test(q.html || "")) m.push(n + "pertanyaan belum diisi.");
         if (q.t === "pg") {
           var filled = q.opts.filter(function (o) { return o.trim(); }).length;
           if (filled < 2) m.push(n + "isi minimal dua pilihan jawaban.");
@@ -285,7 +378,8 @@
       e = { id: "e" + Date.now(), by: S.teacherName, created: "Hari ini" };
       S.exams.unshift(e);
     }
-    e.title = d.title.trim(); e.prep = prep; e.qs = JSON.parse(JSON.stringify(d.qs)); e.acc = acc;
+    e.title = d.title.trim(); e.prep = prep; e.custom = true; e.qs = JSON.parse(JSON.stringify(d.qs)); e.acc = acc;
+    e.settings = { shuffleQ: !!(d.settings && d.settings.shuffleQ), shuffleOpt: !!(d.settings && d.settings.shuffleOpt) }; publish();
     d.id = e.id;
     return e;
   }
@@ -310,17 +404,19 @@
   A.exPreview = function (id) {
     var d = id ? exById(id) : S.draft, L = "ABCDE";
     if (!d || !d.qs.length) { A.modal("Pratinjau", "<p style='margin:0'>Belum ada soal untuk dipratinjau.</p>"); return; }
-    var title = d.title && d.title.trim() ? d.title : "(tanpa judul)";
-    var body = d.qs.map(function (q, i) {
-      var o = "";
-      if (q.t === "pg") o = q.opts.map(function (x, j) { return '<div class="q" style="margin:4px 0">' + L[j] + ". " + esc(x || "…") + "</div>"; }).join("");
+    var title = d.title && d.title.trim() ? d.title : "(tanpa judul)", st = d.settings || {};
+    var arr = Sim.arrange({ qs: d.qs, settings: st }, "pratinjau");
+    var body = arr.map(function (a, n) {
+      var q = a.q, o = "";
+      if (q.t === "pg") o = a.optOrder.map(function (j, k) { return '<div class="q" style="margin:4px 0">' + L[k] + ". " + esc(q.opts[j] || "…") + (q.optImgs && q.optImgs[j] ? '<img class="opt-img" src="' + q.optImgs[j] + '" alt="Gambar pilihan ' + L[k] + '">' : "") + "</div>"; }).join("");
       else if (q.t === "bs") o = '<div class="q" style="margin:4px 0">Benar</div><div class="q" style="margin:4px 0">Salah</div>';
       else o = '<textarea rows="2" disabled placeholder="Siswa mengetik jawaban di sini"></textarea>';
-      return '<div style="margin:0 0 14px"><div style="font-weight:600">' + (i + 1) + ". " + esc(q.text || "(pertanyaan belum diisi)") + "</div>" + o + "</div>";
+      var qh = Rich.sanitize(q.html) || esc(q.text || "(pertanyaan belum diisi)");
+      return '<div style="margin:0 0 14px"><div style="display:flex;gap:6px;font-weight:600"><span>' + (n + 1) + '.</span><div class="q-rich">' + qh + "</div></div>" + o + "</div>";
     }).join("");
-    A.modal("Pratinjau: " + esc(title), '<p class="meta" style="margin:0 0 10px">Tampilan seperti yang dilihat siswa, tanpa kunci jawaban. ' + countText(d) + ".</p><div style=\"max-height:52vh;overflow:auto\">" + body + "</div>");
+    var sh = (st.shuffleQ || st.shuffleOpt) ? " Urutan diacak per percobaan siswa; contoh di bawah memakai seed pratinjau tetap." : "";
+    A.modal("Pratinjau: " + esc(title), '<p class="meta" style="margin:0 0 10px">Tampilan seperti yang dilihat siswa, tanpa kunci jawaban. ' + countText(d) + "." + sh + '</p><div id="pvBody" style="max-height:52vh;overflow:auto">' + body + "</div>");
   };
-
   /* =====================================================================
    * KONTROL AKSES UJIAN (ADMIN)
    * ===================================================================== */
@@ -376,7 +472,7 @@
       S.accessHistory.unshift(["Baru saja (simulasi)", "Admin Contoh", a.verb + ": " + e.title + " · Kelas " + cls, ""]);
       pushNotif(["teacher"], "Akses ujian", "Akses ujian berubah", "Kelas " + cls + " · " + e.title + " → " + ({ OPEN: "Sedang dibuka", ACCESS_CLOSED: "Akses ditutup", COMPLETED: "Selesai" }[a.to]) + " oleh Admin", "/exams");
     });
-    S.acc.sel = {}; A.close();
+    S.acc.sel = {}; A.close(); publish();
     A.toast("SIMULASI: " + done.length + " ujian diubah di Kelas " + cls + ". Perubahan hanya di memori."); H.render();
   };
   A.accOne = function (id, act) { A.accAsk(act, [id]); };
@@ -507,16 +603,16 @@
         H.tabs(m.tab, tabs, "A.monTab");
       if (!p.length) return out + '<div class="center"><h3>Belum ada data pengerjaan.</h3><p>' + (e.acc[m.cls].st === "NOT_OPEN" ? "Akses ujian ini belum dibuka oleh Admin." : "Belum ada siswa yang memulai ujian ini.") + "</p></div>";
       var rows;
-      if (m.tab === "working") rows = p.filter(function (x) { return x.att === "IN_PROGRESS"; }).map(function (x) { return [esc(x.n), H.B.attempt(x.att), num(x.ans || "—"), x.sec ? '<span class="st st-caution"><span class="st-ic">' + H.icon("shieldAlert") + '</span><span class="st-tx">' + esc(x.sec) + "</span></span>" : '<span class="meta">—</span>']; });
-      else if (m.tab === "none") rows = p.filter(function (x) { return x.att === "NONE"; }).map(function (x) { return [esc(x.n), H.B.attempt(x.att), '<span class="meta">—</span>', '<span class="meta">—</span>']; });
+      if (m.tab === "working") rows = p.filter(function (x) { return x.att === "IN_PROGRESS"; }).map(function (x) { return [nm(x), H.B.attempt(x.att), num(x.ans || "—"), x.sec ? '<span class="st st-caution"><span class="st-ic">' + H.icon("shieldAlert") + '</span><span class="st-tx">' + esc(x.sec) + "</span></span>" : '<span class="meta">—</span>']; });
+      else if (m.tab === "none") rows = p.filter(function (x) { return x.att === "NONE"; }).map(function (x) { return [nm(x), H.B.attempt(x.att), '<span class="meta">—</span>', '<span class="meta">—</span>']; });
       else if (m.tab === "submitted") rows = p.filter(function (x) { return x.att === "SUBMITTED"; }).map(function (x) {
-        return [esc(x.n), H.B.attempt(x.att), num(x.ans), (x.late ? H.B.exc("LATE_NEEDS_EXCEPTION") + " " : "") + (x.rev ? H.B.review("NEEDS_REVIEW", x.rev) : '<span class="meta">Tidak ada yang perlu diperiksa</span>')];
+        return [nm(x), H.B.attempt(x.att), num(x.ans), (x.late ? H.B.exc("LATE_NEEDS_EXCEPTION") + " " : "") + (x.rev ? H.B.review("NEEDS_REVIEW", x.rev) : '<span class="meta">Tidak ada yang perlu diperiksa</span>')];
       });
       if (m.tab === "review") {
         var rv = p.filter(function (x) { return x.rev; });
         if (!rv.length) return out + '<div class="center"><h3>Semua jawaban sudah diperiksa.</h3></div>';
         return out + H.table(["Siswa", "Jawaban menunggu", "Keterangan", ""], rv.map(function (x) {
-          return [esc(x.n), H.B.review("NEEDS_REVIEW", x.rev), x.late ? H.B.exc("LATE_NEEDS_EXCEPTION") : '<span class="meta">Tepat waktu</span>',
+          return [nm(x), H.B.review("NEEDS_REVIEW", x.rev), x.late ? H.B.exc("LATE_NEEDS_EXCEPTION") : '<span class="meta">Tepat waktu</span>',
             ad ? '<span class="meta">Diperiksa oleh Guru</span>' : '<button class="btn primary" style="height:30px;font-size:12.5px" onclick="A.go(\'/grading\')">Periksa jawaban</button>'];
         })) + '<p class="meta" style="margin-top:8px">Jawaban yang sudah dikirim belum tentu sudah dinilai. Esai dan jawaban singkat yang tidak pasti cocok menunggu pemeriksaan Guru.</p>';
       }
@@ -524,13 +620,13 @@
         var sub = p.filter(function (x) { return x.att === "SUBMITTED"; });
         if (!sub.length) return out + '<div class="center"><h3>Belum ada jawaban yang dikirim.</h3></div>';
         return out + H.table(["Siswa", "Nilai sementara otomatis", "Pemeriksaan", "Nilai akhir", ""], sub.map(function (x) {
-          return [esc(x.n), num(x.prov + " / 100") + ' <span class="meta">(otomatis)</span>', x.rev ? H.B.review("NEEDS_REVIEW", x.rev) : H.B.review("DONE"),
+          return [nm(x), (x.prov == null ? '<span class="meta">Belum dihitung (simulasi)</span>' : num(x.prov + " / 100") + ' <span class="meta">(otomatis)</span>'), x.rev ? H.B.review("NEEDS_REVIEW", x.rev) : H.B.review("DONE"),
             x.fin === null || x.fin === undefined ? '<span class="meta">Belum final</span>' : "<b class=\"num\">" + x.fin + " / 100</b>", '<button class="btn ghost" onclick="A.go(\'/results/detail\')">Detail</button>'];
         })) + '<div class="panel row" style="margin-top:12px"><span>Hasil untuk siswa: <b>' + (S.pub[m.cls] ? "Dipublikasikan (simulasi)" : "Belum dipublikasikan") + '</b></span><span class="meta">Siswa baru melihat hasil setelah dipublikasikan sesuai aturan sistem.</span><span class="right row">' +
           H.btn("Ekspor Excel…", "", "A.go('/publication')") + H.btn("Publikasi hasil…", "primary", "A.go('/publication')") + "</span></div>" +
           H.openNote("OQ-18 / OQ-12", "Siapa yang berwenang memublikasikan hasil dan apakah nilai sementara boleh dipublikasikan sebelum pemeriksaan selesai belum ditetapkan.");
       }
-      out += rows.length ? H.table(["Siswa", "Status pengerjaan", m.tab === "submitted" ? "Soal terjawab" : "Soal terjawab (diterima server)", m.tab === "submitted" ? "Pemeriksaan" : "Catatan dan indikasi"], rows) : '<div class="center"><h3>Tidak ada siswa pada kelompok ini.</h3></div>';
+      out += rows.length ? H.table(["Siswa", "Status pengerjaan", m.tab === "submitted" ? "Soal terjawab" : "Soal terjawab (simulasi)", m.tab === "submitted" ? "Pemeriksaan" : "Catatan dan indikasi"], rows) : '<div class="center"><h3>Tidak ada siswa pada kelompok ini.</h3></div>';
       if (m.tab === "working") out += H.openNote("OQ-17", "Mekanisme teknis deteksi perpindahan aplikasi di Android belum ditetapkan. Peringatan dicatat sebagai indikasi, bukan bukti pasti kecurangan.");
       return out;
     }

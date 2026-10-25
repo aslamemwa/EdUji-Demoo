@@ -238,5 +238,42 @@ Prototipe menjaga seluruh item `[TERBUKA]` di `docs/DECISION_LOG.md` tanpa mengu
 - `OQ-01` (jam penguncian operasional default `16.00 WITA` sebagai contoh visual), `OQ-07` (timeout sesi login), `OQ-12` & `OQ-18` (wewenang publikasi hasil, aturan publikasi nilai sementara, dan bentuk hasil `H-1/H-2/H-3` di Android), `OQ-13` (hak ubah `SchoolProfile`), `OQ-15` (toleransi variasi ketikan jawaban singkat), `OQ-16` (ketiadaan jadwal buka/tutup otomatis di MVP), `OQ-17` (mekanisme teknis deteksi pindah aplikasi Android), `OQ-19`..`OQ-29`, serta `OQ-31` (penyelesaian nama siswa ganda di kelas yang sama).
 
 ### 9.13 Rekomendasi Kesiapan Persetujuan Akhir Stage 3
-- Seluruh kebutuhan produk pada `PROJECT_BASELINE.md`, seluruh arahan desain dan penyederhanaan alur pada **MISI UTAMA Stage 3 (`Misi A–N`)**, serta pengujian otomatis dan visual (`141/141 LULUS`) telah terpenuhi dengan **0 error**.
+- Seluruh kebutuhan produk pada `PROJECT_BASELINE.md`, seluruh arahan desain dan penyederhanaan alur pada **MISI UTAMA Stage 3 (`Misi A–N`)**, serta **Revisi Terpadu Stage 3 (`Misi C–J`)** telah terpenuhi dan terverifikasi otomatis (`167/167 LULUS`, `0 GAGAL`, `0 TIDAK DAPAT DIUJI`).
 - **Rekomendasi:** **Stage 3 (Prototipe UI/UX Website Admin/Guru & Aplikasi Android Siswa) SIAP DISETUJUI oleh pemilik produk** sebagai acuan final sebelum memulai Tahap 4 (Struktur Proyek, Model Data Final, dan Kontrak API).
+
+---
+
+## 10. Laporan Penyelesaian Revisi Terpadu Stage 3 — Misi C s.d. J (25 Oktober 2026)
+
+Berdasarkan spesifikasi **Revisi Terpadu Stage 3: UI/UX, Frontend, Interaksi, dan Laporan (Misi C–J)**, seluruh peningkatan tambahan berikut telah diimplementasikan dan diverifikasi secara nyata:
+
+### 10.1 Evaluasi Stack & Arsitektur Modular (`Misi C`)
+- Karena lingkungan Windows lokal tidak menyediakan runtime `Node.js` / `npm` (`CommandNotFoundException`), migrasi penuh ke kompilasi Next.js tidak dipaksakan agar tidak merusak keutuhan prototipe statis yang sudah berjalan.
+- Sebagai gantinya, pola komponen `shadcn/ui`, token desain konsisten (`tokens.css`, `web.css`), ikon vektor Lucide inline (`web-core.js`), modul penyimpanan simulasi deterministik ([`prototype/assets/sim-store.js`](../../prototype/assets/sim-store.js)), dan modul editor rich-text per rentang teks ([`prototype/assets/rich.js`](../../prototype/assets/rich.js)) diterapkan secara modular tanpa dependensi eksternal.
+
+### 10.2 Baseline Desain & Komponen Bersama (`Misi D`)
+- Komponen status di seluruh halaman Web tetap menggunakan pola natural **`[Ikon SVG] Teks`** (`span.st`) tanpa latar kotak atau border (`0` `.badge`/`.pill` di seluruh 22 rute × 2 peran).
+- Warna aksen terukur (`--accent: #4F46E5`, `--accent-soft: #EEF2FF`, `--accent-ring`) diterapkan pada aksi utama, fokus input, tab aktif, dan indikator progres tanpa mengubah karakter *Clean Slate & Calm Precision*.
+
+### 10.3 Dashboard Guru (Accordion & Pengelompokan Kelas) dan Pemantauan (`Misi E`)
+- Bagian **`Perlu ditindaklanjuti`** (`#acch-todo`, `#accb-todo`) dan **`Ujian saya`** (`#acch-mine`, `#accb-mine`) pada Dashboard Guru dibuat sebagai komponen *collapsible/expandable accordion* yang aksesibel (`aria-expanded`, `aria-controls`, `role="region"`) dan menampilkan ringkasan pekerjaan/jumlah ujian (`.acc-sum`) saat diciutkan.
+- Daftar ujian Guru dikelompokkan berdasarkan kelas sasaran (`Kelas 3A`, `Kelas 3B`, `Kelas 4A`, `Kelas 4B`, `Kelas 5A`, `Kelas 5B`, dst.) menggunakan struktur `.xg` dan `.xrow`, menampilkan judul, status kesiapan & akses kelas, jumlah siswa mulai vs mengumpulkan, progress bar `.pbar`, indikator jawaban menunggu pemeriksaan, serta tombol `Pantau` dan `Pratinjau`.
+- Pemantauan peserta (`partOf`) menggabungkan data contoh awal dengan percobaan simulasi nyata dari `Sim.attempts()`, menampilkan nama yang diketik siswa, ID unik percobaan, waktu mulai/kumpul, dan memisahkan secara tegas status pengerjaan (`Sedang mengerjakan` / `Sudah dikirim`) dari status pemeriksaan Guru (`Menunggu pemeriksaan` / `Belum final`).
+
+### 10.4 Identitas Siswa Nama Bebas & Isolasi Percobaan (`Misi F` & `D-49`)
+- Pada prototipe Android (`A05`), siswa memilih kelas & kelompok lalu mengetik nama secara bebas tanpa penolakan pencocokan daftar nama (*roster*).
+- Setiap percobaan siswa yang dimulai (`D.start()`) mendapatkan ID unik (`att-...`) melalui `Sim.addAttempt`, sehingga dua siswa atau dua percobaan dengan nama yang sama persis tercatat sebagai percobaan terpisah dan tidak pernah saling menimpa.
+- Perbedaan aturan ini terhadap `PROJECT_BASELINE.md` (`D-36`, `D-41`, `D-45`) telah dicatat secara eksplisit pada `A05` dan [`docs/DECISION_LOG.md`](../DECISION_LOG.md) (`D-49`) tanpa mengubah `PROJECT_BASELINE.md`.
+
+### 10.5 Editor Soal Rich-Text Per Rentang Teks, Gambar, & Pengacakan Deterministik (`Misi G`)
+- **Rich-text per rentang teks ([`prototype/assets/rich.js`](../../prototype/assets/rich.js)):** Mendukung pemilihan kata/frasa sebagian di dalam kalimat pertanyaan untuk diberi format **Tebal (`B`)**, **Miring (`I`)**, **Garis bawah (`U`)**, serta **ukuran huruf** (preset `Kecil 12px`, `Normal 16px`, `Besar 22px`, `Judul 30px`, maupun input khusus `8–72 px`). Mendukung kombinasi beberapa format pada rentang yang sama maupun beberapa rentang berbeda dalam satu soal.
+- **Pelestarian Seleksi & Sanitasi:** Tombol toolbar mencegah kehilangan fokus seleksi (`mousedown` `preventDefault` + penyimpanan `Range` terakhir `ed.__r`), dan output HTML disanitasi ketat (`Rich.sanitize`) sebelum disimpan atau dirender di pratinjau maupun layar Android.
+- **Gambar Soal & Pilihan Jawaban:** Mendukung penyisipan gambar (`data:image/png|jpeg|gif|webp;base64`) pada badan pertanyaan (`Rich.insertImage` dengan penciutan seleksi agar tidak menimpa kata terpilih) maupun pada setiap pilihan jawaban PG (`A.dOptImg` / `A.dOptImgDel`).
+- **Pengacakan Deterministik (`Sim.arrange`):** Opsi `Acak urutan soal` (`shuffleQ`) dan `Acak urutan pilihan jawaban` (`shuffleOpt`) menggunakan fungsi hash 53-bit (`cyrb53`) terhadap ID soal/pilihan + seed percobaan (`attemptId`), sehingga urutan stabil selama percobaan berlangsung, tidak mengubah urutan asli Guru, dan jawaban PG siswa tetap dipetakan ke `optId` pilihan asli (`recordAns`).
+
+### 10.6 Microinteraction Android Siswa (`Misi H`)
+- Penambahan umpan balik tekan taktil (`:active { transform: scale(.985) }`), penegasan opsi jawaban terpilih (`.opt.sel`), animasi transisi kartu soal saat berpindah nomor (`.qcard.enter`), transisi halus bar progres (`.prog i`), dan tata letak responsif gambar soal/opsi pada [`prototype/assets/android.css`](../../prototype/assets/android.css).
+
+### 10.7 Hasil Verifikasi Akhir (`Misi J` — `167 / 167 LULUS`)
+- Eksekusi nyata `powershell -ExecutionPolicy Bypass -File prototype/tests/run-tests.ps1 -Port 8777` di Microsoft Edge Headless menghasilkan:
+  - **`RINGKASAN: 167 pengujian | LULUS 167 | GAGAL 0 | TIDAK DAPAT DIUJI 0`** (mencakup 140 pengujian regresi Misi A–N + 27 pengujian baru `Tahap 2 Misi C-J`).

@@ -1,9 +1,9 @@
 # AI PROJECT STATE — MEMORI PROYEK BERKELANJUTAN EDUEXAM
 
-**Pembaruan Terakhir:** 2026-10-25 02:02 WITA (UTC+8)  
+**Pembaruan Terakhir:** 2026-10-25 11:46 WITA (UTC+8)  
 **Sumber Kebenaran Utama:** [`PROJECT_BASELINE.md`](../PROJECT_BASELINE.md) *(DILARANG DIUBAH)*  
 **Repositori GitHub:** `https://github.com/aslamemwa/EduExamm` (branch `main`)  
-**Dokumen Pendukung Kronologis:** [`docs/AI_WORKLOG.md`](AI_WORKLOG.md) · [`docs/AI_RECOVERY_REPORT.md`](AI_RECOVERY_REPORT.md) · [`docs/DECISION_LOG.md`](DECISION_LOG.md) · [`docs/prototype/PROGRESS_REPORT.md`](prototype/PROGRESS_REPORT.md)
+**Dokumen Pendukung Kronologis:** [`docs/AI_WORKLOG.md`](AI_WORKLOG.md) · [`docs/AI_STAGE2_CJ_AUDIT_REPORT.md`](AI_STAGE2_CJ_AUDIT_REPORT.md) · [`docs/AI_CURRENT_STATE_AUDIT.md`](AI_CURRENT_STATE_AUDIT.md) · [`docs/DECISION_LOG.md`](DECISION_LOG.md) · [`docs/prototype/PROGRESS_REPORT.md`](prototype/PROGRESS_REPORT.md)
 
 Dokumen ini adalah sumber ringkasan tunggal (*single source of truth* ringkasan kerja) yang selalu diperbarui setelah setiap unit pekerjaan selesai agar pemilik proyek, ChatGPT (melalui GitHub), maupun AI coding agent di perangkat mana pun dapat langsung memahami posisi faktual proyek tanpa membaca riwayat chat lama.
 
@@ -32,7 +32,7 @@ Legenda status verifikasi:
 |---|---|---|
 | **Tahap 1 — Validasi PRD & App Flow** | `TERVERIFIKASI` (Selesai) | Seluruh dokumen spesifikasi inti (`PRD.md`, `APP_FLOW.md`, `ARCHITECTURE.md`, `DATA_MODEL.md`, `API_CONTRACT.md`, `SECURITY.md`, `TESTING.md`, `DECISION_LOG.md`) tersedia lengkap dan selaras dengan `D-01` s.d. `D-48`. |
 | **Tahap 2 — Sitemap, Eksplorasi Visual, & Design System Awal** | `TERVERIFIKASI` (Selesai sebagai baseline awal Tahap 3) | Sitemap `W01–W24` & `A01–A16`, matriks evaluasi akses 4 variabel, penanganan 3 kondisi identitas siswa, dan spesifikasi awal Design System telah terdokumentasi di `docs/UI_UX_GUIDELINES.md` (`D-44`..`D-48`). |
-| **Tahap 3 — Prototipe UI/UX dan Validasi Alur** | **TAHAP AKTIF** (`TERVERIFIKASI` — Seluruh Misi A s.d. N Selesai & Lulus Uji Otomatis `141/141`; `MENUNGGU PERSETUJUAN` Pemilik Produk) | Prototipe HTML/CSS/JS statis di `prototype/` (Website Admin/Guru `W01–W24` + Aplikasi Android Siswa `A01–A16`) telah direvisi penuh sesuai catatan review pemilik: pemisahan menu datar Admin (5 menu) vs Guru (4 menu), alur pembuat ujian Guru berurutan tanpa kuota awal & tanpa wajib dropdown mata pelajaran, kontrol akses ujian per kelas oleh Admin (beserta aksi massal & pengecualian draf), pemantauan & hasil terpadu berbasis kelas, komponen status natural `[Ikon SVG] Teks` tanpa kotak/border (`0` `.badge`/`.pill` di Web), sidebar ringkas (`60px`) ↔ diperluas (`264px`) dengan scroll independen, polish layar Android siswa (`A07`/`A08`), serta lulus **141/141 pengujian otomatis di Microsoft Edge Headless**. Siap untuk persetujuan akhir pemilik produk. |
+| **Tahap 3 — Prototipe UI/UX dan Validasi Alur** | **TAHAP AKTIF** (`TERVERIFIKASI` — Misi C–J Terselesaikan Penuh, 167/167 Lulus Uji Otomatis Browser; `MENUNGGU PERSETUJUAN` Pemilik Produk) | Prototipe HTML/CSS/JS statis di `prototype/` telah disempurnakan: rich-text editor per rentang teks (`rich.js`), penyimpanan simulasi deterministik (`sim-store.js`), accordion expand/collapse di Dashboard Guru ("Perlu ditindaklanjuti" & "Ujian saya"), pengelompokan ujian per kelas (3A–6B) dengan progress bar, pengetikan nama bebas siswa tanpa penolakan roster (`D-49`), isolasi ID percobaan unik (`att-...`), sinkronisasi lintas Web ↔ Android, microinteraction Android (`android.css`), serta seluruh 167 pengujian otomatis di Microsoft Edge Headless **100% LULUS (0 Gagal, 0 Tidak Dapat Diuji)**. Dokumen baseline `PROJECT_BASELINE.md` tetap utuh 100%. |
 | **Tahap 4 — Struktur Proyek, Model Data Final, Kontrak API** | `BELUM DIKERJAKAN` | Belum ada skema SQL, migration database, kontrak OpenAPI rinci, atau struktur monorepo kode aplikasi. Dilarang dimulai sebelum Tahap 3 disetujui pemilik. |
 | **Tahap 5 s.d. Tahap 9 — Frontend, Backend, Android, Uji Beban, Deployment** | `BELUM DIKERJAKAN` | Belum ada kode Next.js, Node.js/Express, database PostgreSQL, maupun proyek Android native Kotlin di repositori. |
 
@@ -168,10 +168,10 @@ Seluruh item berikut berstatus `[TERBUKA]` di [`docs/DECISION_LOG.md`](DECISION_
 | [`docs/UI_UX_GUIDELINES.md`](UI_UX_GUIDELINES.md) · [`SECURITY.md`](SECURITY.md) · [`TESTING.md`](TESTING.md) | Pedoman sitemap & design system awal Tahap 3, model ancaman keamanan, dan matriks pengujian (termasuk uji beban 10–300 VU). |
 | [`docs/ANTIGRAVITY_MEMORY.md`](ANTIGRAVITY_MEMORY.md) · [`ANTIGRAVITY_HANDOFF.md`](ANTIGRAVITY_HANDOFF.md) · [`ANTIGRAVITY_RESUME_PROMPT.md`](ANTIGRAVITY_RESUME_PROMPT.md) · [`ANTIGRAVITY_RESTORE_CHECKLIST.md`](ANTIGRAVITY_RESTORE_CHECKLIST.md) | Dokumen arsip serah-terima perpindahan dari laptop lama ke laptop baru (18 Oktober 2026). |
 | [`docs/prototype/README.md`](prototype/README.md) · [`WEB_WIREFRAMES.md`](prototype/WEB_WIREFRAMES.md) · [`ANDROID_WIREFRAMES.md`](prototype/ANDROID_WIREFRAMES.md) · [`PROGRESS_REPORT.md`](prototype/PROGRESS_REPORT.md) | Spesifikasi wireframe tekstual `W01–W24` & `A01–A16` serta laporan progres/audit desain Tahap 3. |
-| [`prototype/index.html`](../prototype/index.html) · [`prototype/assets/config.js`](../prototype/assets/config.js) · [`tokens.css`](../prototype/assets/tokens.css) · [`web.css`](../prototype/assets/web.css) · [`android.css`](../prototype/assets/android.css) | Hub pembuka prototipe, konfigurasi dinamis `PROTO_CONFIG`, dan stylesheet prototipe Web & Android. |
-| [`prototype/web/index.html`](../prototype/web/index.html) · [`web-core.js`](../prototype/web/web-core.js) · [`pages-1.js`](../prototype/web/pages-1.js) · [`pages-2.js`](../prototype/web/pages-2.js) · [`pages-3.js`](../prototype/web/pages-3.js) | Aplikasi prototipe statis Website Admin/Guru (`W01–W24`) beserta modul alur kelas, pembuat ujian berurutan, kontrol akses massal, pemantauan & hasil terpadu, dan notifikasi. |
-| [`prototype/android/index.html`](../prototype/android/index.html) · [`android.js`](../prototype/android/android.js) | Aplikasi simulasi visual layar Android Siswa (`A01–A16`). |
-| [`prototype/tests/stage3-tests.html`](../prototype/tests/stage3-tests.html) · [`prototype/tests/run-tests.ps1`](../prototype/tests/run-tests.ps1) | Suite pengujian otomatis peramban nyata (141 pengujian Web & Android) yang dijalankan melalui Microsoft Edge Headless + server HTTP lokal PowerShell. |
+| [`prototype/index.html`](../prototype/index.html) · [`prototype/assets/config.js`](../prototype/assets/config.js) · [`tokens.css`](../prototype/assets/tokens.css) · [`web.css`](../prototype/assets/web.css) · [`android.css`](../prototype/assets/android.css) · [`rich.js`](../prototype/assets/rich.js) · [`sim-store.js`](../prototype/assets/sim-store.js) | Hub pembuka prototipe, konfigurasi dinamis `PROTO_CONFIG`, stylesheet prototipe Web & Android, editor rich-text per rentang teks, dan penyimpanan simulasi deterministik bersama. |
+| [`prototype/web/index.html`](../prototype/web/index.html) · [`web-core.js`](../prototype/web/web-core.js) · [`pages-1.js`](../prototype/web/pages-1.js) · [`pages-2.js`](../prototype/web/pages-2.js) · [`pages-3.js`](../prototype/web/pages-3.js) | Aplikasi prototipe statis Website Admin/Guru (`W01–W24`) beserta modul alur kelas, accordion Dashboard Guru, pembuat ujian berurutan dengan rich-text & acak deterministik, kontrol akses massal, pemantauan & hasil terpadu, dan notifikasi. |
+| [`prototype/android/index.html`](../prototype/android/index.html) · [`android.js`](../prototype/android/android.js) | Aplikasi simulasi visual layar Android Siswa (`A01–A16`) terintegrasi dengan `sim-store.js` dan `rich.js`. |
+| [`prototype/tests/stage3-tests.html`](../prototype/tests/stage3-tests.html) · [`prototype/tests/run-tests.ps1`](../prototype/tests/run-tests.ps1) | Suite pengujian otomatis peramban nyata (167 pengujian Web & Android mencakup Misi A–N dan Revisi Terpadu Misi C–J) yang dijalankan melalui Microsoft Edge Headless + server HTTP lokal PowerShell. |
 
 ---
 
@@ -227,32 +227,34 @@ Seluruh item berikut berstatus `[TERBUKA]` di [`docs/DECISION_LOG.md`](DECISION_
 
 ## 12. Catatan Perubahan Terakhir
 
-- **Waktu:** `2026-10-25 02:02 WITA (UTC+8)`
+- **Waktu:** `2026-10-25 11:46 WITA (UTC+8)`
 - **Pekerjaan:**
-   - **Misi Utama Stage 3 (Misi A s.d. N — Penyelesaian Tuntas dari Checkpoint):**
-     - Menyelesaikan diagnosis dan perbaikan `prototype/tests/run-tests.ps1` serta `prototype/tests/stage3-tests.html` agar berjalan di atas server HTTP lokal (`http://localhost:<port>/`) dengan pelaporan `POST /__report`.
-     - Menyempurnakan `prototype/web/pages-3.js`, `prototype/web/pages-2.js`, dan `prototype/web/web-core.js` (perbaikan kontainer `#qlist`, rincian pengecualian draf pada aksi massal `accAllEligible`, tautan kembali ke `/monitoring`, dan dukungan parameter kueri untuk tangkapan layar).
-     - Memoles `prototype/android/android.js` dan `prototype/assets/android.css` (pembaruan progres real-time `updProg()` saat mengetik jawaban singkat/esai, kejelasan keterangan simulasi penyimpanan lokal & sinkronisasi server, perapian `.qnav` & `.demohd`, serta responsivitas penuh `<=540px`).
-     - Menjalankan suite pengujian otomatis peramban nyata (`141 pengujian: 141 LULUS, 0 GAGAL, 0 TIDAK DAPAT DIUJI`) dan memverifikasi 9 tangkapan layar nyata (`1366×768`, `768×900`, `390×844`, `1100×840`).
-     - Memperbarui `docs/prototype/PROGRESS_REPORT.md`, `docs/AI_PROJECT_STATE.md`, `docs/AI_WORKLOG.md`, dan `docs/AI_RECOVERY_REPORT.md`.
-- **File Terdampak pada Revisi Utama Stage 3 Ini:**
+   - **Revisi Terpadu Stage 3 — Misi C s.d. J (Audit, Penyelesaian Penuh, & Verifikasi 167/167 Pengujian):**
+     - Menyelesaikan dan memverifikasi modul rich-text editor per rentang teks (`prototype/assets/rich.js`: Bold, Italic, Underline, ukuran font preset & khusus px pada kata terpilih, kombinasi format pada rentang yang sama, beberapa rentang berbeda dalam satu soal, penyisipan gambar base64 yang tidak menimpa teks terpilih, serta sanitasi HTML ketat).
+     - Menyelesaikan modul penyimpanan simulasi bersama dan pengacakan deterministik (`prototype/assets/sim-store.js`: `Sim.arrange` berbasis hash 53-bit cyrb53 pada ID soal/pilihan + seed percobaan, `Sim.stripKeys`, `Sim.addAttempt`, `Sim.updateAttempt`).
+     - Menyempurnakan Dashboard Guru & Pemantauan (`prototype/web/pages-3.js`, `prototype/assets/web.css`: accordion `Perlu ditindaklanjuti` & `Ujian saya` dengan `aria-expanded` dan ringkasan saat tertutup, pengelompokan ujian per kelas `3A–6B` dengan progress bar `.pbar`, serta integrasi percobaan simulasi siswa ke Pemantauan Guru dengan pemisahan status pengerjaan vs penilaian).
+     - Menyempurnakan simulasi Android Siswa (`prototype/android/android.js`, `prototype/assets/android.css`: input nama bebas tanpa penolakan roster `D-49`, ID percobaan unik sehingga nama siswa kembar tidak saling menimpa, sinkronisasi ujian baru dari Web Guru/Admin, pemetaan jawaban PG acak kembali ke `optId` asli, dan microinteraction tombol/opsi/transisi soal `.qcard.enter`).
+     - Menjalankan suite pengujian otomatis peramban nyata (`prototype/tests/run-tests.ps1` + `prototype/tests/stage3-tests.html`) dan memverifikasi hasil aktual **`167 pengujian: 167 LULUS, 0 GAGAL, 0 TIDAK DAPAT DIUJI`**.
+- **File Terdampak:**
+  - `prototype/assets/rich.js` *(dibuat baru & disempurnakan)*
+  - `prototype/assets/sim-store.js` *(dibuat baru & disempurnakan)*
   - `prototype/assets/web.css` *(diperbarui)*
   - `prototype/assets/android.css` *(diperbarui)*
   - `prototype/web/index.html` *(diperbarui)*
   - `prototype/web/web-core.js` *(diperbarui)*
-  - `prototype/web/pages-1.js` *(diperbarui)*
-  - `prototype/web/pages-2.js` *(diperbarui)*
-  - `prototype/web/pages-3.js` *(dibuat baru)*
+  - `prototype/web/pages-3.js` *(diperbarui)*
+  - `prototype/android/index.html` *(diperbarui)*
   - `prototype/android/android.js` *(diperbarui)*
-  - `prototype/tests/stage3-tests.html` *(dibuat baru)*
-  - `prototype/tests/run-tests.ps1` *(dibuat baru)*
+  - `prototype/tests/stage3-tests.html` *(diperbarui — 167 asersi)*
+  - `docs/DECISION_LOG.md` *(diperbarui — `D-49`)*
+  - `docs/AI_STAGE2_CJ_AUDIT_REPORT.md` *(dibuat baru & diperbarui)*
+  - `docs/AI_CURRENT_STATE_AUDIT.md` *(dibuat baru & diperbarui)*
   - `docs/prototype/PROGRESS_REPORT.md` *(diperbarui)*
   - `docs/AI_PROJECT_STATE.md` *(diperbarui)*
   - `docs/AI_WORKLOG.md` *(diperbarui)*
-  - `docs/AI_RECOVERY_REPORT.md` *(diperbarui)*
 - **Hasil Pemeriksaan:**
   - `PROJECT_BASELINE.md` dipastikan tidak berubah sama sekali (`31.455 byte`, `0 diff`).
-  - Suite uji otomatis `prototype/tests/run-tests.ps1` di Microsoft Edge Headless menghasilkan **`RINGKASAN: 141 pengujian | LULUS 141 | GAGAL 0 | TIDAK DAPAT DIUJI 0`**.
+  - Suite uji otomatis `prototype/tests/run-tests.ps1` di Microsoft Edge Headless menghasilkan **`RINGKASAN: 167 pengujian | LULUS 167 | GAGAL 0 | TIDAK DAPAT DIUJI 0`**.
 
 ---
 

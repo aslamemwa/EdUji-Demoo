@@ -144,3 +144,34 @@ Dokumen ini mencatat riwayat pekerjaan proyek **EduExam** secara kronologis dan 
 - **Referensi Commit Terverifikasi di Git:**
   - `fde4b3e` — *Initial commit* (25 file spesifikasi, wireframe, kode prototipe v1, dan `PROGRESS_REPORT.md`).
   - `de48928` — *docs: add Antigravity handoff, memory, resume prompt, and restore checklist*.
+
+---
+
+## [2026-10-25 11:46 WITA] — Penyelesaian Penuh, Perbaikan Menyeluruh, dan Verifikasi Misi C–J Revisi Terpadu Stage 3 (167/167 Lulus)
+
+- **Tujuan Pekerjaan:**
+  - Mengulang dan menyelesaikan secara tuntas seluruh persyaratan **Misi C s.d. Misi J** dari spesifikasi **Revisi Terpadu Stage 3: UI/UX, Frontend, Interaksi, dan Laporan** sesuai aturan wajib proyek.
+  - Memperbaiki seluruh celah implementasi parsial pada `prototype/android/android.js`, `prototype/assets/android.css`, `prototype/assets/rich.js`, `prototype/assets/sim-store.js`, `prototype/web/pages-3.js`, dan `prototype/tests/stage3-tests.html`.
+  - Menjalankan pengujian nyata di Microsoft Edge Headless hingga seluruh asersi lama dan baru (167 pengujian) benar-benar terverifikasi **100% LULUS (0 Gagal, 0 Tidak Dapat Diuji)**.
+- **Pekerjaan yang Dilakukan:**
+  1. **Audit & Perbaikan Blocker (`web-core.js` & `android.js`):**
+     - Memperbaiki *unescaped single quote* pada bar demo di [`prototype/web/web-core.js`](../prototype/web/web-core.js#L346) (`A.toast(\'...\')`).
+     - Memperbaiki `D.pickExam` dan `exList()` di [`prototype/android/android.js`](../prototype/android/android.js) agar menggabungkan ujian baru yang dipublikasikan Guru & dibuka aksesnya oleh Admin (`e.custom && e.prep === "READY"`) dengan daftar ujian contoh `DEF_EX`, sehingga baik pengujian 4 status akses `A04` maupun sinkronisasi soal/acak Web → Android berfungsi penuh.
+  2. **Penyempurnaan Rich-Text Editor Per Rentang Teks (Misi C & G.3 — [`prototype/assets/rich.js`](../prototype/assets/rich.js)):**
+     - Mendukung pemformatan per rentang teks terpilih (Bold, Italic, Underline, ukuran font preset 12/16/22/30 px maupun ukuran khusus 8–72 px) menggunakan Selection/Range API dan pelestarian seleksi `ed.__r` saat klik toolbar (`mousedown` `preventDefault`).
+     - Menambahkan fallback pembungkus DOM `Range` langsung pada `Rich.size` dan penciutan seleksi (`collapse(false)`) pada `Rich.insertImage` agar penyisipan gambar tidak pernah menghapus/menimpa kata yang baru diformat.
+     - Memastikan sanitasi HTML berbasis allowlist (`b`, `i`, `u`, `span[style="font-size:Npx"]`, `br`, `div`, `img[src^="data:image/"]`).
+  3. **Pengacakan Deterministik & Penyimpanan Simulasi (Misi F & G.4 — [`prototype/assets/sim-store.js`](../prototype/assets/sim-store.js)):**
+     - Mengekspor `Sim.stripKeys` dan memastikan `Sim.arrange` mengacak urutan soal (`shuffleQ`) dan pilihan jawaban PG (`shuffleOpt`) secara deterministik berbasis hash 53-bit (`cyrb53`) dari ID soal/pilihan + seed percobaan (`attemptId`), tanpa mengubah urutan asli milik Guru.
+     - Memetakan jawaban PG siswa pada layar Android (`recordAns`) kembali ke `optId` dan `optIndex` pilihan asli.
+  4. **Dashboard Guru, Pemantauan, & Microinteraction Android (Misi E, F, H, I):**
+     - Memverifikasi accordion `Perlu ditindaklanjuti` (`#acch-todo`, `#accb-todo`) dan `Ujian saya` (`#acch-mine`, `#accb-mine`) lengkap dengan `aria-expanded` dan ringkasan `.acc-sum` saat ditutup, serta pengelompokan ujian per kelas (`Kelas 3A` s.d. `Kelas 6B`) dengan progress bar `.pbar`.
+     - Menambahkan microinteraction pada [`prototype/assets/android.css`](../prototype/assets/android.css) (umpan balik tekan `:active`, kejelasan opsi terpilih `.opt.sel`, transisi lebar `.prog i`, animasi perpindahan soal `.qcard.enter`, dukungan gambar soal/opsi `.opt-img`, serta penghormatan `prefers-reduced-motion`).
+     - Mencatat keputusan `D-49` di [`docs/DECISION_LOG.md`](DECISION_LOG.md) mengenai input nama bebas siswa di Stage 3 beserta catatan konfliknya terhadap `D-36`/`D-41`/`D-45` tanpa menyentuh `PROJECT_BASELINE.md`.
+  5. **Pengujian Nyata End-to-End di `prototype/tests/stage3-tests.html` (Misi J):**
+     - Menyusun dan menjalankan pengujian otomatis `tTahap2` yang menguji pemilihan kata tunggal di DOM (`selectWord`), penerapan Bold per kata, ukuran font 22px per kata berdampingan, kombinasi Bold+Italic+26px, penyisipan gambar soal & opsi PG, 4 tipe soal, pemindahan urutan soal, pratinjau tanpa kunci, determinisme `Sim.arrange`, accordion Dashboard Guru, pengelompokan kelas, serta simulasi 2 siswa bernama sama (`"Rina Putri"`) dari Android ke Pemantauan Guru.
+- **Hasil Pengujian Aktual:**
+  - Eksekusi `powershell -ExecutionPolicy Bypass -File prototype/tests/run-tests.ps1 -Port 8777`:
+  - **`RINGKASAN: 167 pengujian | LULUS 167 | GAGAL 0 | TIDAK DAPAT DIUJI 0`**.
+- **Integritas Dokumen Acuan:**
+  - [`PROJECT_BASELINE.md`](../PROJECT_BASELINE.md) 100% utuh tanpa perubahan (`31.455 byte`, `0 diff`).

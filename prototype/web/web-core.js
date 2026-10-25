@@ -23,7 +23,7 @@
     // Notifikasi CONTOH (simulasi, tanpa server). "roles" menentukan siapa yang melihatnya.
     notifs: [
       { id: "n1", roles: ["teacher"], kind: "Jawaban dikirim", read: false, t: "Siswa mengirim jawaban", d: "Siswa Contoh A · Kelas 4A · Latihan Matematika Bab Pecahan", time: "Hari ini 09.12", to: "/monitoring" },
-      { id: "n2", roles: ["teacher"], kind: "Perlu diperiksa", read: false, t: "Jawaban menunggu pemeriksaan", d: "Kelas 5A · Ulangan IPAS Siklus Air · 12 jawaban esai", time: "Hari ini 08.47", to: "/grading" },
+      { id: "n2", roles: ["teacher"], kind: "Perlu diperiksa", read: false, t: "Jawaban menunggu pemeriksaan", d: "Kelas 5A · Ulangan IPAS Siklus Air · 5 jawaban esai", time: "Hari ini 08.47", to: "/grading" },
       { id: "n3", roles: ["admin"], kind: "Pengecualian", read: false, t: "Pengajuan pengecualian jawaban terlambat", d: "Siswa Contoh D · Kelas 5A · diajukan Guru Contoh", time: "Kemarin 14.20", to: "/exceptions" },
       { id: "n4", roles: ["teacher"], kind: "Remedial", read: true, t: "Izin remedial dibuat", d: "Siswa Contoh C · Latihan Matematika Bab Pecahan", time: "Kemarin 10.05", to: "/remedial" },
       { id: "n5", roles: ["teacher"], kind: "Keamanan", read: true, t: "Indikasi perpindahan aplikasi", d: "Siswa Contoh A · Kelas 4A · bukan bukti pasti kecurangan", time: "Hari ini 09.03", to: "/monitoring" },
@@ -343,7 +343,7 @@
       "<label>Sesi " + sel("session", [["OPEN", "Aktif"], ["LOCKED_AUTO", "Terkunci Otomatis"], ["LOCKED_MANUAL", "Ditutup Manual"]]) + "</label>" +
       '<label>appName <input id="dAn" value="' + esc(S.appName) + '" oninput="S_get().appName=this.value;S_head()"></label>' +
       '<label>schoolName <input id="dSn" value="' + esc(S.schoolName) + '" oninput="S_get().schoolName=this.value;S_head()"></label>' +
-      '<div class="demo-links"><a href="#/states">Galeri State (W24)</a><a href="#/login">Keluar (W01)</a><a href="../index.html">Hub Prototipe</a></div></div>';
+      '<div class="demo-links"><a href="#" onclick="Sim.clearAttempts();A.toast(\'Percobaan siswa simulasi dihapus.\');A.go(location.hash.slice(1)||\'/dashboard\');return false">Reset percobaan simulasi</a><a href="#/states">Galeri State (W24)</a><a href="#/login">Keluar (W01)</a><a href="../index.html">Hub Prototipe</a></div></div>';
   }
 
   window.S_get = function () { return S; };
@@ -362,9 +362,10 @@
 
   function render() {
     var r = route(), app = document.getElementById("app");
+    var keepScroll = (S.__lr === r && document.getElementById("main")) ? document.getElementById("main").scrollTop : 0; S.__lr = r;
     var P = PAGES[r];
     if (!P) { r = "/dashboard"; P = PAGES[r]; }
-    if (P.bare) { app.innerHTML = demoBar() + P.render(S, H); post(); return; }
+    if (P.bare) { app.innerHTML = demoBar() + P.render(S, H); post(0); return; }
     var body;
     if (P.roles && P.roles.indexOf(S.role) < 0) body = head(P.wf, P.title) + denied(P.deniedMsg);
     else if (S.pstate === "loading") body = head(P.wf, P.title) + skeleton();
@@ -372,14 +373,14 @@
     else if (S.pstate === "empty" && P.empty) body = head(P.wf, P.title) + '<div class="center"><h2>' + P.empty[0] + "</h2><p>" + P.empty[1] + "</p></div>";
     else body = P.render(S, H);
     app.innerHTML = shell(body, r);
-    post();
+    post(keepScroll);
   }
 
-  function post() {
+  function post(keep) {
     if (!S.online) document.querySelectorAll("[data-online]").forEach(function (b) { b.disabled = true; b.title = "Menunggu koneksi"; });
     if (document.getElementById("rsum") && A.rSum) A.rSum();
     window.scrollTo(0, 0);
-    var mn = document.getElementById("main"); if (mn) mn.scrollTop = 0;
+    var mn = document.getElementById("main"); if (mn) mn.scrollTop = keep || 0;
   }
 
   var H = {
