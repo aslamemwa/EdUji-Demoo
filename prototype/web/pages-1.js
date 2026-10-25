@@ -35,7 +35,7 @@
         '<p class="meta" style="margin:4px 0 0">Simulasi antarmuka tanpa autentikasi nyata. Angka timeout sesi belum ditetapkan (OQ-07).</p></div></div></div>';
     })
   });
-  A.login = function (role) { S.role = role; S.loginState = "normal"; S.collapsed = true; A.go("/dashboard"); };
+  A.login = function (role) { S.role = role; S.loginState = "normal"; S.collapsed = true; if (A.resetAcc) A.resetAcc(); A.go("/dashboard"); };
   A.loginState = function (s) { S.loginState = s; H.render(); };
 
   /* ---------- W02 Ganti sandi pertama ---------- */
@@ -54,7 +54,7 @@
     var a = document.getElementById("p1").value, b = document.getElementById("p2").value, e = document.getElementById("pe");
     if (!a) { e.textContent = "Kata sandi baru tidak boleh kosong."; return; }
     if (a !== b) { e.textContent = "Kedua kata sandi belum sama."; return; }
-    A.toast("SIMULASI: sandi tidak disimpan ke mana pun."); S.role = "teacher"; A.go("/dashboard");
+    A.toast("SIMULASI: sandi tidak disimpan ke mana pun."); S.role = "teacher"; if (A.resetAcc) A.resetAcc(); A.go("/dashboard");
   };
 
   /* ---------- W06 Bank Soal ---------- */

@@ -1,9 +1,9 @@
 # AI PROJECT STATE — MEMORI PROYEK BERKELANJUTAN EDUEXAM
 
-**Pembaruan Terakhir:** 2026-10-25 11:46 WITA (UTC+8)  
+**Pembaruan Terakhir:** 2026-10-25 13:55 WITA (UTC+8)  
 **Sumber Kebenaran Utama:** [`PROJECT_BASELINE.md`](../PROJECT_BASELINE.md) *(DILARANG DIUBAH)*  
 **Repositori GitHub:** `https://github.com/aslamemwa/EduExamm` (branch `main`)  
-**Dokumen Pendukung Kronologis:** [`docs/AI_WORKLOG.md`](AI_WORKLOG.md) · [`docs/AI_STAGE2_CJ_AUDIT_REPORT.md`](AI_STAGE2_CJ_AUDIT_REPORT.md) · [`docs/AI_CURRENT_STATE_AUDIT.md`](AI_CURRENT_STATE_AUDIT.md) · [`docs/DECISION_LOG.md`](DECISION_LOG.md) · [`docs/prototype/PROGRESS_REPORT.md`](prototype/PROGRESS_REPORT.md)
+**Dokumen Pendukung Kronologis:** [`docs/AI_WORKLOG.md`](AI_WORKLOG.md) · [`docs/AI_STAGE3_REVISION_REPORT.md`](AI_STAGE3_REVISION_REPORT.md) · [`docs/AI_STAGE3_REVISION_AUDIT.md`](AI_STAGE3_REVISION_AUDIT.md) · [`docs/AI_STAGE2_CJ_AUDIT_REPORT.md`](AI_STAGE2_CJ_AUDIT_REPORT.md) · [`docs/AI_CURRENT_STATE_AUDIT.md`](AI_CURRENT_STATE_AUDIT.md) · [`docs/DECISION_LOG.md`](DECISION_LOG.md) · [`docs/prototype/PROGRESS_REPORT.md`](prototype/PROGRESS_REPORT.md)
 
 Dokumen ini adalah sumber ringkasan tunggal (*single source of truth* ringkasan kerja) yang selalu diperbarui setelah setiap unit pekerjaan selesai agar pemilik proyek, ChatGPT (melalui GitHub), maupun AI coding agent di perangkat mana pun dapat langsung memahami posisi faktual proyek tanpa membaca riwayat chat lama.
 
@@ -32,7 +32,7 @@ Legenda status verifikasi:
 |---|---|---|
 | **Tahap 1 — Validasi PRD & App Flow** | `TERVERIFIKASI` (Selesai) | Seluruh dokumen spesifikasi inti (`PRD.md`, `APP_FLOW.md`, `ARCHITECTURE.md`, `DATA_MODEL.md`, `API_CONTRACT.md`, `SECURITY.md`, `TESTING.md`, `DECISION_LOG.md`) tersedia lengkap dan selaras dengan `D-01` s.d. `D-48`. |
 | **Tahap 2 — Sitemap, Eksplorasi Visual, & Design System Awal** | `TERVERIFIKASI` (Selesai sebagai baseline awal Tahap 3) | Sitemap `W01–W24` & `A01–A16`, matriks evaluasi akses 4 variabel, penanganan 3 kondisi identitas siswa, dan spesifikasi awal Design System telah terdokumentasi di `docs/UI_UX_GUIDELINES.md` (`D-44`..`D-48`). |
-| **Tahap 3 — Prototipe UI/UX dan Validasi Alur** | **TAHAP AKTIF** (`TERVERIFIKASI` — Misi C–J Terselesaikan Penuh, 167/167 Lulus Uji Otomatis Browser; `MENUNGGU PERSETUJUAN` Pemilik Produk) | Prototipe HTML/CSS/JS statis di `prototype/` telah disempurnakan: rich-text editor per rentang teks (`rich.js`), penyimpanan simulasi deterministik (`sim-store.js`), accordion expand/collapse di Dashboard Guru ("Perlu ditindaklanjuti" & "Ujian saya"), pengelompokan ujian per kelas (3A–6B) dengan progress bar, pengetikan nama bebas siswa tanpa penolakan roster (`D-49`), isolasi ID percobaan unik (`att-...`), sinkronisasi lintas Web ↔ Android, microinteraction Android (`android.css`), serta seluruh 167 pengujian otomatis di Microsoft Edge Headless **100% LULUS (0 Gagal, 0 Tidak Dapat Diuji)**. Dokumen baseline `PROJECT_BASELINE.md` tetap utuh 100%. |
+| **Tahap 3 — Prototipe UI/UX dan Validasi Alur** | **TAHAP AKTIF** (`TERVERIFIKASI` — Misi C–J & Penyempurnaan Visual Medtech Analytics UX Terselesaikan Penuh, 172/172 Lulus Uji Otomatis Browser; `MENUNGGU PERSETUJUAN` Pemilik Produk) | Prototipe HTML/CSS/JS statis di `prototype/` telah disempurnakan mengikuti arah visual referensi Medtech Analytics UX (`#F3F5F9` kanvas sejuk, `#FFFFFF` kartu bersih, `#3B5BDB` aksen biru-indigo, `#EDF2FF` sorotan navigasi aktif), bagian dapat diciutkan (*collapsible sections*) yang dimulai tertutup (*collapsed*) pada Dashboard Guru (`Perlu ditindaklanjuti`, `Ujian saya`) dan Dashboard Admin (`Perlu tindakan`), tata letak grid kartu per kelas (`.cls-grid > .cls-card`) di `Ujian saya` dengan satu status operasional non-redundan per ujian & aksi kontekstual, tabel terstruktur di `Ujian dan Soal` (`/exams`), rich-text editor per rentang teks (`rich.js`), penyimpanan simulasi deterministik (`sim-store.js`), serta seluruh **172 pengujian otomatis** di Microsoft Edge Headless **100% LULUS (0 Gagal, 0 Tidak Dapat Diuji)**. Dokumen baseline `PROJECT_BASELINE.md` tetap utuh 100%. |
 | **Tahap 4 — Struktur Proyek, Model Data Final, Kontrak API** | `BELUM DIKERJAKAN` | Belum ada skema SQL, migration database, kontrak OpenAPI rinci, atau struktur monorepo kode aplikasi. Dilarang dimulai sebelum Tahap 3 disetujui pemilik. |
 | **Tahap 5 s.d. Tahap 9 — Frontend, Backend, Android, Uji Beban, Deployment** | `BELUM DIKERJAKAN` | Belum ada kode Next.js, Node.js/Express, database PostgreSQL, maupun proyek Android native Kotlin di repositori. |
 
@@ -227,34 +227,28 @@ Seluruh item berikut berstatus `[TERBUKA]` di [`docs/DECISION_LOG.md`](DECISION_
 
 ## 12. Catatan Perubahan Terakhir
 
-- **Waktu:** `2026-10-25 11:46 WITA (UTC+8)`
+- **Waktu:** `2026-10-25 13:55 WITA (UTC+8)`
 - **Pekerjaan:**
-   - **Revisi Terpadu Stage 3 — Misi C s.d. J (Audit, Penyelesaian Penuh, & Verifikasi 167/167 Pengujian):**
-     - Menyelesaikan dan memverifikasi modul rich-text editor per rentang teks (`prototype/assets/rich.js`: Bold, Italic, Underline, ukuran font preset & khusus px pada kata terpilih, kombinasi format pada rentang yang sama, beberapa rentang berbeda dalam satu soal, penyisipan gambar base64 yang tidak menimpa teks terpilih, serta sanitasi HTML ketat).
-     - Menyelesaikan modul penyimpanan simulasi bersama dan pengacakan deterministik (`prototype/assets/sim-store.js`: `Sim.arrange` berbasis hash 53-bit cyrb53 pada ID soal/pilihan + seed percobaan, `Sim.stripKeys`, `Sim.addAttempt`, `Sim.updateAttempt`).
-     - Menyempurnakan Dashboard Guru & Pemantauan (`prototype/web/pages-3.js`, `prototype/assets/web.css`: accordion `Perlu ditindaklanjuti` & `Ujian saya` dengan `aria-expanded` dan ringkasan saat tertutup, pengelompokan ujian per kelas `3A–6B` dengan progress bar `.pbar`, serta integrasi percobaan simulasi siswa ke Pemantauan Guru dengan pemisahan status pengerjaan vs penilaian).
-     - Menyempurnakan simulasi Android Siswa (`prototype/android/android.js`, `prototype/assets/android.css`: input nama bebas tanpa penolakan roster `D-49`, ID percobaan unik sehingga nama siswa kembar tidak saling menimpa, sinkronisasi ujian baru dari Web Guru/Admin, pemetaan jawaban PG acak kembali ke `optId` asli, dan microinteraction tombol/opsi/transisi soal `.qcard.enter`).
-     - Menjalankan suite pengujian otomatis peramban nyata (`prototype/tests/run-tests.ps1` + `prototype/tests/stage3-tests.html`) dan memverifikasi hasil aktual **`167 pengujian: 167 LULUS, 0 GAGAL, 0 TIDAK DAPAT DIUJI`**.
+   - **Penyempurnaan Visual Stage 3 (Medtech Platform Dashboard Analytics UX Reference) & Verifikasi 172/172 Pengujian:**
+     - Menyempurnakan sistem desain dan permukaan antarmuka Web (`prototype/assets/tokens.css`, `prototype/assets/web.css`) mengikuti referensi visual **HALO LAB Medtech platform dashboard analytics UX**: kanvas halaman netral sejuk (`--bg-canvas: #F3F5F9`), permukaan kartu putih bersih (`--bg-surface: #FFFFFF`), border halus (`#E3E8F0`), bayangan berlapis halus, serta aksen utama biru-indigo terukur (`--accent` / `--web-primary: #3B5BDB`, `--accent-soft: #EDF2FF`).
+     - Mengatur bagian dapat diciutkan (*collapsible sections*) pada **Dashboard Guru (`W05`)** (`Perlu ditindaklanjuti` & `Ujian saya`) dan **Dashboard Admin (`W04`)** (`Perlu tindakan`) agar **dimulai dalam keadaan tertutup (`collapsed` / `aria-expanded="false"`) saat pertama kali dibuka**, menampilkan lencana jumlah dan ringkasan singkat saat tertutup, dapat dibuka/ditutup dengan klik pada header/chevron, serta mempertahankan status buka/tutup selama interaksi di halaman.
+     - Merancang ulang tampilan **`Ujian saya`** pada Dashboard Guru menjadi **grid kartu per kelas yang bersih dan responsif** (`.cls-grid > .cls-card.xg` untuk `Kelas 3A`, `Kelas 4A`, `Kelas 4B`, `Kelas 5A`, `Kelas 5B`), di mana setiap entri ujian (`.cls-exam`) hanya menampilkan **1 indikator status operasional non-redundan** (`Draf` untuk draf, atau status akses kelas `Belum dibuka` / `Sedang dibuka` / `Akses ditutup` / `Selesai` untuk ujian siap) beserta progres pengerjaan siswa (`.pbar`) dan tombol aksi kontekstual (`Pantau ujian`, `Tinjau`, `Lihat hasil`, `Lanjutkan`, `Pratinjau`).
+     - Menyelaraskan halaman **`Ujian dan Soal` (`/exams`, `W09`)** dengan desain tabel terstruktur (`examsTable`) yang konsisten dengan `Hasil dan Penilaian`, sembari mempertahankan tampilan kartu per kelas pada `Ujian saya` di Dashboard.
+     - Menjalankan suite pengujian otomatis peramban nyata (`prototype/tests/run-tests.ps1` + `prototype/tests/stage3-tests.html`) dan memverifikasi hasil aktual **`172 pengujian: 172 LULUS, 0 GAGAL, 0 TIDAK DAPAT DIUJI`**, serta mengambil 6 tangkapan layar verifikasi baru (`10` s.d. `15`).
 - **File Terdampak:**
-  - `prototype/assets/rich.js` *(dibuat baru & disempurnakan)*
-  - `prototype/assets/sim-store.js` *(dibuat baru & disempurnakan)*
+  - `prototype/assets/tokens.css` *(diperbarui)*
   - `prototype/assets/web.css` *(diperbarui)*
-  - `prototype/assets/android.css` *(diperbarui)*
-  - `prototype/web/index.html` *(diperbarui)*
   - `prototype/web/web-core.js` *(diperbarui)*
+  - `prototype/web/pages-1.js` *(diperbarui)*
   - `prototype/web/pages-3.js` *(diperbarui)*
-  - `prototype/android/index.html` *(diperbarui)*
-  - `prototype/android/android.js` *(diperbarui)*
-  - `prototype/tests/stage3-tests.html` *(diperbarui — 167 asersi)*
-  - `docs/DECISION_LOG.md` *(diperbarui — `D-49`)*
-  - `docs/AI_STAGE2_CJ_AUDIT_REPORT.md` *(dibuat baru & diperbarui)*
-  - `docs/AI_CURRENT_STATE_AUDIT.md` *(dibuat baru & diperbarui)*
+  - `prototype/tests/stage3-tests.html` *(diperbarui — 172 asersi)*
   - `docs/prototype/PROGRESS_REPORT.md` *(diperbarui)*
+  - `docs/AI_STAGE3_REVISION_REPORT.md` *(diperbarui)*
   - `docs/AI_PROJECT_STATE.md` *(diperbarui)*
   - `docs/AI_WORKLOG.md` *(diperbarui)*
 - **Hasil Pemeriksaan:**
   - `PROJECT_BASELINE.md` dipastikan tidak berubah sama sekali (`31.455 byte`, `0 diff`).
-  - Suite uji otomatis `prototype/tests/run-tests.ps1` di Microsoft Edge Headless menghasilkan **`RINGKASAN: 167 pengujian | LULUS 167 | GAGAL 0 | TIDAK DAPAT DIUJI 0`**.
+  - Suite uji otomatis `prototype/tests/run-tests.ps1` di Microsoft Edge Headless menghasilkan **`RINGKASAN: 172 pengujian | LULUS 172 | GAGAL 0 | TIDAK DAPAT DIUJI 0`**.
 
 ---
 

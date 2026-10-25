@@ -175,3 +175,32 @@ Dokumen ini mencatat riwayat pekerjaan proyek **EduExam** secara kronologis dan 
   - **`RINGKASAN: 167 pengujian | LULUS 167 | GAGAL 0 | TIDAK DAPAT DIUJI 0`**.
 - **Integritas Dokumen Acuan:**
   - [`PROJECT_BASELINE.md`](../PROJECT_BASELINE.md) 100% utuh tanpa perubahan (`31.455 byte`, `0 diff`).
+
+---
+
+## [2026-10-25 13:55 WITA] — Penyempurnaan Visual Stage 3 (Medtech Analytics UX Reference), Collapsible Dashboards, & Class Card Grid pada "Ujian saya" (172/172 Lulus)
+
+- **Tujuan Pekerjaan:**
+  - Menyempurnakan tampilan visual Website Admin dan Guru pada prototipe Stage 3 mengacu pada referensi desain utama **HALO LAB Medtech platform dashboard analytics UX** (`https://dribbble.com/shots/19419939-Medtech-platform-dashboard-analytics-UX`) tanpa mengubah arsitektur informasi, domain pendidikan sekolah, maupun aturan `PROJECT_BASELINE.md`.
+  - Menerapkan perilaku bagian dapat diciutkan (*collapsible sections*) yang **dimulai tertutup (*collapsed*) saat Dashboard pertama kali dibuka** pada Dashboard Guru (`Perlu ditindaklanjuti`, `Ujian saya`) dan Dashboard Admin (`Perlu tindakan`).
+  - Merancang ulang penyajian **`Ujian saya`** pada Dashboard Guru menjadi **grid kartu per kelas (`.cls-grid > .cls-card`)** dengan satu status operasional non-redundan per ujian dan tombol aksi kontekstual.
+  - Menyelaraskan halaman **`Ujian dan Soal` (`/exams`, `W09`)** dengan komponen tabel terstruktur yang konsisten dengan `Hasil dan Penilaian`.
+- **Pekerjaan yang Dilakukan:**
+  1. **Penyempurnaan Sistem Token & Visual (`prototype/assets/tokens.css` & `prototype/assets/web.css`):**
+     - Memperbarui kanvas halaman (`--bg-canvas: #F3F5F9`), permukaan kartu putih bersih (`--bg-surface: #FFFFFF`), permukaan sekunder (`--bg-subtle: #F8FAFC`), border halus (`--border: #E3E8F0`), radius sudut (`--radius-md: 10px`, `--radius-lg: 12px`), bayangan berlapis halus, serta warna aksen utama biru-indigo (`--accent` / `--web-primary: #3B5BDB`, `--accent-hover: #2B44B8`, `--accent-soft: #EDF2FF`).
+     - Menyempurnakan sorotan menu aktif pada sidebar (`.nav-item.on`), tanda merek (`.brand-mark`), kontainer bagian dapat diciutkan (`.acc`, `.acc-h`, `.acc-chev`, `.acc-n`, `.acc-sum`, `.acc-b`), serta tata letak responsif grid kartu kelas (`.cls-grid`, `.cls-card`, `.cls-card-h`, `.cls-exam`).
+  2. **Perilaku Collapsible Default-Collapsed pada Dashboard Guru & Admin (`prototype/web/pages-3.js`, `prototype/web/pages-1.js`, `prototype/web/web-core.js`):**
+     - Mengatur `accOpen = { todo: false, mine: false, adminTodo: false }` dan menyediakan `A.resetAcc()` yang dipanggil saat login baru atau pergantian peran agar `Perlu ditindaklanjuti` (Guru), `Ujian saya` (Guru), dan `Perlu tindakan` (Admin) selalu dimulai tertutup (`aria-expanded="false"`) saat Dashboard pertama kali dimasuki, sekaligus mempertahankan status buka/tutup pilihan pengguna selama berinteraksi di halaman.
+  3. **Grid Kartu Per Kelas di `Ujian saya` & Status Non-Redundan (`prototype/web/pages-3.js`):**
+     - Mengubah `groupedExams(mine)` untuk merender `.cls-grid` berisi kartu kelas (`.cls-card.xg`) dengan judul kelas (`.cls-card-h.xg-h`), lencana jumlah ujian (`2 ujian`), dan daftar ujian di dalam kelas (`.cls-exam`).
+     - Menghilangkan duplikasi dua status berdampingan pada satu ujian di dalam `Ujian saya`: setiap `.cls-exam` hanya menampilkan **1 indikator status** (`Draf` bila masih draf, atau status akses kelas `Belum dibuka` / `Sedang dibuka` / `Akses ditutup` / `Selesai` bila sudah siap), disertai informasi pengerjaan siswa (`3 mulai · 2 mengumpulkan` + `.pbar`) dan aksi kontekstual (`Pantau ujian`, `Tinjau`, `Lihat hasil`, `Lanjutkan`, `Pratinjau`).
+  4. **Penyelarasan Tabel `Ujian dan Soal` (`/exams`, `W09`):**
+     - Menambahkan fungsi `examsTable(mine)` pada halaman `/exams` (`W09`) sehingga daftar master ujian Guru disajikan dalam tabel terstruktur yang selaras dengan `Hasil dan Penilaian`.
+  5. **Pengujian Otomatis & Verifikasi Visual (`prototype/tests/stage3-tests.html`):**
+     - Memperbarui dan memperluas pengujian otomatis menjadi **172 pengujian** (termasuk verifikasi state awal collapsed di Dashboard Admin & Guru, fungsi expand/collapse, keunikan 1 status `.st` per entri kartu ujian, aksi kontekstual, dan ketiadaan overflow horizontal pada `390px` & `768px` baik saat tertutup maupun terbuka).
+     - Mengambil dan memeriksa 6 tangkapan layar baru (`10-teacher-dashboard-collapsed`, `11-teacher-dashboard-expanded-cards`, `12-admin-dashboard-collapsed`, `13-admin-dashboard-expanded`, `14-teacher-exams-table`, `15-tablet-teacher-dashboard-cards`).
+- **Hasil Pengujian Aktual:**
+  - Eksekusi `powershell -ExecutionPolicy Bypass -File prototype/tests/run-tests.ps1 -Port 8780`:
+  - **`RINGKASAN: 172 pengujian | LULUS 172 | GAGAL 0 | TIDAK DAPAT DIUJI 0`**.
+- **Integritas Dokumen Acuan:**
+  - [`PROJECT_BASELINE.md`](../PROJECT_BASELINE.md) 100% utuh tanpa perubahan (`31.455 byte`, `0 diff`).

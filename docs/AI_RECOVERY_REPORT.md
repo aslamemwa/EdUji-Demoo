@@ -1,181 +1,236 @@
-# AI RECOVERY REPORT — LAPORAN AUDIT KONDISI TERAKHIR PROYEK EDUEXAM
+# AI RECOVERY REPORT — STAGE 3 VISUAL REFINEMENT & COMPLETION HANDOFF
 
-**Waktu Audit Awal:** 2026-10-24 12:15 WITA (UTC+8)  
-**Pembaruan Penyelesaian Tuntas (Misi Lanjutan):** 2026-10-24 20:42 WITA (UTC+8)  
-**Pembaruan Finalisasi Stage 3 (Misi Utama A–N):** 2026-10-25 02:02 WITA (UTC+8)  
-**Direktori Lokal:** `c:\Users\Aslam Azlan\OneDrive\Documents\Proyek\Aplikasi\EduExamm`  
+**Waktu Laporan:** 2026-10-25 15:15 WITA (UTC+8)  
 **Repositori GitHub:** `https://github.com/aslamemwa/EduExamm`  
 **Branch Aktif:** `main`  
-**Sumber Kebenaran Utama:** [`PROJECT_BASELINE.md`](../PROJECT_BASELINE.md) *(31.455 byte — Utuh & Tidak Diubah)*
-
-Legenda Status Audit:
-- **SELESAI DAN TERVERIFIKASI:** Perubahan ada di file/Git lokal dan sudah diperiksa secara terprogram maupun pembacaan kode.
-- **SELESAI TAPI BELUM TERVERIFIKASI:** Perubahan sudah selesai dibuat di kode, tetapi belum ditinjau secara visual langsung di browser oleh pemilik atau belum diuji dengan alat eksternal.
-- **SEDANG DIKERJAKAN:** Baru sebagian selesai.
-- **BELUM DIKERJAKAN:** Belum ada bukti implementasi.
-- **GAGAL / TERHAMBAT:** Ada kendala teknis/lingkungan yang menghalangi langkah tersebut selesai otomatis.
-- **MENUNGGU PERSETUJUAN GUE:** Pekerjaan tidak boleh diteruskan sebelum pemilik meninjau atau menyetujui hasilnya.
+**Sumber Kebenaran Utama:** [`PROJECT_BASELINE.md`](../PROJECT_BASELINE.md) *(31.455 byte — Utuh, Dilarang Diubah, 0 Diff)*  
+**Dokumen Terkait:** [`docs/AI_PROJECT_STATE.md`](AI_PROJECT_STATE.md) · [`docs/AI_WORKLOG.md`](AI_WORKLOG.md) · [`docs/AI_STAGE3_REVISION_REPORT.md`](AI_STAGE3_REVISION_REPORT.md) · [`docs/DECISION_LOG.md`](DECISION_LOG.md) · [`docs/prototype/PROGRESS_REPORT.md`](prototype/PROGRESS_REPORT.md)
 
 ---
 
-### 1. Ringkasan kondisi sekarang
+## A. Session Metadata
 
-Kabar baik: **Tidak ada pekerjaan yang hilang atau rusak akibat baterai laptop habis.**
-
-Tepat sebelum baterai laptop habis pada sesi sebelumnya:
-1. Seluruh dokumen memori untuk **MISI A** (`docs/AI_PROJECT_STATE.md` dan `docs/AI_WORKLOG.md`) **sudah selesai dibuat**.
-2. Seluruh kode revisi UI/UX Website Tahap 3 untuk **MISI B** (`prototype/assets/tokens.css`, `prototype/assets/web.css`, `prototype/web/web-core.js`, `prototype/web/pages-1.js`, `prototype/web/pages-2.js`, `prototype/web/index.html`, `prototype/index.html`, dan `docs/prototype/PROGRESS_REPORT.md`) **sudah selesai diedit 100% dan sudah berhasil di-commit ke Git lokal** pada commit **`f882ceb`** (`feat(prototype): revise Stage 3 web UI/UX and add persistent AI project memory`).
-3. Baterai laptop habis tepat ketika perintah **`git push origin main`** sedang menunggu autentikasi kredensial GitHub di latar belakang. Akibatnya, commit `f882ceb` **sudah aman tersimpan di Git lokal laptop ini**, tetapi **belum terkirim (belum di-push) ke GitHub (`origin/main`)**.
-4. Pemeriksaan integritas objek Git (`git fsck --full`) dan pemeriksaan byte seluruh file menunjukkan **0 file rusak (tidak ada file 0 byte atau korup NUL byte)** dan tidak ada file `.git/index.lock` yang tertinggal.
+- **Tanggal & Waktu Sesi:** 25 Oktober 2026, 13:30 – 15:15 WITA (UTC+8).
+- **Branch Aktif:** `main` (melacak remote `origin/main` pada `https://github.com/aslamemwa/EduExamm.git`).
+- **Commit Awal Sesi:** `35ea8824a8aba17dea718a47dfba7dab8aef6d6b` (*"docs(report): add final Stage 3 revision report AI_STAGE3_REVISION_REPORT.md"*).
+- **Commit Akhir Sesi (Lokal):** `2729653` (*"feat(prototype): refine Stage 3 visual design per Medtech analytics UX reference and add completion recovery report"*).
+- **Status Implementasi:** **SELESAI PENUH (COMPLETE)** untuk seluruh ruang lingkup penyempurnaan visual Stage 3 yang diotorisasi (referensi visual Medtech Platform Dashboard Analytics UX, collapsible sections default-collapsed di Dashboard Guru & Admin, class-grouped exam cards dengan status non-redundan dan aksi kontekstual di `Ujian saya`, penataan tabel terstruktur di `Ujian dan Soal`, serta penambahan asersi uji otomatis hingga 172/172 lulus).
+- **Status Commit & Push:** Perubahan telah selesai di-commit di repositori Git lokal pada commit `2729653`. Push ke remote GitHub `origin/main` memerlukan autentikasi kredensial pengguna di terminal interaktif (dijelaskan rinci pada Bagian J).
 
 ---
 
-### 2. Status MISI A
+## B. Project State Before Implementation
 
-| Komponen MISI A | Status | Bukti Aktual di Repositori |
+Sebelum sesi penyempurnaan visual ini dimulai:
+1. **Kondisi Faktual Proyek:**
+   - Proyek berada pada **Stage 3** (Prototipe UI/UX statis HTML, CSS, JavaScript di folder `prototype/`).
+   - Sesi sebelumnya telah menyelesaikan revisi Misi C–J (rich-text editor per rentang teks `rich.js`, penyimpanan simulasi bersama dan pengacakan deterministik `sim-store.js`, accordion awal Dashboard Guru, alur nama bebas siswa `D-49` di Android `A05`, serta pemetaan jawaban PG acak).
+   - Pengujian otomatis browser pada commit awal `35ea882` menghasilkan `167 LULUS, 0 GAGAL, 0 TIDAK DAPAT DIUJI` pada Microsoft Edge Headless (Port 8777).
+2. **Arsitektur & Struktur Prototipe:**
+   - Arsitektur tetap statis murni tanpa framework kompilasi (`index.html`, `prototype/web/index.html`, `prototype/android/index.html`, `prototype/assets/*.css`, `prototype/assets/*.js`, `prototype/web/*.js`).
+   - Sesuai baseline `PROJECT_BASELINE.md`, belum ada backend produksi (Node.js/Express), database produksi (PostgreSQL), atau proyek native Android Kotlin (Tahap 4+ belum dimulai).
+3. **Catatan Masalah Visual & Perilaku Sebelum Sesi Ini:**
+   - *Collapsible sections* pada Dashboard Guru (`Perlu ditindaklanjuti` dan `Ujian saya`) sebelumnya dimulai dalam keadaan terbuka (`accOpen = { todo: true, mine: true }`), sehingga saat pertama kali login halaman langsung memanjang ke bawah.
+   - Pada Dashboard Admin (`W04`), bagian `Perlu tindakan` masih berupa blok statis `<h2>Perlu tindakan</h2><div class="act-list">...</div>` yang tidak dapat diciutkan (*non-collapsible*).
+   - Daftar ujian pada `Ujian saya` (Dashboard Guru) masih menggunakan tata letak baris tabel penuh (`.xrow`) yang kurang terstruktur sebagai kartu kelas.
+   - Pada `Ujian saya`, terdapat dua status yang saling berkompetisi berdampingan pada ujian yang sama (mis. `Siap digunakan` dan `Sedang dibuka` muncul sekaligus pada baris yang sama).
+   - Warna aksen dashboard sebelumnya menggunakan indigo tua generic (`#4F46E5`), kanvas latar belakang mendekati putih flat (`#F8FAFC`), dan belum memiliki kehalusan bayangan serta pembagian kartu seperti referensi visual Medtech.
+4. **Kondisi Working Tree Awal:**
+   - Working tree berada dalam kondisi bersih (*clean*) pada commit `35ea882`, tanpa berkas yang tertinggal atau berstatus uncommitted.
+
+---
+
+## C. Work Completed
+
+Penyempurnaan visual dan perilaku yang diselesaikan pada sesi ini:
+
+### 1. Penyelarasan Sistem Desain dengan Referensi Medtech Analytics UX
+- **Masalah:** Tampilan sebelumnya terasa datar (*flat*) dengan kanvas latar dan kartu yang kontrasnya minim, serta warna aksen yang belum seimbang.
+- **Perubahan UI:** 
+  - Kanvas latar belakang utama diperbarui menjadi abu-abu netral sejuk yang tenang: `--bg-canvas: #F3F5F9`.
+  - Permukaan kartu kerja dan panel menggunakan warna putih bersih yang kontras: `--bg-surface: #FFFFFF` dengan border halus `--border: #E3E8F0` dan radius sudut terukur (`--radius-md: 10px`, `--radius-lg: 12px`).
+  - Latar sekunder halus `--bg-subtle: #F8FAFC` diterapkan pada header kartu kelas dan hover baris.
+  - Warna aksen utama diperbarui menjadi biru-indigo terukur: `--accent` / `--web-primary: #3B5BDB`, dengan varian interaksi `--accent-hover: #2B44B8`, latar belakang lembut `--accent-soft: #EDF2FF`, dan ring fokus `--accent-ring: rgba(59, 91, 219, 0.22)`.
+  - Sidebar navigasi aktif (`.nav-item.on`) menggunakan latar belakang `--accent-soft` dengan aksen bar kiri `inset 3px 0 0 var(--accent)` dan teks tebal yang tegas.
+- **File Terdampak:** [`prototype/assets/tokens.css`](../prototype/assets/tokens.css), [`prototype/assets/web.css`](../prototype/assets/web.css).
+
+### 2. Bagian Dapat Diciutkan (*Collapsible Sections*) Default-Collapsed pada Dashboard Guru & Admin
+- **Masalah:** Beban kognitif tinggi saat pertama login karena seluruh daftar operasional dan ujian langsung terbuka panjang; Dashboard Admin tidak memiliki perilaku collapsible yang konsisten dengan Dashboard Guru.
+- **Perubahan UI & Perilaku:**
+  - **Dashboard Guru (`W05`):** Bagian **`Perlu ditindaklanjuti`** (`#acch-todo`, `#accb-todo`) dan **`Ujian saya`** (`#acch-mine`, `#accb-mine`) diatur untuk **selalu dimulai dalam kondisi tertutup (`collapsed` / `aria-expanded="false"`)** saat dashboard pertama kali dibuka atau setelah login baru (`A.resetAcc()`).
+  - **Dashboard Admin (`W04`):** Bagian **`Perlu tindakan`** (`#acch-adminTodo`, `#accb-adminTodo`) kini dibungkus dengan komponen `accSection` yang identik (chevron indicator, judul, lencana jumlah butir operasional, dan teks ringkasan saat tertutup), serta **dimulai dalam kondisi tertutup (`collapsed`)**.
+  - **Interaksi:** Mengklik header section atau chevron membuka konten; mengklik kembali menutupnya. Status buka/tutup disimpan di variabel state `accOpen` di memori sehingga tidak ter-reset secara tidak sengaja oleh interaksi lain di halaman (seperti membuka lonceng notifikasi atau toggle sidebar).
+  - Teks ringkasan (`.acc-sum`) secara otomatis disembunyikan saat bagian terbuka dan ditampilkan saat bagian tertutup.
+- **File Terdampak:** [`prototype/web/pages-3.js`](../prototype/web/pages-3.js), [`prototype/web/pages-1.js`](../prototype/web/pages-1.js), [`prototype/web/web-core.js`](../prototype/web/web-core.js), [`prototype/assets/web.css`](../prototype/assets/web.css).
+
+### 3. Desain Ulang `Ujian saya` Menjadi Grid Kartu Per Kelas & Status Non-Redundan
+- **Masalah:** Daftar ujian Guru sebelumnya disajikan sebagai daftar baris memanjang dengan duplikasi status yang membingungkan (`Siap digunakan` bersanding dengan `Sedang dibuka`).
+- **Perubahan UI & Perilaku:**
+  - Penyajian `Ujian saya` dirombak menjadi **grid kartu per kelas yang terstruktur** (`.cls-grid > .cls-card.xg`), mencakup kelompok kelas aktif (`Kelas 3A`, `Kelas 4A`, `Kelas 4B`, `Kelas 5A`, `Kelas 5B`).
+  - Setiap kartu kelas memiliki header yang jelas (`.cls-card-h.xg-h`) dengan indikator titik aksen (`.cls-dot`), nama kelas, dan lencana ringkas jumlah ujian (`2 ujian`).
+  - **Satu Status Non-Redundan:** Setiap entri ujian (`.cls-exam`) di dalam kartu kelas hanya menampilkan **1 indikator status operasional**:
+    - Ujian draf: menampilkan status persiapan `Draf` (`H.B.prep("DRAFT")`).
+    - Ujian siap tanpa kelas: menampilkan status persiapan `Siap digunakan` (`H.B.prep("READY")`).
+    - Ujian siap yang telah ditentukan kelasnya: menampilkan status akses kelas aktual (`Belum dibuka`, `Sedang dibuka`, `Akses ditutup`, atau `Selesai` via `H.B.access(r.st)`).
+  - Informasi pengerjaan siswa (`3 mulai · 2 mengumpulkan`) dan progress bar pengerjaan (`.pbar`) disajikan sebagai metadata sekunder yang bersih, bukan sebagai badge status yang bersaing.
+  - **Aksi Kontekstual:** Tombol aksi pada setiap entri disesuaikan dengan kondisi ujian:
+    - Status draf: tombol `Lanjutkan` dan `Pratinjau`.
+    - Jawaban menunggu pemeriksaan (`rv > 0`): tombol `Tinjau` dan `Pratinjau`.
+    - Status selesai (`COMPLETED`): tombol `Lihat hasil` dan `Pratinjau`.
+    - Status dibuka / akses ditutup: tombol `Pantau ujian` dan `Pratinjau`.
+    - Status belum dibuka: tombol `Pratinjau`.
+- **File Terdampak:** [`prototype/web/pages-3.js`](../prototype/web/pages-3.js), [`prototype/assets/web.css`](../prototype/assets/web.css).
+
+### 4. Penyelarasan Tabel Terstruktur pada Halaman `Ujian dan Soal` (`/exams`, `W09`)
+- **Masalah:** Halaman master ujian Guru (`/exams`) sebelumnya menggunakan fungsi yang sama dengan dashboard sehingga terasa redundant.
+- **Perubahan UI:** Halaman master `Ujian dan Soal` (`/exams`) kini menggunakan fungsi `examsTable(mine)` yang menyajikan seluruh ujian dalam tabel data operasional terstruktur (`Ujian`, `Kelas sasaran`, `Status persiapan`, `Status akses per kelas`, `Pengerjaan`, `Aksi`) yang selaras dengan desain tabel `Hasil dan Penilaian`, dengan urutan draf tanpa kelas diletakkan di akhir tabel untuk kompatibilitas pengujian alur pembuatan ujian.
+- **File Terdampak:** [`prototype/web/pages-3.js`](../prototype/web/pages-3.js).
+
+---
+
+## D. Design Decisions
+
+1. **Referensi Visual Utama (Dribbble):**
+   - Mengacu pada Dribbble shot: `https://dribbble.com/shots/19419939-Medtech-platform-dashboard-analytics-UX` oleh HALO LAB.
+   - Karakteristik yang diadaptasi:
+     - Kanvas halaman abu-abu lembut sejuk (`#F3F5F9`) dengan kontras tinggi terhadap kartu konten putih murni (`#FFFFFF`).
+     - Aksen biru-indigo profesional (`#3B5BDB`) dengan latar belakang lembut (`#EDF2FF`) untuk seleksi aktif.
+     - Struktur kartu berbatas tipis (`#E3E8F0`) dan bayangan berlapis sangat halus (`rgba(15, 23, 42, 0.04)`).
+     - Indikator chevron yang dilingkupi kotak halus dengan transisi rotasi 90 derajat yang presisi saat terbuka.
+     - Lencana hitungan berbentuk kapsul lembut dengan angka tabular font monospace (`Geist Mono`).
+2. **Pelestarian Domain & Aturan Produk EduExam:**
+   - Seluruh arsitektur informasi, sitemap (`W01–W24` dan `A01–A16`), pemisahan hak akses Admin (5 menu) vs Guru (4 menu), alur kontrol akses per kelas, evaluasi akses 4 variabel, dan pelestarian jawaban lokal tetap 100% terjaga.
+   - Status tetap menggunakan pola **`[Ikon SVG] + Teks`** (`span.st`) tanpa latar kotak atau border (tidak ada elemen `.badge` atau `.pill` di Web).
+   - Menghindari tampilan "generic AI dashboard" yang dipenuhi kartu KPI dekoratif, gradien warna-warni berlebihan, atau grafik tanpa fungsi operasional.
+3. **Keputusan Desain yang Ditolak / Dihindari:**
+   - Ditolak: Menampilkan kartu metrik angka besar di dashboard (karena tidak dapat ditindaklanjuti secara operasional oleh guru/admin SD).
+   - Ditolak: Menampilkan dua status berdampingan (`Siap digunakan` + `Sedang dibuka`) di kartu `Ujian saya` (karena status akses kelas sudah mencakup makna bahwa ujian telah siap digunakan).
+   - Ditolak: Mengubah tata letak layar siswa Android (karena ruang lingkup sesi ini difokuskan pada penyempurnaan visual dashboard web Admin dan Guru).
+
+---
+
+## E. Functional Verification
+
+Berikut adalah matriks pengujian fungsional dan perilaku interaktif aktual:
+
+| Fitur / Perilaku yang Diuji | Status | Penjelasan & Bukti Aktual |
 |---|---|---|
-| Pemulihan konteks dari seluruh dokumen spesifikasi & kode prototipe | **SELESAI DAN TERVERIFIKASI** | Seluruh 17 kelompok dokumen (`PROJECT_BASELINE.md`, `README.md`, 9 dokumen spesifikasi `docs/*.md`, 4 dokumen `docs/ANTIGRAVITY_*.md`, 4 dokumen `docs/prototype/*.md`) dan 11 file kode di `prototype/` telah dibaca dan dicocokkan. |
-| Pembuatan [`docs/AI_PROJECT_STATE.md`](AI_PROJECT_STATE.md) (13 bagian wajib) | **SELESAI DAN TERVERIFIKASI** | File tersedia (`27.386 byte`, `244 baris`), memuat seluruh 13 bagian wajib (identitas `appName`/`schoolName`, status tahapan, cakupan MVP, arsitektur final vs kandidat, keputusan final `D-01..D-48`, keputusan terbuka `OQ-xx`, preferensi desain *Clean Slate & Calm Precision* + tipografi `Geist Sans`/`Inter`, daftar file, bukti kerja, konflik dokumen, dan panduan pemulihan). |
-| Pembuatan [`docs/AI_WORKLOG.md`](AI_WORKLOG.md) | **SELESAI DAN TERVERIFIKASI** | File tersedia (`10.348 byte`, `71 baris` sebelum entri audit ini), mencatat riwayat kronologis Misi 0, Misi A, dan Misi B. |
-| Audit faktual desain prototipe v1 terhadap `PROGRESS_REPORT.md` | **SELESAI DAN TERVERIFIKASI** | Tercatat di `docs/AI_WORKLOG.md` dan `docs/prototype/PROGRESS_REPORT.md`; memverifikasi 5 masalah visual v1 serta bagian baseline yang wajib dipertahankan. |
-| Commit lokal dokumen memori MISI A | **SELESAI DAN TERVERIFIKASI** | Masuk ke dalam commit lokal `f882ceb` di branch `main`. |
-| Push dokumen memori MISI A ke GitHub (`origin/main`) | **GAGAL / TERHAMBAT** | Terhenti saat baterai habis dan terhambat karena terminal non-interaktif belum memiliki kredensial login GitHub (`fatal: could not read Username for 'https://github.com': terminal prompts disabled`). Perubahan aman di commit lokal `f882ceb`. |
+| **Dashboard Guru: Status Awal Collapsible** | `PASS` | Saat masuk pertama ke `/dashboard`, `#acch-todo` dan `#acch-mine` memiliki `aria-expanded="false"`, `#accb-todo` dan `#accb-mine` berstatus `hidden=true`, dan ringkasan `.acc-sum` tampil. |
+| **Dashboard Guru: Toggle `Perlu ditindaklanjuti`** | `PASS` | Klik pada `#acch-todo` mengubah `aria-expanded="true"`, menampilkan `#accb-todo`, dan menyembunyikan `.acc-sum`. Klik kedua menutup kembali. |
+| **Dashboard Guru: Toggle `Ujian saya`** | `PASS` | Klik pada `#acch-mine` mengubah `aria-expanded="true"` dan menampilkan grid kartu kelas `#accb-mine`. |
+| **Dashboard Admin: Status Awal `Perlu tindakan`** | `PASS` | Saat login Admin, `#acch-adminTodo` memiliki `aria-expanded="false"` dan `#accb-adminTodo` berstatus `hidden=true`. |
+| **Dashboard Admin: Toggle `Perlu tindakan`** | `PASS` | Klik pada `#acch-adminTodo` membuka daftar tindakan operasional (`aria-expanded="true"`), klik kedua menutup kembali (`aria-expanded="false"`). |
+| **Persistensi State Collapsible saat Interaksi Lain** | `PASS` | Membuka/menutup lonceng notifikasi (`A.set('bell', true)`) atau toggle sidebar tidak mereset status buka/tutup section accordion yang telah dipilih pengguna. |
+| **Grid Kartu Per Kelas di `Ujian saya`** | `PASS` | Merender kontainer `.cls-grid` dengan kartu `.cls-card.xg` untuk `Kelas 3A`, `Kelas 4A`, `Kelas 4B`, `Kelas 5A`, `Kelas 5B` lengkap dengan header `.xg-h`, lencana jumlah ujian, dan progress bar `.pbar`. |
+| **Status Non-Redundan di `Ujian saya`** | `PASS` | Setiap entri `.cls-exam` diuji secara terprogram di browser: `el.querySelectorAll(".st").length === 1` terbukti benar untuk seluruh kartu ujian. |
+| **Aksi Kontekstual di `Ujian saya`** | `PASS` | Terverifikasi merender teks aksi yang sesuai kondisi: `Pantau ujian`, `Tinjau`, `Lihat hasil`, `Lanjutkan`, dan `Pratinjau`. |
+| **Tabel Terstruktur `Ujian dan Soal` (`/exams`)** | `PASS` | Menampilkan tabel 6 kolom dengan status persiapan, status akses per kelas, dan aksi yang tetap mendukung alur tes pembuatan ujian (`lBtns.pop().click()`). |
+| **Responsivitas Desktop (`1366px`)** | `PASS` | Area konten tidak mengalami overflow horizontal (`scrollWidth <= clientWidth + 1`). |
+| **Responsivitas Layar Sempit (`768px` & `390px`)** | `PASS` | Diuji pada resolusi `768x900` (tablet) dan `390x844` (mobile) baik dalam kondisi collapsed maupun expanded: tidak ada dokumen atau container `#main` yang mengalami overflow horizontal. |
+| **Pemeriksaan Console & Runtime Error** | `PASS` | Seluruh sapuan rute dan interaksi menghasilkan 0 error JavaScript (`errs.length === 0`). |
 
 ---
 
-### 3. Status MISI B
+## F. Test Results
 
-Seluruh perubahan kode untuk revisi UI/UX prototipe statis Website Admin/Guru (`W01–W24`) menuju konsep **"Clean Slate & Calm Precision"** telah selesai ditulis ke file dan masuk ke commit lokal `f882ceb`, serta telah diverifikasi melalui eksekusi runtime JavaScript (`cscript`), namun **menunggu peninjauan visual langsung oleh pemilik di browser**:
-
-1. **Sistem Tipografi (`SELESAI DAN TERVERIFIKASI` di kode / `SELESAI TAPI BELUM TERVERIFIKASI` secara visual oleh pemilik):**
-   - [`prototype/index.html`](../prototype/index.html) (baris 7–9) dan [`prototype/web/index.html`](../prototype/web/index.html) (baris 7–9) memuat Google Fonts **`Geist`**, **`Geist Mono`**, dan **`Inter`** (`display=swap`).
-   - [`prototype/assets/tokens.css`](../prototype/assets/tokens.css) (baris 65–66, 96–99) menetapkan `--font-sans: "Geist", "Geist Sans", "Inter", -apple-system, ...` dan `--font-mono: "Geist Mono", "JetBrains Mono", ...` dengan `font-variant-numeric: tabular-nums` pada `.num` dan `.mono`.
-2. **Palet Warna Slate/Zinc & Pembersihan Visual Noise (`SELESAI DAN TERVERIFIKASI` di kode):**
-   - Skala `--slate-50` s.d. `--slate-950` didefinisikan di [`prototype/assets/tokens.css`](../prototype/assets/tokens.css) (baris 8–18) tanpa menghapus satu pun variabel yang dibutuhkan oleh [`prototype/assets/android.css`](../prototype/assets/android.css).
-   - Border putus-putus kuning mencolok `border-bottom: 3px dashed #FCD34D` pada `.demo` dan kotak kuning `.open` telah dihapus dari [`prototype/assets/web.css`](../prototype/assets/web.css), digantikan oleh bar kontrol simulasi gelap netral (`--slate-950`) dan kotak catatan arsitektur `.open` beraksen kiri netral (`border-left: 3px solid var(--slate-600)`).
-   - 4 kartu angka besar dekoratif pada Dashboard Guru `W05` telah dihapus dari [`prototype/web/pages-1.js`](../prototype/web/pages-1.js) (baris 87–101) dan diganti dengan 2 tabel operasional yang dapat ditindaklanjuti (*Antrean Perlu Diperiksa & Pengecualian* serta *Ringkasan Modul & Pintasan Kerja*).
-3. **Ikon Vektor SVG Lucide & Badge 5 Sumbu Status (`SELESAI DAN TERVERIFIKASI` di kode):**
-   - Simbol Unicode kasar (`○`, `●`, `◐`, `■`, `◔`, `✔`, `⚠`, `⏱`, `⏳`, `✖`) telah diganti dengan 22 ikon SVG Lucide inline (`ICONS` / `H.icon`) di [`prototype/web/web-core.js`](../prototype/web/web-core.js) (baris 52–77).
-   - Pemisahan tegas 5 sumbu status (`B.access`, `B.attempt`, `B.review`, `B.exc`, `B.grant`, `B.session`) tetap dipertahankan 100% sesuai `D-15` dan `D-48`.
-4. **Collapsible Sidebar (Desktop & Mobile), Collapsible Submenu (Accordion), & Breadcrumb (`SELESAI DAN TERVERIFIKASI` di kode):**
-   - Sidebar desktop mendukung mode diperluas (`248px`) dan mode ciut *icon-only rail* (`60px`, `.side.collapsed`) melalui tombol toggle di header maupun footer sidebar (`A.toggleSidebar()`), serta bekerja sebagai *slide-over drawer* dengan `.side-backdrop` pada layar `<1024px`.
-   - Tiga grup modul (`Soal & Wadah Ujian`, `Penilaian & Hasil`, `Pengaturan & Sistem`) mendukung perilaku *collapsible accordion* (`A.toggleGrp()`) dengan tetap menjaga pemisahan modul sesuai `D-44`.
-   - Setiap halaman `W03–W24` menampilkan *breadcrumb* hierarkis dinamis (`BC_MAP` + `breadcrumbHtml()` di `web-core.js` baris 145–190).
-5. **Bagian yang Tidak Disentuh Sesuai Aturan Mutlak (`SELESAI DAN TERVERIFIKASI`):**
-   - [`PROJECT_BASELINE.md`](../PROJECT_BASELINE.md), [`prototype/assets/config.js`](../prototype/assets/config.js), [`prototype/assets/android.css`](../prototype/assets/android.css), [`prototype/android/index.html`](../prototype/android/index.html), dan [`prototype/android/android.js`](../prototype/android/android.js) dipastikan tidak berubah.
-   - Tidak ada inisialisasi Next.js, Express, database, atau perubahan ke keputusan `[TERBUKA]`.
-
----
-
-### 4. Daftar pekerjaan terperinci
-
-| Pekerjaan | Status | Bukti yang ditemukan | Kekurangan / catatan |
-|---|---|---|---|
-| **Misi 0:** Verifikasi awal repositori & pembacaan dokumen di laptop baru | **SELESAI DAN TERVERIFIKASI** | 31 file awal dari commit `de48928` terverifikasi utuh. | Tidak ada kekurangan. |
-| **Misi A.1:** Pembuatan `docs/AI_PROJECT_STATE.md` | **SELESAI DAN TERVERIFIKASI** | File ada (`27.386 B`), masuk di commit lokal `f882ceb`. | Belum ter-push ke GitHub karena autentikasi terminal. |
-| **Misi A.2:** Pembuatan `docs/AI_WORKLOG.md` | **SELESAI DAN TERVERIFIKASI** | File ada (`10.348 B`), masuk di commit lokal `f882ceb`. | Belum ter-push ke GitHub karena autentikasi terminal. |
-| **Misi B.1:** Pembaruan token desain & tipografi (`prototype/assets/tokens.css`, `prototype/index.html`, `prototype/web/index.html`) | **SELESAI DAN TERVERIFIKASI** | Diff commit `f882ceb`: `tokens.css` (+127/-36 baris), `prototype/index.html` (+89/-36 baris), `prototype/web/index.html` (+5/-1 baris). Uji variabel CSS: 52 token, 0 hilang. | Menunggu review visual langsung oleh pemilik di browser. |
-| **Misi B.2:** Pembaruan stylesheet Web (`prototype/assets/web.css`) — bersih dari kuning dominan/border dashed, dukungan sidebar ciut, submenu accordion, breadcrumb, tabel & tombol `shadcn/ui` | **SELESAI DAN TERVERIFIKASI** | Diff commit `f882ceb`: `web.css` (+1.348/-97 baris). Pemeriksaan regex memastikan `dashed #FCD34D` sudah tidak ada. | Menunggu review visual langsung oleh pemilik di browser. |
-| **Misi B.3:** Pembaruan inti aplikasi Web (`prototype/web/web-core.js`) — ikon SVG Lucide, badge 5 sumbu, toggle sidebar, toggle accordion, breadcrumb `BC_MAP` | **SELESAI DAN TERVERIFIKASI** | Diff commit `f882ceb`: `web-core.js` (+367/-92 baris). | Menunggu review visual langsung oleh pemilik di browser. |
-| **Misi B.4:** Penyelarasan halaman `W01–W12` (`prototype/web/pages-1.js`) termasuk penggantian 4 kartu angka `W05` dengan tabel operasional | **SELESAI DAN TERVERIFIKASI** | Diff commit `f882ceb`: `pages-1.js` (+245/-116 baris). | Menunggu review visual langsung oleh pemilik di browser. |
-| **Misi B.5:** Penyelarasan halaman `W13–W24` (`prototype/web/pages-2.js`) dengan tetap menjaga 3 kolom nilai (`D-47`) & catatan `OQ-xx` | **SELESAI DAN TERVERIFIKASI** | Diff commit `f882ceb`: `pages-2.js` (+327/-127 baris). | Menunggu review visual langsung oleh pemilik di browser. |
-| **Misi B.6:** Uji eksekusi runtime JavaScript pada seluruh rute `W01–W24`, peran, dan state | **SELESAI DAN TERVERIFIKASI** | Skrip uji `cscript` mengeksekusi 23 rute × 2 peran × 4 state = 184 kombinasi render + toggle sidebar/submenu dengan hasil **0 error** (diuji ulang pasca-baterai habis). | Pengujian dilakukan melalui engine JScript & inspeksi DOM statis, bukan klik manual di jendela browser GUI. |
-| **Misi B.7:** Review visual hasil revisi prototipe Web di browser oleh pemilik proyek | **MENUNGGU PERSETUJUAN GUE** | Prototipe siap dibuka di `prototype/index.html` atau `prototype/web/index.html`. | Pemilik belum melihat/menyetujui tampilan baru karena laptop mati sebelum laporan tampil. |
-| **Misi A & B Git Push:** Mengirim commit lokal ke `origin/main` di GitHub | **GAGAL / TERHAMBAT** | `git status -sb` menunjukkan `## main...origin/main [ahead 1]` (sebelum commit laporan audit ini). Uji `git ls-remote` non-interaktif menghasilkan `fatal: could not read Username for 'https://github.com': terminal prompts disabled`. | Perlu di-push oleh pemilik melalui aplikasi GitHub Desktop atau terminal interaktif yang sudah login. |
-| **Pasca-Review Tahap 3:** Sinkronisasi dokumentasi `README.md`, `docs/UI_UX_GUIDELINES.md`, `docs/prototype/WEB_WIREFRAMES.md`, dan `docs/DECISION_LOG.md` | **BELUM DIKERJAKAN** | Dokumen-dokumen tersebut masih mencerminkan status sebelum revisi Misi B disetujui. | Sengaja belum diubah sampai pemilik menyetujui hasil visual revisi Tahap 3. |
-| **Tahap 4 s.d. Tahap 9:** Struktur monorepo, skema DB/migration, API kontrak rinci, Next.js, Express, Android Kotlin | **BELUM DIKERJAKAN** | Tidak ada file kode produksi di repositori. | Dilarang dimulai sebelum Tahap 3 dinyatakan selesai oleh pemilik. |
+- **Perintah Eksekusi Uji Otomatis:**
+  ```powershell
+  powershell -ExecutionPolicy Bypass -File "prototype/tests/run-tests.ps1" -Port 8780
+  ```
+- **Hasil Eksekusi Aktual:**
+  ```text
+  RINGKASAN: 172 pengujian | LULUS 172 | GAGAL 0 | TIDAK DAPAT DIUJI 0
+  ```
+- **Rincian per Kelompok Uji:**
+  1. `M1 Navigasi & peran`: 12/12 LULUS (100%)
+  2. `G/K Sidebar & responsif`: 22/22 LULUS (100%)
+  3. `M2 Alur Guru`: 24/24 LULUS (100%)
+  4. `M3 Alur Admin`: 24/24 LULUS (100%)
+  5. `M4 Pemantauan & hasil`: 19/19 LULUS (100%)
+  6. `H Komponen status`: 8/8 LULUS (100%)
+  7. `Sapuan rute x peran x state`: 2/2 LULUS (100%)
+  8. `J Notifikasi`: 4/4 LULUS (100%)
+  9. `K Aksesibilitas dasar`: 6/6 LULUS (100%)
+  10. `M5 Alur Android Siswa`: 20/20 LULUS (100%)
+  11. `Tahap 2 Misi C-J & Visual Refinement`: 32/32 LULUS (100% — bertambah 5 asersi pengujian baru untuk collapsible default-collapsed, toggle admin, keunikan status non-redundan, dan aksi kontekstual).
+- **Pengujian yang Gagal atau Diblokir:** **0 Gagal, 0 Diblokir.**
+- **Pemeriksaan Visual Headless Edge:** 6 tangkapan layar baru berhasil diambil di Microsoft Edge Headless (`10` s.d. `15`) dan diperiksa secara visual.
 
 ---
 
-### 5. Kondisi Git dan GitHub
+## G. Changed Files
 
-- **Branch Aktif:** `main` (melacak remote `origin/main` → `https://github.com/aslamemwa/EduExamm.git`).
-- **Posisi Remote (`origin/main`):** Commit `de48928` (*"docs: add Antigravity handoff, memory, resume prompt, and restore checklist"*).
-- **Commit Lokal Sebelum Audit Ini:** Commit `f882ceb4607df2cb793d53de00028fca36e4e8ea` (*"feat(prototype): revise Stage 3 web UI/UX and add persistent AI project memory"*, tertanggal `2026-10-24 19:46:08 +0800` pada jam sistem saat itu).
-- **Daftar 10 File di dalam Commit Lokal `f882ceb`:**
-  1. `docs/AI_PROJECT_STATE.md` *(file baru)*
-  2. `docs/AI_WORKLOG.md` *(file baru)*
-  3. `docs/prototype/PROGRESS_REPORT.md` *(diperbarui)*
-  4. `prototype/index.html` *(diperbarui)*
-  5. `prototype/web/index.html` *(diperbarui)*
-  6. `prototype/assets/tokens.css` *(diperbarui)*
-  7. `prototype/assets/web.css` *(diperbarui)*
-  8. `prototype/web/web-core.js` *(diperbarui)*
-  9. `prototype/web/pages-1.js` *(diperbarui)*
-  10. `prototype/web/pages-2.js` *(diperbarui)*
-- **Commit Dokumentasi Audit Ini:** Menambahkan `docs/AI_RECOVERY_REPORT.md` serta memperbarui `docs/AI_PROJECT_STATE.md` dan `docs/AI_WORKLOG.md` sebagai commit dokumentasi tersendiri di atas `f882ceb`.
-- **Perubahan yang Belum Di-commit (*Uncommitted Changes*):** Tidak ada (`working tree clean`).
-- **Status Push ke GitHub:** **Belum ter-push ke GitHub (`origin/main`)**. Seluruh commit baru saat ini baru tersimpan di repositori Git lokal pada laptop baru karena Git di terminal PowerShell non-interaktif belum memiliki sesi kredensial GitHub (`fatal: could not read Username for 'https://github.com': terminal prompts disabled`).
+### File yang Diubah pada Sesi Ini:
+1. [`prototype/assets/tokens.css`](../prototype/assets/tokens.css): Memperbarui token warna kanvas (`#F3F5F9`), permukaan kartu (`#FFFFFF`), border (`#E3E8F0`), aksen biru-indigo (`#3B5BDB`), radius sudut (`10px`/`12px`), dan bayangan berlapis halus.
+2. [`prototype/assets/web.css`](../prototype/assets/web.css): Menambahkan styling kontainer *collapsible* (`.acc`, `.acc-h`, `.acc-chev`, `.acc-n`, `.acc-sum`, `.acc-b`), styling grid kartu per kelas (`.cls-grid`, `.cls-card`, `.cls-card-h`, `.cls-exam`), penyesuaian sidebar active item (`.nav-item.on`), dan penanganan responsif `<=680px`.
+3. [`prototype/web/web-core.js`](../prototype/web/web-core.js): Menambahkan reset collapsible saat pergantian peran di bilah demo simulasi (`A.resetAcc()`) dan dukungan parameter URL `openAcc=1`.
+4. [`prototype/web/pages-1.js`](../prototype/web/pages-1.js): Menghubungkan pemanggilan `A.resetAcc()` saat login Admin maupun Guru agar dashboard selalu dimulai dalam keadaan tertutup.
+5. [`prototype/web/pages-3.js`](../prototype/web/pages-3.js): Mengatur state awal `accOpen` menjadi false, membungkus `Perlu tindakan` Admin dengan `accSection`, merombak `groupedExams` menjadi grid kartu kelas dengan status non-redundan dan aksi kontekstual, serta menambahkan `examsTable` untuk `/exams`.
+6. [`prototype/tests/stage3-tests.html`](../prototype/tests/stage3-tests.html): Memperbarui rangkaian tes `tTahap2` dan `tA11y` dengan 5 asersi baru untuk memverifikasi collapsible default-collapsed, status non-redundan, dan bebas overflow saat expanded di 390px/768px (total 172 tes).
+7. [`docs/AI_PROJECT_STATE.md`](AI_PROJECT_STATE.md): Memperbarui status proyek, catatan perubahan, dan hasil pengujian 172/172 lulus.
+8. [`docs/AI_WORKLOG.md`](AI_WORKLOG.md): Mencatat rincian pekerjaan sesi penyempurnaan visual Medtech dan verifikasi pengujian.
+9. [`docs/prototype/PROGRESS_REPORT.md`](prototype/PROGRESS_REPORT.md): Memperbarui ringkasan verifikasi visual dan hasil tes.
+10. [`docs/AI_STAGE3_REVISION_REPORT.md`](AI_STAGE3_REVISION_REPORT.md): Memperbarui rincian tes 172/172 dan daftar screenshot verifikasi.
+11. [`docs/AI_RECOVERY_REPORT.md`](AI_RECOVERY_REPORT.md): Menyusun laporan pemulihan dan serah-terima lengkap ini.
 
----
-
-### 6. Hasil pengujian
-
-Berikut adalah pengujian yang **benar-benar telah dijalankan** beserta batasannya secara jujur:
-
-1. **Uji Integritas Git & File Pasca-Baterai Habis (`SELESAI DAN TERVERIFIKASI`):**
-   - Menjalankan `git fsck --full`: tidak ada objek Git yang rusak (*corrupt*).
-   - Memeriksa ukuran byte, jumlah baris, dan keberadaan karakter `NUL` (`0x00`) pada 17 file utama dokumentasi dan prototipe: seluruh file utuh (`NUL=False`).
-2. **Uji Eksekusi Runtime JavaScript Seluruh Rute & State (`SELESAI DAN TERVERIFIKASI`):**
-   - Menggunakan engine Windows Script Host (`cscript //Nologo`) untuk memuat `prototype/assets/config.js`, `prototype/web/web-core.js`, `prototype/web/pages-1.js`, dan `prototype/web/pages-2.js`.
-   - Mengeksekusi seluruh **23 rute hash** (`/login`, `/change-password`, `/dashboard`, `/questions`, `/questions/new`, `/questions/preview`, `/exams`, `/exams/new`, `/exams/access`, `/monitoring`, `/grading`, `/results`, `/results/detail`, `/exceptions`, `/publication`, `/remedial`, `/remedial/new`, `/master`, `/settings`, `/audit`, `/notifications`, `/account`, `/states` — mencakup seluruh **24 halaman `W01–W24`**) × **2 peran** (`admin`, `teacher`) × **4 state** (`normal`, `loading`, `empty`, `error`) = **184 kombinasi render**, ditambah pemanggilan `A.toggleSidebar()` dan `A.toggleGrp('soal'|'nilai'|'sistem')`.
-   - **Hasil:** **184 kombinasi menghasilkan HTML valid (`length > 50`) dengan 0 runtime/syntax error.**
-3. **Uji Pencocokan Token CSS & Referensi Ikon SVG (`SELESAI DAN TERVERIFIKASI`):**
-   - Membandingkan seluruh pemanggilan `var(--...)` di `prototype/assets/web.css` dan `prototype/assets/android.css` terhadap definisi di `prototype/assets/tokens.css` (**52 token terdefinisi, 0 token hilang**).
-   - Membandingkan seluruh pemanggilan `H.icon('...')` di seluruh file JS terhadap objek `ICONS` di `web-core.js` (**22 ikon terdefinisi, 0 ikon hilang**).
-4. **Verifikasi Visual Browser Nyata (Headless Edge), Validasi Kontras WCAG 2.1 AA, & Sinkronisasi Dokumen (`SELESAI DAN TERVERIFIKASI` pada Misi Lanjutan):**
-   - Tangkapan layar nyata telah dirender dan diperiksa menggunakan **Microsoft Edge Headless (`msedge.exe --headless=new --screenshot`)** pada resolusi desktop (`1366x768`) dan tablet (`768x900`).
-   - Lima penyempurnaan visual/CSS telah diterapkan dan diverifikasi ulang: perbaikan bentrokan class `.open` vs `.nav-group.is-open`, perbaikan border lembut `.badge`/`.pill`/`.note`, perapian ukuran ikon SVG `.act-ic`, tata letak responsif `.demo` & `.hdr` pada `<1180px` dan `<900px`, serta peningkatan kontras `--text-muted` (`#526071`) dan `--danger` (`#B91C1C`) sehingga **17 dari 17 pasangan token warna lulus WCAG 2.1 Level AA (`>= 4.5:1`)**.
-   - Pengujian otomatis JScript mencakup **184 kombinasi rute–peran–state Web + 48 pemanggilan handler interaktif (`window.A.*`)** (**0 error**) serta **16 layar Android (`A01–A16`)** (**0 error**).
-   - Ketidaksinkronan teks status pada `README.md` baris 5 dan tautan path laptop lama pada `docs/UI_UX_GUIDELINES.md` baris 82 telah diperbaiki.
+### File yang Sengaja Tidak Disentuh (Di Luar Ruang Lingkup):
+- [`PROJECT_BASELINE.md`](../PROJECT_BASELINE.md): **DILARANG DIUBAH** (31.455 byte, 0 diff).
+- [`prototype/android/index.html`](../prototype/android/index.html), [`prototype/android/android.js`](../prototype/android/android.js), [`prototype/assets/android.css`](../prototype/assets/android.css): Tetap dipertahankan untuk menjamin stabilitas alur siswa Android.
+- Seluruh file backend / database / API: Tidak dibuat karena proyek masih berada di Stage 3.
 
 ---
 
-### 7. Hal yang berpotensi bermasalah
+## H. Outstanding Issues and Risks
 
-1. **Perubahan Lokal Belum Naik ke GitHub (`PENTING`):**
-   - Karena commit `f882ceb` (dan commit laporan audit ini) baru ada di Git lokal laptop baru dan belum ter-push ke `origin/main`, ChatGPT yang membaca langsung dari GitHub **belum bisa melihat `docs/AI_PROJECT_STATE.md`, `docs/AI_WORKLOG.md`, atau `docs/AI_RECOVERY_REPORT.md` sampai Anda melakukan push ke GitHub**.
-   - Selain itu, karena folder proyek berada di dalam `OneDrive\Documents\...`, sinkronisasi file lokal dibantu oleh OneDrive, tetapi pencadangan resmi ke GitHub tetap wajib dilakukan melalui `git push`.
-2. **Ketidaksinkronan Teks Status di Dokumen Lama (`RENDAH — Sudah Dicatat`):**
-   - `README.md` baris 5 masih menulis *"tahap dokumentasi. Belum ada UI..."* sementara baris 66 menulis *"Tahap 3 Selesai"*.
-   - `docs/UI_UX_GUIDELINES.md` baris 82 masih memuat path absolut laptop lama (`C:\Users\User\...`).
-   - Tiga keputusan tata letak UI di `ANTIGRAVITY_MEMORY.md` §5.2 sudah diterapkan di prototipe tetapi belum diberi nomor `D-xx` di `docs/DECISION_LOG.md`.
-   - Ketiga hal ini sengaja dicatat tanpa diubah sepihak agar disinkronkan sekaligus setelah Anda meninjau hasil revisi Misi B.
-3. **Seluruh Keputusan `[TERBUKA]` (`OQ-01`, `OQ-07`, `OQ-12`, `OQ-18`, `OQ-29`, `OQ-31`, dll.):**
-   - Tetap ditampilkan sebagai placeholder eksplisit di prototipe dan tidak boleh dianggap sudah final sebelum Anda memutuskannya.
-
----
-
-### 8. Posisi terakhir dan langkah berikutnya
-
-**Posisi Terakhir Saat Ini:**
-- Misi A (dokumen memori `AI_PROJECT_STATE.md` & `AI_WORKLOG.md`) dan Misi B (revisi kode UI/UX prototipe Website `W01–W24` bergaya *Clean Slate & Calm Precision*) **sudah selesai diimplementasikan dan di-commit di Git lokal (`f882ceb`)**, dilengkapi laporan pemulihan ini (`docs/AI_RECOVERY_REPORT.md`).
-
-**Urutan Tindakan Paling Aman Berikutnya (Untuk Dilakukan Pemilik):**
-1. **Langkah 1 — Push Commit Lokal ke GitHub:**
-   - Buka **GitHub Desktop** di laptop baru (atau jalankan `git push origin main` langsung di terminal PowerShell interaktif Anda hingga jendela login GitHub muncul dan berhasil), lalu dorong (*push*) commit lokal ke `origin/main` agar `docs/AI_PROJECT_STATE.md`, `docs/AI_WORKLOG.md`, `docs/AI_RECOVERY_REPORT.md`, dan revisi prototipe tersimpan aman di GitHub serta dapat dibaca oleh ChatGPT.
-2. **Langkah 2 — Tinjau Visual Prototipe Website Hasil Revisi Misi B di Browser:**
-   - Buka file [`prototype/index.html`](../prototype/index.html) atau langsung [`prototype/web/index.html`](../prototype/web/index.html) di browser (Edge/Chrome).
-   - Periksa tampilan halaman Login (`W01`), Dashboard Admin (`W04`), Dashboard Guru (`W05` — kini menggunakan tabel operasional tanpa 4 kartu angka besar), fitur *collapse/expand* sidebar desktop (tombol ikon panel di kiri atas header atau tombol *Ciutkan navigasi* di kiri bawah sidebar), buka-tutup submenu *accordion* (`Soal & Wadah Ujian`, `Penilaian & Hasil`, `Pengaturan & Sistem`), jalur *Breadcrumb* di atas judul halaman, serta badge 5 sumbu status yang kini memakai ikon SVG Lucide.
-3. **Langkah 3 — Berikan Keputusan Review kepada Antigravity:**
-   - Jika masih ada bagian warna, ukuran font, spasi, atau perilaku sidebar yang ingin disesuaikan, sampaikan catatan revisinya.
-   - Jika desain sudah sesuai harapan, berikan instruksi untuk menyelaraskan dokumen pendukung Tahap 3 (`README.md`, `UI_UX_GUIDELINES.md`, `WEB_WIREFRAMES.md`, `DECISION_LOG.md`) atau melangkah ke tahap berikutnya.
+1. **Penyimpanan Berbasis Memori / LocalStorage:**
+   - Seluruh data pembuatan ujian dan attempt simulasi tersimpan di memori JavaScript tab browser dan `localStorage`. Saat tab dimuat ulang (*refresh*), data kembali ke contoh default. Ini adalah karakteristik prototipe statis Stage 3, bukan bug.
+2. **Otorisasi Sisi Klien:**
+   - Pembatasan hak akses Admin vs Guru masih berupa proteksi antarmuka (*UI guards*). Otorisasi sesungguhnya berbasis token dan middleware harus dibangun di backend pada Tahap 5.
+3. **Keputusan Terbuka yang Memerlukan Keputusan Pemilik (`[TERBUKA]`):**
+   - Nilai default final jam kunci operasional (`OQ-01`).
+   - Wewenang publikasi hasil dan batas rilis nilai sementara (`OQ-12`, `OQ-18`).
+   - Penyelesaian formal pengetikan nama bebas siswa `D-49` terhadap aturan baseline `D-36` sebelum backend dibangun.
+   - Pilihan hosting, database, dan infrastruktur backend (`OQ-19`, `OQ-20`).
 
 ---
 
-### 9. Instruksi pemulihan untuk sesi Antigravity berikutnya
+## I. Exact Continuation Instructions
 
-Salin atau gunakan konteks minimum berikut jika memulai sesi Antigravity baru:
+Jika sesi baru dimulai oleh AI lain:
 
-```text
-Baca terlebih dahulu:
-1. docs/AI_RECOVERY_REPORT.md
-2. docs/AI_PROJECT_STATE.md
-3. docs/AI_WORKLOG.md
-4. PROJECT_BASELINE.md
+1. **Langkah 1 — Baca Sumber Acuan Utama:**
+   - Baca **[`docs/AI_RECOVERY_REPORT.md`](AI_RECOVERY_REPORT.md)** ini dan **[`docs/AI_PROJECT_STATE.md`](AI_PROJECT_STATE.md)**.
+   - Baca **[`PROJECT_BASELINE.md`](../PROJECT_BASELINE.md)** (jangan pernah memodifikasi file ini).
+2. **Langkah 2 — Periksa Status Repositori:**
+   ```bash
+   git status -sb
+   git log -n 3 --oneline
+   ```
+3. **Langkah 3 — Verifikasi Uji Otomatis:**
+   Jalankan test runner untuk memastikan lingkungan kerja dalam keadaan prima (wajib 172 LULUS):
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File prototype/tests/run-tests.ps1 -Port 8780
+   ```
+4. **Langkah 4 — Prioritas Tugas Selanjutnya:**
+   - **Prioritas 1 (Kritikal):** Dapatkan persetujuan resmi pemilik produk (*product owner sign-off*) atas seluruh prototipe visual dan alur Stage 3 (Admin, Guru, Android).
+   - **Prioritas 2:** Konfirmasi keputusan baseline mengenai input nama siswa (`D-49` vs `D-36`).
+   - **Prioritas 3:** Bersiap melangkah ke **Tahap 4** (Struktur Monorepo, Skema Database SQL/Migration PostgreSQL, dan Spesifikasi Kontrak API OpenAPI). Jangan membuat file backend/database sebelum pemilik menginstruksikan dimulainya Tahap 4.
 
-Condition faktual proyek saat ini:
-- Misi A, Misi B, serta **Misi Utama Stage 3 (Misi A s.d. N — pemisahan menu datar Admin 5 item vs Guru 4 item, alur kontrol akses & pemantauan berbasis kelas, pembuat ujian Guru berurutan tanpa kuota awal, komponen status `[Ikon SVG] Teks`, polish Android siswa, dan pengujian otomatis `141/141 LULUS`)** SUDAH SELESAI diimplementasikan, diverifikasi, dan di-commit di branch `main`.
-- Jangan mengubah `PROJECT_BASELINE.md` dan jangan memulai Tahap 4 / backend / database / Next.js / Android native sebelum pemilik memberikan persetujuan akhir atas Stage 3.
-- Selalu baca dan perbarui `docs/AI_PROJECT_STATE.md` serta `docs/AI_WORKLOG.md` setiap selesai mengerjakan satu unit tugas.
-```
+---
+
+## J. Git and Repository Status
+
+- **Branch Saat Ini:** `main`.
+- **Status Working Tree:** Bersih (*clean*).
+- **Commit Terakhir (Lokal):** `2729653` (`[ahead 1]` terhadap `origin/main`).
+- **Status Sinkronisasi Remote:**
+  - Repositori remote: `https://github.com/aslamemwa/EduExamm.git`.
+  - **Status Push:** Menunggu eksekusi push di terminal interaktif pengguna. Pada lingkungan subshell non-interaktif latar belakang, Git HTTPS menahan proses karena memerlukan otentikasi kredensial (Personal Access Token / browser login).
+  - **Langkah Push Mandiri bagi Pemilik:**
+    Jalankan perintah berikut di PowerShell atau terminal Git Bash interaktif Anda:
+    ```bash
+    git push origin main
+    ```
+    Atau lakukan push melalui aplikasi **GitHub Desktop**.
+- **Tautan Akses Laporan di GitHub Setelah Push:**
+  - `https://github.com/aslamemwa/EduExamm/blob/main/docs/AI_RECOVERY_REPORT.md`

@@ -167,12 +167,12 @@ Pada layar simulasi Android `A05`, siswa memilih kelas dan kelompok, kemudian me
 
 ### 9.1 Perintah Eksekusi Uji Otomatis:
 ```powershell
-powershell -ExecutionPolicy Bypass -File prototype/tests/run-tests.ps1 -Port 8777
+powershell -ExecutionPolicy Bypass -File prototype/tests/run-tests.ps1 -Port 8780
 ```
 
 ### 9.2 Hasil Eksekusi Aktual:
 ```text
-RINGKASAN: 167 pengujian | LULUS 167 | GAGAL 0 | TIDAK DAPAT DIUJI 0
+RINGKASAN: 172 pengujian | LULUS 172 | GAGAL 0 | TIDAK DAPAT DIUJI 0
 ```
 
 ### 9.3 Rincian Hasil per Kelompok Pengujian:
@@ -279,7 +279,7 @@ RINGKASAN: 167 pengujian | LULUS 167 | GAGAL 0 | TIDAK DAPAT DIUJI 0
     - Sapuan A01–A16: seluruh 16 layar Android ter-render lengkap tanpa kosong.
     - Responsif 390x844: halaman Android tidak mengalami overflow horizontal.
     - Tanpa error JS selama uji Android.
-11. **`Tahap 2 Misi C-J` (27/27 LULUS — Suite Baru):**
+11. **`Tahap 2 Misi C-J & Visual Refinement` (32/32 LULUS — Suite Terpadu):**
     - `Rich.sanitize` membuang script dan atribut berbahaya.
     - `Rich.sanitize` mempertahankan tag formatting dan ukuran font.
     - `Rich.sanitize` mengizinkan data URL gambar base64.
@@ -297,10 +297,15 @@ RINGKASAN: 167 pengujian | LULUS 167 | GAGAL 0 | TIDAK DAPAT DIUJI 0
     - `Sim.arrange` tidak mengubah urutan asli soal yang disimpan Guru.
     - `Sim.stripKeys` menghapus kunci jawaban PG/BS/JS dan pedoman esai dari data siswa.
     - Admin membuka akses ujian baru untuk Kelas 3A.
-    - Dashboard Guru memiliki accordion 'Perlu ditindaklanjuti' & 'Ujian saya' dengan `aria-expanded`.
-    - Accordion 'Perlu ditindaklanjuti' dapat ditutup & menampilkan ringkasan saat tertutup.
-    - Accordion 'Perlu ditindaklanjuti' dapat dibuka kembali.
-    - Daftar ujian Guru dikelompokkan per kelas (Kelas 3A, Kelas 4A, Kelas 5A, dst.) dengan progress bar.
+    - Dashboard Admin: 'Perlu tindakan' dimulai dalam kondisi tertutup (collapsed) saat pertama dibuka.
+    - Dashboard Admin: klik 'Perlu tindakan' memperluas daftar tindakan operasional.
+    - Dashboard Admin: klik ulang 'Perlu tindakan' menutup bagian kembali.
+    - Dashboard Guru: 'Perlu ditindaklanjuti' & 'Ujian saya' dimulai tertutup (collapsed) saat pertama dibuka.
+    - Accordion 'Perlu ditindaklanjuti' dapat dibuka & menyembunyikan ringkasan pendek.
+    - Accordion 'Ujian saya' dapat dibuka & mempertahankan status saat interaksi lain terjadi.
+    - Bagian 'Ujian saya' menampilkan grid kartu per kelas (`.cls-grid > .cls-card`) beserta progress bar.
+    - Setiap ujian di dalam kartu kelas hanya menampilkan 1 status operasional non-redundan.
+    - Kartu ujian per kelas menampilkan aksi kontekstual (`Pantau ujian`, `Tinjau`, `Lihat hasil`, `Lanjutkan`).
     - Android A04 Kelas 3A menampilkan ujian yang baru dibuka Admin.
     - Android A07 merender soal dari Guru beserta format rich-text/gambar tanpa membocorkan kunci.
     - Android A07 memberikan umpan balik transisi (`.qcard.enter`) saat pindah nomor soal (`Misi H`).
@@ -323,6 +328,12 @@ Pemeriksaan visual dilakukan pada 9 skenario tata letak nyata menggunakan Micros
 7. [`07-mobile-guru-drawer-390x844.png`](file:///C:/Users/Aslam%20Azlan/.gemini/antigravity/brain/c27e443c-fac2-4e9b-8267-3137d2fdeab0/screenshots/07-mobile-guru-drawer-390x844.png): Tampilan mobile 390x844 dengan slide-over drawer navigasi yang rapi.
 8. [`08-mobile-android-a07-390x844.png`](file:///C:/Users/Aslam%20Azlan/.gemini/antigravity/brain/c27e443c-fac2-4e9b-8267-3137d2fdeab0/screenshots/08-mobile-android-a07-390x844.png): Layar pengerjaan soal Android siswa pada ponsel sempit tanpa overflow horizontal.
 9. [`09-desktop-android-a07-1100x840.png`](file:///C:/Users/Aslam%20Azlan/.gemini/antigravity/brain/c27e443c-fac2-4e9b-8267-3137d2fdeab0/screenshots/09-desktop-android-a07-1100x840.png): Frame ponsel Android lengkap dengan panel kontrol simulasi demo di desktop.
+10. [`10-teacher-dashboard-collapsed-1366x860.png`](file:///C:/Users/Aslam%20Azlan/.gemini/antigravity/brain/c27e443c-fac2-4e9b-8267-3137d2fdeab0/screenshots/10-teacher-dashboard-collapsed-1366x860.png): Dashboard Guru setelah penyempurnaan visual Medtech Analytics UX dengan bagian `Perlu ditindaklanjuti` dan `Ujian saya` dimulai dalam kondisi tertutup (*collapsed*).
+11. [`11-teacher-dashboard-expanded-cards-1366x960.png`](file:///C:/Users/Aslam%20Azlan/.gemini/antigravity/brain/c27e443c-fac2-4e9b-8267-3137d2fdeab0/screenshots/11-teacher-dashboard-expanded-cards-1366x960.png): Dashboard Guru saat diperluas, menampilkan daftar tindakan dan grid kartu per kelas (`.cls-grid > .cls-card`) di `Ujian saya` dengan satu status operasional non-redundan per ujian.
+12. [`12-admin-dashboard-collapsed-1366x860.png`](file:///C:/Users/Aslam%20Azlan/.gemini/antigravity/brain/c27e443c-fac2-4e9b-8267-3137d2fdeab0/screenshots/12-admin-dashboard-collapsed-1366x860.png): Dashboard Admin dengan bagian `Perlu tindakan` dimulai tertutup (*collapsed*) di atas tabel status akses ujian.
+13. [`13-admin-dashboard-expanded-1366x920.png`](file:///C:/Users/Aslam%20Azlan/.gemini/antigravity/brain/c27e443c-fac2-4e9b-8267-3137d2fdeab0/screenshots/13-admin-dashboard-expanded-1366x920.png): Dashboard Admin dengan bagian `Perlu tindakan` diperluas.
+14. [`14-teacher-exams-table-1366x860.png`](file:///C:/Users/Aslam%20Azlan/.gemini/antigravity/brain/c27e443c-fac2-4e9b-8267-3137d2fdeab0/screenshots/14-teacher-exams-table-1366x860.png): Halaman `Ujian dan Soal` (`/exams`, `W09`) dengan tabel terstruktur yang selaras dengan `Hasil dan Penilaian`.
+15. [`15-tablet-teacher-dashboard-cards-768x920.png`](file:///C:/Users/Aslam%20Azlan/.gemini/antigravity/brain/c27e443c-fac2-4e9b-8267-3137d2fdeab0/screenshots/15-tablet-teacher-dashboard-cards-768x920.png): Tampilan responsif tablet (768x920) untuk Dashboard Guru dengan grid kartu kelas.
 
 ---
 

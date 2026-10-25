@@ -250,7 +250,7 @@
   };
   A.set = function (k, v) {
     S[k] = v;
-    if (k === "role" && route() !== "/login") { A.go("/dashboard"); return; } // peran berganti: kembali ke Dashboard peran tersebut
+    if (k === "role" && route() !== "/login") { if (A.resetAcc) A.resetAcc(); A.go("/dashboard"); return; } // peran berganti: kembali ke Dashboard peran tersebut
     render();
   };
   A.toggleSidebar = function () {
@@ -406,6 +406,7 @@
         var qp = new URLSearchParams(location.search);
         if (qp.get("role")) S.role = qp.get("role");
         if (qp.get("expand") === "1") S.collapsed = false;
+        if (qp.get("openAcc") === "1" && A.openAllAcc) A.openAllAcc();
         if (qp.get("drawer") === "1") S.drawer = true;
         if (qp.get("accCls") && S.acc) S.acc.cls = qp.get("accCls");
         if (qp.get("monCls") && S.mon) { S.mon.cls = qp.get("monCls"); S.mon.exam = qp.get("monExam") || null; S.mon.tab = qp.get("monTab") || "working"; }

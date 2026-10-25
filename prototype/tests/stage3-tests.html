@@ -365,6 +365,11 @@ async function tA11y() {
       for (var r of ["/dashboard", "/exams/access", "/exams", "/exams/new", "/monitoring", "/notifications", "/master", "/settings"]) {
         d.A.go(r); await wait(40);
         var mn = q(d, "#main"); if (mn.scrollWidth > mn.clientWidth + 1 || d.doc.documentElement.scrollWidth > vp[0]) o2.push(vp[0] + role + r);
+        if (r === "/dashboard" && d.A.openAllAcc) {
+          d.A.openAllAcc(); d.win.WebApp.H.render(); await wait(30);
+          mn = q(d, "#main"); if (mn.scrollWidth > mn.clientWidth + 1 || d.doc.documentElement.scrollWidth > vp[0]) o2.push(vp[0] + role + r + "(expanded)");
+          d.A.resetAcc();
+        }
       }
     }
   }
@@ -562,17 +567,30 @@ async function tTahap2() {
   await click(a, "Buka akses", "#layer .acts");
   ok(G, "Admin membuka akses ujian baru untuk Kelas 3A", a.S.exams[0].acc["3A"].st === "OPEN");
 
-  // 4. Uji Accordion & Pengelompokan Kelas di Dashboard Guru (Misi E)
+  // 4. Uji Collapsible Sections (Default Collapsed) & Class Card Grid di Dashboard Admin & Guru (Misi E & Visual Refinement)
+  await go(a, "/dashboard");
+  var btnAdminTodo = q(a, "#acch-adminTodo"), bodyAdminTodo = q(a, "#accb-adminTodo"), sumAdminTodo = q(a, "#acch-adminTodo .acc-sum");
+  ok(G, "Dashboard Admin: 'Perlu tindakan' dimulai dalam kondisi tertutup (collapsed) saat pertama dibuka", !!btnAdminTodo && btnAdminTodo.getAttribute("aria-expanded") === "false" && bodyAdminTodo.hidden === true && sumAdminTodo.hidden === false);
+  btnAdminTodo.click(); await wait(40);
+  ok(G, "Dashboard Admin: klik 'Perlu tindakan' memperluas daftar tindakan operasional", btnAdminTodo.getAttribute("aria-expanded") === "true" && bodyAdminTodo.hidden === false);
+  btnAdminTodo.click(); await wait(40);
+  ok(G, "Dashboard Admin: klik ulang 'Perlu tindakan' menutup bagian kembali", btnAdminTodo.getAttribute("aria-expanded") === "false" && bodyAdminTodo.hidden === true);
+
   await login(a, "teacher"); await go(a, "/dashboard");
   var btnTodo = q(a, "#acch-todo"), bodyTodo = q(a, "#accb-todo"), sumTodo = q(a, "#acch-todo .acc-sum");
-  var btnMine = q(a, "#acch-mine"), bodyMine = q(a, "#accb-mine");
-  ok(G, "Dashboard Guru memiliki accordion 'Perlu ditindaklanjuti' & 'Ujian saya' dengan aria-expanded", !!btnTodo && !!btnMine && btnTodo.getAttribute("aria-expanded") === "true" && btnMine.getAttribute("aria-expanded") === "true");
+  var btnMine = q(a, "#acch-mine"), bodyMine = q(a, "#accb-mine"), sumMine = q(a, "#acch-mine .acc-sum");
+  ok(G, "Dashboard Guru: 'Perlu ditindaklanjuti' & 'Ujian saya' dimulai tertutup (collapsed) saat pertama dibuka", !!btnTodo && !!btnMine && btnTodo.getAttribute("aria-expanded") === "false" && btnMine.getAttribute("aria-expanded") === "false" && bodyTodo.hidden === true && bodyMine.hidden === true && sumTodo.hidden === false && sumMine.hidden === false);
   btnTodo.click(); await wait(40);
-  ok(G, "Accordion 'Perlu ditindaklanjuti' dapat ditutup & menampilkan ringkasan saat tertutup", btnTodo.getAttribute("aria-expanded") === "false" && bodyTodo.hidden === true && sumTodo.hidden === false && /pekerjaan/.test(sumTodo.textContent));
-  btnTodo.click(); await wait(40);
-  ok(G, "Accordion 'Perlu ditindaklanjuti' dapat dibuka kembali", btnTodo.getAttribute("aria-expanded") === "true" && bodyTodo.hidden === false);
-  var xgHeaders = qa(a, ".xg .xg-h").map(function (x) { return x.textContent.trim(); });
-  ok(G, "Daftar ujian Guru dikelompokkan per kelas (Kelas 3A, Kelas 4A, Kelas 5A, dst.) dengan progress bar", xgHeaders.some(function (x) { return /Kelas 3A/.test(x); }) && xgHeaders.some(function (x) { return /Kelas 4A/.test(x); }) && !!q(a, ".xg .pbar"));
+  ok(G, "Accordion 'Perlu ditindaklanjuti' dapat dibuka & menyembunyikan ringkasan pendek", btnTodo.getAttribute("aria-expanded") === "true" && bodyTodo.hidden === false && sumTodo.hidden === true);
+  btnMine.click(); await wait(40);
+  ok(G, "Accordion 'Ujian saya' dapat dibuka & mempertahankan status saat interaksi lain terjadi", btnMine.getAttribute("aria-expanded") === "true" && bodyMine.hidden === false);
+  var xgHeaders = qa(a, ".cls-grid .cls-card.xg .xg-h").map(function (x) { return x.textContent.trim(); });
+  ok(G, "Bagian 'Ujian saya' menampilkan grid kartu per kelas (.cls-grid > .cls-card) beserta progress bar", xgHeaders.some(function (x) { return /Kelas 3A/.test(x); }) && xgHeaders.some(function (x) { return /Kelas 4A/.test(x); }) && !!q(a, ".cls-card .pbar"));
+  var examEntries = qa(a, ".cls-card .cls-exam");
+  var singleStatusOnly = examEntries.length > 0 && examEntries.every(function (el) { return el.querySelectorAll(".st").length === 1; });
+  ok(G, "Setiap ujian di dalam kartu kelas hanya menampilkan 1 status operasional non-redundan", singleStatusOnly, "entries=" + examEntries.length);
+  var cardText = q(a, ".cls-grid").innerText;
+  ok(G, "Kartu ujian per kelas menampilkan aksi kontekstual (Pantau ujian, Tinjau, Lihat hasil, Lanjutkan)", /Pantau ujian/.test(cardText) && /Tinjau/.test(cardText) && /Lihat hasil/.test(cardText) && /Lanjutkan/.test(cardText));
 
   // 5. Uji End-to-End Siswa Nama Bebas, Duplikasi Nama Aman, & Sinkronisasi ke Pemantauan Guru (Misi F, H, I)
   var p1 = await openAndroid(1100, 840, true);

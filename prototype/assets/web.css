@@ -164,17 +164,18 @@ a:hover {
 }
 
 .brand-mark {
-  width: 20px;
-  height: 20px;
-  border-radius: 5px;
-  background: var(--slate-900);
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  background: var(--web-primary);
   color: #FFFFFF;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 11px;
+  font-size: 11.5px;
   font-weight: 700;
   font-family: var(--font-mono);
+  box-shadow: 0 1px 2px rgba(59, 91, 219, 0.25);
 }
 
 .hdr-sep {
@@ -224,7 +225,7 @@ a:hover {
   position: absolute;
   top: -4px;
   right: -4px;
-  background: var(--slate-900);
+  background: var(--web-primary);
   color: #FFFFFF;
   border: 1.5px solid #FFFFFF;
   border-radius: 999px;
@@ -1333,48 +1334,257 @@ input[type=radio] {
 }
 
 /* =====================================================================
-   REVISI TERPADU STAGE 3 — aksen warna, accordion, daftar ujian per kelas, editor rich-text
-   (status .st TIDAK diubah: tetap [ikon] + teks tanpa kotak/border)
+   REVISI TERPADU STAGE 3 & PENYEMPURNAAN VISUAL MEDTECH ANALYTICS UX
+   - Aksen biru-indigo terukur (#3B5BDB), latar kanvas sejuk (#F3F5F9), permukaan kartu putih bersih (#FFFFFF)
+   - Bagian dapat diciutkan (collapsible) pada Dashboard Admin & Guru, tertutup saat pertama dibuka
+   - Grid kartu per kelas (.cls-grid / .cls-card) untuk "Ujian saya" di Dashboard Guru
+   - Status .st tetap [ikon SVG] + teks tanpa kotak/border
    ===================================================================== */
 :root {
-  --accent: #4F46E5;
-  --accent-hover: #4338CA;
-  --accent-soft: #EEF2FF;
-  --accent-ring: rgba(79, 70, 229, 0.28);
-  --web-primary: #4F46E5;
-  --web-primary-hover: #4338CA;
+  --accent: #3B5BDB;
+  --accent-hover: #2B44B8;
+  --accent-soft: #EDF2FF;
+  --accent-ring: rgba(59, 91, 219, 0.22);
+  --web-primary: #3B5BDB;
+  --web-primary-hover: #2B44B8;
 }
 .btn:focus-visible, .nav-item:focus-visible, .tabs button:focus-visible, .chips button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 input:focus, textarea:focus, select:focus, .rt-ed:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-ring); }
 .tabs button.on { border-color: var(--accent); color: var(--accent-hover); }
-.chips button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
-.nav-item.on { box-shadow: inset 3px 0 0 var(--accent); }
+.chips button.on { background: var(--accent); border-color: var(--accent); color: #fff; box-shadow: 0 1px 2px rgba(59, 91, 219, 0.2); }
+.nav-item.on { background: var(--accent-soft); color: var(--accent-hover); box-shadow: inset 3px 0 0 var(--accent); font-weight: 600; }
+.nav-item.on .nav-ic { color: var(--accent); }
+.nav-item.on .nav-count { background: #DBE4FF; color: var(--accent-hover); border-color: #BAC8FF; }
 .stepno { background: var(--accent); }
 
-/* Accordion (Dashboard Guru) — pemisah tipis, bukan kartu berkotak */
-.acc { border-top: 1px solid var(--border); margin-top: 6px; }
-.acc-h { display: flex; align-items: center; gap: 10px; width: 100%; background: none; border: 0; padding: 14px 2px; text-align: left; cursor: pointer; color: var(--slate-900); border-radius: 6px; }
-.acc-h:hover { background: var(--slate-50); }
-.acc-h:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; }
-.acc-t { font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
-.acc-n { font-family: var(--font-mono); font-size: 12px; font-weight: 600; color: var(--accent-hover); background: var(--accent-soft); border-radius: 999px; padding: 1px 8px; }
-.acc-sum { color: var(--text-muted); font-size: 13px; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.acc-chev { display: inline-flex; color: var(--slate-500); transition: transform 0.18s ease; }
-.acc-h[aria-expanded="true"] .acc-chev { transform: rotate(90deg); }
-.acc-b { padding: 2px 2px 14px; }
+/* Bagian dapat diciutkan (Collapsible Sections — Dashboard Admin & Guru) */
+.acc {
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-xs);
+  margin: 0 0 14px;
+  overflow: hidden;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.acc:hover {
+  border-color: var(--border-strong);
+}
+.acc-h {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  background: var(--bg-surface);
+  border: 0;
+  padding: 14px 18px;
+  text-align: left;
+  cursor: pointer;
+  color: var(--slate-900);
+  transition: background 0.12s ease;
+}
+.acc-h:hover {
+  background: var(--bg-subtle);
+}
+.acc-h:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.acc-t {
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--slate-900);
+}
+.acc-n {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent-hover);
+  background: var(--accent-soft);
+  border: 1px solid #DBE4FF;
+  border-radius: 999px;
+  padding: 1px 9px;
+  line-height: 18px;
+}
+.acc-sum {
+  color: var(--text-muted);
+  font-size: 13px;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.acc-chev {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  background: var(--slate-100);
+  color: var(--slate-600);
+  transition: transform 0.18s ease, background 0.12s ease, color 0.12s ease;
+  flex: none;
+}
+.acc-h:hover .acc-chev {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.acc-h[aria-expanded="true"] .acc-chev {
+  transform: rotate(90deg);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.acc-b {
+  padding: 14px 18px 18px;
+  border-top: 1px solid var(--border);
+  background: var(--bg-surface);
+}
 .acc-b[hidden], .acc-sum[hidden] { display: none; }
 @media (prefers-reduced-motion: reduce) { .acc-chev { transition: none; } }
 
-/* Daftar ujian dikelompokkan per kelas */
-.xg { margin: 4px 0 18px; }
-.xg-h { display: flex; align-items: baseline; gap: 10px; font-size: 13px; font-weight: 600; color: var(--slate-700); letter-spacing: 0.01em; padding: 6px 2px; }
-.xg-h .meta { font-weight: 400; }
+/* Grid Kartu Per Kelas pada "Ujian saya" (Dashboard Guru) */
+.cls-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: 16px;
+  margin-top: 2px;
+}
+@media (max-width: 680px) {
+  .cls-grid {
+    grid-template-columns: 1fr;
+  }
+  .acc-h {
+    padding: 12px 14px;
+  }
+  .acc-b {
+    padding: 12px 14px 14px;
+  }
+  .cls-exam-top {
+    flex-wrap: wrap;
+  }
+}
+.cls-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-xs);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.cls-card:hover {
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-sm);
+}
+.cls-card-h {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px 16px;
+  background: var(--bg-subtle);
+  border-bottom: 1px solid var(--border);
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--slate-800);
+}
+.cls-card-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  color: var(--slate-900);
+}
+.cls-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--accent);
+  flex: none;
+}
+.cls-card-cnt {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 1px 8px;
+  line-height: 17px;
+}
+.cls-card-b {
+  padding: 0 16px;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+.cls-exam {
+  padding: 13px 0;
+  border-top: 1px solid var(--slate-100);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.cls-exam:first-child {
+  border-top: 0;
+}
+.cls-exam-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+.cls-exam-t {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--slate-900);
+  line-height: 19px;
+  min-width: 0;
+  flex: 1;
+}
+.cls-exam-sub {
+  font-size: 12px;
+  color: var(--text-muted);
+  line-height: 17px;
+  margin-top: 2px;
+  font-weight: 400;
+}
+.cls-exam-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.cls-exam-prog {
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  min-width: 0;
+  flex: 1;
+}
+.cls-exam-act {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-left: auto;
+}
+
+/* Fallback daftar ujian baris (.xg / .xrow) */
+.xg { margin: 0; }
+.xg-h { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 13.5px; font-weight: 600; color: var(--slate-800); letter-spacing: 0.01em; }
+.xg-h .meta { font-weight: 500; }
 .xrow { display: grid; grid-template-columns: minmax(180px, 2.2fr) minmax(150px, 1fr) minmax(190px, 1.4fr) auto; gap: 8px 18px; align-items: center; padding: 11px 2px; border-top: 1px solid var(--slate-100); }
 .xrow:first-of-type { border-top: 0; }
 .xrow-t { font-weight: 600; min-width: 0; }
 .xrow-t .meta { font-weight: 400; }
 .xrow-act { display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap; }
-.pbar { height: 4px; background: var(--slate-100); border-radius: 99px; overflow: hidden; margin-top: 6px; max-width: 200px; }
+.pbar { height: 5px; background: var(--slate-100); border-radius: 99px; overflow: hidden; margin-top: 5px; max-width: 190px; }
 .pbar i { display: block; height: 100%; background: var(--accent); border-radius: 99px; transition: width 0.25s ease; }
 @media (max-width: 860px) { .xrow { grid-template-columns: 1fr; } .xrow-act { justify-content: flex-start; } }
 
