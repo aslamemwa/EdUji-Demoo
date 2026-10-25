@@ -3,7 +3,8 @@
 **Waktu Pencatatan Awal (Audit):** 2026-10-18 22:12:00 WITA (UTC+8)  
 **Pembaruan Revisi Misi B:** 2026-10-24 20:42:00 WITA (UTC+8)  
 **Pembaruan Finalisasi Stage 3 (Misi Utama A–N):** 2026-10-25 02:00:00 WITA (UTC+8)  
-**Status Sesi:** Revisi & Pengujian UI/UX Stage 3 (Website Admin/Guru & Polish Android Siswa) Selesai dan Terverifikasi (`141 LULUS / 0 GAGAL`) — **Siap untuk Persetujuan Akhir Pemilik Produk**  
+**Pembaruan Prompt B, Prompt C, & Anatomi Kartu:** 2026-10-25 22:20:00 WITA (UTC+8)  
+**Status Sesi:** Revisi & Pengujian UI/UX Stage 3 (Prompt B A–H, Prompt C Polesan Tata Letak/Responsif, Anatomi Kartu Ujian 4 Baris, & Toolbar Konteks Pemantauan) Selesai dan Terverifikasi Penuh (`182 LULUS / 0 GAGAL / 0 TIDAK DAPAT DIUJI`) — **Siap untuk Persetujuan Akhir Pemilik Produk**  
 **Lokasi Direktori Proyek:** `c:\Users\Aslam Azlan\OneDrive\Documents\Proyek\Aplikasi\EduExamm`
 
 ---
@@ -278,3 +279,40 @@ Berdasarkan spesifikasi **Revisi Terpadu Stage 3: UI/UX, Frontend, Interaksi, da
 - Penyempurnaan visual tahap akhir mengikuti referensi **HALO LAB Medtech platform dashboard analytics UX** (`#F3F5F9` kanvas sejuk, `#FFFFFF` kartu bersih, `#3B5BDB` aksen biru-indigo, bagian collapsible `Perlu tindakan`, `Perlu ditindaklanjuti`, dan `Ujian saya` yang dimulai tertutup saat pertama dibuka, grid kartu per kelas `.cls-grid > .cls-card` pada `Ujian saya` dengan satu status non-redundan per ujian, serta tabel terstruktur pada `/exams`).
 - Eksekusi nyata `powershell -ExecutionPolicy Bypass -File prototype/tests/run-tests.ps1 -Port 8780` di Microsoft Edge Headless menghasilkan:
   - **`RINGKASAN: 172 pengujian | LULUS 172 | GAGAL 0 | TIDAK DAPAT DIUJI 0`** (mencakup 140 pengujian regresi Misi A–N + 32 pengujian `Tahap 2 Misi C-J & Visual Refinement`).
+
+---
+
+## 11. Laporan Penyelesaian Prompt B, Prompt C, Anatomi Kartu Ujian 4 Baris, & Toolbar Konteks Pemantauan (25 Oktober 2026)
+
+### 11.1 Ringkasan Implementasi Prompt B (Poin A–H)
+- **Dashboard Guru (`W05`):** `Ujian saya` difilter khusus menampilkan ujian aktif (`OPEN`), dikelompokkan per Kelas & Mata Pelajaran tanpa draf (draf di `/exams`), menampilkan progres pengerjaan Sudah/Belum mengumpulkan, dan tombol aksi `Pantau ujian`.
+- **Navigasi & Operasional:** Breadcrumb redundan pada halaman root disembunyikan (`trail.length <= 1`), hierarki breadcrumb tetap ada di sub-halaman. Indikator kunci sesi `16.00 WITA` disembunyikan di navbar Guru & dipertahankan di navbar Admin.
+- **Halaman Ujian (`/exams`, `W09`):** Tabel disederhanakan dengan filter pencarian, filter kelas, dan filter status ujian.
+- **Hasil & Ekspor Excel (`/publication`, `W17`):** Header natural (`Pilih Kelas`, `Pilih Ujian — Kelas X`) dan dua tombol & pratinjau ekspor Excel terpisah sesuai baseline: File 1 (Rekap nilai siswa) & File 2 (Rincian jawaban siswa).
+- **Editor Soal:** Input ukuran font langsung (`px`) tanpa tombol `Terapkan`, serta ikon SVG gambar ringkas dengan tooltip ramah.
+- **Aplikasi Siswa Android:** Keterbacaan tipografi ditingkatkan, 3 state proses eksplisit (`Memuat ujian…`, `Menyimpan jawaban…`, `Menyinkronkan jawaban…`), ikon peringatan segitiga SVG (`WARN_TRI`), dan catatan teknis `OQ-17`.
+- **Halaman Login:** Ilustrasi vektor SVG desktop bertema ujian (`LOGIN_SVG`).
+
+### 11.2 Ringkasan Implementasi Prompt C (Polesan Tata Letak & Responsif)
+- **Komponen Bersama Standar:** Pembungkus header halaman `.ph-main` & `.ph-acts`, kartu sesi operasional `.ses-card`, bilah konteks `.ctx-bar` dan panel konteks `.ctx-panel` dengan kelompok aksi `.act-group`, strip ringkasan metrik `.sum-strip`, perapian sel aksi tabel `.td-acts` / `.act-btns`, filter `.f-search`, bilah aksi massal `.bulkbar`, serta pembungkus tabel aksesibel `.tw[tabindex="0"]`.
+- **Dashboard Admin Collapsible:** 5 bagian collapsible (`accSection`: `Perlu tindakan`, `Ujian yang sedang dibuka`, `Ujian yang belum dibuka`, `Akses ditutup`, `Ujian selesai`), seluruhnya dimulai dalam status tertutup (`collapsed` / `aria-expanded="false"`) saat halaman pertama kali dibuka.
+- **Audit Responsif 7 Ukuran Layar:** Uji komprehensif pada `320px`, `375px`, `390px`, `430px`, `768px`, `1280px`, dan `1440px`. Dipastikan seluruh 7 viewport memiliki **0 horizontal document overflow**.
+
+### 11.3 Revisi Anatomi Kartu Ujian 4 Baris Bersih
+- Diterapkan pada Dashboard Guru (`#/dashboard` bagian Ujian saya) dan Dashboard Admin (`#/dashboard` pada 4 bagian status ujian: Ujian yang sedang dibuka, Ujian yang belum dibuka, Akses ditutup, dan Ujian selesai):
+  - **Baris 1:** Tag netral kelas `.cls-tag-clean` (tanpa titik `.cls-dot`, tanpa background pil mencolok) di kiri + status akses kelas `H.B.access` (`.st` ikon SVG + teks) di kanan.
+  - **Baris 2:** Judul mata pelajaran sebagai heading utama `.cls-exam-t` (16px font-weight 600) + subjudul tanggal/waktu `.cls-exam-sub`.
+  - **Baris 3:** `.cls-prog-box` dengan metrik `subm dari total siswa mengumpulkan` & `pct%` di atas, full-width progress bar `.pbar` di tengah, dan rincian `Sudah mengumpulkan: subm` & `Belum: notSubm` di bawah (atau kondisi B untuk ujian `NOT_OPEN` dengan 0 attempt: teks informatif `Sudah disiapkan Guru · Belum ada siswa mengerjakan` + progress bar netral 0%).
+  - **Baris 4:** Tombol aksi kontekstual `.cls-exam-act`.
+
+### 11.4 Penyederhanaan Toolbar Konteks Pemantauan (`#/monitoring`)
+- Menghapus blok ringkasan angka `.sum-strip` yang redundan pada `#/monitoring`.
+- Menyatukan toolbar `.ctx-panel` menjadi 1 baris di desktop dan 2 baris rapi di mobile: tombol `← Ganti ujian` + nama mapel `<b>${inferSubject(e)}</b>` + status `H.B.access` di kiri, dan kelompok aksi `.act-group` di kanan tanpa pengulangan teks kelas berulang.
+
+### 11.5 Hasil Verifikasi Pengujian Otomatis Browser Aktual (182 / 182 LULUS)
+- Eksekusi nyata `powershell -ExecutionPolicy Bypass -File prototype/tests/run-tests.ps1` via Microsoft Edge Headless:
+  - **`RINGKASAN: 182 pengujian | LULUS 182 | GAGAL 0 | TIDAK DAPAT DIUJI 0`**
+  - **0 JavaScript runtime errors.**
+  - **0 badge/pill visual noise.**
+  - **0 document horizontal overflow pada 320px s.d. 1440px.**
+- Integritas acuan: `PROJECT_BASELINE.md` (31.455 byte) dan `docs/PRD.md` (19.190 byte) **100% utuh tanpa perubahan (0 diff)**.

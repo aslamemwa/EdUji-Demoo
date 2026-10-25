@@ -1,9 +1,9 @@
 # AI PROJECT STATE — MEMORI PROYEK BERKELANJUTAN EDUEXAM
 
-**Pembaruan Terakhir:** 2026-10-25 13:55 WITA (UTC+8)  
+**Pembaruan Terakhir:** 2026-10-25 22:20 WITA (UTC+8)  
 **Sumber Kebenaran Utama:** [`PROJECT_BASELINE.md`](../PROJECT_BASELINE.md) *(DILARANG DIUBAH)*  
 **Repositori GitHub:** `https://github.com/aslamemwa/EduExamm` (branch `main`)  
-**Dokumen Pendukung Kronologis:** [`docs/AI_WORKLOG.md`](AI_WORKLOG.md) · [`docs/AI_STAGE3_REVISION_REPORT.md`](AI_STAGE3_REVISION_REPORT.md) · [`docs/AI_STAGE3_REVISION_AUDIT.md`](AI_STAGE3_REVISION_AUDIT.md) · [`docs/AI_STAGE2_CJ_AUDIT_REPORT.md`](AI_STAGE2_CJ_AUDIT_REPORT.md) · [`docs/AI_CURRENT_STATE_AUDIT.md`](AI_CURRENT_STATE_AUDIT.md) · [`docs/DECISION_LOG.md`](DECISION_LOG.md) · [`docs/prototype/PROGRESS_REPORT.md`](prototype/PROGRESS_REPORT.md)
+**Dokumen Pendukung Kronologis:** [`docs/AI_HANDOFF_CURRENT_STATE.md`](AI_HANDOFF_CURRENT_STATE.md) · [`docs/AI_WORKLOG.md`](AI_WORKLOG.md) · [`docs/STAGE_3_PROMPT_C_RESPONSIVE_UI_REPORT.md`](STAGE_3_PROMPT_C_RESPONSIVE_UI_REPORT.md) · [`docs/STAGE_3_PROMPT_B_FINAL_AUDIT.md`](STAGE_3_PROMPT_B_FINAL_AUDIT.md) · [`docs/AI_STAGE3_IMPLEMENTATION_REPORT.md`](AI_STAGE3_IMPLEMENTATION_REPORT.md) · [`docs/AI_STAGE3_PREPARATION_REPORT.md`](AI_STAGE3_PREPARATION_REPORT.md) · [`docs/AI_STAGE3_REVISION_REPORT.md`](AI_STAGE3_REVISION_REPORT.md) · [`docs/AI_STAGE3_REVISION_AUDIT.md`](AI_STAGE3_REVISION_AUDIT.md) · [`docs/AI_STAGE2_CJ_AUDIT_REPORT.md`](AI_STAGE2_CJ_AUDIT_REPORT.md) · [`docs/AI_CURRENT_STATE_AUDIT.md`](AI_CURRENT_STATE_AUDIT.md) · [`docs/DECISION_LOG.md`](DECISION_LOG.md) · [`docs/prototype/PROGRESS_REPORT.md`](prototype/PROGRESS_REPORT.md)
 
 Dokumen ini adalah sumber ringkasan tunggal (*single source of truth* ringkasan kerja) yang selalu diperbarui setelah setiap unit pekerjaan selesai agar pemilik proyek, ChatGPT (melalui GitHub), maupun AI coding agent di perangkat mana pun dapat langsung memahami posisi faktual proyek tanpa membaca riwayat chat lama.
 
@@ -32,7 +32,7 @@ Legenda status verifikasi:
 |---|---|---|
 | **Tahap 1 — Validasi PRD & App Flow** | `TERVERIFIKASI` (Selesai) | Seluruh dokumen spesifikasi inti (`PRD.md`, `APP_FLOW.md`, `ARCHITECTURE.md`, `DATA_MODEL.md`, `API_CONTRACT.md`, `SECURITY.md`, `TESTING.md`, `DECISION_LOG.md`) tersedia lengkap dan selaras dengan `D-01` s.d. `D-48`. |
 | **Tahap 2 — Sitemap, Eksplorasi Visual, & Design System Awal** | `TERVERIFIKASI` (Selesai sebagai baseline awal Tahap 3) | Sitemap `W01–W24` & `A01–A16`, matriks evaluasi akses 4 variabel, penanganan 3 kondisi identitas siswa, dan spesifikasi awal Design System telah terdokumentasi di `docs/UI_UX_GUIDELINES.md` (`D-44`..`D-48`). |
-| **Tahap 3 — Prototipe UI/UX dan Validasi Alur** | **TAHAP AKTIF** (`TERVERIFIKASI` — Misi C–J & Penyempurnaan Visual Medtech Analytics UX Terselesaikan Penuh, 172/172 Lulus Uji Otomatis Browser; `MENUNGGU PERSETUJUAN` Pemilik Produk) | Prototipe HTML/CSS/JS statis di `prototype/` telah disempurnakan mengikuti arah visual referensi Medtech Analytics UX (`#F3F5F9` kanvas sejuk, `#FFFFFF` kartu bersih, `#3B5BDB` aksen biru-indigo, `#EDF2FF` sorotan navigasi aktif), bagian dapat diciutkan (*collapsible sections*) yang dimulai tertutup (*collapsed*) pada Dashboard Guru (`Perlu ditindaklanjuti`, `Ujian saya`) dan Dashboard Admin (`Perlu tindakan`), tata letak grid kartu per kelas (`.cls-grid > .cls-card`) di `Ujian saya` dengan satu status operasional non-redundan per ujian & aksi kontekstual, tabel terstruktur di `Ujian dan Soal` (`/exams`), rich-text editor per rentang teks (`rich.js`), penyimpanan simulasi deterministik (`sim-store.js`), serta seluruh **172 pengujian otomatis** di Microsoft Edge Headless **100% LULUS (0 Gagal, 0 Tidak Dapat Diuji)**. Dokumen baseline `PROJECT_BASELINE.md` tetap utuh 100%. |
+| **Tahap 3 — Prototipe UI/UX dan Validasi Alur** | **TAHAP AKTIF** (`TERVERIFIKASI` — Misi C–J, Visual Refinement Medtech Analytics UX, Prompt B (A–H), Prompt C (Polesan Tata Letak & Responsif 320px–1440px), Desain Kartu 4 Baris, & Toolbar Konteks Pemantauan Terselesaikan Penuh, 182/182 Lulus Uji Otomatis Browser; `MENUNGGU PERSETUJUAN` Pemilik Produk) | Prototipe HTML/CSS/JS di `prototype/` telah merampungkan seluruh revisi Prompt B (A–H) dan Prompt C: `Ujian saya` di Dashboard Guru khusus menampilkan ujian aktif (`OPEN`), dikelompokkan per Kelas dengan anatomi kartu bersih 4 baris (`.cls-tag-clean`, judul mapel 16px font-weight 600, `.cls-prog-box` dengan `.pbar` & metrik Sudah/Belum mengumpulkan, serta tombol aksi `Pantau ujian`); Dashboard Admin memiliki 5 bagian collapsible (`accSection`) dengan kartu 4 baris serupa; penyederhanaan toolbar konteks pemantauan (`#/monitoring`) menyatu tanpa pengulangan teks kelas redundan dan tanpa `.sum-strip` berulang; peniadaan breadcrumb redundan di root dashboard; penyembunyian indikator kunci sesi 16.00 WITA di navbar Guru; penyederhanaan tabel `/exams` dengan filter pencarian/kelas/status; ekspor **2 file Excel terpisah** sesuai baseline di `/publication`; input ukuran font `px` langsung & ikon SVG di editor soal; 3 state proses eksplisit & ikon segitiga SVG di Android siswa; ilustrasi SVG di `/login`; dan nol horizontal overflow pada 7 viewport (`320px`, `375px`, `390px`, `430px`, `768px`, `1280px`, `1440px`). Seluruh **182 pengujian otomatis** di Microsoft Edge Headless **100% LULUS (0 Gagal, 0 Tidak Dapat Diuji)**. `PROJECT_BASELINE.md` tetap utuh 100% (0 diff). |
 | **Tahap 4 — Struktur Proyek, Model Data Final, Kontrak API** | `BELUM DIKERJAKAN` | Belum ada skema SQL, migration database, kontrak OpenAPI rinci, atau struktur monorepo kode aplikasi. Dilarang dimulai sebelum Tahap 3 disetujui pemilik. |
 | **Tahap 5 s.d. Tahap 9 — Frontend, Backend, Android, Uji Beban, Deployment** | `BELUM DIKERJAKAN` | Belum ada kode Next.js, Node.js/Express, database PostgreSQL, maupun proyek Android native Kotlin di repositori. |
 
@@ -227,36 +227,44 @@ Seluruh item berikut berstatus `[TERBUKA]` di [`docs/DECISION_LOG.md`](DECISION_
 
 ## 12. Catatan Perubahan Terakhir
 
-- **Waktu:** `2026-10-25 13:55 WITA (UTC+8)`
+- **Waktu:** `2026-10-25 22:20 WITA (UTC+8)`
 - **Pekerjaan:**
-   - **Penyempurnaan Visual Stage 3 (Medtech Platform Dashboard Analytics UX Reference) & Verifikasi 172/172 Pengujian:**
-     - Menyempurnakan sistem desain dan permukaan antarmuka Web (`prototype/assets/tokens.css`, `prototype/assets/web.css`) mengikuti referensi visual **HALO LAB Medtech platform dashboard analytics UX**: kanvas halaman netral sejuk (`--bg-canvas: #F3F5F9`), permukaan kartu putih bersih (`--bg-surface: #FFFFFF`), border halus (`#E3E8F0`), bayangan berlapis halus, serta aksen utama biru-indigo terukur (`--accent` / `--web-primary: #3B5BDB`, `--accent-soft: #EDF2FF`).
-     - Mengatur bagian dapat diciutkan (*collapsible sections*) pada **Dashboard Guru (`W05`)** (`Perlu ditindaklanjuti` & `Ujian saya`) dan **Dashboard Admin (`W04`)** (`Perlu tindakan`) agar **dimulai dalam keadaan tertutup (`collapsed` / `aria-expanded="false"`) saat pertama kali dibuka**, menampilkan lencana jumlah dan ringkasan singkat saat tertutup, dapat dibuka/ditutup dengan klik pada header/chevron, serta mempertahankan status buka/tutup selama interaksi di halaman.
-     - Merancang ulang tampilan **`Ujian saya`** pada Dashboard Guru menjadi **grid kartu per kelas yang bersih dan responsif** (`.cls-grid > .cls-card.xg` untuk `Kelas 3A`, `Kelas 4A`, `Kelas 4B`, `Kelas 5A`, `Kelas 5B`), di mana setiap entri ujian (`.cls-exam`) hanya menampilkan **1 indikator status operasional non-redundan** (`Draf` untuk draf, atau status akses kelas `Belum dibuka` / `Sedang dibuka` / `Akses ditutup` / `Selesai` untuk ujian siap) beserta progres pengerjaan siswa (`.pbar`) dan tombol aksi kontekstual (`Pantau ujian`, `Tinjau`, `Lihat hasil`, `Lanjutkan`, `Pratinjau`).
-     - Menyelaraskan halaman **`Ujian dan Soal` (`/exams`, `W09`)** dengan desain tabel terstruktur (`examsTable`) yang konsisten dengan `Hasil dan Penilaian`, sembari mempertahankan tampilan kartu per kelas pada `Ujian saya` di Dashboard.
-     - Menjalankan suite pengujian otomatis peramban nyata (`prototype/tests/run-tests.ps1` + `prototype/tests/stage3-tests.html`) dan memverifikasi hasil aktual **`172 pengujian: 172 LULUS, 0 GAGAL, 0 TIDAK DAPAT DIUJI`**, serta mengambil 6 tangkapan layar verifikasi baru (`10` s.d. `15`).
+   - **Penyelesaian Prompt B (A–H), Prompt C (Global Polish & Responsive 320px–1440px), Revisi Desain Kartu 4 Baris, & Penyederhanaan Toolbar Konteks Pemantauan (182/182 Pengujian LULUS):**
+     - **Prompt B (A–H):** Dashboard Guru `Ujian saya` difilter hanya ujian aktif (`OPEN`), dikelompokkan per Kelas; breadcrumb disembunyikan di root dashboard (`trail.length <= 1`); indikator kunci sesi operasional `16.00 WITA` disembunyikan di navbar Guru; `/exams` disederhanakan dengan filter pencarian/kelas/status; `/publication` menyediakan 2 file Excel terpisah (File 1 Rekap Nilai & File 2 Rincian Jawaban); editor soal memakai input `px` langsung & ikon SVG gambar; Android siswa dilengkapi 3 state proses eksplisit (`Memuat ujian…`, `Menyimpan jawaban…`, `Menyinkronkan jawaban…`) & ikon segitiga SVG; `/login` dilengkapi ilustrasi vektor SVG.
+     - **Prompt C (Polesan Tata Letak & Responsif):** Standarisasi komponen `.ph-main`, `.ph-acts`, `.ses-card`, `.ctx-bar`, `.ctx-panel`, `.sum-strip`, `.act-group`, `.td-acts`, `.act-btns`, `.cls-acc-row`, `.f-search`, `.bulkbar`, dan `.tw[tabindex="0"]`; 5 bagian collapsible pada Dashboard Admin (`adminTodo`, `adminOpen`, `adminNotOpen`, `adminClosed`, `adminDone`); uji multi-viewport pada 7 ukuran layar (`320px`, `375px`, `390px`, `430px`, `768px`, `1280px`, `1440px`) dengan 0 horizontal overflow.
+     - **Revisi Desain Kartu Ujian 4 Baris:** Anatomi kartu bersih pada `.cls-grid > .cls-card`: Baris 1: tag netral `.cls-tag-clean` + status `.st` SVG; Baris 2: nama mapel heading `.cls-exam-t` (16px font-weight 600) + subjudul tanggal/waktu `.cls-exam-sub`; Baris 3: `.cls-prog-box` (metrik subm/total & pct + full-width `.pbar` + rincian Sudah/Belum mengumpulkan, atau kondisi B untuk `NOT_OPEN` dengan 0 attempt); Baris 4: tombol aksi kontekstual `.cls-exam-act`.
+     - **Penyederhanaan Toolbar Konteks Pemantauan (`#/monitoring`):** Menghapus `.sum-strip` berulang pada `#/monitoring`; menyatukan toolbar `.ctx-panel` menjadi 1 baris di desktop dan 2 baris rapi di mobile: tombol `← Ganti ujian` + nama mapel `<b>${inferSubject(e)}</b>` + status `H.B.access` di kiri, dan kelompok aksi `.act-group` di kanan tanpa pengulangan teks kelas redundan.
+     - **Eksekusi Pengujian Otomatis Headless:** `prototype/tests/run-tests.ps1` menghasilkan **182 pengujian: 182 LULUS, 0 GAGAL, 0 TIDAK DAPAT DIUJI** (0 JavaScript errors).
 - **File Terdampak:**
-  - `prototype/assets/tokens.css` *(diperbarui)*
   - `prototype/assets/web.css` *(diperbarui)*
+  - `prototype/assets/android.css` *(diperbarui)*
+  - `prototype/assets/rich.js` *(diperbarui)*
   - `prototype/web/web-core.js` *(diperbarui)*
   - `prototype/web/pages-1.js` *(diperbarui)*
+  - `prototype/web/pages-2.js` *(diperbarui)*
   - `prototype/web/pages-3.js` *(diperbarui)*
-  - `prototype/tests/stage3-tests.html` *(diperbarui — 172 asersi)*
+  - `prototype/android/android.js` *(diperbarui)*
+  - `prototype/tests/stage3-tests.html` *(diperbarui — 182 asersi)*
+  - `docs/STAGE_3_PROMPT_B_FINAL_AUDIT.md` *(dibuat)*
+  - `docs/STAGE_3_PROMPT_C_RESPONSIVE_UI_REPORT.md` *(dibuat)*
+  - `docs/AI_STAGE3_IMPLEMENTATION_REPORT.md` *(dibuat)*
+  - `docs/AI_STAGE3_PREPARATION_REPORT.md` *(dibuat)*
+  - `docs/AI_HANDOFF_CURRENT_STATE.md` *(dibuat)*
   - `docs/prototype/PROGRESS_REPORT.md` *(diperbarui)*
-  - `docs/AI_STAGE3_REVISION_REPORT.md` *(diperbarui)*
   - `docs/AI_PROJECT_STATE.md` *(diperbarui)*
   - `docs/AI_WORKLOG.md` *(diperbarui)*
 - **Hasil Pemeriksaan:**
   - `PROJECT_BASELINE.md` dipastikan tidak berubah sama sekali (`31.455 byte`, `0 diff`).
-  - Suite uji otomatis `prototype/tests/run-tests.ps1` di Microsoft Edge Headless menghasilkan **`RINGKASAN: 172 pengujian | LULUS 172 | GAGAL 0 | TIDAK DAPAT DIUJI 0`**.
+  - `docs/PRD.md` dipastikan tidak berubah sama sekali (`19.190 byte`, `0 diff`).
+  - Suite uji otomatis `prototype/tests/run-tests.ps1` di Microsoft Edge Headless menghasilkan **`RINGKASAN: 182 pengujian | LULUS 182 | GAGAL 0 | TIDAK DAPAT DIUJI 0`**.
 
 ---
 
 ## 13. Instruksi Pemulihan Cepat untuk AI / ChatGPT Berikutnya
 
 Saat memulai sesi baru pada proyek EduExam:
-1. Baca **`docs/AI_PROJECT_STATE.md`** ini terlebih dahulu untuk mengetahui posisi terakhir, keputusan final, keputusan terbuka, dan preferensi desain pemilik.
+1. Baca **[`docs/AI_HANDOFF_CURRENT_STATE.md`](AI_HANDOFF_CURRENT_STATE.md)** dan **`docs/AI_PROJECT_STATE.md`** ini terlebih dahulu untuk mengetahui posisi terakhir, klasifikasi status terverifikasi, keputusan final, keputusan terbuka, dan preferensi desain pemilik.
 2. Baca **`docs/AI_WORKLOG.md`** untuk melihat riwayat pekerjaan dan commit terakhir.
 3. Baca **`PROJECT_BASELINE.md`** dan **`docs/DECISION_LOG.md`** sebelum menyentuh kode atau dokumen spesifikasi.
 4. Periksa `git status` dan `git log -n 3` di direktori kerja lokal.
-5. **Jangan pernah mengubah `PROJECT_BASELINE.md`**, jangan mengarang keputusan berstatus `[TERBUKA]`, jangan melompat ke Tahap 4 / backend tanpa izin eksplisit pemilik, dan **wajib perbarui `docs/AI_PROJECT_STATE.md` serta `docs/AI_WORKLOG.md`** setiap selesai mengerjakan satu unit tugas.
+5. **Jangan pernah mengubah `PROJECT_BASELINE.md` atau `docs/PRD.md`**, jangan mengarang keputusan berstatus `[TERBUKA]`, jangan melompat ke Tahap 4 / backend tanpa izin eksplisit pemilik, dan **wajib perbarui `docs/AI_PROJECT_STATE.md` serta `docs/AI_WORKLOG.md`** setiap selesai mengerjakan satu unit tugas.

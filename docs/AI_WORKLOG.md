@@ -204,3 +204,86 @@ Dokumen ini mencatat riwayat pekerjaan proyek **EduExam** secara kronologis dan 
   - **`RINGKASAN: 172 pengujian | LULUS 172 | GAGAL 0 | TIDAK DAPAT DIUJI 0`**.
 - **Integritas Dokumen Acuan:**
   - [`PROJECT_BASELINE.md`](../PROJECT_BASELINE.md) 100% utuh tanpa perubahan (`31.455 byte`, `0 diff`).
+
+---
+
+## [2026-10-25 17:05 WITA] — Implementasi Revisi Frontend Stage 3 (Prompt A & Prompt B: Poin A–H) & Verifikasi 180/180 Pengujian Otomatis
+
+- **Tujuan Pekerjaan:**
+  - Menyelesaikan laporan persiapan (`docs/AI_STAGE3_PREPARATION_REPORT.md` — Prompt A) dan mengimplementasikan seluruh poin revisi frontend Stage 3 (A–H — Prompt B) pada prototipe HTML/CSS/JS tanpa memulai Stage 4 dan tanpa mengubah `PROJECT_BASELINE.md`.
+- **Pekerjaan yang Dilakukan:**
+  1. **A. Dashboard Guru (`prototype/web/pages-3.js`, `prototype/assets/web.css`):**
+     - Mempertahankan dua bagian dapat diciutkan (`Perlu ditindaklanjuti` dan `Ujian saya`) yang dimulai tertutup saat halaman pertama kali dibuka.
+     - Menyaring `Ujian saya` di Dashboard Guru agar hanya menampilkan ujian yang sedang berlangsung (`OPEN`), mengelompokkannya berdasarkan **Kelas** dan **Mata Pelajaran** (`.cls-subj-hd`), menghapus rincian jumlah soal per jenis, menampilkan jumlah siswa **Sudah mengumpulkan** & **Belum mengumpulkan** beserta **diagram donut SVG (`.donut-svg`)** dan `.pbar`, serta tombol aksi **"Pantau ujian"**.
+  2. **B. Navigasi, Breadcrumb, dan Indikator Operasional (`prototype/web/web-core.js`):**
+     - Menyembunyikan breadcrumb redundan pada halaman root sidebar (`trail.length <= 1`) sambil mempertahankan breadcrumb hierarkis pada sub-halaman.
+     - Menyembunyikan indikator `"Sesi operasional aktif · kunci 16.00 WITA"` pada navbar Guru sementara tetap menampilkannya pada navbar Admin.
+  3. **C. Halaman Ujian dan Soal (`prototype/web/pages-3.js`):**
+     - Menyederhanakan tabel `/exams` dengan kolom fokus (`Judul ujian`, `Kelas`, `Mata pelajaran`, `Tanggal`, `Status ujian`, `Aksi`), menambahkan pencarian langsung, filter kelas, dan filter status ujian, serta menempatkan draf dan ujian mendatang di halaman ini.
+  4. **D. Halaman Hasil, Penilaian, dan Ekspor Dua File Excel (`prototype/web/pages-3.js`, `prototype/web/pages-2.js`):**
+     - Mengganti header bernomor (`"1. Pilih kelas"`, `"2. Pilih ujian..."`) menjadi header natural (`"Pilih Kelas"`, `"Pilih Ujian — Kelas X"`).
+     - Memperbarui `/publication` (`W17`) agar menyediakan dua aksi & pratinjau ekspor Excel terpisah sesuai `PROJECT_BASELINE.md` §5.12 & `D-20`: **File 1 — Rekap nilai siswa** (`Nama, Kelas, Pelajaran, Nilai`) dan **File 2 — Rincian jawaban siswa** (`Nama, No. soal, Jawaban siswa, Kunci`).
+  5. **E. Editor Soal (`prototype/assets/rich.js`, `prototype/web/pages-3.js`, `prototype/assets/web.css`):**
+     - Menghapus tombol preset ukuran font (`Kecil`, `Normal`, `Besar`, `Judul`) dan tombol `"Terapkan"`; menerapkan ukuran huruf (`px`) secara langsung pada rentang teks terpilih saat input angka diubah (`input`/`change`).
+     - Mengganti tombol teks `"Gambar"` pada toolbar soal dan opsi jawaban PG menjadi ikon SVG ringkas dengan tooltip `"Tambahkan gambar"`.
+  6. **F. Prototipe Android Siswa (`prototype/android/android.js`, `prototype/assets/android.css`):**
+     - Meningkatkan keterbacaan font layar siswa, menampilkan tiga state proses eksplisit (`"Memuat ujian…"`, `"Menyimpan jawaban…"`, `"Menyinkronkan jawaban…"`), menambahkan ikon segitiga peringatan SVG (`WARN_TRI`) dengan teks peringatan ramah siswa, serta mencatat batasan teknis penguncian aplikasi OS Android (`OQ-17`).
+  7. **G & H. Halaman Login & Halaman Admin (`prototype/web/pages-1.js`, `prototype/web/pages-3.js`, `prototype/assets/web.css`):**
+     - Menambahkan panel ilustrasi vektor SVG bertema ujian (`LOGIN_SVG` / `.auth-illo`) pada halaman `/login` di desktop (disembunyikan otomatis pada layar kecil `<= 860px`).
+     - Menyelaraskan kepadatan visual rendah pada halaman Admin tanpa mengurangi kontrol sesi operasional, akses kelas, data sekolah, pengaturan, maupun audit log.
+  8. **Laporan Implementasi (`docs/AI_STAGE3_IMPLEMENTATION_REPORT.md`):**
+     - Menyusun laporan implementasi lengkap sesuai seluruh 12 butir yang diwajibkan pada Prompt B.
+- **Hasil Pengujian Aktual:**
+  - Eksekusi `powershell -ExecutionPolicy Bypass -File prototype/tests/run-tests.ps1`:
+  - **`RINGKASAN: 180 pengujian | LULUS 180 | GAGAL 0 | TIDAK DAPAT DIUJI 0`** (0 JS error).
+- **Integritas Dokumen Acuan & Git:**
+  - [`PROJECT_BASELINE.md`](../PROJECT_BASELINE.md) 100% utuh tanpa perubahan (`31.455 byte`, `0 diff`).
+  - Laporan audit tersimpan di [`docs/STAGE_3_PROMPT_B_FINAL_AUDIT.md`](STAGE_3_PROMPT_B_FINAL_AUDIT.md).
+
+---
+
+## [2026-10-25 22:20 WITA] — Stage 3 Prompt C (Global UI/UX Polish, Responsive Layout & Information Density), Anatomi Kartu Ujian 4 Baris, & Penyederhanaan Toolbar Konteks Pemantauan
+
+- **Tujuan Pekerjaan:**
+  - Memperbaiki ketidakrapian visual, kepadatan informasi, konsistensi komponen bersama, dan responsivitas seluruh halaman Admin dan Guru di 7 ukuran layar (`320px` s.d. `1440px`) sesuai arahan Prompt C.
+  - Menerapkan revisi anatomi kartu ujian 4 baris bersih per kelas pada Dashboard Guru (`#/dashboard` bagian Ujian saya) dan Dashboard Admin (`#/dashboard` pada 4 bagian status ujian: Ujian yang sedang dibuka, Ujian yang belum dibuka, Akses ditutup, dan Ujian selesai).
+  - Menyederhanakan Panel Konteks Ujian & Strip Ringkasan di halaman Hasil dan Penilaian / Pemantauan (`#/monitoring`), menghilangkan redundansi teks dan blok ringkasan berulang.
+  - Memastikan 0 diff pada `PROJECT_BASELINE.md` dan `docs/PRD.md`, serta memverifikasi seluruh pengujian otomatis peramban (182/182 LULUS).
+- **Pekerjaan yang Dilakukan:**
+  1. **Komponen Bersama & Polesan Tata Letak (`prototype/assets/web.css`):**
+     - Standarisasi wadah header halaman `.ph-main` & `.ph-acts` pada `W01–W24` untuk mencegah tabrakan tombol aksi saat layar menyempit.
+     - Kartu sesi operasional `.ses-card` dengan border tegas, padding konsisten, dan indikator status berjarak proporsional.
+     - Bilah konteks `.ctx-bar` dan panel konteks `.ctx-panel` terpadu dengan kelompok aksi `.act-group`.
+     - Strip ringkasan metrik `.sum-strip` dengan kartu metrik ringkas (`.sum-kpi`).
+     - Sel aksi tabel `.td-acts` dan kelompok tombol aksi `.act-btns` yang merapikan tombol aksi per baris data.
+     - Penataan filter pencarian `.f-search` dan bilah aksi massal `.bulkbar`.
+     - Pembungkus tabel aksesibel `.tw[tabindex="0"]` dengan indikator scroll horizontal halus saat konten tabel meluap pada layar sempit.
+  2. **Dashboard Admin Collapsible Sections (`prototype/web/pages-3.js`):**
+     - Menerapkan helper `accSection(id, title, countBadge, contentHtml, sumSummary)` untuk 5 bagian utama: `Perlu tindakan`, `Ujian yang sedang dibuka`, `Ujian yang belum dibuka`, `Akses ditutup`, dan `Ujian selesai`.
+     - Seluruh 5 bagian dimulai dalam status tertutup (`collapsed` / `aria-expanded="false"`) saat halaman pertama kali dimuat.
+  3. **Anatomi Kartu Ujian 4 Baris Bersih (`prototype/web/pages-3.js`, `prototype/assets/web.css`):**
+     - Merancang ulang `.cls-grid > .cls-card`:
+       - **Baris 1:** Tag netral kelas `.cls-tag-clean` (tanpa titik `.cls-dot`, tanpa background pil mencolok, tanpa border-bottom) di kiri + status akses kelas `H.B.access(r.st)` (`.st` ikon SVG + teks) di kanan.
+       - **Baris 2:** Judul mata pelajaran sebagai heading utama `.cls-exam-t` (16px, font-weight 600, warna slate-900) + subjudul tanggal/waktu `.cls-exam-sub` (e.g. `22 Okt 2026 · Dibuka hari ini 08.00`, `20 Okt 2026 · Siap dibuka untuk siswa`, `19 Okt 2026 · Kemarin 15.30`).
+       - **Baris 3:** Progres pengerjaan `.cls-prog-box`:
+         - Kondisi A (Ujian sedang berjalan / selesai / ada riwayat): Sub-baris atas `subm dari total siswa mengumpulkan` di kiri & persentase `pct%` di kanan; tengah full-width progress bar `.pbar`; sub-baris bawah rincian `Sudah mengumpulkan: subm` & `Belum: notSubm`.
+         - Kondisi B (Ujian `NOT_OPEN` dengan 0 attempt): Teks informatif `Sudah disiapkan Guru · Belum ada siswa mengerjakan` + progress bar netral 0%.
+       - **Baris 4:** Tombol aksi kontekstual `.cls-exam-act` (`Pantau ujian`, `Tinjau jawaban`, `Buka akses`, `Tutup akses sementara`, `Lihat hasil`).
+  4. **Penyederhanaan Toolbar Konteks Pemantauan (`#/monitoring`):**
+     - Menghapus blok ringkasan angka `.sum-strip` yang redundan pada `#/monitoring` (karena angka peserta sudah tertera pada tab di bawahnya; `.panel.sum-strip` tetap dipertahankan pada rincian nilai `/results/detail` W14).
+     - Menyatukan toolbar `.ctx-panel` menjadi 1 baris terpadu pada desktop dan 2 baris rapi pada layar kecil `<= 640px`:
+       - Kiri (`.ctx-panel-left`): tombol `← Ganti ujian` + nama mata pelajaran heading `<b>${inferSubject(e)}</b>` (tanpa mengulang kata `Kelas X` yang sudah tertera di baris konteks) + status operasional `H.B.access`.
+       - Kanan: kelompok aksi kontekstual `.act-group` (`Tutup akses sementara` / `Selesaikan ujian`).
+  5. **Audit Multi-Viewport Responsif 7 Ukuran Layar:**
+     - Menguji 7 ukuran layar: `320px` (layar sempit), `375px` (iPhone SE/standar), `390px` (iPhone modern), `430px` (iPhone Pro Max), `768px` (iPad Mini/tablet portrait), `1280px` (laptop kecil), `1440px` (desktop standar).
+     - Memperbaiki overflow `min-width: 0` pada grid CSS dan `white-space: normal` pada tombol/status di `<= 430px`.
+     - Seluruh 7 ukuran layar terbukti **0 horizontal document overflow**.
+  6. **Suite Pengujian Otomatis Browser:**
+     - Menambahkan pengujian otomatis kartu 4 baris dan toolbar konteks di `prototype/tests/stage3-tests.html` (total 182 pengujian).
+     - Menjalankan `prototype/tests/run-tests.ps1` via Microsoft Edge Headless:
+     - **`RINGKASAN: 182 pengujian | LULUS 182 | GAGAL 0 | TIDAK DAPAT DIUJI 0`** (0 JavaScript errors).
+- **Integritas Dokumen Acuan & Git:**
+  - [`PROJECT_BASELINE.md`](../PROJECT_BASELINE.md) dipastikan 100% utuh tanpa perubahan (`31.455 byte`, `0 diff`).
+  - [`docs/PRD.md`](PRD.md) dipastikan 100% utuh tanpa perubahan (`19.190 byte`, `0 diff`).
+  - Laporan lengkap Prompt C tersimpan di [`docs/STAGE_3_PROMPT_C_RESPONSIVE_UI_REPORT.md`](STAGE_3_PROMPT_C_RESPONSIVE_UI_REPORT.md).
+  - Laporan serah terima kondisi terkini tersimpan di [`docs/AI_HANDOFF_CURRENT_STATE.md`](AI_HANDOFF_CURRENT_STATE.md).
