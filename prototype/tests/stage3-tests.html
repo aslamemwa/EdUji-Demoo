@@ -248,9 +248,14 @@ async function tMonitoring() {
   await click(a, "Lihat detail");
   var tabs = qa(a, ".tabs button").map(function (b) { return b.textContent.trim(); });
   ok(G, "Ujian pilihan ganda murni: tab 'Perlu diperiksa' tidak ditampilkan", !tabs.some(function (x) { return /Perlu diperiksa/.test(x); }) && tabs.some(function (x) { return /Nilai dan hasil/.test(x); }), tabs.join("|"));
-  ok(G, "Tab: Sedang mengerjakan, Sudah mengirim, Belum mulai tersedia", tabs.some(function (x) { return /^Sedang mengerjakan/.test(x); }) && tabs.some(function (x) { return /^Sudah mengirim/.test(x); }) && tabs.some(function (x) { return /^Belum mulai/.test(x); }), tabs.join("|"));
+  ok(G, "Tab: Sedang mengerjakan dan Sudah mengirim tersedia, tab Belum mulai tidak ditampilkan",
+    tabs.some(function (x) { return /^Sedang mengerjakan/.test(x); }) &&
+    tabs.some(function (x) { return /^Sudah mengirim/.test(x); }) &&
+    !tabs.some(function (x) { return /^Belum mulai/.test(x); }),
+    tabs.join("|")
+  );
   ok(G, "Tab pertama menampilkan hanya yang sedang mengerjakan", /Siswa Contoh A/.test(main(a)) && !/Siswa Contoh B/.test(main(a)));
-  await click(a, "Belum mulai", ".tabs"); ok(G, "Tab Belum mulai", /Siswa Contoh C/.test(main(a)) && /Belum mulai/.test(main(a)) && !/Siswa Contoh A/.test(main(a)));
+  ok(G, "Detail #/monitoring tidak menampilkan 4 kartu .grad-summary-grid", !q(a, "#main .grad-summary-grid"));
   await click(a, "Sudah mengirim", ".tabs"); ok(G, "Tab Sudah mengirim", /Siswa Contoh B/.test(main(a)) && /Sudah dikirim/.test(main(a)));
   await click(a, "Nilai dan hasil", ".tabs");
   var ths = qa(a, "#main th").map(function (x) { return x.textContent.trim(); });
@@ -759,9 +764,126 @@ async function tRevisiFiturLogin() {
   ok(G, "#/monitoring tab Nilai dan hasil: tombol unduh langsung Rekap Nilai & Rincian Jawaban tersedia", !!btnByText(app, "Unduh Rekap Nilai (.csv)") && !!btnByText(app, "Unduh Rincian Jawaban (.csv)"));
 }
 
+async function tRedesainPenilaian() {
+  var G = "Tahap 3 Redesain UI/UX Penilaian";
+  var app = await openApp(1366, 768);
+  await login(app, "teacher");
+  app.win.gi_reset();
+  await wait(40);
+
+  // 1. Detail Ujian & Daftar Pekerjaan di #/monitoring (Kelas 5A -> Ulangan IPAS Siklus Air)
+  await go(app, "/monitoring");
+  await click(app, "Kelas 5A", ".chips");
+  await click(app, "Lihat detail");
+  ok(G, "Detail #/monitoring (Guru) bersih tanpa 4 kartu .grad-summary-grid dan tanpa tab 'Belum mulai'",
+    !q(app, "#main .grad-summary-grid") && !btnByText(app, "Belum mulai", ".tabs"));
+
+  await click(app, "Perlu diperiksa", ".tabs");
+  var revTxt = main(app);
+  ok(G, "Tab Perlu diperiksa langsung menjawab 'Jawaban mana yang harus saya periksa sekarang?' beserta filter Perlu diperiksa / Selesai dinilai",
+    /Jawaban mana yang harus saya periksa sekarang\?/.test(revTxt) && !!btnByText(app, "Perlu diperiksa (4)") && !!btnByText(app, "Selesai dinilai (1)") && !!btnByText(app, "Periksa jawaban"));
+
+  // Uji filter Selesai dinilai di tab Perlu diperiksa
+  await click(app, "Selesai dinilai (1)");
+  ok(G, "Filter 'Selesai dinilai' menampilkan jawaban Siswa Contoh H yang sudah dinilai (15 / 15)",
+    /Siswa Contoh H/.test(main(app)) && /Selesai dinilai/.test(main(app)) && /15 \/ 15/.test(main(app)));
+  await click(app, "Perlu diperiksa (4)");
+
+  // 2. Halaman Detail Jawaban (#/results/detail W14): Pembedaan 3 Jenis Jawaban (PG & B/S Otomatis, Isian Singkat, Uraian/Esai)
+  await go(app, "/results/detail");
+  var detTxt = main(app);
+  ok(G, "W14 Detail Jawaban membedakan 3 bagian: A (PG & B/S Dinilai Otomatis), B (Isian Singkat perbandingan kunci), dan C (Uraian/Esai manual)",
+    /A\. Pilihan Ganda & Benar\/Salah — Dinilai Otomatis/.test(detTxt) &&
+    /B\. Isian Singkat — Perbandingan Kunci & Tinjauan Guru/.test(detTxt) &&
+    /C\. Uraian \/ Esai — Diperiksa Manual oleh Guru/.test(detTxt));
+  ok(G, "W14 Bagian A menampilkan status Benar / Salah dan nilai otomatis tanpa menuntut aksi manual guru",
+    /Benar · Dinilai otomatis/.test(detTxt) && /Salah · Dinilai otomatis/.test(detTxt) && /5 \/ 5/.test(detTxt) && /0 \/ 5/.test(detTxt));
+  ok(G, "W14 Bagian B menampilkan jawaban siswa dan kunci jawaban berdampingan serta menjelaskan batas normalisasi & OQ-15",
+    /penguapan air \(evaporasi\)/.test(detTxt) && /Evaporasi \/ Penguapan/.test(detTxt) && /OQ-15/.test(detTxt));
+  ok(G, "W14 Bagian C menampilkan teks esai utuh, nilai maksimum, dan tidak menganggap esai yang belum dinilai sebagai 0 (Nilai Akhir: Belum Final)",
+    /Tahap pertama adalah evaporasi/.test(detTxt) && /Nilai Akhir:\s*Belum Final/.test(detTxt) && /tidak dihitung sebagai nilai 0/.test(detTxt));
+
+  // 3. Alur Pemeriksaan & Pemberian Nilai di #/grading (W15)
+  await click(app, "Periksa jawaban");
+  ok(G, "Klik 'Periksa jawaban' dari W14 membuka halaman #/grading pada Soal 7 (Isian singkat Siswa Contoh D)",
+    app.win.location.hash === "#/grading" && /Soal 7 — Isian singkat/.test(main(app)) && !!q(app, ".compare-grid"));
+
+  // Validasi input nilai melebihi nilai maksimum soal (maks 10)
+  var gsIn = q(app, "#gs");
+  typeInto(gsIn, "15");
+  await click(app, "Simpan nilai");
+  var errMax = (q(app, "#ge") || {}).textContent || "";
+  ok(G, "Validasi nilai: menolak input nilai (15) yang melebihi nilai maksimum soal (10) dengan pesan jelas",
+    /tidak boleh melebihi nilai maksimum soal \(10\)/.test(errMax) && app.S.grading.items[0].status === "NEEDS_REVIEW", errMax);
+
+  // Validasi input negatif / kosong
+  typeInto(gsIn, "-2");
+  await click(app, "Simpan nilai");
+  var errNeg = (q(app, "#ge") || {}).textContent || "";
+  ok(G, "Validasi nilai: menolak input nilai negatif dengan pesan jelas",
+    /angka yang valid/.test(errNeg) && app.S.grading.items[0].status === "NEEDS_REVIEW", errNeg);
+
+  // Simpan nilai valid pada Soal 7 Isian Singkat (10 poin)
+  typeInto(gsIn, "10");
+  typeInto(q(app, "#gnote"), "Istilah evaporasi dan penguapan tepat.");
+  await click(app, "Simpan nilai");
+  ok(G, "Simpan nilai Soal 7 (10/10): status berubah menjadi 'Selesai dinilai', umpan balik visual #gsaved muncul, dan tombol lanjut tersedia",
+    app.S.grading.items[0].status === "DONE" && app.S.grading.items[0].score === 10 && !!q(app, "#gsaved") && /Selesai dinilai/.test(q(app, "#gsaved").innerText) && !!btnByText(app, "Lanjut ke Jawaban Berikutnya"));
+
+  // Pastikan karena Soal 9 (Esai) Siswa Contoh D belum dinilai, Nilai Akhir Siswa Contoh D masih null (Belum final)
+  var dRowMid = app.S.PART["e2|5A"].filter(function (r) { return r.n === "Siswa Contoh D"; })[0];
+  ok(G, "Sebelum esai Soal 9 dinilai, Nilai Akhir Siswa Contoh D tetap Belum Final (fin === null, tidak dianggap 0)",
+    dRowMid.rev === 1 && dRowMid.fin === null);
+
+  // Lanjut ke jawaban berikutnya (Soal 9 Esai Siswa Contoh D, maks 15)
+  await click(app, "Lanjut ke Jawaban Berikutnya");
+  ok(G, "Tombol 'Lanjut ke Jawaban Berikutnya' langsung membuka Soal 9 — Uraian / Esai Siswa Contoh D tanpa kembali ke menu lain",
+    /Soal 9 — Uraian \/ Esai/.test(main(app)) && /Nilai maksimum: 15 poin/.test(main(app)) && !!q(app, ".student-answer-box"));
+
+  // Validasi batas nilai esai (maks 15)
+  typeInto(q(app, "#gs"), "20");
+  await click(app, "Simpan nilai");
+  ok(G, "Validasi nilai esai: menolak nilai 20 pada soal bermaksimum 15 poin",
+    /tidak boleh melebihi nilai maksimum soal \(15\)/.test((q(app, "#ge") || {}).textContent || ""));
+
+  // Simpan nilai esai valid (15 poin)
+  typeInto(q(app, "#gs"), "15");
+  typeInto(q(app, "#gnote"), "Penjelasan ketiga tahapan siklus air sangat baik.");
+  await click(app, "Simpan nilai");
+  var dRowAfter = app.S.PART["e2|5A"].filter(function (r) { return r.n === "Siswa Contoh D"; })[0];
+  ok(G, "Setelah seluruh jawaban manual Siswa Contoh D selesai dinilai (10 + 15), status pemeriksaan menjadi Selesai dinilai (rev=0) dan Nilai Akhir terhitung 85 / 100",
+    app.S.grading.items[1].status === "DONE" && dRowAfter.rev === 0 && dRowAfter.fin === 85);
+
+  // Verifikasi perubahan tercermin di #/monitoring tab Nilai dan hasil serta #/results/detail
+  await go(app, "/monitoring");
+  await click(app, "Nilai dan hasil", ".tabs");
+  var resTabTxt = main(app);
+  ok(G, "#/monitoring tab Nilai dan hasil menampilkan Nilai Akhir 85 / 100 dan Selesai dinilai untuk Siswa Contoh D, sementara Siswa Contoh G tetap Belum final",
+    /85 \/ 100/.test(resTabTxt) && /Selesai dinilai/.test(resTabTxt) && /Belum final/.test(resTabTxt));
+
+  // 4. Uji Responsivitas halaman #/grading dan #/results/detail pada berbagai lebar layar
+  var allErrs = app.errs.slice();
+  var gradOverflow = [];
+  for (var w of [360, 390, 768, 1280, 1366, 1440]) {
+    var vpApp = await openApp(w, 820);
+    await login(vpApp, "teacher");
+    for (var rt of ["/grading", "/results/detail"]) {
+      await go(vpApp, rt);
+      var mn = q(vpApp, "#main");
+      if (mn.scrollWidth > mn.clientWidth + 1 || vpApp.doc.documentElement.scrollWidth > w) {
+        gradOverflow.push(w + "px:" + rt);
+      }
+    }
+    allErrs = allErrs.concat(vpApp.errs);
+  }
+  ok(G, "Responsif #/grading & #/results/detail pada 360px, 390px, 768px, 1280px, 1366px, dan 1440px: 0 horizontal overflow",
+    gradOverflow.length === 0, gradOverflow.join(","));
+  ok(G, "Tanpa error JS selama pengujian redesain penilaian", allErrs.length === 0, allErrs.join(";"));
+}
+
 async function main_() {
   try { localStorage.clear(); } catch (e) {}
-  var steps = [["Navigasi", tNav], ["Sidebar", tSidebar], ["Guru", tTeacher], ["Admin", tAdmin], ["Pemantauan", tMonitoring], ["Status", tStatus], ["Sapuan", tSweep], ["A11y", tA11y], ["Android", tAndroid], ["Tahap2", tTahap2], ["RevisiFiturLogin", tRevisiFiturLogin]];
+  var steps = [["Navigasi", tNav], ["Sidebar", tSidebar], ["Guru", tTeacher], ["Admin", tAdmin], ["Pemantauan", tMonitoring], ["Status", tStatus], ["Sapuan", tSweep], ["A11y", tA11y], ["Android", tAndroid], ["Tahap2", tTahap2], ["RevisiFiturLogin", tRevisiFiturLogin], ["RedesainPenilaian", tRedesainPenilaian]];
   for (var s of steps) {
     try { await s[1](); } catch (e) { ok("EKSEPSI", s[0], false, String(e && e.stack || e)); }
   }

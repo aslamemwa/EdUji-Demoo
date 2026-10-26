@@ -2328,3 +2328,305 @@ input:focus, textarea:focus, select:focus, .rt-ed:focus { outline: none; border-
 .grid2 > * {
   min-width: 0;
 }
+
+/* =====================================================================
+   STAGE 3 — REDESAIN UI/UX PENILAIAN & HASIL UJIAN (RAMAH GURU SD)
+   ===================================================================== */
+
+.grad-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px 12px;
+  margin: 10px 0 14px;
+}
+
+.grad-sum-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 12px 14px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.grad-sum-card.is-caution {
+  border-left: 3px solid #D97706;
+  background: #FFFBEB;
+}
+
+.grad-sum-card.is-positive {
+  border-left: 3px solid #16A34A;
+  background: #F0FDF4;
+}
+
+.grad-sum-lbl {
+  font-size: 11.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--text-muted);
+}
+
+.grad-sum-val {
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 700;
+  color: var(--slate-900);
+  overflow-wrap: anywhere;
+}
+
+.grad-sum-sub {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--text-secondary);
+}
+
+.grad-queue-wrap {
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 14px 16px;
+  margin-bottom: 14px;
+}
+
+.grad-work-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px 16px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.grad-queue-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 8px 10px;
+}
+
+.grad-q-item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--bg-subtle);
+  text-align: left;
+  min-width: 0;
+  transition: border-color 0.14s, background 0.14s, box-shadow 0.14s;
+}
+
+.grad-q-item:hover {
+  border-color: var(--border-strong);
+  background: var(--bg-surface);
+}
+
+.grad-q-item.active {
+  border-color: var(--slate-900);
+  background: var(--bg-surface);
+  box-shadow: 0 0 0 1px var(--slate-900);
+}
+
+.grad-q-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  width: 100%;
+  font-size: 13px;
+  color: var(--slate-900);
+}
+
+.grad-q-mid {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.grad-q-bot {
+  margin-top: 2px;
+  font-size: 12px;
+}
+
+.saved-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  flex-wrap: wrap;
+  background: #F0FDF4;
+  border: 1px solid #BBF7D0;
+  border-radius: var(--radius-md);
+  padding: 12px 16px;
+  margin-bottom: 14px;
+  color: #14532D;
+  font-size: 13.5px;
+}
+
+.grading-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(290px, 0.95fr);
+  gap: 14px 16px;
+  align-items: start;
+  margin-bottom: 14px;
+}
+
+.grading-left,
+.grading-right {
+  min-width: 0;
+  margin: 0;
+}
+
+.question-prompt-box {
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 12px 14px;
+  margin-bottom: 12px;
+}
+
+.ans-lbl {
+  font-size: 11.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--text-muted);
+}
+
+.student-answer-box {
+  background: #F8FAFC;
+  border: 1px solid var(--slate-300);
+  border-radius: var(--radius-md);
+  padding: 14px 16px;
+  margin-bottom: 12px;
+}
+
+.ans-text {
+  font-size: 15px;
+  line-height: 1.65;
+  color: var(--slate-900);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.ans-text.is-short {
+  font-size: 16px;
+  font-weight: 600;
+  margin-top: 4px;
+}
+
+.compare-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 12px;
+}
+
+.compare-box {
+  border-radius: var(--radius-md);
+  padding: 13px 15px;
+  border: 1px solid var(--border);
+  min-width: 0;
+}
+
+.compare-box.student-side {
+  background: #FFFBEB;
+  border-color: #FDE68A;
+}
+
+.compare-box.key-side {
+  background: #F0FDF4;
+  border-color: #BBF7D0;
+}
+
+.compare-inline {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 13px;
+}
+
+.guide-box {
+  background: #F8FAFC;
+  border: 1px dashed var(--slate-300);
+  border-radius: var(--radius-sm);
+  padding: 11px 14px;
+}
+
+.score-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  margin-top: 10px;
+  padding: 10px 12px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.grad-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.detail-sec-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 14px 16px;
+  margin-bottom: 14px;
+}
+
+.detail-sec-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px 16px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.detail-sec-head h2 {
+  margin: 0;
+  font-size: 15.5px;
+}
+
+.essay-detail-box {
+  border-top: 1px solid var(--border);
+  padding-top: 12px;
+}
+
+@media (max-width: 960px) {
+  .grad-summary-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .grading-workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .compare-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .grad-queue-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 480px) {
+  .grad-summary-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .grad-queue-wrap,
+  .detail-sec-card,
+  .student-answer-box {
+    padding: 12px;
+  }
+}

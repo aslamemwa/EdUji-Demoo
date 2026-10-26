@@ -135,9 +135,10 @@
     },
     review: function (k, n) {
       var m = {
-        NEEDS_REVIEW: ["caution", ICONS.fileSearch, (n ? n + " " : "") + "Menunggu pemeriksaan"],
-        DONE: ["positive", ICONS.circleCheck, "Selesai diperiksa"]
-      }[k];
+        NEEDS_REVIEW: ["caution", ICONS.fileSearch, (n ? n + " " : "") + "Perlu diperiksa · Menunggu pemeriksaan"],
+        DONE: ["positive", ICONS.circleCheck, "Selesai dinilai"],
+        AUTO: ["info", ICONS.circleCheck, "Dinilai otomatis"]
+      }[k] || ["neutral", ICONS.circleDashed, "Menunggu pemeriksaan"];
       return st(m[0], m[1], m[2]);
     },
     prep: function (k) {

@@ -55,9 +55,9 @@
       { n: "Siswa Contoh E", att: "NONE" }
     ],
     "e2|5A": [
-      { n: "Siswa Contoh D", att: "SUBMITTED", ans: "18 / 18", rev: 2, prov: 60, fin: null, late: true },
-      { n: "Siswa Contoh G", att: "SUBMITTED", ans: "18 / 18", rev: 3, prov: 55, fin: null, late: true },
-      { n: "Siswa Contoh H", att: "SUBMITTED", ans: "18 / 18", prov: 90, fin: 90 },
+      { n: "Siswa Contoh D", att: "SUBMITTED", ans: "18 / 18", rev: 2, baseProv: 60, prov: 60, fin: null, late: true },
+      { n: "Siswa Contoh G", att: "SUBMITTED", ans: "18 / 18", rev: 2, baseProv: 55, prov: 55, fin: null, late: true },
+      { n: "Siswa Contoh H", att: "SUBMITTED", ans: "18 / 18", rev: 0, baseProv: 75, prov: 90, fin: 90 },
       { n: "Siswa Contoh I", att: "IN_PROGRESS", ans: "9 / 18" },
       { n: "Siswa Contoh E", att: "NONE" }
     ],
@@ -76,6 +76,8 @@
       { n: "Siswa Contoh N", att: "NONE" }
     ]
   };
+  S.PART = PART;
+  if (S.syncGradingToPart) S.syncGradingToPart();
   function exById(id) { var r = null; S.exams.forEach(function (e) { if (e.id === id) r = e; }); return r; }
   function examsFor(cls, readyOnly) { return S.exams.filter(function (e) { return e.acc[cls] && (!readyOnly || e.prep === "READY"); }); }
   function counts(e) { var o = { pg: 0, es: 0, bs: 0, js: 0 }; e.qs.forEach(function (q) { o[q.t]++; }); return o; }
@@ -730,7 +732,7 @@
   function monTabs(e, cls) {
     var p = partOf(e.id, cls), c = function (k) { return p.filter(function (x) { return x.att === k; }).length; };
     var rv = p.filter(function (x) { return x.rev; }).length;
-    var t = [["working", "Sedang mengerjakan (" + c("IN_PROGRESS") + ")"], ["submitted", "Sudah mengirim (" + c("SUBMITTED") + ")"], ["none", "Belum mulai (" + c("NONE") + ")"]];
+    var t = [["working", "Sedang mengerjakan (" + c("IN_PROGRESS") + ")"], ["submitted", "Sudah mengirim (" + c("SUBMITTED") + ")"]];
     if (hasReview(e)) t.push(["review", "Perlu diperiksa (" + rv + ")"]);
     t.push(["results", "Nilai dan hasil"]);
     return t;
@@ -756,9 +758,18 @@
       }
       var e = exById(m.exam);
       if (!e || !e.acc[m.cls]) { m.exam = null; return out; }
+      if (S.syncGradingToPart) S.syncGradingToPart();
       var tabs = monTabs(e, m.cls);
       if (!tabs.some(function (t) { return t[0] === m.tab; })) m.tab = "working";
       var p = partOf(e.id, m.cls);
+      var subCount = p.filter(function (x) { return x.att === "SUBMITTED"; }).length;
+      var isE2_5A = e.id === "e2" && m.cls === "5A" && S.grading && S.grading.items;
+      var pendCount = isE2_5A
+        ? S.grading.items.filter(function (x) { return x.status === "NEEDS_REVIEW"; }).length
+        : p.reduce(function (a, x) { return a + (x.rev || 0); }, 0);
+      var doneCount = isE2_5A
+        ? S.grading.items.filter(function (x) { return x.status === "DONE"; }).length
+        : p.filter(function (x) { return x.att === "SUBMITTED" && !x.rev && x.fin != null; }).length;
       out += '<div class="ctx-panel">' +
         '<div class="ctx-panel-left"><button type="button" class="btn ghost" onclick="A.monBack()">← Ganti ujian</button><b>' + esc(inferSubject(e)) + "</b>" + H.B.access(e.acc[m.cls].st) + "</div>" +
         '<div class="act-group">' + (ad
@@ -775,6 +786,41 @@
         return [nm(x), H.B.attempt(x.att), num(x.ans), (x.late ? H.B.exc("LATE_NEEDS_EXCEPTION") + " " : "") + (x.rev ? H.B.review("NEEDS_REVIEW", x.rev) : '<span class="meta">Tidak ada yang perlu diperiksa</span>')];
       });
       if (m.tab === "review") {
+        if (isE2_5A) {
+          var mf = (S.grading && S.grading.monFilter) || "NEEDS_REVIEW";
+          var allG = S.grading.items;
+          var pendG = allG.filter(function (x) { return x.status === "NEEDS_REVIEW"; });
+          var doneG = allG.filter(function (x) { return x.status === "DONE"; });
+          var visG = allG.filter(function (x) { return mf === "ALL" || x.status === mf; });
+          var fChips = [
+            ["NEEDS_REVIEW", "Perlu diperiksa (" + pendG.length + ")"],
+            ["DONE", "Selesai dinilai (" + doneG.length + ")"],
+            ["ALL", "Semua jawaban manual (" + allG.length + ")"]
+          ].map(function (c) {
+            return '<button type="button" class="' + (mf === c[0] ? "on" : "") + '" onclick="A.setMonRevFilter(\'' + c[0] + '\')">' + c[1] + '</button>';
+          }).join("");
+
+          var queueHeader = '<div class="grad-work-header" style="margin:10px 0">' +
+            '<div><h2 style="margin:0">Jawaban mana yang harus saya periksa sekarang?</h2><p class="meta" style="margin:2px 0 0">Daftar pekerjaan penilaian manual (isian singkat yang memerlukan tinjauan dan uraian/esai). Soal pilihan ganda & benar/salah sudah dinilai otomatis.</p></div>' +
+            '<div class="chips" style="margin:0">' + fChips + '</div>' +
+          '</div>';
+
+          if (!visG.length) {
+            return out + queueHeader + '<div class="center"><h3>' + (mf === "NEEDS_REVIEW" ? "Semua jawaban sudah diperiksa!" : "Belum ada jawaban pada filter ini.") + '</h3><p>Anda dapat melihat hasil penilaian pada tab Nilai dan hasil atau mengubah filter di atas.</p></div>';
+          }
+          return out + queueHeader + H.table(["Siswa & Kelas", "Nomor & Jenis Soal", "Ringkasan Jawaban Siswa", "Status Penilaian", "Aksi"], visG.map(function (it) {
+            var snip = it.qType === "js"
+              ? '<div>Jawaban: <b>“' + esc(it.answer) + '”</b></div><div class="meta">Kunci: “' + esc(it.key) + '”</div>'
+              : '<div>“' + esc(it.answer.length > 95 ? it.answer.slice(0, 95) + "…" : it.answer) + '”</div><div class="meta">Nilai maks: ' + it.max + ' poin</div>';
+            var stCol = it.status === "DONE"
+              ? H.B.review("DONE") + ' <b class="num">(' + it.score + ' / ' + it.max + ')</b>'
+              : H.B.review("NEEDS_REVIEW", "") + (it.late ? '<div style="margin-top:4px">' + H.B.exc("LATE_NEEDS_EXCEPTION") + '</div>' : '');
+            var actCol = ad
+              ? '<span class="meta">Diperiksa oleh Guru</span>'
+              : '<div class="td-acts"><button type="button" class="btn ' + (it.status === "NEEDS_REVIEW" ? "primary" : "ghost") + '" style="height:30px;font-size:12.5px" onclick="A.openGradeItem(\'' + it.id + '\')">' + (it.status === "NEEDS_REVIEW" ? "Periksa jawaban" : "Ubah nilai") + '</button></div>';
+            return ['<b>' + esc(it.student) + '</b><div class="meta">Kelas ' + esc(it.cls) + '</div>', '<b>Soal ' + it.qNo + '</b> · ' + esc(it.qTypeLabel), snip, stCol, actCol];
+          })) + '<p class="meta" style="margin-top:8px">Jawaban yang sudah dikirim belum tentu sudah dinilai. Esai dan jawaban singkat yang tidak pasti cocok menunggu pemeriksaan Guru.</p>';
+        }
         var rv = p.filter(function (x) { return x.rev; });
         if (!rv.length) return out + '<div class="center"><h3>Semua jawaban sudah diperiksa.</h3></div>';
         return out + H.table(["Siswa", "Jawaban menunggu", "Keterangan", "Aksi"], rv.map(function (x) {
@@ -790,9 +836,13 @@
           : '<div class="ses-card" style="margin-top:12px"><div class="ses-info"><span>Hasil untuk siswa: <b>' + (S.pub[m.cls] ? "Dipublikasikan (simulasi)" : "Belum dipublikasikan") + '</b></span><span class="meta">Siswa baru melihat hasil setelah dipublikasikan sesuai aturan sistem.</span></div><div class="act-group">' +
             H.btn("Publikasi hasil…", "primary", "A.go('/publication')") + H.btn("Ekspor Excel…", "ghost", "A.go('/publication')") + H.btn("Unduh Rekap Nilai (.csv)", "ghost", "A.expRun('rekap')") + H.btn("Unduh Rincian Jawaban (.csv)", "ghost", "A.expRun('rincian')") + "</div></div>";
         return out + H.table(["Siswa", "Nilai sementara otomatis", "Pemeriksaan", "Nilai akhir", "Aksi"], sub.map(function (x) {
-          return [nm(x), (x.prov == null ? '<span class="meta">Belum dihitung (simulasi)</span>' : num(x.prov + " / 100") + ' <span class="meta">(otomatis)</span>'), x.rev ? H.B.review("NEEDS_REVIEW", x.rev) : H.B.review("DONE"),
-            x.fin === null || x.fin === undefined ? '<span class="meta">Belum final</span>' : "<b class=\"num\">" + x.fin + " / 100</b>", '<div class="td-acts"><button type="button" class="btn ghost" onclick="A.go(\'/results/detail\')">Detail</button></div>'];
+          var revCell = x.rev ? H.B.review("NEEDS_REVIEW", x.rev) : (hasReview(e) ? H.B.review("DONE") : H.B.review("AUTO"));
+          var finCell = x.fin === null || x.fin === undefined ? '<span class="meta">Belum final (menunggu pemeriksaan)</span>' : '<b class="num">' + x.fin + ' / 100</b> <span class="meta">(Nilai akhir)</span>';
+          var actBtns = (!ad && x.rev ? '<button type="button" class="btn primary" style="height:30px;font-size:12.5px" onclick="A.openGradeStudent(\'' + esc(x.n) + '\')">Beri nilai</button>' : '') +
+            '<button type="button" class="btn ghost" onclick="A.openDetailStudent(\'' + esc(x.n) + '\')">Detail</button>';
+          return [nm(x), (x.prov == null ? '<span class="meta">Belum dihitung (simulasi)</span>' : num(x.prov + " / 100") + ' <span class="meta">(Nilai otomatis)</span>'), revCell, finCell, '<div class="td-acts">' + actBtns + '</div>'];
         })) + resultsCard +
+          '<p class="meta" style="margin-top:8px">Jawaban esai atau isian singkat yang belum diperiksa tidak pernah dihitung sebagai nilai 0 secara diam-diam. Nilai Akhir hanya ditampilkan setelah seluruh jawaban yang perlu diperiksa selesai dinilai oleh Guru.</p>' +
           H.openNote("OQ-18 / OQ-12", "Siapa yang berwenang memublikasikan hasil dan apakah nilai sementara boleh dipublikasikan sebelum pemeriksaan selesai belum ditetapkan.");
       }
       out += rows.length ? H.table(["Siswa", "Status pengerjaan", m.tab === "submitted" ? "Soal terjawab" : "Soal terjawab (simulasi)", m.tab === "submitted" ? "Pemeriksaan" : "Catatan dan indikasi"], rows) : '<div class="center"><h3>Tidak ada siswa pada kelompok ini.</h3></div>';

@@ -1,7 +1,7 @@
 # AI HANDOFF — LAPORAN KONDISI TERKINI PROYEK EDUEXAM
 **Dokumen Serah Terima Antar-Akun AI / Laporan Status Faktual Terverifikasi**
 
-- **Tanggal & Waktu Pembaruan:** 2026-10-26 20:50 WITA (UTC+8)
+- **Tanggal & Waktu Pembaruan:** 2026-10-26 22:40 WITA (UTC+8)
 - **Status Tahap Proyek:** **STAGE 3: REVISI & PENYEMPURNAAN FRONTEND PROTOTIPE** *(DILARANG MEMULAI STAGE 4)*
 - **Sumber Kebenaran Mutlak:** [`PROJECT_BASELINE.md`](../PROJECT_BASELINE.md) *(Ukuran: 31.455 byte, 0 diff — DILARANG DIUBAH)*
 - **Dokumen Spesifikasi Inti:** [`docs/PRD.md`](PRD.md) *(Ukuran: 19.190 byte, 0 diff — DILARANG DIUBAH)*
@@ -25,7 +25,7 @@
 
 ### A. SUDAH DIVERIFIKASI (`TERVERIFIKASI` melalui Kode & Pengujian Browser Nyata)
 
-Seluruh poin berikut telah diimplementasikan pada kode prototipe di direktori `prototype/` dan diverifikasi dengan suite pengujian otomatis (`prototype/tests/run-tests.ps1`) di Microsoft Edge Headless dengan hasil **210/210 LULUS (0 Gagal, 0 Tidak Dapat Diuji, 0 JavaScript Error)**:
+Seluruh poin berikut telah diimplementasikan pada kode prototipe di direktori `prototype/` dan diverifikasi dengan suite pengujian otomatis (`prototype/tests/run-tests.ps1`) di Microsoft Edge Headless dengan hasil **228/228 LULUS (0 Gagal, 0 Tidak Dapat Diuji, 0 JavaScript Error)**:
 
 1. **Dashboard Guru (`#/dashboard`, `W05`):**
    - Bagian *collapsible* `Perlu ditindaklanjuti` dan `Ujian saya` dimulai dalam keadaan tertutup (`collapsed` / `aria-expanded="false"`) saat halaman pertama dibuka.
@@ -57,8 +57,9 @@ Seluruh poin berikut telah diimplementasikan pada kode prototipe di direktori `p
      - **File 2:** Rincian jawaban siswa (`Nama`, `No. soal`, `Jawaban siswa`, `Kunci`) via `#btnExpRincian`.
    - Tombol unduh langsung disematkan pada tab *Nilai dan hasil* halaman Guru di `#/monitoring`.
 
-6. **Penyederhanaan Toolbar Konteks & Isolasi Peran Pemantauan (`#/monitoring`):**
-   - Menghapus blok ringkasan angka `.sum-strip` yang redundan pada `#/monitoring`.
+6. **Penyederhanaan Toolbar Konteks, Pembersihan Detail, & Isolasi Peran Pemantauan (`#/monitoring`):**
+   - Menghapus blok ringkasan angka `.sum-strip` dan 4 kartu `.grad-summary-grid` yang redundan pada `#/monitoring`, sehingga detail ujian langsung menyajikan toolbar konteks `.ctx-panel` diikuti bar tab navigasi ujian.
+   - Menghapus tab `Belum mulai (...)` dari bar tab detail ujian di `#/monitoring` baik untuk peran Guru maupun Admin, menyisakan tab operasional murni: `Sedang mengerjakan`, `Sudah mengirim`, `Perlu diperiksa` (bila terdapat soal manual), dan `Nilai dan hasil`.
    - Menyatukan toolbar `.ctx-panel` menjadi 1 baris di desktop dan 2 baris rapi di mobile (`<= 640px`): tombol `← Ganti ujian` + nama mata pelajaran heading `<b>${inferSubject(e)}</b>` + status `H.B.access` di kiri, dan kelompok aksi `.act-group` di kanan.
    - **Isolasi Peran Pemantauan Khusus Admin:**
      - Pada toolbar `.ctx-panel -> .act-group`, tombol untuk Admin **hanya menyisakan aksi operasional "Atur akses"** (tombol "Pengecualian terlambat" dan "Publikasi & Ekspor" dihapus).

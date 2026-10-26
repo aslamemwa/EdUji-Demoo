@@ -4,6 +4,59 @@ Dokumen ini mencatat riwayat pekerjaan proyek **EduExam** secara kronologis dan 
 
 ---
 
+## [2026-10-26 22:40 WITA] — Penghapusan Kartu Ringkasan Penilaian Atas (.grad-summary-grid) & Tab "Belum mulai" di Detail Pemantauan (#/monitoring) (`228/228 LULUS`)
+
+- **Tujuan Pekerjaan:**
+  - Melakukan penyederhanaan antarmuka terfokus pada halaman Hasil dan Penilaian (`#/monitoring` — Guru) dan Pemantauan dan Hasil Ujian (`#/monitoring` — Admin):
+    1. Menghapus blok 4 kartu ringkasan penilaian atas (`.grad-summary-grid`: *Ujian & Kelas*, *Sudah Mengerjakan*, *Perlu Diperiksa*, *Selesai Dinilai*) pada tampilan detail ujian di `#/monitoring` baik untuk peran Guru maupun Admin, sehingga setelah toolbar konteks `.ctx-panel` langsung menampilkan bar tab navigasi ujian yang bersih dan tidak redundan. (Catatan: fungsi `S.renderGradSummary` tetap dipertahankan pada `prototype/web/pages-2.js` untuk halaman `#/results` dan `#/grading`).
+    2. Menghapus tab `Belum mulai (...)` dari bar tab detail ujian di `#/monitoring` pada fungsi `monTabs(e, cls)` untuk peran Guru dan Admin, selaras dengan prinsip produk bahwa modul pemantauan hanya memantau percobaan ujian yang berjalan (`IN_PROGRESS`) atau sudah dikirim (`SUBMITTED`), bukan absensi kehadiran sekolah siswa tanpa akun.
+- **File yang Dimodifikasi (`TERVERIFIKASI`):**
+  - `prototype/web/pages-3.js`:
+    - Mengubah fungsi `monTabs(e, cls)` untuk menghapus entri `["none", "Belum mulai (" + c("NONE") + ")"]`, menyisakan tab `Sedang mengerjakan`, `Sudah mengirim`, `Perlu diperiksa` (bila ujian memiliki soal manual), dan `Nilai dan hasil`.
+    - Menghapus pemanggilan `(S.renderGradSummary ? S.renderGradSummary(...) : "") +` pada render detail ujian di `P("/monitoring", ...)`.
+  - `prototype/tests/stage3-tests.html`:
+    - Menyesuaikan `tMonitoring()`: memverifikasi bahwa tab `Sedang mengerjakan` dan `Sudah mengirim` tersedia, tab `Belum mulai` tidak ditampilkan, dan detail `#/monitoring` tidak memuat `.grad-summary-grid`.
+    - Menyesuaikan `tRedesainPenilaian()`: memverifikasi bahwa tampilan detail ujian `#/monitoring` pada peran Guru bersih tanpa kartu `.grad-summary-grid` dan tanpa tab `Belum mulai`.
+- **Pengujian yang Dilakukan (`TERVERIFIKASI`):**
+  - **Rangkaian Tes Otomatis Peramban (`prototype/tests/run-tests.ps1` di Microsoft Edge Headless):**
+    - **Total Pengujian:** **228 pengujian**.
+    - **Hasil Aktual:** **`RINGKASAN: 228 pengujian | LULUS 228 | GAGAL 0 | TIDAK DAPAT DIUJI 0`**.
+    - Ketiadaan horizontal overflow (320px–1440px) dan 0 JavaScript console error terkonfirmasi.
+- **Integritas Dokumen Baseline:**
+  - `PROJECT_BASELINE.md` (31.455 byte, 0 diff) dan `docs/PRD.md` (19.190 byte, 0 diff) **100% tidak berubah**.
+
+## [2026-10-26 21:18 WITA] — Redesain UI/UX Hasil dan Penilaian Ramah Guru SD (`#/monitoring`, `#/grading`, `#/results/detail`, `#/results` — `228/228 LULUS`)
+
+- **Tujuan Pekerjaan:**
+  - Merancang ulang alur dan tampilan **Hasil dan Penilaian** pada prototipe frontend EdUji (Stage 3) agar mudah dipahami oleh guru SD, menggunakan label sehari-hari (*Dinilai otomatis*, *Perlu diperiksa*, *Beri nilai*, *Selesai dinilai*), membedakan 3 jenis jawaban secara jelas, menyediakan ruang baca esai dan perbandingan isian singkat yang nyaman, memvalidasi batas nilai (`0` s.d. nilai maksimum soal), serta memperbarui status dan Nilai Akhir secara konsisten tanpa menganggap jawaban yang belum dinilai sebagai `0`.
+- **File yang Dimodifikasi (`TERVERIFIKASI`):**
+  - `prototype/web/web-core.js`:
+    - Memperbarui `H.B.review` untuk mendukung label ramah guru: `NEEDS_REVIEW` (`Perlu diperiksa · Menunggu pemeriksaan`), `DONE` (`Selesai dinilai`), dan `AUTO` (`Dinilai otomatis`).
+  - `prototype/web/pages-2.js`:
+    - Menambahkan state penilaian interaktif di memori (`S.grading`) dan sinkronisasi langsung ke data peserta ujian (`S.syncGradingToPart`) serta fungsi `gi_reset()`.
+    - Merancang ulang `W13` (`#/results`), `W14` (`#/results/detail`), dan `W15` (`#/grading`):
+      - **Ringkasan Penilaian Atas (`.grad-summary-grid`):** 4 kartu ringkas menampilkan Nama ujian & Kelas/Mata pelajaran, Jumlah siswa yang sudah mengerjakan, Jumlah jawaban yang *Perlu diperiksa*, dan Jumlah jawaban yang *Selesai dinilai*.
+      - **Rincian Jawaban Siswa (`W14` `#/results/detail`):** Dikelompokkan menjadi 3 bagian jelas: **Bagian A** (Pilihan Ganda & Benar/Salah — Dinilai otomatis dengan status *Benar*/*Salah*), **Bagian B** (Isian Singkat — perbandingan berdampingan jawaban siswa vs kunci jawaban guru, contoh normalisasi huruf kapital, dan penjelasan jujur bahwa toleransi salah ketik `OQ-15` belum final), serta **Bagian C** (Uraian/Esai — pertanyaan utuh, kotak baca jawaban esai yang lega, pedoman penilaian, nilai maksimum, dan jaminan esai yang belum dinilai tidak dihitung sebagai `0`).
+      - **Ruang Kerja Pemeriksaan Jawaban (`W15` `#/grading`):** Daftar antrean *"Jawaban mana yang harus saya periksa sekarang?"* dengan filter *Semua jawaban manual*, *Perlu diperiksa*, dan *Selesai dinilai*; layout 2 kolom pada layar lebar dan 1 kolom pada layar kecil; perbandingan berdampingan `.compare-grid` untuk isian singkat; kotak baca `.student-answer-box` untuk esai; tombol cepat skor; validasi input nilai `#gs` (`0` s.d. `max`) dengan pesan jelas di `#ge`; kolom komentar opsional `#gnote`; tombol utama **Simpan nilai** & **Simpan & Lanjut →**; serta banner umpan balik visual `#gsaved` dengan tombol **Lanjut ke Jawaban Berikutnya →**.
+  - `prototype/web/pages-3.js`:
+    - Menghubungkan `S.PART = PART` dengan `S.syncGradingToPart()`.
+    - Menampilkan kartu ringkasan penilaian (`.grad-summary-grid`) pada detail ujian di `#/monitoring`.
+    - Meningkatkan tab **Perlu diperiksa** di `#/monitoring` dengan bagian *"Jawaban mana yang harus saya periksa sekarang?"*, filter *Perlu diperiksa* / *Selesai dinilai* / *Semua*, rincian nomor & jenis soal, cuplikan jawaban, dan tombol **Periksa jawaban** yang membuka soal terkait langsung di `#/grading`.
+    - Mempertahankan penghapusan tombol duplikat `Publikasi & Ekspor` di samping `Pengecualian terlambat` pada toolbar `.ctx-panel` Guru, sedangkan halaman mandiri `#/publication` dan kontrol publikasi/ekspor pada tab *Nilai dan hasil* tetap utuh.
+  - `prototype/assets/web.css`:
+    - Menambahkan aturan CSS responsif untuk `.grad-summary-grid`, `.grad-queue-wrap`, `.grad-work-header`, `.grad-queue-list`, `.grad-q-item`, `.saved-banner`, `.grading-workspace`, `.student-answer-box`, `.compare-grid`, `.score-presets`, `.grad-actions`, dan `.detail-sec-card`.
+  - `prototype/tests/stage3-tests.html`:
+    - Menambahkan fungsi uji otomatis `tRedesainPenilaian()` (18 asersi baru) yang menguji ringkasan atas, antrean dan filter pekerjaan, pembedaan 3 jenis jawaban di `W14`, pembukaan soal di `W15`, penolakan nilai di atas batas maksimum dan nilai negatif, penyimpanan nilai valid, pembaruan status menjadi *Selesai dinilai*, jaminan esai belum dinilai tidak dianggap `0`, perhitungan Nilai Akhir setelah seluruh jawaban manual selesai dinilai, serta uji responsif 0 horizontal overflow pada `360px`, `390px`, `768px`, `1280px`, `1366px`, dan `1440px`.
+- **Pengujian yang Dilakukan (`TERVERIFIKASI`):**
+  - **Rangkaian Tes Otomatis Peramban (`prototype/tests/run-tests.ps1` di Microsoft Edge Headless):**
+    - **Total Pengujian:** **228 pengujian**.
+    - **Hasil Aktual:** **`RINGKASAN: 228 pengujian | LULUS 228 | GAGAL 0 | TIDAK DAPAT DIUJI 0`**.
+- **Keterbatasan Prototipe & Keputusan Terbuka:**
+  - Penyimpanan nilai dan komentar guru masih berupa simulasi frontend di memori browser (belum terhubung ke backend/database karena masih berada di Stage 3).
+  - Toleransi salah ketik (*typo tolerance*) untuk isian singkat (`OQ-15`), batas kewenangan koreksi nilai yang sudah difinalisasi (`OQ-12`), dan kebijakan publikasi nilai sementara sebelum pemeriksaan manual selesai (`OQ-18`) tetap didokumentasikan secara jujur sebagai pertanyaan terbuka.
+- **Integritas Dokumen Baseline:**
+  - `PROJECT_BASELINE.md` (31.455 byte, 0 diff) dan `docs/PRD.md` (19.190 byte, 0 diff) **100% tidak berubah**.
+
 ## [2026-10-26 20:50 WITA] — Penghapusan Tombol "← Ganti Kelas" (Admin & Guru) dan Tombol "Publikasi & Ekspor" di Toolbar Guru (`210/210 LULUS`)
 
 - **Tujuan Pekerjaan:**

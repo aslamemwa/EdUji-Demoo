@@ -7,6 +7,141 @@
   function R(fn) { return function (s, hh) { H = hh; return fn(s, hh); }; }
   function tone(t, x) { return H.st(t, H.icon("dot"), x); }
 
+  /* ---------- State Penilaian Interaktif (Simulasi Frontend di Memori) ---------- */
+  function defaultGradingItems() {
+    return [
+      {
+        id: "g1", student: "Siswa Contoh D", cls: "5A", examId: "e2", examTitle: "Ulangan IPAS Siklus Air", subject: "IPAS",
+        qNo: 7, qType: "js", qTypeLabel: "Isian singkat", max: 10,
+        prompt: "Sebutkan proses perubahan wujud air menjadi uap air karena panas matahari!",
+        answer: "penguapan air (evaporasi)",
+        key: "Evaporasi / Penguapan",
+        normNote: "Pemeriksaan otomatis (normalisasi huruf kapital & spasi) mendeteksi kata tambahan dalam kurung. Karena aturan toleransi salah ketik/variasi kata belum final (OQ-15), jawaban tidak langsung disalahkan melainkan masuk ke daftar Perlu diperiksa untuk keputusan Guru.",
+        status: "NEEDS_REVIEW", score: null, note: "", late: false
+      },
+      {
+        id: "g2", student: "Siswa Contoh D", cls: "5A", examId: "e2", examTitle: "Ulangan IPAS Siklus Air", subject: "IPAS",
+        qNo: 9, qType: "es", qTypeLabel: "Uraian / Esai", max: 15,
+        prompt: "Jelaskan secara singkat 3 tahapan utama siklus air di bumi beserta contohnya dalam kehidupan sehari-hari!",
+        answer: "Tahap pertama adalah evaporasi yaitu air laut dan sungai menguap karena sinar matahari. Tahap kedua adalah kondensasi yaitu uap air naik ke udara yang dingin lalu berubah menjadi titik-titik air membentuk awan. Tahap ketiga adalah presipitasi yaitu titik-titik air di awan turun kembali ke bumi menjadi hujan.",
+        guide: "15 poin: menjelaskan 3 tahap (evaporasi, kondensasi, presipitasi) secara runtut dan tepat · 10 poin: hanya 2 tahap tepat · 5 poin: hanya 1 tahap tepat.",
+        status: "NEEDS_REVIEW", score: null, note: "", late: true
+      },
+      {
+        id: "g3", student: "Siswa Contoh G", cls: "5A", examId: "e2", examTitle: "Ulangan IPAS Siklus Air", subject: "IPAS",
+        qNo: 7, qType: "js", qTypeLabel: "Isian singkat", max: 10,
+        prompt: "Sebutkan proses perubahan wujud air menjadi uap air karena panas matahari!",
+        answer: "Evaporasiy",
+        key: "Evaporasi / Penguapan",
+        normNote: "Terdapat perbedaan ejaan 1 huruf ('Evaporasiy'). Prototipe tidak mengklaim algoritma toleransi salah ketik otomatis (OQ-15), sehingga jawaban ini masuk ke daftar Perlu diperiksa agar Guru dapat memberi keputusan.",
+        status: "NEEDS_REVIEW", score: null, note: "", late: false
+      },
+      {
+        id: "g4", student: "Siswa Contoh G", cls: "5A", examId: "e2", examTitle: "Ulangan IPAS Siklus Air", subject: "IPAS",
+        qNo: 9, qType: "es", qTypeLabel: "Uraian / Esai", max: 15,
+        prompt: "Jelaskan secara singkat 3 tahapan utama siklus air di bumi beserta contohnya dalam kehidupan sehari-hari!",
+        answer: "Air di laut menguap karena panas matahari lalu naik menjadi awan mendung dan akhirnya turun menjadi air hujan yang mengalir kembali ke sungai.",
+        guide: "15 poin: menjelaskan 3 tahap (evaporasi, kondensasi, presipitasi) secara runtut dan tepat · 10 poin: hanya 2 tahap tepat · 5 poin: hanya 1 tahap tepat.",
+        status: "NEEDS_REVIEW", score: null, note: "", late: true
+      },
+      {
+        id: "g5", student: "Siswa Contoh H", cls: "5A", examId: "e2", examTitle: "Ulangan IPAS Siklus Air", subject: "IPAS",
+        qNo: 9, qType: "es", qTypeLabel: "Uraian / Esai", max: 15,
+        prompt: "Jelaskan secara singkat 3 tahapan utama siklus air di bumi beserta contohnya dalam kehidupan sehari-hari!",
+        answer: "1. Evaporasi: air laut menguap karena panas matahari. 2. Kondensasi: uap air mendingin menjadi awan. 3. Presipitasi: awan jenuh turun sebagai hujan ke permukaan bumi.",
+        guide: "15 poin: menjelaskan 3 tahap (evaporasi, kondensasi, presipitasi) secara runtut dan tepat · 10 poin: hanya 2 tahap tepat · 5 poin: hanya 1 tahap tepat.",
+        status: "DONE", score: 15, note: "Penjelasan sangat lengkap dan runtut.", late: false
+      }
+    ];
+  }
+
+  function syncGradingToPart() {
+    if (!S.PART || !S.PART["e2|5A"] || !S.grading) return;
+    var items = S.grading.items;
+    S.PART["e2|5A"].forEach(function (row) {
+      var mine = items.filter(function (x) { return x.student === row.n; });
+      if (!mine.length) return;
+      var pending = mine.filter(function (x) { return x.status === "NEEDS_REVIEW"; }).length;
+      row.rev = pending;
+      if (pending === 0) {
+        var manualSum = mine.reduce(function (acc, x) { return acc + (typeof x.score === "number" ? x.score : 0); }, 0);
+        row.fin = Math.min(100, (row.baseProv != null ? row.baseProv : row.prov) + manualSum);
+      } else {
+        row.fin = null;
+      }
+    });
+  }
+  S.syncGradingToPart = syncGradingToPart;
+
+  function initGradingState() {
+    S.grading = {
+      examTitle: "Ulangan IPAS Siklus Air",
+      subject: "IPAS",
+      cls: "5A",
+      curId: "g1",
+      qFilter: "ALL",
+      monFilter: "NEEDS_REVIEW",
+      detailStudent: "Siswa Contoh D",
+      lastSaved: null,
+      history: [],
+      items: defaultGradingItems()
+    };
+    if (S.PART && S.PART["e2|5A"]) {
+      S.PART["e2|5A"].forEach(function (r) {
+        if (r.n === "Siswa Contoh D") { r.baseProv = 60; r.prov = 60; r.rev = 2; r.fin = null; }
+        if (r.n === "Siswa Contoh G") { r.baseProv = 55; r.prov = 55; r.rev = 2; r.fin = null; }
+        if (r.n === "Siswa Contoh H") { r.baseProv = 75; r.prov = 90; r.rev = 0; r.fin = 90; }
+      });
+    }
+    syncGradingToPart();
+  }
+  initGradingState();
+
+  function getCurItem() {
+    var items = S.grading.items;
+    var found = items.filter(function (x) { return x.id === S.grading.curId; })[0];
+    return found || items[0] || null;
+  }
+
+  function renderGradSummary(examTitle, clsSubj, submittedCount, pendingCount, doneCount) {
+    return '<div class="grad-summary-grid" role="region" aria-label="Ringkasan penilaian">' +
+      '<div class="grad-sum-card"><div class="grad-sum-lbl">Ujian & Kelas</div><div class="grad-sum-val">' + H.esc(examTitle) + '</div><div class="grad-sum-sub">' + H.esc(clsSubj) + '</div></div>' +
+      '<div class="grad-sum-card"><div class="grad-sum-lbl">Sudah Mengerjakan</div><div class="grad-sum-val"><span class="num">' + submittedCount + '</span> siswa</div><div class="grad-sum-sub">Sudah mengirim jawaban</div></div>' +
+      '<div class="grad-sum-card ' + (pendingCount > 0 ? "is-caution" : "") + '"><div class="grad-sum-lbl">Perlu Diperiksa</div><div class="grad-sum-val"><span class="num">' + pendingCount + '</span> jawaban</div><div class="grad-sum-sub">' + (pendingCount > 0 ? "Menunggu keputusan guru" : "Semua jawaban manual telah dinilai") + '</div></div>' +
+      '<div class="grad-sum-card ' + (doneCount > 0 ? "is-positive" : "") + '"><div class="grad-sum-lbl">Selesai Dinilai</div><div class="grad-sum-val"><span class="num">' + doneCount + '</span> jawaban</div><div class="grad-sum-sub">Telah diberi nilai</div></div>' +
+    '</div>';
+  }
+  S.renderGradSummary = renderGradSummary;
+
+  A.openGradeItem = function (id) {
+    if (id) S.grading.curId = id;
+    S.grading.lastSaved = null;
+    A.go("/grading");
+  };
+  A.openGradeStudent = function (studentName) {
+    var items = S.grading.items.filter(function (x) { return x.student === studentName; });
+    var pend = items.filter(function (x) { return x.status === "NEEDS_REVIEW"; })[0] || items[0];
+    if (pend) S.grading.curId = pend.id;
+    S.grading.lastSaved = null;
+    A.go("/grading");
+  };
+  A.openDetailStudent = function (studentName) {
+    if (studentName) S.grading.detailStudent = studentName;
+    A.go("/results/detail");
+  };
+  A.setMonRevFilter = function (f) {
+    S.grading.monFilter = f;
+    H.render();
+  };
+  A.setGradFilter = function (f) {
+    S.grading.qFilter = f;
+    var vis = S.grading.items.filter(function (x) { return f === "ALL" || x.status === f || (S.grading.lastSaved && S.grading.lastSaved.id === x.id); });
+    if (vis.length && !vis.some(function (x) { return x.id === S.grading.curId; })) {
+      S.grading.curId = vis[0].id;
+    }
+    H.render();
+  };
+
   /* ---------- W13 Hasil ujian ---------- */
   var rf = "Semua";
   A.resF = function (v) { rf = v; H.render(); };
@@ -14,19 +149,71 @@
     wf: "W13", title: "Hasil Ujian",
     empty: ["Belum ada percobaan yang dikirim untuk ujian ini.", "Hasil muncul setelah siswa mengirim ujian dan server memberikan konfirmasi resmi."],
     render: R(function (S, H) {
-      var ro = '<button class="btn ghost" onclick="A.go(\'/results/detail\')">Lihat Detail</button>';
+      syncGradingToPart();
+      var dItems = S.grading.items.filter(function (x) { return x.student === "Siswa Contoh D"; });
+      var dPend = dItems.filter(function (x) { return x.status === "NEEDS_REVIEW"; }).length;
+      var dScore = dPend === 0 ? (60 + dItems.reduce(function (a, b) { return a + (b.score || 0); }, 0)) : null;
+
+      var gItems = S.grading.items.filter(function (x) { return x.student === "Siswa Contoh G"; });
+      var gPend = gItems.filter(function (x) { return x.status === "NEEDS_REVIEW"; }).length;
+      var gScore = gPend === 0 ? (55 + gItems.reduce(function (a, b) { return a + (b.score || 0); }, 0)) : null;
+
       var all = [
-        ["<b>Siswa Contoh A</b>", '<span class="num">Ke-1</span>', '<span class="num">70 / 100</span> <span class="meta">(otomatis)</span>', H.B.review("NEEDS_REVIEW", '<span class="num">2</span>'), '<span class="meta">Belum Final</span>', '<div class="td-acts"><button class="btn ghost" onclick="A.go(\'/grading\')">Periksa</button>' + ro + "</div>", "review"],
-        ["<b>Siswa Contoh B</b>", '<span class="num">Ke-1</span>', '<span class="num">85 / 100</span> <span class="meta">(otomatis)</span>', H.B.review("DONE"), '<b class="num">85 / 100</b> <span class="meta">(Nilai Akhir)</span>', '<div class="td-acts">' + ro + "</div>", ""],
-        ["<b>Siswa Contoh D</b>", '<span class="num">Ke-1</span>', '<span class="num">60 / 100</span> <span class="meta">(otomatis)</span>', H.B.exc("PENDING"), '<span class="meta">Belum Final</span>', '<div class="td-acts">' + ro + "</div>", "late"],
-        ["<b>Siswa Contoh C</b>", '<span class="num">Ke-2</span> ' + tone("info", "Remedial"), '<span class="num">90 / 100</span> <span class="meta">(otomatis)</span>', H.B.review("DONE"), '<b class="num">90 / 100</b> <span class="meta">(Nilai Akhir)</span>', '<div class="td-acts">' + ro + "</div>", "rem"]
+        [
+          "<b>Siswa Contoh D</b><div class=\"meta\">Kelas 5A · Ulangan IPAS Siklus Air</div>",
+          '<span class="num">Ke-1</span>',
+          '<span class="num">60 / 100</span> <span class="meta">(Nilai otomatis)</span>',
+          dPend > 0 ? H.B.review("NEEDS_REVIEW", '<span class="num">' + dPend + "</span>") : H.B.review("DONE"),
+          dScore === null ? '<span class="meta">Belum Final (menunggu pemeriksaan)</span>' : '<b class="num">' + dScore + ' / 100</b> <span class="meta">(Nilai Akhir)</span>',
+          '<div class="td-acts">' + (S.role === "teacher" ? '<button class="btn ' + (dPend > 0 ? "primary" : "ghost") + '" onclick="A.openGradeStudent(\'Siswa Contoh D\')">' + (dPend > 0 ? "Beri nilai" : "Ubah nilai") + "</button>" : "") + '<button class="btn ghost" onclick="A.openDetailStudent(\'Siswa Contoh D\')">Lihat Detail</button></div>',
+          dPend > 0 ? "review" : "done"
+        ],
+        [
+          "<b>Siswa Contoh G</b><div class=\"meta\">Kelas 5A · Ulangan IPAS Siklus Air</div>",
+          '<span class="num">Ke-1</span>',
+          '<span class="num">55 / 100</span> <span class="meta">(Nilai otomatis)</span>',
+          gPend > 0 ? H.B.review("NEEDS_REVIEW", '<span class="num">' + gPend + "</span>") : H.B.review("DONE"),
+          gScore === null ? '<span class="meta">Belum Final (menunggu pemeriksaan)</span>' : '<b class="num">' + gScore + ' / 100</b> <span class="meta">(Nilai Akhir)</span>',
+          '<div class="td-acts">' + (S.role === "teacher" ? '<button class="btn ' + (gPend > 0 ? "primary" : "ghost") + '" onclick="A.openGradeStudent(\'Siswa Contoh G\')">' + (gPend > 0 ? "Beri nilai" : "Ubah nilai") + "</button>" : "") + '<button class="btn ghost" onclick="A.openDetailStudent(\'Siswa Contoh G\')">Lihat Detail</button></div>',
+          gPend > 0 ? "review" : "done"
+        ],
+        [
+          "<b>Siswa Contoh H</b><div class=\"meta\">Kelas 5A · Ulangan IPAS Siklus Air</div>",
+          '<span class="num">Ke-1</span>',
+          '<span class="num">75 / 100</span> <span class="meta">(Nilai otomatis)</span>',
+          H.B.review("DONE"),
+          '<b class="num">90 / 100</b> <span class="meta">(Nilai Akhir)</span>',
+          '<div class="td-acts"><button class="btn ghost" onclick="A.openDetailStudent(\'Siswa Contoh H\')">Lihat Detail</button></div>',
+          "done"
+        ],
+        [
+          "<b>Siswa Contoh B</b><div class=\"meta\">Kelas 4A · Latihan Matematika Bab Pecahan</div>",
+          '<span class="num">Ke-1</span>',
+          '<span class="num">85 / 100</span> <span class="meta">(Nilai otomatis)</span>',
+          H.B.review("AUTO"),
+          '<b class="num">85 / 100</b> <span class="meta">(Nilai Akhir)</span>',
+          '<div class="td-acts"><button class="btn ghost" onclick="A.openDetailStudent(\'Siswa Contoh B\')">Lihat Detail</button></div>',
+          "done"
+        ],
+        [
+          "<b>Siswa Contoh C</b><div class=\"meta\">Kelas 4A · Latihan Matematika Bab Pecahan</div>",
+          '<span class="num">Ke-2</span> ' + tone("info", "Remedial"),
+          '<span class="num">90 / 100</span> <span class="meta">(Nilai otomatis)</span>',
+          H.B.review("AUTO"),
+          '<b class="num">90 / 100</b> <span class="meta">(Nilai Akhir)</span>',
+          '<div class="td-acts"><button class="btn ghost" onclick="A.openDetailStudent(\'Siswa Contoh B\')">Lihat Detail</button></div>',
+          "rem"
+        ]
       ];
       var rows = all.filter(function (r) { return rf === "Semua" || r[6] === rf; });
-      var chips = [["Semua", "Semua Percobaan (4)"], ["review", "Perlu Diperiksa"], ["late", "Terlambat"], ["rem", "Percobaan Remedial"]];
-      return H.head("W13", "Hasil Ujian", "Latihan Matematika Bab Pecahan · Kelas 4A " + H.sample(), H.btn("← Kembali ke " + H.monLabel(), "ghost", "A.go('/monitoring')") + H.btn("Ekspor Excel…", "", "A.go('/publication')") + H.btn("Publikasi Hasil…", "primary", "A.go('/publication')")) +
+      var totalPend = S.grading.items.filter(function (x) { return x.status === "NEEDS_REVIEW"; }).length;
+      var totalDone = S.grading.items.filter(function (x) { return x.status === "DONE"; }).length;
+      var chips = [["Semua", "Semua Siswa (" + all.length + ")"], ["review", "Perlu diperiksa"], ["done", "Selesai dinilai"], ["rem", "Percobaan Remedial"]];
+      return H.head("W13", "Rekap Nilai dan Hasil Ujian", "Ringkasan nilai otomatis, status pemeriksaan guru, dan nilai akhir siswa " + H.sample(), H.btn("← Kembali ke " + H.monLabel(), "ghost", "A.go('/monitoring')") + (S.role === "teacher" ? H.btn("Periksa Jawaban Manual", "", "A.go('/grading')") + H.btn("Publikasi & Ekspor…", "primary", "A.go('/publication')") : "")) +
+        renderGradSummary("Ulangan IPAS Siklus Air", "Kelas 5A · IPAS", 3, totalPend, totalDone) +
         '<div class="chips">' + chips.map(function (c) { return '<button class="' + (rf === c[0] ? "on" : "") + '" onclick="A.resF(\'' + c[0] + "')\">" + c[1] + "</button>"; }).join("") + "</div>" +
-        (rows.length ? H.table(["Siswa", "Percobaan", "Nilai Sementara Otomatis", "Pemeriksaan / Pengecualian", "Nilai Akhir", "Aksi"], rows.map(function (r) { return r.slice(0, 6); })) : '<div class="center"><h2>Tidak ada percobaan pada filter ini.</h2></div>') +
-        '<p class="meta" style="margin-top:10px">Tiga kolom penilaian dipisahkan secara tegas (D-47): Nilai Sementara Otomatis tidak boleh dianggap sama dengan Nilai Akhir. Status publikasi Kelas 4A saat ini: <b>' + (S.pub["4A"] ? "Dipublikasikan (simulasi)" : "Belum dipublikasikan") + "</b>.</p>" +
+        (rows.length ? H.table(["Siswa", "Percobaan", "Nilai Sementara Otomatis", "Status Penilaian", "Nilai Akhir", "Aksi"], rows.map(function (r) { return r.slice(0, 6); })) : '<div class="center"><h2>Tidak ada siswa pada filter ini.</h2></div>') +
+        '<p class="meta" style="margin-top:10px">Tiga komponen penilaian dipisahkan dengan jelas (D-47): jawaban esai atau isian singkat yang belum diperiksa tidak pernah dianggap bernilai 0 secara diam-diam dan Nilai Akhir tetap tertulis <b>Belum Final</b> hingga seluruh pemeriksaan manual selesai.</p>' +
         H.openNote("OQ-18 / OQ-12", "Siapa yang berwenang memublikasikan hasil (Guru vs Admin) dan apakah nilai sementara otomatis boleh dipublikasikan sebelum pemeriksaan manual selesai belum ditetapkan.");
     })
   });
@@ -35,56 +222,331 @@
   P("/results/detail", {
     wf: "W14", title: "Detail Jawaban",
     render: R(function (S, H) {
+      syncGradingToPart();
       var x = S.exceptions[0], tch = S.role === "teacher";
+      var curStudent = S.grading.detailStudent || "Siswa Contoh D";
+      var stuItems = S.grading.items.filter(function (it) { return it.student === curStudent; });
+      if (!stuItems.length) {
+        curStudent = "Siswa Contoh D";
+        stuItems = S.grading.items.filter(function (it) { return it.student === "Siswa Contoh D"; });
+      }
+      var pendCount = stuItems.filter(function (it) { return it.status === "NEEDS_REVIEW"; }).length;
+      var manualEarned = stuItems.reduce(function (a, b) { return a + (typeof b.score === "number" ? b.score : 0); }, 0);
+      var baseAuto = curStudent === "Siswa Contoh G" ? 55 : (curStudent === "Siswa Contoh H" ? 75 : 60);
+      var finalScore = pendCount === 0 ? (baseAuto + manualEarned) : null;
+      var jsItem = stuItems.filter(function (it) { return it.qType === "js"; })[0];
+      var esItem = stuItems.filter(function (it) { return it.qType === "es"; })[0];
+
       var act = x.st === "LATE_NEEDS_EXCEPTION" ? (tch ? H.btn("Putuskan Pengecualian", "warn", "A.excDecide('x1')", true) : '<span class="meta">Pengecualian terlambat ditangani oleh Guru.</span>') : H.B.exc(x.st);
-      return H.head("W14", "Detail Jawaban Percobaan", "Siswa Contoh D · Kelas 5A · Percobaan ke-1 · diterima {waktu server} " + H.sample(), H.btn("← Kembali ke " + H.monLabel(), "", "A.go('/monitoring')") + H.btn("Tabel Hasil (W13)", "ghost", "A.go('/results')")) +
-        '<div class="panel sum-strip"><span class="sum-item">Status Percobaan: ' + H.B.attempt("SUBMITTED") + '</span><span class="sum-item">Nilai Sementara Otomatis: <b class="num">60 / 100</b></span><span class="sum-item">Pemeriksaan: ' + H.B.review("NEEDS_REVIEW", '<span class="num">2</span>') + '</span><span class="sum-item">Nilai Akhir: <b>Belum Final</b></span></div>' +
-        H.table(["No", "Soal", "Jawaban Siswa", "Kunci / Pedoman", "Skor", "Status Penilaian", "Waktu Terima Server"], [
-          ['<span class="num">1</span>', "Soal Pilihan Ganda (contoh)", '<b class="mono">B</b>', '<span class="mono">B</span>', '<span class="num">2 / 2</span>', "Otomatis", "Tepat waktu"],
-          ['<span class="num">7</span>', "Jawaban singkat (contoh)", "“jawaban”", "[variasi kunci]", "?", H.B.review("NEEDS_REVIEW", ""), "Tepat waktu"],
-          ['<span class="num">9</span>', "Soal Esai (contoh)", "[teks jawaban siswa contoh]", "Pedoman penilaian staf", "?", H.B.review("NEEDS_REVIEW", ""), H.B.exc("LATE_NEEDS_EXCEPTION")]
-        ]) +
-        '<p class="meta" style="margin-top:8px">Kolom “Waktu Terima Server” menggunakan waktu otoritatif server (UTC/WITA). Jam perangkat siswa tidak dipercaya sebagai bukti waktu menjawab (D-10). Jawaban terlambat tetap disimpan utuh.</p>' +
-        '<div class="row act-btns" style="margin-top:12px">' + act + '<button class="btn primary right" onclick="A.go(\'/grading\')">Mulai Periksa Jawaban →</button></div>' +
-        '<h2>Riwayat Koreksi Nilai</h2><div class="panel"><p class="meta" style="margin:0">Belum ada koreksi nilai pada sesi simulasi ini.</p></div>';
+      var stuChips = ["Siswa Contoh D", "Siswa Contoh G", "Siswa Contoh H"].map(function (sn) {
+        var p = S.grading.items.filter(function (i) { return i.student === sn && i.status === "NEEDS_REVIEW"; }).length;
+        return '<button type="button" class="' + (curStudent === sn ? "on" : "") + '" onclick="A.openDetailStudent(\'' + sn + '\')">' + sn + " (" + (p > 0 ? p + " perlu diperiksa" : "Selesai dinilai") + ")</button>";
+      }).join("");
+
+      var histHtml = S.grading.history.length
+        ? '<div class="stack">' + S.grading.history.map(function (h) {
+            return '<div class="row" style="justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border)"><span><b>' + H.esc(h.student) + '</b> · Soal ' + h.qNo + ' (' + H.esc(h.qTypeLabel) + ') diberi nilai <b class="num">' + h.score + ' / ' + h.max + '</b>' + (h.note ? ' — <i>"' + H.esc(h.note) + '"</i>' : "") + '</span><span class="meta">Simulasi sesi ini</span></div>';
+          }).join("") + '</div>'
+        : '<p class="meta" style="margin:0">Belum ada koreksi atau penyimpanan nilai manual pada sesi simulasi ini.</p>';
+
+      return H.head("W14", "Rincian Jawaban & Penilaian Siswa", curStudent + " · Kelas 5A · Ulangan IPAS Siklus Air · Percobaan ke-1 " + H.sample(), H.btn("← Kembali ke " + H.monLabel(), "", "A.go('/monitoring')") + H.btn("Tabel Hasil (W13)", "ghost", "A.go('/results')")) +
+        '<div class="f-label" style="margin-bottom:6px">Pilih Siswa</div><div class="chips" style="margin-bottom:14px">' + stuChips + "</div>" +
+        '<div class="panel sum-strip">' +
+          '<span class="sum-item">Status Percobaan: ' + H.B.attempt("SUBMITTED") + '</span>' +
+          '<span class="sum-item">Nilai Sementara Otomatis: <b class="num">' + baseAuto + ' / 100</b> <span class="meta">(15 soal objektif)</span></span>' +
+          '<span class="sum-item">Pemeriksaan Manual: ' + (pendCount > 0 ? H.B.review("NEEDS_REVIEW", '<span class="num">' + pendCount + '</span>') : H.B.review("DONE")) + '</span>' +
+          '<span class="sum-item">Nilai Akhir: ' + (finalScore === null ? '<b>Belum Final</b> <span class="meta">(menunggu pemeriksaan guru)</span>' : '<b class="num">' + finalScore + ' / 100</b>') + '</span>' +
+        '</div>' +
+
+        /* Bagian A: Pilihan Ganda & Benar/Salah (Dinilai Otomatis) */
+        '<div class="detail-sec-card">' +
+          '<div class="detail-sec-head"><div><h2>A. Pilihan Ganda & Benar/Salah — Dinilai Otomatis</h2><p class="meta" style="margin:2px 0 0">Sistem memeriksa jawaban objektif secara otomatis berdasarkan kunci jawaban. Guru tidak perlu memberi nilai manual pada bagian ini.</p></div>' + H.B.review("AUTO") + '</div>' +
+          H.table(["No", "Pertanyaan & Jenis Soal", "Jawaban Siswa", "Kunci Jawaban", "Status", "Nilai Diperoleh"], [
+            ['<span class="num">1</span>', "<b>Perubahan wujud air laut menjadi uap air karena panas matahari disebut…</b><div class=\"meta\">Pilihan ganda · Bobot 5</div>", '<b class="mono">B. Evaporasi</b>', '<span class="mono">B. Evaporasi</span>', H.st("positive", H.icon("circleCheck"), "Benar · Dinilai otomatis"), '<b class="num">5 / 5</b>'],
+            ['<span class="num">2</span>', "<b>Uap air di atmosfer yang mendingin akan mengalami kondensasi menjadi titik-titik air di awan.</b><div class=\"meta\">Benar/Salah · Bobot 5</div>", '<b class="mono">Benar</b>', '<span class="mono">Benar</span>', H.st("positive", H.icon("circleCheck"), "Benar · Dinilai otomatis"), '<b class="num">5 / 5</b>'],
+            ['<span class="num">3</span>', "<b>Proses meresapnya air hujan ke dalam pori-pori tanah disebut…</b><div class=\"meta\">Pilihan ganda · Bobot 5</div>", '<b class="mono">A. Transpirasi</b>', '<span class="mono">D. Infiltrasi</span>', H.st("critical", H.icon("circleX"), "Salah · Dinilai otomatis"), '<span class="num">0 / 5</span>']
+          ]) +
+        '</div>' +
+
+        /* Bagian B: Isian Singkat */
+        '<div class="detail-sec-card">' +
+          '<div class="detail-sec-head"><div><h2>B. Isian Singkat — Perbandingan Kunci & Tinjauan Guru</h2><p class="meta" style="margin:2px 0 0">Normalisasi sederhana hanya mengabaikan huruf kapital dan spasi berlebih. Jawaban yang tidak dapat dipastikan dengan aman masuk ke <b>Perlu diperiksa</b> (toleransi salah ketik OQ-15 belum ditetapkan).</p></div>' + (jsItem && jsItem.status === "NEEDS_REVIEW" ? H.B.review("NEEDS_REVIEW", "1") : H.B.review("DONE")) + '</div>' +
+          H.table(["No", "Pertanyaan", "Perbandingan Jawaban Siswa & Kunci", "Status Penilaian", "Nilai", "Tindakan Guru"], [
+            [
+              '<span class="num">6</span>',
+              "<b>Turunnya titik-titik air dari awan ke permukaan bumi disebut proses…</b><div class=\"meta\">Isian singkat · Bobot maks 5</div>",
+              '<div class="compare-inline"><div><span class="meta">Jawaban siswa:</span> <b>“presipitasi”</b></div><div><span class="meta">Kunci guru:</span> <b>“Presipitasi”</b></div></div>',
+              H.st("positive", H.icon("circleCheck"), "Benar · Dinilai otomatis (normalisasi huruf)"),
+              '<b class="num">5 / 5</b>',
+              '<span class="meta">Tidak perlu tindakan</span>'
+            ],
+            jsItem ? [
+              '<span class="num">' + jsItem.qNo + '</span>',
+              '<b>' + H.esc(jsItem.prompt) + '</b><div class="meta">Isian singkat · Bobot maks ' + jsItem.max + '</div>',
+              '<div class="compare-inline"><div><span class="meta">Jawaban siswa:</span> <b>“' + H.esc(jsItem.answer) + '”</b></div><div><span class="meta">Kunci guru:</span> <b>“' + H.esc(jsItem.key) + '”</b></div></div>',
+              jsItem.status === "DONE" ? H.B.review("DONE") : H.B.review("NEEDS_REVIEW", ""),
+              jsItem.status === "DONE" ? '<b class="num">' + jsItem.score + " / " + jsItem.max + "</b>" : '<span class="meta">Belum dinilai (maks ' + jsItem.max + ')</span>',
+              tch ? '<button type="button" class="btn ' + (jsItem.status === "NEEDS_REVIEW" ? "primary" : "ghost") + '" onclick="A.openGradeItem(\'' + jsItem.id + '\')">' + (jsItem.status === "NEEDS_REVIEW" ? "Periksa jawaban" : "Ubah nilai") + '</button>' : '<span class="meta">Diperiksa oleh Guru</span>'
+            ] : [
+              '<span class="num">7</span>',
+              "<b>Sebutkan proses perubahan wujud air menjadi uap air karena panas matahari!</b><div class=\"meta\">Isian singkat · Bobot maks 10</div>",
+              '<div class="compare-inline"><div><span class="meta">Jawaban siswa:</span> <b>“Evaporasi”</b></div><div><span class="meta">Kunci guru:</span> <b>“Evaporasi / Penguapan”</b></div></div>',
+              H.st("positive", H.icon("circleCheck"), "Benar · Dinilai otomatis"),
+              '<b class="num">10 / 10</b>',
+              '<span class="meta">Tidak perlu tindakan</span>'
+            ]
+          ]) +
+        '</div>' +
+
+        /* Bagian C: Uraian / Esai */
+        (esItem ? (
+          '<div class="detail-sec-card">' +
+            '<div class="detail-sec-head"><div><h2>C. Uraian / Esai — Diperiksa Manual oleh Guru</h2><p class="meta" style="margin:2px 0 0">Jawaban esai dibaca utuh dan dinilai langsung oleh Guru (tidak menggunakan AI). Jawaban yang belum dinilai tidak dihitung sebagai nilai 0.</p></div>' + (esItem.status === "DONE" ? H.B.review("DONE") : H.B.review("NEEDS_REVIEW", "1")) + '</div>' +
+            '<div class="essay-detail-box">' +
+              '<div class="row" style="justify-content:space-between;margin-bottom:6px"><b>Soal ' + esItem.qNo + ' · Uraian / Esai (Nilai maksimum: <span class="num">' + esItem.max + '</span> poin)</b>' + (esItem.late ? H.B.exc("LATE_NEEDS_EXCEPTION") : '<span class="meta">Diterima tepat waktu</span>') + '</div>' +
+              '<p style="margin:0 0 10px;font-size:14.5px;color:var(--slate-900)">' + H.esc(esItem.prompt) + '</p>' +
+              '<div class="student-answer-box"><div class="ans-lbl">Jawaban Esai Siswa (' + H.esc(curStudent) + '):</div><div class="ans-text">' + H.esc(esItem.answer) + '</div></div>' +
+              '<div class="row" style="justify-content:space-between;margin-top:12px;gap:12px;flex-wrap:wrap">' +
+                '<div><span class="meta">Pedoman penilaian: ' + H.esc(esItem.guide) + '</span>' + (esItem.note ? '<div style="margin-top:4px;font-size:13px"><b>Komentar Guru:</b> ' + H.esc(esItem.note) + '</div>' : '') + '</div>' +
+                '<div class="act-group">' +
+                  '<span style="font-size:14px">Nilai Esai: ' + (esItem.status === "DONE" ? '<b class="num">' + esItem.score + ' / ' + esItem.max + ' poin</b>' : '<b>Belum dinilai</b> <span class="meta">(Perlu diperiksa)</span>') + '</span>' +
+                  (tch ? '<button type="button" class="btn ' + (esItem.status === "NEEDS_REVIEW" ? "primary" : "ghost") + '" onclick="A.openGradeItem(\'' + esItem.id + '\')">' + (esItem.status === "NEEDS_REVIEW" ? "Beri nilai esai →" : "Ubah nilai esai") + '</button>' : '') +
+                '</div>' +
+              '</div>' +
+            '</div>' +
+          '</div>'
+        ) : "") +
+
+        '<p class="meta" style="margin-top:8px">Waktu penerimaan jawaban menggunakan waktu resmi server (UTC/WITA). Jam perangkat siswa tidak dipercaya sebagai bukti waktu menjawab (D-10). Jawaban terlambat tetap disimpan utuh.</p>' +
+        '<div class="row act-btns" style="margin-top:12px">' + act + (tch ? '<button class="btn primary right" onclick="A.openGradeStudent(\'' + curStudent + '\')">Mulai Periksa Jawaban →</button>' : '') + '</div>' +
+        '<h2>Riwayat Penilaian & Koreksi Nilai (Simulasi Sesi Ini)</h2><div class="panel">' + histHtml + '</div>';
     })
   });
 
   /* ---------- W15 Pemeriksaan ---------- */
-  var gi = 0;
-  var GQ = [
-    ["Soal 9 (Esai, bobot maks 5)", "Ceritakan pengalamanmu saat liburan. (contoh)", "[Teks jawaban esai siswa contoh]", 5, false],
-    ["Soal 7 (Jawaban Singkat, bobot maks 2)", "Sebutkan ibu kota provinsi. (contoh)", "“Mataram” (contoh variasi yang memerlukan konfirmasi guru)", 2, false],
-    ["Soal 9 (Esai, bobot maks 5)", "Jelaskan proses siklus air secara singkat. (contoh)", "[Teks jawaban esai siswa contoh]", 5, true]
-  ];
-  A.gNav = function (d) { gi = Math.max(0, Math.min(GQ.length, gi + d)); H.render(); };
-  A.gSave = function () {
-    var q = GQ[gi], v = document.getElementById("gs").value, e = document.getElementById("ge");
-    if (v === "" || isNaN(+v) || +v < 0) { e.textContent = "Masukkan skor berupa angka yang valid."; return; }
-    if (+v > q[3]) { e.textContent = "Skor tidak boleh melebihi bobot soal (" + q[3] + ")."; return; }
-    A.toast("SIMULASI: skor " + v + " dicatat di memori."); A.gNav(1);
+  A.gPick = function (id) {
+    S.grading.curId = id;
+    S.grading.lastSaved = null;
+    H.render();
   };
-  A.gFail = function () { document.getElementById("ge").textContent = "Skor belum tersimpan ke server. Input Anda tetap dipertahankan. (simulasi gagal)"; };
+  A.gNav = function (d) {
+    var list = S.grading.items;
+    var ix = list.findIndex(function (x) { return x.id === S.grading.curId; });
+    if (ix < 0) ix = 0;
+    var nextIx = ix + d;
+    if (nextIx >= list.length) {
+      S.grading.curId = "__ALL_DONE__";
+    } else if (nextIx >= 0) {
+      S.grading.curId = list[nextIx].id;
+    }
+    S.grading.lastSaved = null;
+    H.render();
+  };
+  A.gNextPending = function () {
+    var list = S.grading.items;
+    var curIx = list.findIndex(function (x) { return x.id === S.grading.curId; });
+    var nextPend = null;
+    for (var i = 1; i <= list.length; i++) {
+      var cand = list[(curIx + i) % list.length];
+      if (cand.status === "NEEDS_REVIEW") { nextPend = cand; break; }
+    }
+    if (nextPend) {
+      S.grading.curId = nextPend.id;
+    } else {
+      S.grading.curId = "__ALL_DONE__";
+    }
+    S.grading.lastSaved = null;
+    H.render();
+  };
+  A.gQuickScore = function (val, saveNow) {
+    var inp = document.getElementById("gs");
+    if (inp) inp.value = String(val);
+    var err = document.getElementById("ge");
+    if (err) err.textContent = "";
+    if (saveNow) A.gSave(false);
+  };
+  A.gSave = function (goNext) {
+    var q = getCurItem();
+    if (!q) return;
+    var inp = document.getElementById("gs"), noteEl = document.getElementById("gnote"), e = document.getElementById("ge");
+    var v = inp ? inp.value.trim() : "";
+    if (v === "" || isNaN(+v) || +v < 0) {
+      if (e) e.textContent = "Masukkan nilai berupa angka yang valid (minimal 0).";
+      return;
+    }
+    if (+v > q.max) {
+      if (e) e.textContent = "Nilai tidak boleh melebihi nilai maksimum soal (" + q.max + ").";
+      return;
+    }
+    if (e) e.textContent = "";
+    q.score = +v;
+    q.note = noteEl ? noteEl.value.trim() : "";
+    q.status = "DONE";
+    S.grading.history.unshift({
+      id: q.id, student: q.student, qNo: q.qNo, qTypeLabel: q.qTypeLabel, score: q.score, max: q.max, note: q.note
+    });
+    syncGradingToPart();
+    S.grading.lastSaved = {
+      id: q.id, student: q.student, qNo: q.qNo, qTypeLabel: q.qTypeLabel, score: q.score, max: q.max
+    };
+    A.toast("SIMULASI: Nilai " + q.score + " / " + q.max + " disimpan (Selesai dinilai).");
+    if (goNext) {
+      A.gNextPending();
+    } else {
+      H.render();
+    }
+  };
+  A.gFail = function () {
+    var e = document.getElementById("ge");
+    if (e) e.textContent = "Nilai belum tersimpan ke server. Nilai dan komentar yang Anda ketik tetap aman di layar. (Simulasi gagal simpan)";
+  };
+
   P("/grading", {
     wf: "W15", title: "Pemeriksaan Jawaban",
-    empty: ["Semua jawaban sudah diperiksa.", "Tidak ada antrean jawaban berstatus Perlu Diperiksa (NEEDS_REVIEW)."],
+    empty: ["Semua jawaban sudah diperiksa.", "Tidak ada antrean jawaban berstatus Perlu diperiksa."],
     render: R(function (S, H) {
+      syncGradingToPart();
       var ad = S.role === "admin";
-      if (gi >= GQ.length) return H.head("W15", "Pemeriksaan Jawaban", "") + '<div class="center"><h2>Semua jawaban pada antrean contoh telah diperiksa.</h2><p>Nilai akhir dapat dihitung setelah seluruh jawaban NEEDS_REVIEW dan keputusan pengecualian selesai.</p><div class="act-group" style="justify-content:center;margin-top:14px"><button class="btn primary" onclick="A.go(\'/results\')">Lihat Hasil Ujian</button><button class="btn" onclick="gi_reset()">Ulangi Demo Pemeriksaan</button></div></div>';
-      var q = GQ[gi];
-      return H.head("W15", "Pemeriksaan Jawaban Manual", "Memeriksa item <span class='num'>" + (gi + 1) + "</span> dari <span class='num'>" + GQ.length + "</span> · Kelas 5A " + H.sample(), H.btn("← Kembali ke " + H.monLabel(), "ghost", "A.go('/monitoring')") + H.btn("← Sebelumnya", "", "A.gNav(-1)") + H.btn("Berikutnya →", "", "A.gNav(1)")) +
-        (ad ? H.info("neutral", "Kamu masuk sebagai <b>Admin</b> (mode lihat). Pemeriksaan jawaban esai dan <code>NEEDS_REVIEW</code> dilakukan oleh Guru.") : "") +
-        '<div class="panel"><h2>' + q[0] + "</h2><p style='font-size:15px;line-height:24px;margin:6px 0'>" + q[1] + '</p><p class="meta">Pedoman penilaian staf: [pedoman contoh]</p>' +
-        '<div class="q"><div class="row" style="justify-content:space-between;margin-bottom:4px"><span class="meta">Jawaban Siswa:</span>' + (q[4] ? H.B.exc("LATE_NEEDS_EXCEPTION") : '<span class="meta">Diterima tepat waktu</span>') + "</div><div>" + q[2] + "</div></div>" +
-        (q[4] ? H.info("caution", "Jawaban ini tiba setelah akses ditutup dan menunggu keputusan pengecualian. Skor pemeriksaan tetap dapat disimpan, namun kelayakan masuk ke Nilai Akhir mengikuti keputusan Admin (D-35).") : "") +
-        '<div class="form-row-score"><div><label class="f" for="gs">Skor diberikan (maks <span class="num">' + q[3] + '</span>)</label><input id="gs" type="number" style="width:110px" ' + (ad ? "disabled" : "") + '></div><div style="flex:1;min-width:200px"><label class="f" for="gnote">Catatan pemeriksaan guru (opsional)</label><textarea id="gnote" rows="2" placeholder="Catatan koreksi…" ' + (ad ? "disabled" : "") + '></textarea></div></div><div class="err" id="ge" role="alert"></div>' +
-        '<div class="row act-btns" style="margin-top:16px;padding-top:12px;border-top:1px solid var(--border)"><button class="btn" onclick="A.gNav(1)">Lewati</button><button class="btn ghost" onclick="A.gFail()" ' + (ad ? "disabled" : "") + '>Simulasi gagal simpan</button><button class="btn primary right" onclick="A.gSave()" ' + (ad ? "disabled" : "") + ' data-online>Simpan Skor</button></div>' +
-        '<p class="meta" style="margin:8px 0 0">Setiap penyimpanan dan koreksi nilai dicatat ke riwayat audit (baseline §5.8).</p></div>' +
+      var items = S.grading.items;
+      var pendItems = items.filter(function (x) { return x.status === "NEEDS_REVIEW"; });
+      var doneItems = items.filter(function (x) { return x.status === "DONE"; });
+
+      if (S.grading.curId === "__ALL_DONE__") {
+        return H.head("W15", "Pemeriksaan Jawaban Manual", "Ulangan IPAS Siklus Air · Kelas 5A " + H.sample(), H.btn("← Kembali ke " + H.monLabel(), "ghost", "A.go('/monitoring')")) +
+          renderGradSummary("Ulangan IPAS Siklus Air", "Kelas 5A · IPAS", 3, pendItems.length, doneItems.length) +
+          '<div class="center"><h2>' + (pendItems.length === 0 ? "Semua jawaban manual pada ujian ini telah selesai dinilai!" : "Anda telah mencapai akhir daftar antrean.") + '</h2><p>' + (pendItems.length === 0 ? "Seluruh jawaban isian singkat dan uraian/esai kini berstatus Selesai dinilai. Nilai akhir siswa telah diperbarui secara otomatis." : "Masih ada " + pendItems.length + " jawaban yang berstatus Perlu diperiksa.") + '</p><div class="act-group" style="justify-content:center;margin-top:14px">' +
+          (pendItems.length > 0 ? '<button class="btn primary" onclick="A.gNextPending()">Periksa Jawaban yang Tersisa (' + pendItems.length + ')</button>' : '<button class="btn primary" onclick="A.go(\'/results\')">Lihat Rekap Nilai Akhir</button>') +
+          '<button class="btn" onclick="A.go(\'/monitoring\')">Kembali ke ' + H.monLabel() + '</button><button class="btn ghost" onclick="gi_reset()">Ulangi Demo Penilaian</button></div></div>';
+      }
+
+      var q = getCurItem();
+      var curIx = items.findIndex(function (x) { return x.id === q.id; });
+      var qf = S.grading.qFilter || "ALL";
+      var filteredQueue = items.filter(function (x) {
+        if (qf === "ALL") return true;
+        if (x.id === q.id) return true;
+        return x.status === qf;
+      });
+
+      var filterChips = [
+        ["ALL", "Semua jawaban manual (" + items.length + ")"],
+        ["NEEDS_REVIEW", "Perlu diperiksa (" + pendItems.length + ")"],
+        ["DONE", "Selesai dinilai (" + doneItems.length + ")"]
+      ].map(function (c) {
+        return '<button type="button" class="' + (qf === c[0] ? "on" : "") + '" onclick="A.setGradFilter(\'' + c[0] + '\')">' + c[1] + '</button>';
+      }).join("");
+
+      var queueCards = filteredQueue.map(function (it) {
+        var isCur = it.id === q.id;
+        var stHtml = it.status === "DONE"
+          ? H.st("positive", H.icon("circleCheck"), "Selesai dinilai (" + it.score + "/" + it.max + ")")
+          : H.st("caution", H.icon("fileSearch"), "Perlu diperiksa");
+        return '<button type="button" class="grad-q-item ' + (isCur ? "active" : "") + '" onclick="A.gPick(\'' + it.id + '\')" aria-current="' + (isCur ? "true" : "false") + '">' +
+          '<div class="grad-q-top"><b>' + H.esc(it.student) + '</b><span class="mono cls-tag">' + H.esc(it.cls) + '</span></div>' +
+          '<div class="grad-q-mid">Soal ' + it.qNo + ' · ' + H.esc(it.qTypeLabel) + ' (Maks. ' + it.max + ')</div>' +
+          '<div class="grad-q-bot">' + stHtml + '</div>' +
+        '</button>';
+      }).join("");
+
+      var savedBanner = "";
+      if (S.grading.lastSaved && S.grading.lastSaved.id === q.id) {
+        savedBanner = '<div class="saved-banner" id="gsaved" role="status">' +
+          '<div>' + H.st("positive", H.icon("circleCheck"), "Selesai dinilai") + ' — Nilai <b>' + S.grading.lastSaved.score + ' / ' + S.grading.lastSaved.max + ' poin</b> untuk <b>' + H.esc(S.grading.lastSaved.student) + ' (Soal ' + S.grading.lastSaved.qNo + ')</b> berhasil disimpan di memori (Simulasi frontend).</div>' +
+          '<div class="act-group">' +
+            (pendItems.length > 0
+              ? '<button type="button" class="btn primary" onclick="A.gNextPending()">Lanjut ke Jawaban Berikutnya (' + pendItems.length + ' tersisa) →</button>'
+              : '<button type="button" class="btn primary" onclick="A.go(\'/results\')">Semua Selesai! Lihat Rekap Nilai →</button>') +
+          '</div>' +
+        '</div>';
+      }
+
+      var comparisonOrGuideHtml = q.qType === "js"
+        ? (
+          '<div class="compare-grid">' +
+            '<div class="compare-box student-side"><div class="ans-lbl">Jawaban Isian Singkat Siswa (' + H.esc(q.student) + ')</div><div class="ans-text is-short">“' + H.esc(q.answer) + '”</div></div>' +
+            '<div class="compare-box key-side"><div class="ans-lbl">Kunci Jawaban Guru</div><div class="ans-text is-short">“' + H.esc(q.key) + '”</div></div>' +
+          '</div>' +
+          '<div class="note tone-neutral" style="margin-top:10px"><b>Mengapa jawaban ini perlu diperiksa?</b> ' + H.esc(q.normNote) + '</div>'
+        )
+        : (
+          '<div class="student-answer-box">' +
+            '<div class="row" style="justify-content:space-between;margin-bottom:6px"><span class="ans-lbl">Jawaban Uraian / Esai Siswa (' + H.esc(q.student) + ')</span>' + (q.late ? H.B.exc("LATE_NEEDS_EXCEPTION") : '<span class="meta">Diterima tepat waktu</span>') + '</div>' +
+            '<div class="ans-text">' + H.esc(q.answer) + '</div>' +
+          '</div>' +
+          '<div class="guide-box"><div class="ans-lbl">Pedoman Penilaian Guru (Nilai Maksimum: <span class="num">' + q.max + '</span> poin)</div><p style="margin:4px 0 0;font-size:13.5px;color:var(--slate-700)">' + H.esc(q.guide) + '</p></div>'
+        );
+
+      var quickScoreHtml = "";
+      if (!ad) {
+        if (q.qType === "js") {
+          quickScoreHtml = '<div class="score-presets"><span class="meta" style="width:100%">Keputusan cepat isian singkat:</span>' +
+            '<button type="button" class="btn" onclick="A.gQuickScore(' + q.max + ', true)">✓ Terima Benar (' + q.max + ' poin)</button>' +
+            '<button type="button" class="btn" onclick="A.gQuickScore(' + Math.round(q.max / 2) + ', false)">Nilai Sebagian (' + Math.round(q.max / 2) + ' poin)</button>' +
+            '<button type="button" class="btn" onclick="A.gQuickScore(0, true)">✕ Tandai Salah (0 poin)</button>' +
+          '</div>';
+        } else {
+          quickScoreHtml = '<div class="score-presets"><span class="meta" style="width:100%">Pilih cepat nilai esai:</span>' +
+            [0, 5, 10, q.max].map(function (pt) {
+              return '<button type="button" class="btn" onclick="A.gQuickScore(' + pt + ', false)">' + pt + ' poin</button>';
+            }).join("") +
+          '</div>';
+        }
+      }
+
+      return H.head("W15", "Pemeriksaan Jawaban Manual", "Memeriksa jawaban <span class='num'>" + (curIx + 1) + "</span> dari <span class='num'>" + items.length + "</span> · Kelas 5A · Ulangan IPAS Siklus Air " + H.sample(),
+        H.btn("← Kembali ke " + H.monLabel(), "ghost", "A.go('/monitoring')") +
+        H.btn("← Sebelumnya", "", "A.gNav(-1)") +
+        H.btn("Berikutnya →", "", "A.gNav(1)")) +
+        (ad ? H.info("neutral", "Anda masuk sebagai <b>Admin</b> (mode lihat). Pemeriksaan jawaban isian singkat dan uraian/esai dilakukan oleh Guru.") : "") +
+        renderGradSummary("Ulangan IPAS Siklus Air", "Kelas 5A · IPAS", 3, pendItems.length, doneItems.length) +
+
+        /* Bagian Antrean Pekerjaan: Jawaban mana yang harus saya periksa sekarang? */
+        '<div class="grad-queue-wrap">' +
+          '<div class="grad-work-header"><div><h2 style="margin:0">Jawaban mana yang harus saya periksa sekarang?</h2><p class="meta" style="margin:2px 0 0">Klik kartu di bawah untuk memilih jawaban siswa yang ingin diperiksa atau dinilai.</p></div><div class="chips" style="margin:0">' + filterChips + '</div></div>' +
+          '<div class="grad-queue-list" role="list" aria-label="Daftar jawaban untuk diperiksa">' + queueCards + '</div>' +
+        '</div>' +
+
+        savedBanner +
+
+        /* Workspace Pemeriksaan 2 Kolom (Desktop) / 1 Kolom (Layar Kecil) */
+        '<div class="grading-workspace">' +
+          /* Kolom Kiri: Pertanyaan & Jawaban Siswa */
+          '<div class="panel grading-left">' +
+            '<div class="row" style="justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:10px;flex-wrap:wrap">' +
+              '<div><span class="meta">' + H.esc(q.student) + ' · Kelas ' + H.esc(q.cls) + '</span><h2 style="margin:2px 0 0">Soal ' + q.qNo + ' — ' + H.esc(q.qTypeLabel) + ' (Nilai maksimum: <span class="num">' + q.max + '</span> poin)</h2></div>' +
+              '<div>' + (q.status === "DONE" ? H.st("positive", H.icon("circleCheck"), "Selesai dinilai (" + q.score + " / " + q.max + ")") : H.B.review("NEEDS_REVIEW", "")) + '</div>' +
+            '</div>' +
+            '<div class="question-prompt-box"><div class="ans-lbl">Pertanyaan Soal:</div><p style="font-size:15.5px;line-height:24px;margin:4px 0 0;color:var(--slate-900);font-weight:500">' + H.esc(q.prompt) + '</p></div>' +
+            comparisonOrGuideHtml +
+            (q.late ? '<div style="margin-top:10px">' + H.info("caution", "Jawaban ini dikirim setelah akses kelas ditutup dan berstatus menunggu keputusan pengecualian terlambat oleh Guru. Nilai pemeriksaan tetap dapat disimpan sekarang.") + '</div>' : "") +
+          '</div>' +
+
+          /* Kolom Kanan: Panel Pemberian Nilai Guru */
+          '<div class="panel grading-right">' +
+            '<h2 style="margin-top:0">Beri Nilai Guru</h2>' +
+            '<p class="meta" style="margin-top:2px">Penilaian dilakukan langsung oleh Guru (tanpa penilaian otomatis AI). Penyimpanan pada prototipe ini bersifat simulasi di memori browser.</p>' +
+            quickScoreHtml +
+            '<div class="form-row-score" style="margin-top:12px">' +
+              '<div style="width:100%"><label class="f" for="gs">Nilai yang diberikan (rentang <span class="num">0</span> sampai maks <span class="num">' + q.max + '</span>)</label>' +
+              '<input id="gs" type="number" min="0" max="' + q.max + '" value="' + (q.score !== null ? q.score : "") + '" placeholder="0 – ' + q.max + '" style="width:100%;max-width:160px;font-size:16px;font-weight:600" ' + (ad ? "disabled" : "") + '></div>' +
+              '<div style="width:100%"><label class="f" for="gnote">Komentar / umpan balik guru (opsional)</label>' +
+              '<textarea id="gnote" rows="3" placeholder="Contoh: Penjelasan sudah mencakup evaporasi, kondensasi, dan presipitasi dengan baik…" ' + (ad ? "disabled" : "") + '>' + H.esc(q.note || "") + '</textarea></div>' +
+            '</div>' +
+            '<div class="err" id="ge" role="alert" style="margin-top:6px"></div>' +
+            '<div class="grad-actions">' +
+              '<button type="button" class="btn primary" onclick="A.gSave(false)" ' + (ad ? "disabled" : "") + ' data-online>Simpan nilai</button>' +
+              '<button type="button" class="btn" onclick="A.gSave(true)" ' + (ad ? "disabled" : "") + ' data-online>Simpan & Lanjut →</button>' +
+              '<button type="button" class="btn ghost" onclick="A.gNav(1)">Lewati</button>' +
+              '<button type="button" class="btn ghost" onclick="A.gFail()" ' + (ad ? "disabled" : "") + '>Simulasi gagal simpan</button>' +
+            '</div>' +
+            '<p class="meta" style="margin:10px 0 0">Setiap penyimpanan dan perubahan nilai tercatat di riwayat audit (baseline §5.8).</p>' +
+          '</div>' +
+        '</div>' +
         H.openNote("OQ-12", "Batas kewenangan koreksi pada nilai yang sudah difinalisasi belum ditetapkan.") +
-        H.openNote("OQ-15", "Aturan toleransi variasi pengetikan jawaban singkat belum ditetapkan; prototipe hanya menampilkan hasil klasifikasi Perlu Diperiksa.");
+        H.openNote("OQ-15", "Aturan toleransi variasi pengetikan jawaban singkat belum ditetapkan; prototipe hanya menampilkan normalisasi sederhana (huruf kapital/spasi) dan meneruskan jawaban ambigu ke Perlu diperiksa.");
     })
   });
-  window.gi_reset = function () { gi = 0; H.render(); };
+  window.gi_reset = function () { initGradingState(); H.render(); };
 
   /* ---------- W16 Pengecualian terlambat ---------- */
   P("/exceptions", {
