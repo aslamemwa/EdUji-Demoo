@@ -693,7 +693,7 @@
         '<div class="f-label" style="margin-top:4px">Pilih Kelas</div>' + classChips(cls, "accCls");
       if (!cls) return out + '<div class="center"><h3>Pilih kelas untuk melihat ujiannya.</h3><p>Admin tidak perlu memilih mata pelajaran. Ujian ditampilkan dengan judul dari Guru.</p></div>';
       var all = examsFor(cls, false), ready = all.filter(function (e) { return e.prep === "READY"; }), drafts = all.filter(function (e) { return e.prep !== "READY"; });
-      out += '<div class="ctx-bar"><div class="ctx-title">Atur Akses Ujian — Kelas ' + cls + '</div><button type="button" class="btn ghost" onclick="A.accCls(null)">← Ganti Kelas</button></div>';
+      out += '<div class="ctx-bar"><div class="ctx-title">Atur Akses Ujian — Kelas ' + cls + '</div></div>';
       if (!all.length) return out + '<div class="center"><h3>Belum ada ujian untuk Kelas ' + cls + ".</h3><p>Guru perlu menyiapkan ujian untuk kelas ini terlebih dahulu.</p></div>";
       var nSel = selIds().length, openable = ready.filter(function (e) { return !eligible(e, cls, "open"); }).length;
       if (ready.length) {
@@ -746,8 +746,7 @@
       if (!m.cls) return out + '<div class="center"><h3>Pilih kelas untuk melihat ujiannya.</h3><p>Data peserta dan nilai ditampilkan setelah kelas dan ujian dipilih.</p></div>';
       var list = examsFor(m.cls, true);
       if (!m.exam) {
-        var gantiClsBtn = ad ? '<button type="button" class="btn ghost" onclick="A.monCls(null)">← Ganti Kelas</button>' : '';
-        out += '<div class="ctx-bar"><div class="ctx-title">Pilih Ujian — Kelas ' + m.cls + '</div>' + gantiClsBtn + '</div>';
+        out += '<div class="ctx-bar"><div class="ctx-title">Pilih Ujian — Kelas ' + m.cls + '</div></div>';
         if (!list.length) return out + '<div class="center"><h3>Belum ada ujian siap untuk Kelas ' + m.cls + ".</h3><p>Ujian yang masih draf belum ditampilkan.</p></div>";
         return out + H.table(["Ujian", "Mata Pelajaran", "Status Akses", "Pengerjaan", "Aksi"], list.map(function (e) {
           var p = partOf(e.id, m.cls), w = p.filter(function (x) { return x.att === "IN_PROGRESS"; }).length, s = p.filter(function (x) { return x.att === "SUBMITTED"; }).length;
@@ -764,7 +763,7 @@
         '<div class="ctx-panel-left"><button type="button" class="btn ghost" onclick="A.monBack()">← Ganti ujian</button><b>' + esc(inferSubject(e)) + "</b>" + H.B.access(e.acc[m.cls].st) + "</div>" +
         '<div class="act-group">' + (ad
           ? H.btn("Atur akses", "ghost", call("accGo", m.cls))
-          : H.btn("Izin remedial", "ghost", "A.go('/remedial')") + H.btn("Pengecualian terlambat", "ghost", "A.go('/exceptions')") + H.btn("Publikasi & Ekspor", "ghost", "A.go('/publication')")
+          : H.btn("Izin remedial", "ghost", "A.go('/remedial')") + H.btn("Pengecualian terlambat", "ghost", "A.go('/exceptions')")
         ) + "</div>" +
         "</div>" +
         H.tabs(m.tab, tabs, "A.monTab");

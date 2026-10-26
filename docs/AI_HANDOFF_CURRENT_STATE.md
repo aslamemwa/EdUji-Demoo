@@ -1,7 +1,7 @@
 # AI HANDOFF — LAPORAN KONDISI TERKINI PROYEK EDUEXAM
 **Dokumen Serah Terima Antar-Akun AI / Laporan Status Faktual Terverifikasi**
 
-- **Tanggal & Waktu Pembaruan:** 2026-10-26 07:35 WITA (UTC+8)
+- **Tanggal & Waktu Pembaruan:** 2026-10-26 20:50 WITA (UTC+8)
 - **Status Tahap Proyek:** **STAGE 3: REVISI & PENYEMPURNAAN FRONTEND PROTOTIPE** *(DILARANG MEMULAI STAGE 4)*
 - **Sumber Kebenaran Mutlak:** [`PROJECT_BASELINE.md`](../PROJECT_BASELINE.md) *(Ukuran: 31.455 byte, 0 diff — DILARANG DIUBAH)*
 - **Dokumen Spesifikasi Inti:** [`docs/PRD.md`](PRD.md) *(Ukuran: 19.190 byte, 0 diff — DILARANG DIUBAH)*
@@ -63,8 +63,9 @@ Seluruh poin berikut telah diimplementasikan pada kode prototipe di direktori `p
    - **Isolasi Peran Pemantauan Khusus Admin:**
      - Pada toolbar `.ctx-panel -> .act-group`, tombol untuk Admin **hanya menyisakan aksi operasional "Atur akses"** (tombol "Pengecualian terlambat" dan "Publikasi & Ekspor" dihapus).
      - Pada tab *Nilai dan hasil*, blok tombol publikasi/ekspor disembunyikan untuk Admin (murni memantau nilai siswa).
-     - Peran Guru mempertahankan seluruh tombol aksi kontekstual: "Izin remedial", "Pengecualian terlambat", "Publikasi & Ekspor", serta tombol unduh langsung di tab *Nilai dan hasil*.
-   - **Pemisahan Tombol "← Ganti Kelas":** Dihilangkan dari tampilan Guru di `#/monitoring` (Guru menggunakan chips kelas), tetap ada pada Admin di `#/monitoring` dan `#/exams/access`.
+   - **Toolbar Konteks Detail Ujian Guru:**
+     - Pada toolbar `.ctx-panel -> .act-group`, peran Guru kini **hanya menampilkan aksi operasional "Izin remedial" dan "Pengecualian terlambat"** (tombol "Publikasi & Ekspor" di samping pengecualian dihapus). Fitur publikasi dan ekspor tetap terpusat di tab *Nilai dan hasil* dan halaman `#/publication`.
+   - **Penghapusan Tombol "← Ganti Kelas":** Dihapus sepenuhnya baik pada peran Guru maupun Admin di `#/monitoring` dan `#/exams/access`. Seluruh pergantian kelas dilakukan seragam langsung melalui bar `.chips Pilih Kelas` (`Kelas 3A` s.d. `Kelas 6B`).
 
 7. **Kewenangan Pengecualian Terlambat (`W16`) & Izin Remedial (`W18`) pada Guru:**
    - Keputusan pengecualian jawaban terlambat sepenuhnya dialihkan kepada Guru (`A.excDecide`, `A.excDo`) tanpa persetujuan Admin; Admin berada pada mode lihat audit (`A.excView`).

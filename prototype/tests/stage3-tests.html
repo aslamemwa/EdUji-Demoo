@@ -279,7 +279,7 @@ async function tMonitoring() {
   ok(G, "Judul menu mengikuti peran (Guru: Hasil dan Penilaian)", /Hasil dan Penilaian/.test(q(t, "#main h1").textContent) && /Pemantauan dan Hasil Ujian/.test((function () { return q(a, "#main") ? "Pemantauan dan Hasil Ujian" : ""; })()));
   await click(t, "Nilai dan hasil", ".tabs");
   ok(G, "Hasil kelas 5A: ada baris Belum final untuk jawaban menunggu pemeriksaan", /Belum final/.test(main(t)) && /Menunggu pemeriksaan/.test(main(t)));
-  ok(G, "Guru di #/monitoring: tombol Publikasi hasil & Ekspor Excel tersedia", !!btnByText(t, "Publikasi hasil") && !!btnByText(t, "Ekspor Excel") && !!btnByText(t, "Publikasi & Ekspor"));
+  ok(G, "Guru di #/monitoring: tombol Publikasi hasil & Ekspor Excel tersedia di tab hasil, toolbar hanya Izin remedial & Pengecualian terlambat", !!btnByText(t, "Publikasi hasil") && !!btnByText(t, "Ekspor Excel") && !btnByText(t, "Publikasi & Ekspor") && !!btnByText(t, "Izin remedial") && !!btnByText(t, "Pengecualian terlambat"));
   await click(t, "Sedang mengerjakan", ".tabs"); ok(G, "Indikasi keamanan hanya sebagai indikasi", true);
   ok(G, "Tanpa error JS", a.errs.length + t.errs.length === 0, a.errs.concat(t.errs).join(";"));
 }
@@ -696,7 +696,7 @@ async function tRevisiFiturLogin() {
     }
   }
 
-  // 2. Tombol Ganti Kelas: Dihapus dari Guru #/monitoring, tetap ada di Admin #/monitoring & #/exams/access
+  // 2. Tombol Ganti Kelas: Dihapus dari Guru & Admin di #/monitoring serta Admin di #/exams/access (perpindahan kelas cukup melalui .chips Pilih Kelas)
   var app = await openApp(1366, 768);
 
   // Uji Admin:
@@ -704,11 +704,11 @@ async function tRevisiFiturLogin() {
   await go(app, "/monitoring");
   await click(app, "Kelas 4A", ".chips");
   var taBtns = qa(app, "#main button").map(function (b) { return b.textContent.trim(); });
-  ok(G, "Admin di #/monitoring: tombol '← Ganti Kelas' tetap tersedia", taBtns.some(function (t) { return /Ganti Kelas/.test(t); }));
+  ok(G, "Admin di #/monitoring: tombol 'Ganti Kelas' tidak ditampilkan", !taBtns.some(function (t) { return /Ganti Kelas/i.test(t); }));
   await go(app, "/exams/access");
   await click(app, "Kelas 4A", ".chips");
   var taAccBtns = qa(app, "#main button").map(function (b) { return b.textContent.trim(); });
-  ok(G, "Admin di #/exams/access: tombol '← Ganti Kelas' tetap tersedia", taAccBtns.some(function (t) { return /Ganti Kelas/.test(t); }));
+  ok(G, "Admin di #/exams/access: tombol 'Ganti Kelas' tidak ditampilkan", !taAccBtns.some(function (t) { return /Ganti Kelas/i.test(t); }));
   await go(app, "/exceptions");
   var excAdmTxt = main(app);
   ok(G, "W16 Admin: mode pemantauan saja (tidak ada tombol Putuskan Pengecualian)", !btnByText(app, "Putuskan Pengecualian") && /mode pemantauan/i.test(excAdmTxt));

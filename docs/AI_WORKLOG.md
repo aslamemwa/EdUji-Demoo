@@ -4,6 +4,27 @@ Dokumen ini mencatat riwayat pekerjaan proyek **EduExam** secara kronologis dan 
 
 ---
 
+## [2026-10-26 20:50 WITA] — Penghapusan Tombol "← Ganti Kelas" (Admin & Guru) dan Tombol "Publikasi & Ekspor" di Toolbar Guru (`210/210 LULUS`)
+
+- **Tujuan Pekerjaan:**
+  - Melakukan penyederhanaan antarmuka terarah pada website Admin/Guru:
+    1. Menghapus tombol/fitur `← Ganti Kelas` pada halaman Kontrol Akses Ujian (`#/exams/access`, W11) dan Pemantauan dan Hasil Ujian (`#/monitoring`, W12/W13) untuk peran Admin, sehingga seluruh pergantian kelas bagi Admin maupun Guru kini seragam dan intuitif dilakukan langsung melalui baris `.chips Pilih Kelas` (`Kelas 3A` s.d. `Kelas 6B`).
+    2. Menghapus tombol `Publikasi & Ekspor` yang berada di samping tombol `Pengecualian terlambat` pada toolbar konteks detail ujian (`.ctx-panel -> .act-group`) di halaman Hasil dan Penilaian (`#/monitoring`) untuk peran Guru, sehingga toolbar detail ujian untuk Guru kini hanya berfokus pada aksi operasional pengerjaan (`Izin remedial` dan `Pengecualian terlambat`), sementara fitur publikasi dan ekspor hasil tetap utuh dan terpusat di tab *Nilai dan hasil* serta halaman `#/publication`.
+- **File yang Dimodifikasi (`TERVERIFIKASI`):**
+  - `prototype/web/pages-3.js`:
+    - Menghapus tombol `← Ganti Kelas` di dalam `.ctx-bar` pada rute `P("/exams/access")`.
+    - Menghapus tombol `← Ganti Kelas` di dalam `.ctx-bar` pada rute `P("/monitoring")` saat `!m.exam`.
+    - Menghapus tombol `Publikasi & Ekspor` dari `.act-group` di `.ctx-panel` pada rute `P("/monitoring")` untuk Guru, menyisakan `Izin remedial` dan `Pengecualian terlambat`.
+  - `prototype/tests/stage3-tests.html`:
+    - Menyesuaikan asersi pada `tMonitoring()` untuk memverifikasi bahwa toolbar `.ctx-panel` Guru hanya memuat tombol `Izin remedial` dan `Pengecualian terlambat` (`!btnByText(t, "Publikasi & Ekspor")`), sedangkan tombol `Publikasi hasil…` dan `Ekspor Excel…` di tab *Nilai dan hasil* tetap tersedia.
+    - Menyesuaikan asersi pada `tRevisiFiturLogin()` untuk memverifikasi bahwa tombol `Ganti Kelas` tidak ditampilkan bagi Admin di `#/monitoring` maupun di `#/exams/access`.
+- **Pengujian yang Dilakukan (`TERVERIFIKASI`):**
+  - **Rangkaian Tes Otomatis Peramban (`prototype/tests/run-tests.ps1` di Microsoft Edge Headless):**
+    - **Total Pengujian:** **210 pengujian**.
+    - **Hasil Aktual:** **`RINGKASAN: 210 pengujian | LULUS 210 | GAGAL 0 | TIDAK DAPAT DIUJI 0`**.
+- **Integritas Dokumen Baseline:**
+  - `PROJECT_BASELINE.md` (31.455 byte, 0 diff) dan `docs/PRD.md` (19.190 byte, 0 diff) **100% tidak berubah**.
+
 ## [2026-10-26 07:35 WITA] — Revisi Fitur Admin/Guru, Redesign Login W01 Nucleus UI, Pengunduhan Dua File Ekspor Excel, dan Isolasi Fitur Pemantauan (#/monitoring) Khusus Admin (`210/210 LULUS`)
 
 - **Tujuan Pekerjaan:**
