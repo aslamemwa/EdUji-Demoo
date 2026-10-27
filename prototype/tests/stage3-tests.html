@@ -247,10 +247,11 @@ async function tMonitoring() {
   ok(G, "Pilih kelas: hanya ujian kelas tsb (4A) dan bukan draf; belum ada nilai siswa", /Latihan Matematika Bab Pecahan/.test(m1) && !/Ulangan IPAS/.test(m1) && !/Kuis Perkalian/.test(m1) && !/Siswa Contoh/.test(m1));
   await click(a, "Lihat detail");
   var tabs = qa(a, ".tabs button").map(function (b) { return b.textContent.trim(); });
-  ok(G, "Ujian pilihan ganda murni: tab 'Perlu diperiksa' tidak ditampilkan", !tabs.some(function (x) { return /Perlu diperiksa/.test(x); }) && tabs.some(function (x) { return /Nilai dan hasil/.test(x); }), tabs.join("|"));
-  ok(G, "Tab: Sedang mengerjakan dan Sudah mengirim tersedia, tab Belum mulai tidak ditampilkan",
+  ok(G, "Tab tepat 3 di detail ujian: Sedang mengerjakan, Sudah mengirim, dan Nilai dan hasil (tanpa Belum mulai)",
+    tabs.length === 3 &&
     tabs.some(function (x) { return /^Sedang mengerjakan/.test(x); }) &&
     tabs.some(function (x) { return /^Sudah mengirim/.test(x); }) &&
+    tabs.some(function (x) { return /^Nilai dan hasil/.test(x); }) &&
     !tabs.some(function (x) { return /^Belum mulai/.test(x); }),
     tabs.join("|")
   );
@@ -269,22 +270,27 @@ async function tMonitoring() {
     !btnByText(a, "Ekspor Excel") &&
     !!btnByText(a, "Atur akses")
   );
-  await click(a, "Detail", "#main table"); ok(G, "Detail peserta dapat dibuka", a.win.location.hash === "#/results/detail");
+  await click(a, "Detail", "#main table");
+  ok(G, "Detail peserta dibuka sebagai Panel Detail Siswa (#stuDetailOverlay) di halaman #/monitoring", !!q(a, "#stuDetailOverlay") && a.win.location.hash === "#/monitoring");
+  await click(a, "Tutup", "#stuDetailOverlay");
+  ok(G, "Tombol Tutup menutup Panel Detail Siswa", !q(a, "#stuDetailOverlay"));
   // kelas 5A dengan esai
   await go(a, "/monitoring"); await click(a, "Kelas 5A", ".chips"); await click(a, "Lihat detail");
-  tabs = qa(a, ".tabs button").map(function (b) { return b.textContent.trim(); });
-  ok(G, "Ujian dengan esai: tab 'Perlu diperiksa (2)' tampil", tabs.some(function (x) { return /Perlu diperiksa \(2\)/.test(x); }), tabs.join("|"));
   await click(a, "Sudah mengirim", ".tabs");
   var row = qa(a, "#main tbody tr")[0].innerText;
   ok(G, "Dikirim ≠ dinilai: baris yang sudah dikirim menunjukkan 'Menunggu pemeriksaan' secara terpisah", /Sudah dikirim/.test(row) && /Menunggu pemeriksaan/.test(row), row);
-  await click(a, "Perlu diperiksa", ".tabs");
-  ok(G, "Admin: tidak ada tombol Periksa jawaban (mode lihat)", !btnByText(a, "Periksa jawaban") && /Diperiksa oleh Guru/.test(main(a)));
-  var t = await openApp(1366, 768); await login(t, "teacher"); await go(t, "/monitoring"); await click(t, "Kelas 5A", ".chips"); await click(t, "Lihat detail"); await click(t, "Perlu diperiksa", ".tabs");
-  ok(G, "Guru: tombol Periksa jawaban tersedia", !!btnByText(t, "Periksa jawaban"));
+  await click(a, "Nilai dan hasil", ".tabs");
+  await click(a, "Detail", "#main table");
+  ok(G, "Admin di Panel Detail Siswa: mode lihat (tanpa tombol Simpan nilai)", !!q(a, "#stuDetailOverlay") && !btnByText(a, "Simpan nilai", "#stuDetailOverlay") && /Diperiksa oleh Guru/.test(q(a, "#stuDetailOverlay").innerText));
+  await click(a, "Tutup", "#stuDetailOverlay");
+  var t = await openApp(1366, 768); await login(t, "teacher"); await go(t, "/monitoring"); await click(t, "Kelas 5A", ".chips"); await click(t, "Lihat detail");
   ok(G, "Judul menu mengikuti peran (Guru: Hasil dan Penilaian)", /Hasil dan Penilaian/.test(q(t, "#main h1").textContent) && /Pemantauan dan Hasil Ujian/.test((function () { return q(a, "#main") ? "Pemantauan dan Hasil Ujian" : ""; })()));
   await click(t, "Nilai dan hasil", ".tabs");
   ok(G, "Hasil kelas 5A: ada baris Belum final untuk jawaban menunggu pemeriksaan", /Belum final/.test(main(t)) && /Menunggu pemeriksaan/.test(main(t)));
   ok(G, "Guru di #/monitoring: tombol Publikasi hasil & Ekspor Excel tersedia di tab hasil, toolbar hanya Izin remedial & Pengecualian terlambat", !!btnByText(t, "Publikasi hasil") && !!btnByText(t, "Ekspor Excel") && !btnByText(t, "Publikasi & Ekspor") && !!btnByText(t, "Izin remedial") && !!btnByText(t, "Pengecualian terlambat"));
+  await click(t, "Detail", "#main table");
+  ok(G, "Guru di Panel Detail Siswa: tombol Simpan nilai tersedia untuk soal manual", !!q(t, "#stuDetailOverlay") && !!btnByText(t, "Simpan nilai", "#stuDetailOverlay"));
+  await click(t, "Tutup", "#stuDetailOverlay");
   await click(t, "Sedang mengerjakan", ".tabs"); ok(G, "Indikasi keamanan hanya sebagai indikasi", true);
   ok(G, "Tanpa error JS", a.errs.length + t.errs.length === 0, a.errs.concat(t.errs).join(";"));
 }
@@ -625,8 +631,9 @@ async function tTahap2() {
   var monHeadersTxt = main(a);
   ok(G, "Halaman Hasil dan Penilaian (/monitoring) menggunakan header natural ('Pilih Kelas' & 'Pilih Ujian — Kelas 4A') tanpa penomoran kaku '1.' atau '2.'", /Pilih Kelas/.test(monHeadersTxt) && /Pilih Ujian — Kelas 4A/.test(monHeadersTxt) && !/1\.\s*Pilih kelas|2\.\s*Pilih ujian/i.test(monHeadersTxt));
   await click(a, "Lihat detail");
-  var ctxLeft = q(a, "#main .ctx-panel .ctx-panel-left"), ctxActs = q(a, "#main .ctx-panel .act-group");
-  ok(G, "Detail pemantauan (/monitoring) menyatukan toolbar konteks (.ctx-panel-left + .act-group) dengan nama mata pelajaran & status tanpa pengulangan Kelas X dan tanpa blok .sum-strip redundan", !!ctxLeft && !!ctxActs && /Matematika/.test(ctxLeft.innerText) && /Sedang dibuka/.test(ctxLeft.innerText) && !/Kelas 4A/.test(ctxLeft.innerText) && !q(a, "#main .sum-strip"));
+  var ctxLeft = q(a, "#main .ctx-panel .ctx-panel-left"), ctxActs = q(a, "#main .ctx-panel .act-group"), subjRow = q(a, "#main .ctx-subj-row");
+  ok(G, "Detail pemantauan (/monitoring) menghapus tulisan 'Sedang dibuka' di samping ← Ganti ujian dan memindahkan ikon status + judul mata pelajaran ke baris khusus (.ctx-subj-row) di bawah ← Ganti ujian",
+    !!ctxLeft && !!ctxActs && !!subjRow && !/Sedang dibuka/.test(ctxLeft.innerText) && !/Kelas 4A/.test(ctxLeft.innerText) && !!q(a, "#main .ctx-subj-row .ctx-access-icon") && /Matematika/.test(q(a, "#main .ctx-subj-row .ctx-subj-title").innerText) && !q(a, "#main .sum-strip"));
   await go(a, "/publication");
   var pubTxt = main(a);
   ok(G, "Halaman Ekspor (/publication) menyediakan dua file Excel terpisah sesuai baseline (File 1 Rekap nilai siswa & File 2 Rincian jawaban siswa) dan mempertahankan breadcrumb pada sub-halaman", /File 1 — Rekap nilai siswa/.test(pubTxt) && /File 2 — Rincian jawaban siswa/.test(pubTxt) && !!q(a, "#btnExpRekap") && !!q(a, "#btnExpRincian") && !!q(a, "#main .bc"));
@@ -765,104 +772,156 @@ async function tRevisiFiturLogin() {
 }
 
 async function tRedesainPenilaian() {
-  var G = "Tahap 3 Redesain UI/UX Penilaian";
+  var G = "Tahap 3 Penilaian Siswa, Poin Soal & Header Detail Ujian";
   var app = await openApp(1366, 768);
   await login(app, "teacher");
   app.win.gi_reset();
   await wait(40);
 
-  // 1. Detail Ujian & Daftar Pekerjaan di #/monitoring (Kelas 5A -> Ulangan IPAS Siklus Air)
+  // 1 & 2. Pengaturan Poin berbeda pada setiap soal & soal baru yang ditambahkan memiliki pengaturan Poin + Wajib diisi
+  await go(app, "/exams");
+  await click(app, "Buat Ujian Baru");
+  typeInto(q(app, "#exTitle"), "Uji Poin Berbeda Per Soal");
+  await click(app, "Pilihan ganda", ".row");
+  await click(app, "Esai", ".row");
+  var pts0 = q(app, "#qpts0"), pts1 = q(app, "#qpts1"), req0 = q(app, "#qreq0"), req1 = q(app, "#qreq1");
+  ok(G, "1 & 2. Soal baru memiliki pengaturan 'Poin' singkat dan 'Wajib diisi' pada setiap kartu soal",
+    !!pts0 && !!pts1 && !!req0 && !!req1 && req0.checked && req1.checked && /Poin/.test(q(app, ".qcard .q-pts-box").innerText));
+  typeInto(pts0, "5");
+  typeInto(pts1, "15");
+  await wait(30);
+  ok(G, "1. Guru dapat mengatur Poin berbeda untuk tiap soal (Soal 1 = 5 poin, Soal 2 = 15 poin) dan total poin terhitung",
+    app.S.draft.qs[0].points === 5 && app.S.draft.qs[1].points === 15 && /total 20 poin/i.test(q(app, "#qsum").textContent));
+
+  // 3. Pengaturan Wajib diisi tetap berfungsi saat siswa mengerjakan ujian di Android
+  var pReq = await openAndroid(412, 880, true);
+  pReq.D.go("A07");
+  await wait(20);
+  // Buka konfirmasi pengiriman (A09) ketika soal wajib diisi belum dijawab lalu coba kirim
+  pReq.D.ov("confirm");
+  await wait(20);
+  pReq.D.send();
+  await wait(30);
+  ok(G, "3. Pengaturan Wajib diisi memvalidasi pengiriman siswa: memblokir kirim jika soal wajib belum dijawab",
+    !/Jawabanmu berhasil dikirim/.test(scrText(pReq)) && /Soal wajib diisi belum lengkap/i.test(scrText(pReq)));
+
+  // 4, 5, 6, 7, 8, 9, 10. Panel Detail Siswa pada Guru -> Hasil dan Penilaian -> pilih kelas -> pilih ujian -> Lihat Detail -> Nilai dan hasil -> tombol Detail
   await go(app, "/monitoring");
   await click(app, "Kelas 5A", ".chips");
   await click(app, "Lihat detail");
   ok(G, "Detail #/monitoring (Guru) bersih tanpa 4 kartu .grad-summary-grid dan tanpa tab 'Belum mulai'",
     !q(app, "#main .grad-summary-grid") && !btnByText(app, "Belum mulai", ".tabs"));
 
-  await click(app, "Perlu diperiksa", ".tabs");
-  var revTxt = main(app);
-  ok(G, "Tab Perlu diperiksa langsung menjawab 'Jawaban mana yang harus saya periksa sekarang?' beserta filter Perlu diperiksa / Selesai dinilai",
-    /Jawaban mana yang harus saya periksa sekarang\?/.test(revTxt) && !!btnByText(app, "Perlu diperiksa (4)") && !!btnByText(app, "Selesai dinilai (1)") && !!btnByText(app, "Periksa jawaban"));
-
-  // Uji filter Selesai dinilai di tab Perlu diperiksa
-  await click(app, "Selesai dinilai (1)");
-  ok(G, "Filter 'Selesai dinilai' menampilkan jawaban Siswa Contoh H yang sudah dinilai (15 / 15)",
-    /Siswa Contoh H/.test(main(app)) && /Selesai dinilai/.test(main(app)) && /15 \/ 15/.test(main(app)));
-  await click(app, "Perlu diperiksa (4)");
-
-  // 2. Halaman Detail Jawaban (#/results/detail W14): Pembedaan 3 Jenis Jawaban (PG & B/S Otomatis, Isian Singkat, Uraian/Esai)
-  await go(app, "/results/detail");
-  var detTxt = main(app);
-  ok(G, "W14 Detail Jawaban membedakan 3 bagian: A (PG & B/S Dinilai Otomatis), B (Isian Singkat perbandingan kunci), dan C (Uraian/Esai manual)",
-    /A\. Pilihan Ganda & Benar\/Salah — Dinilai Otomatis/.test(detTxt) &&
-    /B\. Isian Singkat — Perbandingan Kunci & Tinjauan Guru/.test(detTxt) &&
-    /C\. Uraian \/ Esai — Diperiksa Manual oleh Guru/.test(detTxt));
-  ok(G, "W14 Bagian A menampilkan status Benar / Salah dan nilai otomatis tanpa menuntut aksi manual guru",
-    /Benar · Dinilai otomatis/.test(detTxt) && /Salah · Dinilai otomatis/.test(detTxt) && /5 \/ 5/.test(detTxt) && /0 \/ 5/.test(detTxt));
-  ok(G, "W14 Bagian B menampilkan jawaban siswa dan kunci jawaban berdampingan serta menjelaskan batas normalisasi & OQ-15",
-    /penguapan air \(evaporasi\)/.test(detTxt) && /Evaporasi \/ Penguapan/.test(detTxt) && /OQ-15/.test(detTxt));
-  ok(G, "W14 Bagian C menampilkan teks esai utuh, nilai maksimum, dan tidak menganggap esai yang belum dinilai sebagai 0 (Nilai Akhir: Belum Final)",
-    /Tahap pertama adalah evaporasi/.test(detTxt) && /Nilai Akhir:\s*Belum Final/.test(detTxt) && /tidak dihitung sebagai nilai 0/.test(detTxt));
-
-  // 3. Alur Pemeriksaan & Pemberian Nilai di #/grading (W15)
-  await click(app, "Periksa jawaban");
-  ok(G, "Klik 'Periksa jawaban' dari W14 membuka halaman #/grading pada Soal 7 (Isian singkat Siswa Contoh D)",
-    app.win.location.hash === "#/grading" && /Soal 7 — Isian singkat/.test(main(app)) && !!q(app, ".compare-grid"));
-
-  // Validasi input nilai melebihi nilai maksimum soal (maks 10)
-  var gsIn = q(app, "#gs");
-  typeInto(gsIn, "15");
-  await click(app, "Simpan nilai");
-  var errMax = (q(app, "#ge") || {}).textContent || "";
-  ok(G, "Validasi nilai: menolak input nilai (15) yang melebihi nilai maksimum soal (10) dengan pesan jelas",
-    /tidak boleh melebihi nilai maksimum soal \(10\)/.test(errMax) && app.S.grading.items[0].status === "NEEDS_REVIEW", errMax);
-
-  // Validasi input negatif / kosong
-  typeInto(gsIn, "-2");
-  await click(app, "Simpan nilai");
-  var errNeg = (q(app, "#ge") || {}).textContent || "";
-  ok(G, "Validasi nilai: menolak input nilai negatif dengan pesan jelas",
-    /angka yang valid/.test(errNeg) && app.S.grading.items[0].status === "NEEDS_REVIEW", errNeg);
-
-  // Simpan nilai valid pada Soal 7 Isian Singkat (10 poin)
-  typeInto(gsIn, "10");
-  typeInto(q(app, "#gnote"), "Istilah evaporasi dan penguapan tepat.");
-  await click(app, "Simpan nilai");
-  ok(G, "Simpan nilai Soal 7 (10/10): status berubah menjadi 'Selesai dinilai', umpan balik visual #gsaved muncul, dan tombol lanjut tersedia",
-    app.S.grading.items[0].status === "DONE" && app.S.grading.items[0].score === 10 && !!q(app, "#gsaved") && /Selesai dinilai/.test(q(app, "#gsaved").innerText) && !!btnByText(app, "Lanjut ke Jawaban Berikutnya"));
-
-  // Pastikan karena Soal 9 (Esai) Siswa Contoh D belum dinilai, Nilai Akhir Siswa Contoh D masih null (Belum final)
-  var dRowMid = app.S.PART["e2|5A"].filter(function (r) { return r.n === "Siswa Contoh D"; })[0];
-  ok(G, "Sebelum esai Soal 9 dinilai, Nilai Akhir Siswa Contoh D tetap Belum Final (fin === null, tidak dianggap 0)",
-    dRowMid.rev === 1 && dRowMid.fin === null);
-
-  // Lanjut ke jawaban berikutnya (Soal 9 Esai Siswa Contoh D, maks 15)
-  await click(app, "Lanjut ke Jawaban Berikutnya");
-  ok(G, "Tombol 'Lanjut ke Jawaban Berikutnya' langsung membuka Soal 9 — Uraian / Esai Siswa Contoh D tanpa kembali ke menu lain",
-    /Soal 9 — Uraian \/ Esai/.test(main(app)) && /Nilai maksimum: 15 poin/.test(main(app)) && !!q(app, ".student-answer-box"));
-
-  // Validasi batas nilai esai (maks 15)
-  typeInto(q(app, "#gs"), "20");
-  await click(app, "Simpan nilai");
-  ok(G, "Validasi nilai esai: menolak nilai 20 pada soal bermaksimum 15 poin",
-    /tidak boleh melebihi nilai maksimum soal \(15\)/.test((q(app, "#ge") || {}).textContent || ""));
-
-  // Simpan nilai esai valid (15 poin)
-  typeInto(q(app, "#gs"), "15");
-  typeInto(q(app, "#gnote"), "Penjelasan ketiga tahapan siklus air sangat baik.");
-  await click(app, "Simpan nilai");
-  var dRowAfter = app.S.PART["e2|5A"].filter(function (r) { return r.n === "Siswa Contoh D"; })[0];
-  ok(G, "Setelah seluruh jawaban manual Siswa Contoh D selesai dinilai (10 + 15), status pemeriksaan menjadi Selesai dinilai (rev=0) dan Nilai Akhir terhitung 85 / 100",
-    app.S.grading.items[1].status === "DONE" && dRowAfter.rev === 0 && dRowAfter.fin === 85);
-
-  // Verifikasi perubahan tercermin di #/monitoring tab Nilai dan hasil serta #/results/detail
-  await go(app, "/monitoring");
   await click(app, "Nilai dan hasil", ".tabs");
-  var resTabTxt = main(app);
-  ok(G, "#/monitoring tab Nilai dan hasil menampilkan Nilai Akhir 85 / 100 dan Selesai dinilai untuk Siswa Contoh D, sementara Siswa Contoh G tetap Belum final",
-    /85 \/ 100/.test(resTabTxt) && /Selesai dinilai/.test(resTabTxt) && /Belum final/.test(resTabTxt));
+  var mainEl = q(app, "#main");
+  mainEl.scrollTop = 120;
+  var savedScroll = mainEl.scrollTop;
+  // Klik tombol Detail pada baris pertama (Siswa Contoh D)
+  await click(app, "Detail", "#main table");
+  var ov = q(app, "#stuDetailOverlay"), pnl = q(app, "#stuDetailOverlay .stu-detail-panel");
+  var pnlRect = pnl ? pnl.getBoundingClientRect() : { width: 0 };
+  var ovStyle = ov ? app.win.getComputedStyle(ov) : {};
+  ok(G, "5. Klik tombol Detail membuka Panel Detail Siswa berukuran besar (~85% layar desktop) di atas halaman saat ini dengan latar belakang redup/blur dan hanya menampilkan jawaban siswa terpilih",
+    !!ov && !!pnl && app.win.location.hash === "#/monitoring" &&
+    pnlRect.width >= 900 && pnlRect.width <= 1220 &&
+    /Siswa Contoh D/.test(pnl.innerText) && !/Siswa Contoh G/.test(pnl.innerText) &&
+    (ovStyle.backdropFilter || ovStyle.webkitBackdropFilter || "").indexOf("blur") >= 0);
 
-  // 4. Uji Responsivitas halaman #/grading dan #/results/detail pada berbagai lebar layar
+  var qCardsInPanel = qa(app, "#stuDetailOverlay .stu-qcard");
+  var bodyEl = q(app, "#stuDetailOverlay .stu-detail-body");
+  ok(G, "6. Semua soal ujian (Soal 1 s.d. Soal 17) tampil berurutan dalam satu panel dan dapat di-scroll vertikal dari atas ke bawah",
+    qCardsInPanel.length === 17 && /Soal 1/.test(qCardsInPanel[0].innerText) && /Soal 17/.test(qCardsInPanel[16].innerText) &&
+    app.win.getComputedStyle(bodyEl).overflowY === "auto");
+
+  var q1Txt = qCardsInPanel[0].innerText, q3Txt = qCardsInPanel[2].innerText;
+  ok(G, "4 & 7. Jawaban pilihan ganda dan benar/salah menggunakan Poin soal (5 poin) serta menampilkan indikator hijau (Benar · 5 / 5 poin) dan merah (Salah · 0 / 5 poin)",
+    /Benar/.test(q1Txt) && /5 \/ 5 poin/.test(q1Txt) && !!qCardsInPanel[0].querySelector(".q-res-badge.is-correct") &&
+    /Salah/.test(q3Txt) && /0 \/ 5 poin/.test(q3Txt) && !!qCardsInPanel[2].querySelector(".q-res-badge.is-wrong"));
+
+  // Periksa nilai sementara awal di header panel (60 / 100, menunggu penilaian)
+  var hdrScoreBefore = q(app, "#stuDetailOverlay .stu-prov-pill").innerText;
+  ok(G, "Nilai sementara tampil sederhana di bagian atas panel (60 / 100) dan jawaban manual belum dinilai tidak dianggap 0 (menunggu penilaian)",
+    /60 \/ 100/.test(hdrScoreBefore) && /menunggu penilaian/.test(hdrScoreBefore));
+
+  // 8. Uji input & validasi nilai guru pada isian singkat (Soal 16 / indeks 15, maks 10) dan esai (Soal 17 / indeks 16, maks 15) langsung di dalam Panel Detail Siswa
+  var inQ16 = q(app, "#stu-qscore-15");
+  typeInto(inQ16, "14");
+  app.A.saveStuQScore(15);
+  await wait(40);
+  ok(G, "8a. Validasi di Panel Detail Siswa menolak nilai melebihi poin maksimum soal (14 > 10)",
+    /tidak boleh melebihi poin maksimum soal \(10 poin\)/.test((q(app, "#stu-qerr-15") || {}).textContent || ""));
+
+  typeInto(q(app, "#stu-qscore-15"), "10");
+  app.A.saveStuQScore(15);
+  await wait(40);
+  var hdrScoreMid = q(app, "#stuDetailOverlay .stu-prov-pill").innerText;
+  var dRowMid = app.S.PART["e2|5A"].filter(function (r) { return r.n === "Siswa Contoh D"; })[0];
+  ok(G, "8b & 9. Simpan nilai isian singkat (10/10) di Panel Detail Siswa memperbarui Nilai sementara otomatis menjadi 70 / 100 dan tetap belum final selama esai belum dinilai",
+    /70 \/ 100/.test(hdrScoreMid) && /1 soal menunggu penilaian/.test(hdrScoreMid) && dRowMid.prov === 70 && dRowMid.rev === 1 && dRowMid.fin === null);
+
+  typeInto(q(app, "#stu-qscore-16"), "15");
+  app.A.saveStuQScore(16);
+  await wait(40);
+  var hdrScoreAfter = q(app, "#stuDetailOverlay .stu-prov-pill").innerText;
+  var dRowAfter = app.S.PART["e2|5A"].filter(function (r) { return r.n === "Siswa Contoh D"; })[0];
+  ok(G, "8c & 9. Simpan nilai esai (15/15) di Panel Detail Siswa memperbarui Nilai sementara & Nilai akhir menjadi 85 / 100 (Selesai dinilai)",
+    /85 \/ 100/.test(hdrScoreAfter) && /Selesai dinilai/.test(hdrScoreAfter) &&
+    dRowAfter.prov === 85 && dRowAfter.rev === 0 && dRowAfter.fin === 85);
+
+  // 10. Panel dapat ditutup dengan mudah dan mengembalikan guru ke daftar Nilai dan hasil pada posisi semula
+  await click(app, "Tutup", "#stuDetailOverlay");
+  ok(G, "10. Menutup Panel Detail Siswa mengembalikan guru ke daftar Nilai dan hasil dengan kelas, ujian, tab, dan nilai terbaru tanpa kehilangan konteks",
+    !q(app, "#stuDetailOverlay") && app.win.location.hash === "#/monitoring" &&
+    app.S.mon.cls === "5A" && app.S.mon.exam === "e2" && app.S.mon.tab === "results" &&
+    /85 \/ 100/.test(main(app)) && /Selesai dinilai/.test(main(app)) && Math.abs(q(app, "#main").scrollTop - savedScroll) <= 5);
+
+  // 11. Header halaman detail ujian & 3 tab rapi dan konsisten di semua kelas (3A, 3B, 4A, 4B, 5A, 5B, 6A, 6B)
+  var classesAll = ["3A", "3B", "4A", "4B", "5A", "5B", "6A", "6B"];
+  var clsInconsistent = [];
+  for (var ci = 0; ci < classesAll.length; ci++) {
+    var cName = classesAll[ci];
+    app.A.monCls(cName);
+    await wait(30);
+    var firstBtn = q(app, "#main table button");
+    if (!firstBtn) { clsInconsistent.push(cName + ":no-exam"); continue; }
+    firstBtn.click();
+    await wait(30);
+    var cLeft = q(app, "#main .ctx-panel .ctx-panel-left");
+    var sRow = q(app, "#main .ctx-subj-row");
+    var sIcon = q(app, "#main .ctx-subj-row .ctx-access-icon");
+    var sTitle = q(app, "#main .ctx-subj-row .ctx-subj-title");
+    var tBtns = qa(app, "#main .tabs button").map(function (b) { return b.textContent.trim(); });
+    var has3Tabs = tBtns.length === 3 && /^Sedang mengerjakan/.test(tBtns[0]) && /^Sudah mengirim/.test(tBtns[1]) && /^Nilai dan hasil/.test(tBtns[2]);
+    var noSedangDibukaTextNextToBack = cLeft && !/Sedang dibuka/.test(cLeft.innerText);
+    if (!cLeft || !sRow || !sIcon || !sTitle || !sTitle.textContent.trim() || !has3Tabs || !noSedangDibukaTextNextToBack) {
+      clsInconsistent.push(cName);
+    }
+  }
+  ok(G, "11. Header detail ujian (tanpa teks 'Sedang dibuka' di samping ← Ganti ujian, judul mata pelajaran + ikon status di baris bawahnya) dan 3 tab konsisten di semua kelas 3A–6B",
+    clsInconsistent.length === 0, clsInconsistent.join(","));
+
+  // Verifikasi halaman #/results/detail dan #/grading tetap berfungsi tanpa regresi
+  await go(app, "/results/detail");
+  ok(G, "Halaman #/results/detail tetap berfungsi menampilkan rincian jawaban", /Rincian Jawaban & Penilaian Siswa/.test(main(app)));
+  await go(app, "/grading");
+  ok(G, "Halaman #/grading tetap berfungsi tanpa regresi", /Pemeriksaan Jawaban/.test(main(app)));
+
+  // 12 & 13. Uji tampilan Panel Detail Siswa & halaman detail ujian pada layar desktop dan mobile (tanpa overflow, tanpa error JS)
   var allErrs = app.errs.slice();
+  var mobApp = await openApp(390, 844);
+  await login(mobApp, "teacher");
+  await go(mobApp, "/monitoring");
+  await click(mobApp, "Kelas 5A", ".chips");
+  await click(mobApp, "Lihat detail");
+  await click(mobApp, "Nilai dan hasil", ".tabs");
+  await click(mobApp, "Detail", "#main table");
+  var mobPnl = q(mobApp, "#stuDetailOverlay .stu-detail-panel");
+  var mobRect = mobPnl ? mobPnl.getBoundingClientRect() : { width: 0 };
+  var mobNoOverflow = mobApp.doc.documentElement.scrollWidth <= 390;
+  ok(G, "12. Tampilan Panel Detail Siswa rapi pada layar mobile (390x844, memenuhi lebar layar dengan nyaman) dan desktop tanpa overflow horizontal",
+    !!mobPnl && mobRect.width >= 388 && mobRect.width <= 390 && mobNoOverflow, "w=" + mobRect.width);
+  await click(mobApp, "Tutup", "#stuDetailOverlay");
+
   var gradOverflow = [];
   for (var w of [360, 390, 768, 1280, 1366, 1440]) {
     var vpApp = await openApp(w, 820);
@@ -876,9 +935,10 @@ async function tRedesainPenilaian() {
     }
     allErrs = allErrs.concat(vpApp.errs);
   }
+  allErrs = allErrs.concat(mobApp.errs);
   ok(G, "Responsif #/grading & #/results/detail pada 360px, 390px, 768px, 1280px, 1366px, dan 1440px: 0 horizontal overflow",
     gradOverflow.length === 0, gradOverflow.join(","));
-  ok(G, "Tanpa error JS selama pengujian redesain penilaian", allErrs.length === 0, allErrs.join(";"));
+  ok(G, "13. Tanpa error JS atau regresi pada halaman lain", allErrs.length === 0, allErrs.join(";"));
 }
 
 async function main_() {

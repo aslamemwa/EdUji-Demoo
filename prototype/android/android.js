@@ -14,10 +14,10 @@
   var SCR = [["A01", "Memuat"], ["A02", "Pilih kelas"], ["A03", "Pilih kelompok"], ["A04", "Daftar ujian"], ["A05", "Identitas"], ["A06", "Petunjuk"], ["A07", "Pengerjaan"], ["A08", "Peta & sinkron"], ["A09", "Konfirmasi kirim"], ["A10", "Hasil pengiriman"], ["A11", "Sesi ditutup"], ["A12", "Akses remedial"], ["A13", "Akses ditutup"], ["A14", "Offline / error"], ["A15", "Pemulihan restart"], ["A16", "Server tak validasi"]];
   // Cadangan bila layar siswa dibuka sendiri (tanpa Web Guru/Admin di peramban yang sama).
   var DEF_Q = [
-    { id: "s1", t: "pg", text: "Berapa hasil 12 × 4? (soal contoh)", opts: ["36", "48", "52", "44"], optIds: ["s1a", "s1b", "s1c", "s1d"] },
-    { id: "s2", t: "bs", text: "Bumi mengelilingi Matahari. (soal contoh)" },
-    { id: "s3", t: "js", text: "Sebutkan warna bendera Indonesia yang di atas. (soal contoh)" },
-    { id: "s4", t: "es", text: "Ceritakan kegiatan favoritmu di sekolah. (soal contoh)" }
+    { id: "s1", t: "pg", text: "Berapa hasil 12 × 4? (soal contoh)", opts: ["36", "48", "52", "44"], optIds: ["s1a", "s1b", "s1c", "s1d"], points: 5, required: true },
+    { id: "s2", t: "bs", text: "Bumi mengelilingi Matahari. (soal contoh)", points: 5, required: true },
+    { id: "s3", t: "js", text: "Sebutkan warna bendera Indonesia yang di atas. (soal contoh)", points: 5, required: true },
+    { id: "s4", t: "es", text: "Ceritakan kegiatan favoritmu di sekolah. (soal contoh)", points: 10, required: true }
   ];
   var DEF_EX = [
     { id: 1, examId: "e1", t: "Latihan Matematika Bab Pecahan", m: "Matematika", k: "OPEN" },
@@ -42,7 +42,7 @@
     var src = (ex && ex.src) || { qs: DEF_Q, settings: {} };
     ARR = Sim.arrange(src, seed);
     Q = ARR.map(function (a) {
-      var q = a.q, o = { id: q.id, t: q.t, q: q.html ? Rich.sanitize(q.html) : esc(q.text || "") };
+      var q = a.q, o = { id: q.id, t: q.t, q: q.html ? Rich.sanitize(q.html) : esc(q.text || ""), points: q.points != null && q.points !== "" ? Number(q.points) : (q.t === "es" ? 10 : 5), required: q.required !== false };
       if (q.t === "pg") {
         o.oi = a.optOrder; o.o = a.optOrder.map(function (j) { return q.opts[j] || "…"; });
         o.oid = a.optOrder.map(function (j) { return (q.optIds && q.optIds[j]) || String(j); });
@@ -146,7 +146,7 @@
     else if (q.t === "js") ar = '<input class="input" aria-label="Jawabanmu" placeholder="Ketik jawabanmu" value="' + esc(ans) + '" oninput="D.txt(this.value)">';
     else ar = '<textarea class="input" aria-label="Jawabanmu" placeholder="Tulis jawabanmu" oninput="D.txt(this.value)">' + esc(ans) + "</textarea>";
     var last = st.qi === Q.length - 1, anim = st.anim; st.anim = false;
-    return '<div class="top" style="justify-content:space-between;margin-bottom:2px"><div class="help"><b>Soal ' + (st.qi + 1) + " dari " + Q.length + ' (contoh)</b></div><div class="help" id="qdone">Terjawab: <b>' + done + "/" + Q.length + '</b></div></div><div class="prog" role="progressbar" aria-valuenow="' + done + '" aria-valuemin="0" aria-valuemax="' + Q.length + '"><i id="qprog" style="width:' + (done / Q.length * 100) + '%"></i></div>' +
+    return '<div class="top" style="justify-content:space-between;margin-bottom:2px"><div class="help"><b>Soal ' + (st.qi + 1) + " dari " + Q.length + ' (contoh)</b> · Poin: <b class="num">' + (q.points || 5) + '</b>' + (q.required !== false ? ' · <span style="color:var(--caution-fg);font-weight:600">Wajib diisi</span>' : '') + '</div><div class="help" id="qdone">Terjawab: <b>' + done + "/" + Q.length + '</b></div></div><div class="prog" role="progressbar" aria-valuenow="' + done + '" aria-valuemin="0" aria-valuemax="' + Q.length + '"><i id="qprog" style="width:' + (done / Q.length * 100) + '%"></i></div>' +
       '<div class="top" style="justify-content:space-between">' + pill() + '<button class="pillb tone-neutral" onclick="D.ov(\'map\')" aria-label="Peta soal">▦ Peta</button></div>' + offBanner() + '<div id="pnote-wrap">' + pillNote() + "</div>" +
       '<div class="qcard' + (anim ? " enter" : "") + '" style="margin-top:8px">' + q.q + "</div>" + ar + '<div class="help" style="font-size:12px;margin:2px 0 8px">Simulasi prototipe: penyimpanan perangkat &amp; sinkronisasi server disimulasikan di memori peramban.</div>' +
       '<div class="qnav"><button class="big" ' + (st.qi === 0 ? "disabled" : "") + ' onclick="D.nav(-1)">← Sebelumnya</button><button class="big primary" onclick="D.nav(1)">' + (last ? "Periksa & Kirim" : "Berikutnya →") + "</button></div>";
@@ -205,7 +205,11 @@
     }
     if (o === "confirm") {
       var blank = Q.map(function (q, i) { return st.ans[i] ? null : i + 1; }).filter(Boolean);
-      return '<div class="ov mid"><div class="sheet" role="dialog" aria-label="Konfirmasi pengiriman"><div class="title">Kirim ujian sekarang?</div><div>Kamu menjawab ' + done + " dari " + Q.length + " soal.</div>" + (blank.length ? '<div class="box tone-caution warn-row">' + WARN_TRI + "<span>" + blank.length + " soal belum dijawab: " + blank.join(", ") + "</span></div>" : "") + (unsynced() > 0 ? '<div class="help">' + unsynced() + " jawaban masih menunggu dikirim ke server. Aplikasi akan mengirimnya dulu.</div>" : "") + '<div class="help">Pengiriman dianggap berhasil setelah server mengonfirmasi.</div>' + (st.sendFail ? '<div class="box tone-caution warn-row" role="alert">' + WARN_TRI + "<span>Belum berhasil terkirim. Jawabanmu aman.</span></div>" : "") +
+      var reqBlank = Q.map(function (q, i) { return (q.required !== false && (!st.ans[i] || !String(st.ans[i].v || "").trim())) ? i + 1 : null; }).filter(Boolean);
+      return '<div class="ov mid"><div class="sheet" role="dialog" aria-label="Konfirmasi pengiriman"><div class="title">Kirim ujian sekarang?</div><div>Kamu menjawab ' + done + " dari " + Q.length + " soal.</div>" +
+        (blank.length ? '<div class="box tone-caution warn-row">' + WARN_TRI + "<span>" + blank.length + " soal belum dijawab: " + blank.join(", ") + "</span></div>" : "") +
+        (st.reqErr && reqBlank.length ? '<div class="box tone-caution warn-row" role="alert">' + WARN_TRI + '<span>Soal wajib diisi belum lengkap (nomor ' + reqBlank.join(", ") + '). Isi dulu ya sebelum mengirim.</span></div>' : "") +
+        (unsynced() > 0 ? '<div class="help">' + unsynced() + " jawaban masih menunggu dikirim ke server. Aplikasi akan mengirimnya dulu.</div>" : "") + '<div class="help">Pengiriman dianggap berhasil setelah server mengonfirmasi.</div>' + (st.sendFail ? '<div class="box tone-caution warn-row" role="alert">' + WARN_TRI + "<span>Belum berhasil terkirim. Jawabanmu aman.</span></div>" : "") +
         '<button class="big" ' + (st.sending ? "disabled" : "") + ' onclick="D.ov(null)">Periksa Lagi</button><button class="big primary" ' + (st.sending ? "disabled" : "") + ' onclick="D.send()">' + (st.sending ? "Menyinkronkan jawaban…" : st.sendFail ? "Coba Lagi" : "Ya, Kirim") + "</button></div></div>";
     }
     if (o === "exit") return '<div class="ov mid"><div class="sheet" role="dialog" aria-label="Peringatan keluar ujian"><div class="box tone-caution warn-row" role="alert">' + WARN_TRI + '<span><b>Peringatan:</b> Kamu menekan tombol keluar dari layar ujian.</span></div><div class="title">Keluar dari ujian?</div><div>Jawabanmu tetap tersimpan di perangkat ini. Sebaiknya selesaikan ujian terlebih dahulu.</div><button class="big primary" onclick="D.ov(null)">Tetap di Ujian</button><button class="big" onclick="D.ov(null);D.go(\'A15\')">Keluar</button></div></div>';
@@ -248,10 +252,10 @@
     st.qi = 0; st.sub = null; st.ans = {}; D.go("A07");
   };
   D.nav = function (d) { st.anim = true; var n = st.qi + d; if (n >= Q.length) { st.sendFail = st.sendFail; D.ov("confirm"); return; } st.qi = Math.max(0, n); render(); };
-  D.ov = function (o) { st.ov = o; render(); };
+  D.ov = function (o) { st.ov = o; st.reqErr = false; render(); };
   D.jumpQ = function (i) { st.anim = true; st.qi = i; st.ov = null; render(); };
   function setAns(v) {
-    var i = st.qi, a = { v: v, s: st.online ? "SYNCING" : "LOCAL_ONLY" }; st.ans[i] = a; st.saving = true;
+    var i = st.qi, a = { v: v, s: st.online ? "SYNCING" : "LOCAL_ONLY" }; st.ans[i] = a; st.saving = true; st.reqErr = false;
     setTimeout(function () { if (st.saving) { st.saving = false; updProg(); } }, 260);
     if (st.online) setTimeout(function () { if (st.ans[i] === a && a.s === "SYNCING" && st.online) { a.s = "SYNCED"; live(); } }, 700);
     recordAns();
@@ -267,6 +271,8 @@
     render(); setTimeout(function () { ks.forEach(function (k) { if (st.ans[k] && st.ans[k].s === "SYNCING" && st.online) st.ans[k].s = "SYNCED"; }); live(); }, 1200);
   };
   D.send = function () {
+    var reqBlank = Q.map(function (q, i) { return (q.required !== false && (!st.ans[i] || !String(st.ans[i].v || "").trim())) ? i + 1 : null; }).filter(Boolean);
+    if (reqBlank.length) { st.reqErr = true; render(); return; }
     if (st.sendFail) { st.sending = true; render(); setTimeout(function () { st.sending = false; st.sendFail = false; D.send(); }, 400); return; }
     st.sending = true; render();
     setTimeout(function () {

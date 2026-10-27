@@ -25,7 +25,7 @@
 
 ### A. SUDAH DIVERIFIKASI (`TERVERIFIKASI` melalui Kode & Pengujian Browser Nyata)
 
-Seluruh poin berikut telah diimplementasikan pada kode prototipe di direktori `prototype/` dan diverifikasi dengan suite pengujian otomatis (`prototype/tests/run-tests.ps1`) di Microsoft Edge Headless dengan hasil **228/228 LULUS (0 Gagal, 0 Tidak Dapat Diuji, 0 JavaScript Error)**:
+Seluruh poin berikut telah diimplementasikan pada kode prototipe di direktori `prototype/` dan diverifikasi dengan suite pengujian otomatis (`prototype/tests/run-tests.ps1`) di Microsoft Edge Headless dengan hasil **227/227 LULUS (0 Gagal, 0 Tidak Dapat Diuji, 0 JavaScript Error)**:
 
 1. **Dashboard Guru (`#/dashboard`, `W05`):**
    - Bagian *collapsible* `Perlu ditindaklanjuti` dan `Ujian saya` dimulai dalam keadaan tertutup (`collapsed` / `aria-expanded="false"`) saat halaman pertama dibuka.

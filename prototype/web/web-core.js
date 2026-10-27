@@ -371,10 +371,12 @@
 
   function render() {
     var r = route(), app = document.getElementById("app");
-    var keepScroll = (S.__lr === r && document.getElementById("main")) ? document.getElementById("main").scrollTop : 0; S.__lr = r;
+    var keepScroll = (S.__lr === r && document.getElementById("main")) ? document.getElementById("main").scrollTop : 0;
+    var keepStuScroll = (S.__lr === r && document.querySelector(".stu-detail-body")) ? document.querySelector(".stu-detail-body").scrollTop : 0;
+    S.__lr = r;
     var P = PAGES[r];
     if (!P) { r = "/dashboard"; P = PAGES[r]; }
-    if (P.bare) { app.innerHTML = demoBar() + P.render(S, H); post(0); return; }
+    if (P.bare) { app.innerHTML = demoBar() + P.render(S, H); post(0, 0); return; }
     var body;
     if (P.roles && P.roles.indexOf(S.role) < 0) body = head(P.wf, P.title) + denied(P.deniedMsg);
     else if (S.pstate === "loading") body = head(P.wf, P.title) + skeleton();
@@ -382,14 +384,15 @@
     else if (S.pstate === "empty" && P.empty) body = head(P.wf, P.title) + '<div class="center"><h2>' + P.empty[0] + "</h2><p>" + P.empty[1] + "</p></div>";
     else body = P.render(S, H);
     app.innerHTML = shell(body, r);
-    post(keepScroll);
+    post(keepScroll, keepStuScroll);
   }
 
-  function post(keep) {
+  function post(keep, keepStu) {
     if (!S.online) document.querySelectorAll("[data-online]").forEach(function (b) { b.disabled = true; b.title = "Menunggu koneksi"; });
     if (document.getElementById("rsum") && A.rSum) A.rSum();
     window.scrollTo(0, 0);
     var mn = document.getElementById("main"); if (mn) mn.scrollTop = keep || 0;
+    var sb = document.querySelector(".stu-detail-body"); if (sb && keepStu) sb.scrollTop = keepStu;
   }
 
   var H = {
@@ -408,6 +411,7 @@
       document.addEventListener("keydown", function (e) {
         if (e.key !== "Escape") return;
         if (document.querySelector("#layer .ov")) A.close();
+        else if (S.mon && S.mon.detailStu && A.closeStuDetail) A.closeStuDetail();
         else if (S.drawer || S.bell) { S.drawer = false; S.bell = false; render(); }
       });
       if (!location.hash) location.hash = "/login";

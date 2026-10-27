@@ -45,7 +45,7 @@
   function stripKeys(e) {
     return {
       id: e.id, title: e.title, prep: e.prep, by: e.by, custom: !!e.custom, settings: e.settings || {}, acc: JSON.parse(JSON.stringify(e.acc || {})),
-      qs: (e.qs || []).map(function (q) { return { id: q.id, t: q.t, text: q.text, html: q.html || "", opts: q.opts ? q.opts.slice() : undefined, optIds: q.optIds ? q.optIds.slice() : undefined, optImgs: q.optImgs ? q.optImgs.slice() : undefined }; })
+      qs: (e.qs || []).map(function (q) { return { id: q.id, t: q.t, text: q.text, html: q.html || "", points: q.points != null && q.points !== "" ? Number(q.points) : (q.t === "es" ? 10 : 5), required: q.required !== false, opts: q.opts ? q.opts.slice() : undefined, optIds: q.optIds ? q.optIds.slice() : undefined, optImgs: q.optImgs ? q.optImgs.slice() : undefined }; })
     };
   }
 

@@ -63,9 +63,10 @@
       if (!mine.length) return;
       var pending = mine.filter(function (x) { return x.status === "NEEDS_REVIEW"; }).length;
       row.rev = pending;
+      var manualSum = mine.reduce(function (acc, x) { return acc + (x.status === "DONE" && typeof x.score === "number" ? x.score : 0); }, 0);
+      row.prov = (row.baseProv != null ? row.baseProv : row.prov) + manualSum;
       if (pending === 0) {
-        var manualSum = mine.reduce(function (acc, x) { return acc + (typeof x.score === "number" ? x.score : 0); }, 0);
-        row.fin = Math.min(100, (row.baseProv != null ? row.baseProv : row.prov) + manualSum);
+        row.fin = row.prov;
       } else {
         row.fin = null;
       }
@@ -74,6 +75,7 @@
   S.syncGradingToPart = syncGradingToPart;
 
   function initGradingState() {
+    S.stuDetails = {};
     S.grading = {
       examTitle: "Ulangan IPAS Siklus Air",
       subject: "IPAS",

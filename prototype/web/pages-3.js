@@ -19,21 +19,96 @@
   function num(n) { return '<span class="num">' + n + "</span>"; }
 
   /* ---------- Data contoh ---------- */
-  function mkQs(pg, es, tag) {
-    var q = [], i;
-    for (i = 0; i < pg; i++) q.push({ id: tag + "-q" + (i + 1), t: "pg", text: "Soal pilihan ganda contoh " + (i + 1), html: "", opts: ["Pilihan A", "Pilihan B", "Pilihan C", "Pilihan D"], optIds: ["a", "b", "c", "d"].map(function (x) { return tag + "-q" + (i + 1) + "-" + x; }), optImgs: [], key: i % 4 });
-    for (i = 0; i < es; i++) q.push({ id: tag + "-es" + (i + 1), t: "es", text: "Soal esai contoh " + (i + 1), html: "", guide: "" });
+  var MATH_SAMPLES = [
+    ["Pecahan yang senilai dengan 1/2 adalah…", ["1/3", "2/4", "2/3", "3/4"], 1],
+    ["Hasil penjumlahan 1/4 + 2/4 adalah…", ["2/4", "3/8", "3/4", "1/2"], 2],
+    ["Bentuk paling sederhana dari pecahan 6/8 adalah…", ["2/4", "3/4", "1/2", "3/8"], 1],
+    ["Manakah pecahan yang nilainya paling besar?", ["1/5", "2/5", "3/5", "4/5"], 3],
+    ["Hasil pengurangan 5/6 − 2/6 adalah…", ["3/6", "2/6", "4/6", "1/6"], 0],
+    ["Pecahan 3/4 jika dinyatakan dalam persen menjadi…", ["25%", "50%", "75%", "80%"], 2],
+    ["Ibu memotong kue menjadi 8 bagian sama besar. Adi makan 3 bagian. Bagian kue Adi adalah…", ["3/8", "5/8", "1/8", "8/3"], 0],
+    ["Bentuk desimal dari pecahan 1/2 adalah…", ["0,2", "0,25", "0,5", "0,75"], 2]
+  ];
+  var BI_SAMPLES = [
+    ["Kalimat utama yang memuat gagasan pokok dalam sebuah paragraf disebut…", ["Kalimat penjelas", "Ide pokok / gagasan utama", "Kalimat tanya", "Kalimat perintah"], 1],
+    ["Kata tanya yang tepat untuk menanyakan alasan terjadinya suatu peristiwa adalah…", ["Siapa", "Di mana", "Mengapa", "Kapan"], 2],
+    ["Persamaan makna kata 'rajin' adalah…", ["Malas", "Tekun", "Cepat", "Lambat"], 1],
+    ["Tanda baca yang digunakan pada akhir kalimat berita adalah…", ["Tanda tanya (?)", "Tanda seru (!)", "Tanda titik (.)", "Tanda koma (,)"], 2],
+    ["Penulisan huruf kapital yang tepat terdapat pada kalimat…", ["rina pergi ke pasar.", "Hari Senin kami upacara bendera.", "ayah membaca Koran.", "Adik lahir di bulan mei."], 1]
+  ];
+  function mkQs(pg, es, tag, pgPts, esPts) {
+    var q = [], i, pPt = pgPts || 5, ePt = esPts || 10;
+    var bank = tag === "e3" ? BI_SAMPLES : MATH_SAMPLES;
+    for (i = 0; i < pg; i++) {
+      var s = bank[i % bank.length];
+      q.push({
+        id: tag + "-q" + (i + 1), t: "pg",
+        text: s[0] + (i >= bank.length ? " (Soal " + (i + 1) + ")" : ""),
+        html: "", opts: s[1].slice(),
+        optIds: ["a", "b", "c", "d"].map(function (x) { return tag + "-q" + (i + 1) + "-" + x; }),
+        optImgs: [], key: s[2], points: pPt, required: true
+      });
+    }
+    for (i = 0; i < es; i++) {
+      q.push({
+        id: tag + "-es" + (i + 1), t: "es",
+        text: "Jelaskan langkah penyelesaian soal cerita nomor " + (pg + i + 1) + " dengan kalimatmu sendiri!",
+        html: "", guide: "Skor penuh jika langkah dan hasil akhir tepat.", points: ePt, required: true
+      });
+    }
+    return q;
+  }
+  function mkE2Qs() {
+    var q = [
+      { id: "e2-q1", t: "pg", text: "Perubahan wujud air laut menjadi uap air karena panas matahari disebut…", html: "", opts: ["Kondensasi", "Evaporasi", "Presipitasi", "Infiltrasi"], optIds: ["e2-q1-a", "e2-q1-b", "e2-q1-c", "e2-q1-d"], optImgs: [], key: 1, points: 5, required: true },
+      { id: "e2-q2", t: "bs", text: "Uap air di atmosfer yang mendingin akan mengalami kondensasi menjadi titik-titik air di awan.", html: "", key: "T", points: 5, required: true },
+      { id: "e2-q3", t: "pg", text: "Proses meresapnya air hujan ke dalam pori-pori tanah disebut…", html: "", opts: ["Transpirasi", "Evaporasi", "Kondensasi", "Infiltrasi"], optIds: ["e2-q3-a", "e2-q3-b", "e2-q3-c", "e2-q3-d"], optImgs: [], key: 3, points: 5, required: true },
+      { id: "e2-q4", t: "pg", text: "Penguapan air dari permukaan daun tumbuhan disebut…", html: "", opts: ["Presipitasi", "Kondensasi", "Transpirasi", "Infiltrasi"], optIds: ["e2-q4-a", "e2-q4-b", "e2-q4-c", "e2-q4-d"], optImgs: [], key: 2, points: 5, required: true },
+      { id: "e2-q5", t: "bs", text: "Jumlah air di bumi secara keseluruhan selalu berkurang setiap tahun karena menguap ke luar angkasa.", html: "", key: "F", points: 5, required: true },
+      { id: "e2-q6", t: "js", text: "Turunnya titik-titik air dari awan ke permukaan bumi disebut proses…", html: "", ans: "Presipitasi", points: 5, required: true }
+    ];
+    var extraPg = [
+      ["Sumber energi utama yang menggerakkan daur air di bumi adalah…", ["Angin laut", "Cahaya dan panas matahari", "Gelombang laut", "Gaya gravitasi bulan"], 1],
+      ["Kegiatan manusia yang dapat menghambat peresapan air hujan ke dalam tanah adalah…", ["Menanam pohon di lereng", "Membuat lubang biopori", "Menutup seluruh halaman dengan beton", "Membuat sumur resapan"], 2],
+      ["Air tanah yang keluar secara alami ke permukaan bumi disebut…", ["Mata air", "Air payau", "Gletser", "Embun"], 0],
+      ["Salah satu manfaat menjaga kelestarian hutan bagi siklus air adalah…", ["Mempercepat banjir", "Menyimpan cadangan air tanah", "Mengurangi curah hujan", "Mengeringkan sungai"], 1],
+      ["Awan gelap yang tebal dan siap menurunkan hujan mengandung banyak…", ["Debu kering", "Titik-titik air hasil kondensasi", "Asap kendaraan", "Gas oksigen murni"], 1],
+      ["Perubahan wujud dari uap air (gas) menjadi titik-titik air (cair) disebut…", ["Membeku", "Mengembun (kondensasi)", "Mencair", "Menyublim"], 1],
+      ["Contoh tindakan menghemat air bersih di rumah adalah…", ["Membiarkan keran mengalir saat menyabuni tangan", "Mematikan keran air setelah bak penuh", "Mencuci sepeda setiap jam", "Menyiram halaman saat hujan deras"], 1],
+      ["Air sungai pada akhirnya akan mengalir menuju ke…", ["Puncak gunung", "Laut", "Atmosfer", "Sumur warga"], 1],
+      ["Bila daerah resapan air berkurang drastis, dampak yang paling mudah terjadi saat musim hujan adalah…", ["Air tanah melimpah", "Genangan dan banjir", "Udara menjadi sejuk", "Tanah semakin subur"], 1]
+    ];
+    for (var i = 0; i < extraPg.length; i++) {
+      var no = 7 + i, p = extraPg[i];
+      q.push({
+        id: "e2-q" + no, t: "pg", text: p[0], html: "", opts: p[1].slice(),
+        optIds: ["a", "b", "c", "d"].map(function (x) { return "e2-q" + no + "-" + x; }),
+        optImgs: [], key: p[2], points: 5, required: true
+      });
+    }
+    q.push({
+      id: "e2-q16", t: "js",
+      text: "Sebutkan proses perubahan wujud air menjadi uap air karena panas matahari!",
+      html: "", ans: "Evaporasi", points: 10, required: true
+    });
+    q.push({
+      id: "e2-q17", t: "es",
+      text: "Jelaskan secara singkat 3 tahapan utama siklus air di bumi beserta contohnya dalam kehidupan sehari-hari!",
+      html: "",
+      guide: "15 poin: menjelaskan 3 tahap (evaporasi, kondensasi, presipitasi) secara runtut dan tepat · 10 poin: hanya 2 tahap tepat · 5 poin: hanya 1 tahap tepat.",
+      points: 15, required: true
+    });
     return q;
   }
   S.teacherName = "Guru Contoh";
   S.exams = [
-    { id: "e1", title: "Latihan Matematika Bab Pecahan", subject: "Matematika", by: "Guru Contoh", created: "20 Okt 2026", prep: "READY", qs: mkQs(20, 0, "e1"),
+    { id: "e1", title: "Latihan Matematika Bab Pecahan", subject: "Matematika", by: "Guru Contoh", created: "20 Okt 2026", prep: "READY", qs: mkQs(20, 0, "e1", 5, 10),
       acc: { "4A": { st: "OPEN", at: "Hari ini 07.30" }, "4B": { st: "NOT_OPEN" } } },
-    { id: "e2", title: "Ulangan IPAS Siklus Air", subject: "IPAS", by: "Guru Contoh", created: "19 Okt 2026", prep: "READY", qs: mkQs(15, 3, "e2"),
+    { id: "e2", title: "Ulangan IPAS Siklus Air", subject: "IPAS", by: "Guru Contoh", created: "19 Okt 2026", prep: "READY", qs: mkE2Qs(),
       acc: { "5A": { st: "ACCESS_CLOSED", at: "Kemarin 15.30" }, "5B": { st: "COMPLETED", at: "Kemarin 15.30" } } },
-    { id: "e3", title: "Evaluasi Bahasa Indonesia", subject: "Bahasa Indonesia", by: "Guru Contoh", created: "22 Okt 2026", prep: "READY", qs: mkQs(10, 0, "e3"),
-      acc: { "3A": { st: "OPEN", at: "Hari ini 08.00" }, "3B": { st: "NOT_OPEN" } } },
-    { id: "e4", title: "Kuis Perkalian (draf)", subject: "Matematika", by: "Guru Contoh", created: "23 Okt 2026", prep: "DRAFT", qs: mkQs(5, 1, "e4"),
+    { id: "e3", title: "Evaluasi Bahasa Indonesia", subject: "Bahasa Indonesia", by: "Guru Contoh", created: "22 Okt 2026", prep: "READY", qs: mkQs(10, 0, "e3", 10, 10),
+      acc: { "3A": { st: "OPEN", at: "Hari ini 08.00" }, "3B": { st: "NOT_OPEN" }, "6A": { st: "COMPLETED", at: "Kemarin 14.00" }, "6B": { st: "ACCESS_CLOSED", at: "Kemarin 14.00" } } },
+    { id: "e4", title: "Kuis Perkalian (draf)", subject: "Matematika", by: "Guru Contoh", created: "23 Okt 2026", prep: "DRAFT", qs: mkQs(5, 1, "e4", 10, 50),
       acc: { "3A": { st: "NOT_OPEN" }, "4A": { st: "NOT_OPEN" }, "4B": { st: "NOT_OPEN" } } }
   ];
   function inferSubject(e) {
@@ -49,31 +124,39 @@
   var PART = {
     "e1|4A": [
       { n: "Siswa Contoh A", att: "IN_PROGRESS", ans: "12 / 20", sec: "1 indikasi pindah aplikasi (bukan bukti pasti)" },
-      { n: "Siswa Contoh B", att: "SUBMITTED", ans: "20 / 20", prov: 85, fin: 85 },
+      { n: "Siswa Contoh B", att: "SUBMITTED", ans: "20 / 20", baseProv: 85, prov: 85, fin: 85 },
       { n: "Siswa Contoh C", att: "NONE" },
-      { n: "Siswa Contoh D", att: "SUBMITTED", ans: "20 / 20", prov: 60, fin: null },
+      { n: "Siswa Contoh D", att: "SUBMITTED", ans: "20 / 20", baseProv: 60, prov: 60, fin: null },
       { n: "Siswa Contoh E", att: "NONE" }
     ],
     "e2|5A": [
-      { n: "Siswa Contoh D", att: "SUBMITTED", ans: "18 / 18", rev: 2, baseProv: 60, prov: 60, fin: null, late: true },
-      { n: "Siswa Contoh G", att: "SUBMITTED", ans: "18 / 18", rev: 2, baseProv: 55, prov: 55, fin: null, late: true },
-      { n: "Siswa Contoh H", att: "SUBMITTED", ans: "18 / 18", rev: 0, baseProv: 75, prov: 90, fin: 90 },
-      { n: "Siswa Contoh I", att: "IN_PROGRESS", ans: "9 / 18" },
+      { n: "Siswa Contoh D", att: "SUBMITTED", ans: "17 / 17", rev: 2, baseProv: 60, prov: 60, fin: null, late: true },
+      { n: "Siswa Contoh G", att: "SUBMITTED", ans: "17 / 17", rev: 2, baseProv: 55, prov: 55, fin: null, late: true },
+      { n: "Siswa Contoh H", att: "SUBMITTED", ans: "17 / 17", rev: 0, baseProv: 75, prov: 90, fin: 90 },
+      { n: "Siswa Contoh I", att: "IN_PROGRESS", ans: "9 / 17" },
       { n: "Siswa Contoh E", att: "NONE" }
     ],
     "e2|5B": [
-      { n: "Siswa Contoh O", att: "SUBMITTED", ans: "18 / 18", prov: 88, fin: 88 },
-      { n: "Siswa Contoh P", att: "SUBMITTED", ans: "18 / 18", prov: 82, fin: 82 },
-      { n: "Siswa Contoh Q", att: "SUBMITTED", ans: "18 / 18", prov: 90, fin: 90 },
-      { n: "Siswa Contoh R", att: "SUBMITTED", ans: "18 / 18", prov: 76, fin: 76 },
-      { n: "Siswa Contoh S", att: "SUBMITTED", ans: "18 / 18", prov: 85, fin: 85 }
+      { n: "Siswa Contoh O", att: "SUBMITTED", ans: "17 / 17", baseProv: 75, prov: 90, fin: 90 },
+      { n: "Siswa Contoh P", att: "SUBMITTED", ans: "17 / 17", baseProv: 70, prov: 82, fin: 82 },
+      { n: "Siswa Contoh Q", att: "SUBMITTED", ans: "17 / 17", baseProv: 75, prov: 90, fin: 90 },
+      { n: "Siswa Contoh R", att: "SUBMITTED", ans: "17 / 17", baseProv: 65, prov: 76, fin: 76 },
+      { n: "Siswa Contoh S", att: "SUBMITTED", ans: "17 / 17", baseProv: 70, prov: 85, fin: 85 }
     ],
     "e3|3A": [
-      { n: "Siswa Contoh F", att: "SUBMITTED", ans: "10 / 10", prov: 80, fin: 80 },
-      { n: "Siswa Contoh K", att: "SUBMITTED", ans: "10 / 10", prov: 90, fin: 90 },
-      { n: "Siswa Contoh L", att: "SUBMITTED", ans: "10 / 10", prov: 70, fin: 70 },
+      { n: "Siswa Contoh F", att: "SUBMITTED", ans: "10 / 10", baseProv: 80, prov: 80, fin: 80 },
+      { n: "Siswa Contoh K", att: "SUBMITTED", ans: "10 / 10", baseProv: 90, prov: 90, fin: 90 },
+      { n: "Siswa Contoh L", att: "SUBMITTED", ans: "10 / 10", baseProv: 70, prov: 70, fin: 70 },
       { n: "Siswa Contoh M", att: "IN_PROGRESS", ans: "6 / 10" },
       { n: "Siswa Contoh N", att: "NONE" }
+    ],
+    "e3|6A": [
+      { n: "Siswa Contoh T", att: "SUBMITTED", ans: "10 / 10", baseProv: 90, prov: 90, fin: 90 },
+      { n: "Siswa Contoh U", att: "SUBMITTED", ans: "10 / 10", baseProv: 80, prov: 80, fin: 80 }
+    ],
+    "e3|6B": [
+      { n: "Siswa Contoh V", att: "SUBMITTED", ans: "10 / 10", baseProv: 80, prov: 80, fin: 80 },
+      { n: "Siswa Contoh W", att: "IN_PROGRESS", ans: "7 / 10" }
     ]
   };
   S.PART = PART;
@@ -81,19 +164,60 @@
   function exById(id) { var r = null; S.exams.forEach(function (e) { if (e.id === id) r = e; }); return r; }
   function examsFor(cls, readyOnly) { return S.exams.filter(function (e) { return e.acc[cls] && (!readyOnly || e.prep === "READY"); }); }
   function counts(e) { var o = { pg: 0, es: 0, bs: 0, js: 0 }; e.qs.forEach(function (q) { o[q.t]++; }); return o; }
+  function totalExamPoints(e) {
+    if (!e || !e.qs) return 0;
+    return e.qs.reduce(function (acc, q) {
+      var p = Number(q.points);
+      return acc + (!isNaN(p) && p > 0 ? p : (q.t === "es" ? 10 : 5));
+    }, 0);
+  }
   function countText(e) {
     var c = counts(e), p = [];
     if (c.pg) p.push(c.pg + " pilihan ganda"); if (c.es) p.push(c.es + " esai"); if (c.bs) p.push(c.bs + " benar/salah"); if (c.js) p.push(c.js + " jawaban singkat");
-    return p.length ? p.join(" · ") : "Belum ada soal";
+    if (!p.length) return "Belum ada soal";
+    return p.join(" · ") + " · Total " + totalExamPoints(e) + " poin";
   }
   function hasReview(e) { return e.qs.some(function (q) { return q.t === "es" || q.t === "js"; }); }
+  function normJsText(s) { return String(s == null ? "" : s).trim().replace(/\s+/g, " ").toLowerCase(); }
   S.exams.forEach(function (e) { e.settings = e.settings || { shuffleQ: false, shuffleOpt: false }; });
   // Daftar peserta = data contoh awal (id sintetis stabil) + percobaan nyata dari simulasi layar siswa (Sim).
   function liveRow(a) {
     var e = exById(a.examId), subm = a.status === "SUBMITTED";
-    var nrev = subm && e ? e.qs.filter(function (q) { return q.t === "es" || q.t === "js"; }).length : 0;
+    var autoScore = 0, nrev = 0;
+    if (subm && e && e.qs) {
+      var ansMap = a.answers || {};
+      e.qs.forEach(function (q) {
+        var pts = Number(q.points); if (isNaN(pts) || pts <= 0) pts = q.t === "es" ? 10 : 5;
+        var ua = ansMap[q.id];
+        if (q.t === "pg") {
+          var chosenIdx = ua && ua.optIndex !== undefined ? ua.optIndex : null;
+          if (chosenIdx !== null && chosenIdx === q.key) autoScore += pts;
+        } else if (q.t === "bs") {
+          var v = ua && ua.value ? (ua.value === "Benar" ? "T" : ua.value === "Salah" ? "F" : ua.value) : null;
+          if (v && v === q.key) autoScore += pts;
+        } else if (q.t === "js") {
+          var jv = ua && ua.value ? ua.value : "";
+          if (q.ans && normJsText(jv) === normJsText(q.ans)) autoScore += pts;
+          else nrev++;
+        } else {
+          nrev++;
+        }
+      });
+    }
     function tm(iso) { if (!iso) return ""; var d = new Date(iso); return ("0" + d.getHours()).slice(-2) + "." + ("0" + d.getMinutes()).slice(-2); }
-    return { id: a.id, n: a.name, att: a.status, ans: a.answered + " / " + a.total, prov: null, fin: null, rev: nrev || undefined, live: true, started: tm(a.startedAt), submittedAt: tm(a.submittedAt) };
+    var row = {
+      id: a.id, n: a.name, att: a.status, ans: a.answered + " / " + a.total,
+      baseProv: subm ? autoScore : null,
+      prov: subm ? autoScore : null,
+      fin: subm && nrev === 0 ? autoScore : null,
+      rev: nrev || undefined, live: true, started: tm(a.startedAt), submittedAt: tm(a.submittedAt),
+      rawAnswers: a.answers || {}
+    };
+    if (subm && e && S.stuDetails && S.stuDetails[e.id + "|" + a.cls + "|" + a.id]) {
+      var sum = computeStuSummary(e, S.stuDetails[e.id + "|" + a.cls + "|" + a.id]);
+      row.prov = sum.prov; row.rev = sum.rev; row.fin = sum.fin;
+    }
+    return row;
   }
   function partOf(id, cls) {
     var seed = (PART[id + "|" + cls] || []).map(function (x, i) { var r = {}; Object.keys(x).forEach(function (k) { r[k] = x[k]; }); r.id = "contoh-" + id + "-" + cls + "-" + (i + 1); return r; });
@@ -274,7 +398,7 @@
         var p = partOf(e.id, c), rv = 0, sub = 0, sec = 0;
         p.forEach(function (x) { if (x.rev) rv += (+x.rev || 1); if (x.live && x.att === "SUBMITTED") sub++; if (x.sec) sec++; });
         var t = esc(e.title) + " · Kelas " + c;
-        if (rv) { sumRev += rv; items.push({ ic: "fileSearch", kind: "review", text: num(rv) + " jawaban esai/isian menunggu penilaian · " + t, act: "Periksa", go: call("monGo", c, e.id, "review") }); }
+        if (rv) { sumRev += rv; items.push({ ic: "fileSearch", kind: "review", text: num(rv) + " jawaban esai/isian menunggu penilaian · " + t, act: "Periksa", go: call("monGo", c, e.id, "results") }); }
         if (sub) items.push({ ic: "send", kind: "sub", text: num(sub) + " pengumpulan dari layar siswa simulasi · " + t, act: "Lihat", go: call("monGo", c, e.id, "submitted") });
         if (sec) items.push({ ic: "shieldAlert", kind: "sec", text: num(sec) + " indikasi perpindahan aplikasi (bukan bukti pasti kecurangan) · " + t, act: "Periksa", go: call("monGo", c, e.id, "working") });
       });
@@ -397,7 +521,7 @@
   /* ---------- Pembuat ujian ---------- */
   function blankDraft() { return { id: null, title: "", classes: [], qs: [], settings: { shuffleQ: false, shuffleOpt: false } }; }
   function newQ(t) {
-    var id = Sim.uid("q"), base = { id: id, t: t, text: "", html: "" };
+    var id = Sim.uid("q"), base = { id: id, t: t, text: "", html: "", points: t === "es" ? 10 : 5, required: true };
     if (t === "pg") { base.opts = ["", "", "", ""]; base.optIds = [Sim.uid("o"), Sim.uid("o"), Sim.uid("o"), Sim.uid("o")]; base.optImgs = []; base.key = null; }
     else if (t === "bs") base.key = null;
     else if (t === "js") base.ans = "";
@@ -418,7 +542,23 @@
   A.dQ = function (i, f, v) { S.draft.qs[i][f] = v; liveSummary(); };
   A.dOpt = function (i, j, v) { S.draft.qs[i].opts[j] = v; };
   A.dKey = function (i, k) { S.draft.qs[i].key = k; };
-  A.dType = function (i, t) { var o = S.draft.qs[i], n = newQ(t); n.id = o.id; n.text = o.text; n.html = o.html; S.draft.qs[i] = n; H.render(); };
+  A.dPts = function (i, v) {
+    if (!S.draft || !S.draft.qs[i]) return;
+    var n = v === "" ? "" : Number(v);
+    S.draft.qs[i].points = (v === "" || isNaN(n)) ? "" : n;
+    liveSummary();
+  };
+  A.dReq = function (i, on) {
+    if (!S.draft || !S.draft.qs[i]) return;
+    S.draft.qs[i].required = !!on;
+  };
+  A.dType = function (i, t) {
+    var o = S.draft.qs[i], n = newQ(t);
+    n.id = o.id; n.text = o.text; n.html = o.html;
+    if (o.points !== undefined && o.points !== "") n.points = o.points;
+    if (o.required !== undefined) n.required = o.required;
+    S.draft.qs[i] = n; H.render();
+  };
   A.dAdd = function (t) {
     S.draft.qs.push(newQ(t)); var n = S.draft.qs.length; H.render();
     A.toast("Soal ke-" + n + " (" + TYPE_LABEL[t] + ") ditambahkan.");
@@ -477,10 +617,17 @@
     }
     var typeSel = '<select aria-label="Tipe soal ' + (i + 1) + '" onchange="A.dType(' + i + ',this.value)">' +
       Object.keys(TYPE_LABEL).map(function (k) { return '<option value="' + k + '"' + (k === q.t ? " selected" : "") + ">" + TYPE_LABEL[k] + "</option>"; }).join("") + "</select>";
+    var ptsVal = q.points !== undefined && q.points !== null ? q.points : (q.t === "es" ? 10 : 5);
+    var ptsCtrl = '<label class="q-pts-box" for="qpts' + i + '"><span>Poin</span>' +
+      '<input id="qpts' + i + '" type="number" min="1" max="100" class="q-pts-in num" aria-label="Poin soal ' + (i + 1) + '" value="' + esc(String(ptsVal)) + '" oninput="A.dPts(' + i + ',this.value)">' +
+      '</label>';
+    var reqCtrl = '<label class="inl q-req-box" for="qreq' + i + '">' +
+      '<input id="qreq' + i + '" type="checkbox" ' + (q.required !== false ? "checked" : "") + ' onchange="A.dReq(' + i + ',this.checked)">' +
+      '<span>Wajib diisi</span></label>';
     var ctl = '<span class="q-ctl right"><button type="button" class="btn ghost" aria-label="Pindahkan soal ' + (i + 1) + ' ke atas" ' + (i === 0 ? "disabled" : "") + ' onclick="' + call("dMove", i, -1) + '">↑</button>' +
       '<button type="button" class="btn ghost" aria-label="Pindahkan soal ' + (i + 1) + ' ke bawah" ' + (i === total - 1 ? "disabled" : "") + ' onclick="' + call("dMove", i, 1) + '">↓</button>' +
       '<button type="button" class="btn ghost" aria-label="Hapus soal ' + (i + 1) + '" onclick="' + call("dDelAsk", i) + '">' + H.icon("trash") + " Hapus</button></span>";
-    return '<div class="panel qcard"><div class="row" style="margin-bottom:8px"><span class="stepno" aria-label="Urutan ' + (i + 1) + '">' + (i + 1) + "</span>" + typeSel + ctl + "</div>" +
+    return '<div class="panel qcard"><div class="row qcard-head" style="margin-bottom:8px"><span class="stepno" aria-label="Urutan ' + (i + 1) + '">' + (i + 1) + "</span>" + typeSel + ptsCtrl + reqCtrl + ctl + "</div>" +
       '<label class="f" style="margin-top:0" for="qt' + i + '">Pertanyaan <span class="meta">(pilih kata atau frasa lalu atur format, ukuran, atau sisipkan gambar)</span></label>' +
       Rich.editor({ id: "qt" + i, label: "Pertanyaan soal " + (i + 1), qi: i, html: q.html || esc(q.text || ""), placeholder: "Tulis pertanyaan dengan kalimat yang jelas untuk siswa SD" }) + body + "</div>";
   }
@@ -518,6 +665,8 @@
       d.qs.forEach(function (q, i) {
         var n = "Soal " + (i + 1) + ": ";
         if (!q.text.trim() && !/<img/.test(q.html || "")) m.push(n + "pertanyaan belum diisi.");
+        var pts = Number(q.points);
+        if (q.points === "" || isNaN(pts) || pts <= 0) m.push(n + "poin soal harus lebih dari 0.");
         if (q.t === "pg") {
           var filled = q.opts.filter(function (o) { return o.trim(); }).length;
           if (filled < 2) m.push(n + "isi minimal dua pilihan jawaban.");
@@ -723,19 +872,364 @@
   /* =====================================================================
    * PEMANTAUAN DAN HASIL UJIAN (ADMIN & GURU)
    * ===================================================================== */
-  S.mon = { cls: null, exam: null, tab: "working" };
-  A.monCls = function (c) { S.mon.cls = c; S.mon.exam = null; S.mon.tab = "working"; H.render(); };
-  A.monExam = function (id) { S.mon.exam = id; S.mon.tab = "working"; H.render(); };
-  A.monBack = function () { S.mon.exam = null; H.render(); };
-  A.monTab = function (t) { S.mon.tab = t; H.render(); };
+  S.mon = { cls: null, exam: null, tab: "working", detailStu: null };
+  S.stuDetails = S.stuDetails || {};
+  A.monCls = function (c) { S.mon.cls = c; S.mon.exam = null; S.mon.tab = "working"; S.mon.detailStu = null; H.render(); };
+  A.monExam = function (id) { S.mon.exam = id; S.mon.tab = "working"; S.mon.detailStu = null; H.render(); };
+  A.monBack = function () { S.mon.exam = null; S.mon.detailStu = null; H.render(); };
+  A.monTab = function (t) { S.mon.tab = t; S.mon.detailStu = null; H.render(); };
+  A.openStuDetail = function (stuKey) { S.mon.detailStu = stuKey; H.render(); };
+  A.closeStuDetail = function () { S.mon.detailStu = null; H.render(); };
+
+  function accessIconOnly(st) {
+    var m = {
+      OPEN: ["positive", "lockOpen", "Ujian sedang dibuka"],
+      NOT_OPEN: ["neutral", "clock", "Ujian belum dibuka"],
+      ACCESS_CLOSED: ["caution", "lock", "Akses ujian ditutup"],
+      COMPLETED: ["info", "circleCheck", "Ujian selesai"]
+    }[st] || ["neutral", "clock", "Status akses"];
+    return '<span class="ctx-access-icon is-' + m[0] + '" title="' + m[2] + '" aria-label="' + m[2] + '">' + H.icon(m[1]) + "</span>";
+  }
 
   function monTabs(e, cls) {
     var p = partOf(e.id, cls), c = function (k) { return p.filter(function (x) { return x.att === k; }).length; };
-    var rv = p.filter(function (x) { return x.rev; }).length;
-    var t = [["working", "Sedang mengerjakan (" + c("IN_PROGRESS") + ")"], ["submitted", "Sudah mengirim (" + c("SUBMITTED") + ")"]];
-    if (hasReview(e)) t.push(["review", "Perlu diperiksa (" + rv + ")"]);
-    t.push(["results", "Nilai dan hasil"]);
-    return t;
+    return [
+      ["working", "Sedang mengerjakan (" + c("IN_PROGRESS") + ")"],
+      ["submitted", "Sudah mengirim (" + c("SUBMITTED") + ")"],
+      ["results", "Nilai dan hasil"]
+    ];
+  }
+
+  function getStuDetail(e, cls, stu) {
+    S.stuDetails = S.stuDetails || {};
+    var dKey = e.id + "|" + cls + "|" + stu.id;
+    var rec = S.stuDetails[dKey];
+    if (!rec || rec.qCount !== e.qs.length) {
+      var targetObjPts = stu.baseProv != null ? stu.baseProv : (stu.prov != null ? stu.prov : 75);
+      // Untuk ujian contoh dengan soal objektif, tentukan soal mana saja yang dijawab benar/salah agar total poin sesuai pengaturan soal
+      var wrongSet = {};
+      if (!stu.live) {
+        var autoQs = [];
+        e.qs.forEach(function (q, idx) {
+          var isAutoJs = q.t === "js" && q.id === "e2-q6";
+          if (q.t === "pg" || q.t === "bs" || isAutoJs) autoQs.push({ idx: idx, pts: Number(q.points) > 0 ? Number(q.points) : 5 });
+        });
+        var maxAutoSum = autoQs.reduce(function (a, b) { return a + b.pts; }, 0);
+        var needDrop = Math.max(0, maxAutoSum - targetObjPts);
+        // Pilih indeks soal salah yang deterministik (dimulai dari soal ke-3 dst. agar tampak alami di daftar)
+        var candOrder = autoQs.slice().sort(function (a, b) {
+          var wa = (a.idx === 2 || a.idx === 7 || a.idx === 11 || a.idx === 14) ? 0 : 1;
+          var wb = (b.idx === 2 || b.idx === 7 || b.idx === 11 || b.idx === 14) ? 0 : 1;
+          return wa - wb || a.idx - b.idx;
+        });
+        candOrder.forEach(function (c) {
+          if (needDrop >= c.pts && c.idx !== 5) {
+            wrongSet[c.idx] = true;
+            needDrop -= c.pts;
+          }
+        });
+      }
+      var items = e.qs.map(function (q, idx) {
+        var maxPts = Number(q.points); if (isNaN(maxPts) || maxPts <= 0) maxPts = q.t === "es" ? 10 : 5;
+        var ua = stu.live && stu.rawAnswers ? stu.rawAnswers[q.id] : null;
+        if (q.t === "pg") {
+          var keyIdx = typeof q.key === "number" ? q.key : 0;
+          var chosenIdx;
+          if (stu.live) chosenIdx = ua && ua.optIndex !== undefined ? ua.optIndex : null;
+          else chosenIdx = wrongSet[idx] ? ((keyIdx + 1) % Math.max(2, (q.opts || []).length)) : keyIdx;
+          return { qId: q.id, t: "pg", chosenIdx: chosenIdx };
+        }
+        if (q.t === "bs") {
+          var keyBs = q.key || "T";
+          var chosenBs;
+          if (stu.live) chosenBs = ua && ua.value ? (ua.value === "Benar" ? "T" : ua.value === "Salah" ? "F" : ua.value) : null;
+          else chosenBs = wrongSet[idx] ? (keyBs === "T" ? "F" : "T") : keyBs;
+          return { qId: q.id, t: "bs", chosenBs: chosenBs };
+        }
+        if (q.t === "js") {
+          var ansTxt = "";
+          if (stu.live) ansTxt = (ua && ua.value) || "";
+          else if (q.id === "e2-q6") ansTxt = "presipitasi";
+          else if (q.id === "e2-q16") {
+            if (stu.n === "Siswa Contoh D") ansTxt = "penguapan air (evaporasi)";
+            else if (stu.n === "Siswa Contoh G") ansTxt = "Evaporasiy";
+            else ansTxt = "Evaporasi";
+          } else ansTxt = q.ans || "Jawaban singkat siswa";
+          var autoMatch = !!(q.ans && normJsText(ansTxt) === normJsText(q.ans));
+          var initStatus = autoMatch ? "AUTO" : "NEEDS_REVIEW";
+          var initScore = autoMatch ? maxPts : null;
+          if (!autoMatch && e.id === "e2" && cls === "5A" && S.grading && S.grading.items) {
+            var gIt = S.grading.items.filter(function (g) { return g.student === stu.n && g.qType === "js"; })[0];
+            if (gIt && gIt.status === "DONE") { initStatus = "DONE"; initScore = gIt.score; }
+          } else if (!autoMatch && stu.rev === 0 && stu.fin != null) {
+            initStatus = "DONE"; initScore = maxPts;
+          }
+          return { qId: q.id, t: "js", answer: ansTxt, autoMatched: autoMatch, status: initStatus, score: initScore };
+        }
+        // Esai / uraian (q.t === "es")
+        var esTxt = "";
+        if (stu.live) esTxt = (ua && ua.value) || "(Belum diisi)";
+        else if (stu.n === "Siswa Contoh D") esTxt = "Tahap pertama adalah evaporasi yaitu air laut dan sungai menguap karena sinar matahari. Tahap kedua adalah kondensasi yaitu uap air naik ke udara yang dingin lalu berubah menjadi titik-titik air membentuk awan. Tahap ketiga adalah presipitasi yaitu titik-titik air di awan turun kembali ke bumi menjadi hujan.";
+        else if (stu.n === "Siswa Contoh G") esTxt = "Air di laut menguap karena panas matahari lalu naik menjadi awan mendung dan akhirnya turun menjadi air hujan yang mengalir kembali ke sungai.";
+        else if (stu.n === "Siswa Contoh H") esTxt = "1. Evaporasi: air laut menguap karena panas matahari. 2. Kondensasi: uap air mendingin menjadi awan. 3. Presipitasi: awan jenuh turun sebagai hujan ke permukaan bumi.";
+        else esTxt = "Air menguap karena panas matahari (evaporasi), membentuk awan (kondensasi), lalu turun kembali sebagai hujan (presipitasi).";
+        var esStatus = "NEEDS_REVIEW", esScore = null;
+        if (e.id === "e2" && cls === "5A" && S.grading && S.grading.items) {
+          var gEs = S.grading.items.filter(function (g) { return g.student === stu.n && g.qType === "es"; })[0];
+          if (gEs && gEs.status === "DONE") { esStatus = "DONE"; esScore = gEs.score; }
+        } else if (!stu.rev && stu.fin != null) {
+          esStatus = "DONE";
+          esScore = Math.max(0, Math.min(maxPts, (stu.fin - targetObjPts)));
+        }
+        return { qId: q.id, t: "es", answer: esTxt, status: esStatus, score: esScore };
+      });
+      rec = { qCount: e.qs.length, items: items };
+      S.stuDetails[dKey] = rec;
+    }
+    // Sinkronkan status item manual dari S.grading.items jika ada perubahan dari halaman /grading
+    if (e.id === "e2" && cls === "5A" && S.grading && S.grading.items) {
+      rec.items.forEach(function (it, idx) {
+        var q = e.qs[idx]; if (!q) return;
+        if (q.t === "js" && !it.autoMatched) {
+          var gJs = S.grading.items.filter(function (g) { return g.student === stu.n && g.qType === "js"; })[0];
+          if (gJs) { it.status = gJs.status; it.score = gJs.score; }
+        } else if (q.t === "es") {
+          var gEs2 = S.grading.items.filter(function (g) { return g.student === stu.n && g.qType === "es"; })[0];
+          if (gEs2) { it.status = gEs2.status; it.score = gEs2.score; }
+        }
+      });
+    }
+    return rec;
+  }
+
+  function computeStuSummary(e, rec) {
+    var totalMax = 0, autoEarned = 0, manualEarned = 0, pending = 0;
+    e.qs.forEach(function (q, idx) {
+      var maxPts = Number(q.points); if (isNaN(maxPts) || maxPts <= 0) maxPts = q.t === "es" ? 10 : 5;
+      totalMax += maxPts;
+      var it = rec.items[idx] || {};
+      if (q.t === "pg") {
+        var okPg = it.chosenIdx !== null && it.chosenIdx !== undefined && it.chosenIdx === q.key;
+        if (okPg) autoEarned += maxPts;
+      } else if (q.t === "bs") {
+        var okBs = it.chosenBs && it.chosenBs === q.key;
+        if (okBs) autoEarned += maxPts;
+      } else if (q.t === "js") {
+        var autoMatch = !!(q.ans && normJsText(it.answer) === normJsText(q.ans));
+        it.autoMatched = autoMatch;
+        if (autoMatch) {
+          autoEarned += maxPts;
+        } else if (it.status === "DONE" && typeof it.score === "number") {
+          manualEarned += it.score;
+        } else {
+          pending++;
+        }
+      } else {
+        if (it.status === "DONE" && typeof it.score === "number") {
+          manualEarned += it.score;
+        } else {
+          pending++;
+        }
+      }
+    });
+    var prov = autoEarned + manualEarned;
+    return {
+      totalMax: totalMax,
+      autoEarned: autoEarned,
+      manualEarned: manualEarned,
+      prov: prov,
+      rev: pending,
+      fin: pending === 0 ? prov : null
+    };
+  }
+
+  A.saveStuQScore = function (qIdx) {
+    var m = S.mon, e = exById(m.exam);
+    if (!e || !m.cls || !m.detailStu) return;
+    var p = partOf(e.id, m.cls);
+    var stu = p.filter(function (x) { return x.id === m.detailStu || x.n === m.detailStu; })[0];
+    if (!stu) return;
+    var q = e.qs[qIdx]; if (!q) return;
+    var maxPts = Number(q.points); if (isNaN(maxPts) || maxPts <= 0) maxPts = q.t === "es" ? 10 : 5;
+    var inp = document.getElementById("stu-qscore-" + qIdx);
+    var errEl = document.getElementById("stu-qerr-" + qIdx);
+    if (errEl) errEl.textContent = "";
+    var raw = inp ? String(inp.value).trim() : "";
+    if (raw === "") {
+      if (errEl) errEl.textContent = "Masukkan nilai terlebih dahulu (0 sampai " + maxPts + ").";
+      return;
+    }
+    var val = Number(raw);
+    if (isNaN(val)) {
+      if (errEl) errEl.textContent = "Nilai harus berupa angka yang valid.";
+      return;
+    }
+    if (val < 0) {
+      if (errEl) errEl.textContent = "Nilai tidak boleh kurang dari 0.";
+      return;
+    }
+    if (val > maxPts) {
+      if (errEl) errEl.textContent = "Nilai tidak boleh melebihi poin maksimum soal (" + maxPts + " poin).";
+      return;
+    }
+    var rec = getStuDetail(e, m.cls, stu);
+    var it = rec.items[qIdx];
+    it.score = val;
+    it.status = "DONE";
+    it.justSaved = true;
+
+    // Sinkronkan ke S.grading.items bila relevan
+    if (e.id === "e2" && m.cls === "5A" && S.grading && S.grading.items) {
+      var gMatch = S.grading.items.filter(function (g) { return g.student === stu.n && g.qType === q.t; })[0];
+      if (gMatch) {
+        gMatch.score = val;
+        gMatch.status = "DONE";
+      }
+      if (S.syncGradingToPart) S.syncGradingToPart();
+    }
+
+    var sum = computeStuSummary(e, rec);
+    var seedArr = PART[e.id + "|" + m.cls] || [];
+    seedArr.forEach(function (r) {
+      if (r.n === stu.n) {
+        r.prov = sum.prov;
+        r.rev = sum.rev;
+        r.fin = sum.fin;
+      }
+    });
+    H.render();
+    A.toast("Nilai Soal " + (qIdx + 1) + " (" + val + " / " + maxPts + " poin) disimpan.");
+  };
+
+  function renderStuDetailPanel(e, cls, stu, ad) {
+    var rec = getStuDetail(e, cls, stu);
+    var sum = computeStuSummary(e, rec);
+    var L = "ABCDE";
+    var qCards = e.qs.map(function (q, i) {
+      var maxPts = Number(q.points); if (isNaN(maxPts) || maxPts <= 0) maxPts = q.t === "es" ? 10 : 5;
+      var it = rec.items[i] || {};
+      var qTitle = Rich.sanitize(q.html) || esc(q.text || "");
+      var typeLbl = TYPE_LABEL[q.t] || q.t;
+
+      if (q.t === "pg" || q.t === "bs") {
+        var isCorrect = false, stuAnsTxt = "Tidak dijawab", keyAnsTxt = "—";
+        if (q.t === "pg") {
+          var kIdx = typeof q.key === "number" ? q.key : 0;
+          keyAnsTxt = (L[kIdx] || "A") + ". " + ((q.opts && q.opts[kIdx]) || "");
+          if (it.chosenIdx !== null && it.chosenIdx !== undefined && q.opts && q.opts[it.chosenIdx] !== undefined) {
+            stuAnsTxt = (L[it.chosenIdx] || "") + ". " + q.opts[it.chosenIdx];
+          }
+          isCorrect = (it.chosenIdx === kIdx);
+        } else {
+          keyAnsTxt = q.key === "F" ? "Salah" : "Benar";
+          stuAnsTxt = it.chosenBs === "F" ? "Salah" : (it.chosenBs === "T" ? "Benar" : "Tidak dijawab");
+          isCorrect = (it.chosenBs === (q.key || "T"));
+        }
+        var earned = isCorrect ? maxPts : 0;
+        var badge = isCorrect
+          ? '<span class="q-res-badge is-correct">' + H.icon("circleCheck") + ' <span>Benar</span></span>'
+          : '<span class="q-res-badge is-wrong">' + H.icon("circleX") + ' <span>Salah</span></span>';
+        return '<div class="stu-qcard" data-qno="' + (i + 1) + '">' +
+          '<div class="stu-qcard-top">' +
+            '<div class="stu-qcard-meta"><span class="stepno">' + (i + 1) + '</span><b>Soal ' + (i + 1) + '</b><span class="meta">· ' + esc(typeLbl) + '</span></div>' +
+            '<div class="stu-qcard-right">' + badge + '<span class="q-pts-badge num">' + earned + ' / ' + maxPts + ' poin</span></div>' +
+          '</div>' +
+          '<div class="stu-qtext">' + qTitle + '</div>' +
+          '<div class="stu-ans-grid">' +
+            '<div class="stu-ans-box ' + (isCorrect ? "is-correct" : "is-wrong") + '"><div class="stu-ans-lbl">Jawaban siswa</div><div class="stu-ans-val">' + esc(stuAnsTxt) + '</div></div>' +
+            '<div class="stu-ans-box is-key"><div class="stu-ans-lbl">Kunci jawaban</div><div class="stu-ans-val">' + esc(keyAnsTxt) + '</div></div>' +
+          '</div>' +
+        '</div>';
+      }
+
+      if (q.t === "js") {
+        var autoMatch = !!(q.ans && normJsText(it.answer) === normJsText(q.ans));
+        var jsBadge = "", jsPtsTxt = "";
+        if (autoMatch) {
+          jsBadge = '<span class="q-res-badge is-correct">' + H.icon("circleCheck") + ' <span>Benar</span></span>';
+          jsPtsTxt = '<span class="q-pts-badge num">' + maxPts + ' / ' + maxPts + ' poin</span>';
+        } else if (it.status === "DONE" && typeof it.score === "number") {
+          jsBadge = '<span class="q-res-badge ' + (it.score > 0 ? "is-correct" : "is-wrong") + '">' + H.icon(it.score > 0 ? "circleCheck" : "circleX") + ' <span>Dinilai guru</span></span>';
+          jsPtsTxt = '<span class="q-pts-badge num">' + it.score + ' / ' + maxPts + ' poin</span>';
+        } else {
+          jsBadge = '<span class="q-res-badge is-pending">' + H.icon("fileSearch") + ' <span>Perlu dinilai</span></span>';
+          jsPtsTxt = '<span class="q-pts-badge num">Maks ' + maxPts + ' poin</span>';
+        }
+        var jsControl = "";
+        if (!autoMatch && !ad) {
+          jsControl = '<div class="stu-grade-bar">' +
+            '<label class="stu-grade-lbl" for="stu-qscore-' + i + '">Nilai guru (0–' + maxPts + ' poin):</label>' +
+            '<input id="stu-qscore-' + i + '" type="number" min="0" max="' + maxPts + '" class="stu-score-in num" aria-label="Nilai soal ' + (i + 1) + '" value="' + (it.score !== null && it.score !== undefined ? it.score : "") + '" placeholder="0–' + maxPts + '">' +
+            '<button type="button" class="btn primary" onclick="A.saveStuQScore(' + i + ')">Simpan nilai</button>' +
+            (it.status === "DONE" ? '<span class="meta" style="color:var(--positive-fg);font-weight:600">✓ Tersimpan</span>' : '') +
+            '<div class="err" id="stu-qerr-' + i + '" role="alert" style="width:100%"></div>' +
+          '</div>';
+        } else if (!autoMatch && ad) {
+          jsControl = '<div class="meta" style="margin-top:6px">Diperiksa oleh Guru (mode lihat Admin).</div>';
+        }
+        return '<div class="stu-qcard" data-qno="' + (i + 1) + '">' +
+          '<div class="stu-qcard-top">' +
+            '<div class="stu-qcard-meta"><span class="stepno">' + (i + 1) + '</span><b>Soal ' + (i + 1) + '</b><span class="meta">· ' + esc(typeLbl) + '</span></div>' +
+            '<div class="stu-qcard-right">' + jsBadge + jsPtsTxt + '</div>' +
+          '</div>' +
+          '<div class="stu-qtext">' + qTitle + '</div>' +
+          '<div class="stu-ans-grid">' +
+            '<div class="stu-ans-box"><div class="stu-ans-lbl">Jawaban siswa</div><div class="stu-ans-val">' + esc(it.answer || "—") + '</div></div>' +
+            '<div class="stu-ans-box is-key"><div class="stu-ans-lbl">Kunci jawaban</div><div class="stu-ans-val">' + esc(q.ans || "—") + '</div></div>' +
+          '</div>' +
+          jsControl +
+        '</div>';
+      }
+
+      // Esai / uraian (q.t === "es")
+      var esBadge = it.status === "DONE" && typeof it.score === "number"
+        ? '<span class="q-res-badge is-correct">' + H.icon("circleCheck") + ' <span>Dinilai guru</span></span>'
+        : '<span class="q-res-badge is-pending">' + H.icon("fileSearch") + ' <span>Perlu dinilai</span></span>';
+      var esPtsTxt = it.status === "DONE" && typeof it.score === "number"
+        ? '<span class="q-pts-badge num">' + it.score + ' / ' + maxPts + ' poin</span>'
+        : '<span class="q-pts-badge num">Poin maks: ' + maxPts + '</span>';
+      var esControl = !ad
+        ? '<div class="stu-grade-bar">' +
+            '<label class="stu-grade-lbl" for="stu-qscore-' + i + '">Nilai guru (0–' + maxPts + ' poin):</label>' +
+            '<input id="stu-qscore-' + i + '" type="number" min="0" max="' + maxPts + '" class="stu-score-in num" aria-label="Nilai soal ' + (i + 1) + '" value="' + (it.score !== null && it.score !== undefined ? it.score : "") + '" placeholder="0–' + maxPts + '">' +
+            '<button type="button" class="btn primary" onclick="A.saveStuQScore(' + i + ')">Simpan nilai</button>' +
+            (it.status === "DONE" ? '<span class="meta" style="color:var(--positive-fg);font-weight:600">✓ Tersimpan</span>' : '') +
+            '<div class="err" id="stu-qerr-' + i + '" role="alert" style="width:100%"></div>' +
+          '</div>'
+        : '<div class="meta" style="margin-top:6px">Diperiksa oleh Guru (mode lihat Admin).</div>';
+      return '<div class="stu-qcard" data-qno="' + (i + 1) + '">' +
+        '<div class="stu-qcard-top">' +
+          '<div class="stu-qcard-meta"><span class="stepno">' + (i + 1) + '</span><b>Soal ' + (i + 1) + '</b><span class="meta">· ' + esc(typeLbl) + '</span></div>' +
+          '<div class="stu-qcard-right">' + esBadge + esPtsTxt + '</div>' +
+        '</div>' +
+        '<div class="stu-qtext">' + qTitle + '</div>' +
+        '<div class="stu-essay-ans"><div class="stu-ans-lbl">Jawaban siswa</div><div class="stu-essay-txt">' + esc(it.answer || "—") + '</div></div>' +
+        (q.guide ? '<div class="meta" style="margin-top:6px">Pedoman: ' + esc(q.guide) + '</div>' : '') +
+        esControl +
+      '</div>';
+    }).join("");
+
+    var statusText = sum.rev > 0
+      ? '<span class="meta">(' + sum.rev + ' soal menunggu penilaian)</span>'
+      : '<span class="meta" style="color:var(--positive-fg);font-weight:600">(Selesai dinilai)</span>';
+
+    return '<div class="stu-detail-backdrop" id="stuDetailOverlay" onclick="if(event.target===this)A.closeStuDetail()">' +
+      '<div class="stu-detail-panel" role="dialog" aria-modal="true" aria-label="Detail jawaban ' + esc(stu.n) + '">' +
+        '<div class="stu-detail-head">' +
+          '<div class="stu-detail-title-wrap">' +
+            '<h2 class="stu-detail-name">' + esc(stu.n) + '</h2>' +
+            '<span class="meta">Kelas ' + esc(cls) + ' · ' + esc(e.title) + ' · ' + e.qs.length + ' soal</span>' +
+          '</div>' +
+          '<div class="stu-detail-head-right">' +
+            '<div class="stu-prov-pill">Nilai sementara: <b class="num">' + sum.prov + ' / ' + sum.totalMax + '</b> ' + statusText + '</div>' +
+            '<button type="button" class="btn stu-detail-close" aria-label="Tutup panel detail siswa" onclick="A.closeStuDetail()">✕ Tutup</button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="stu-detail-body">' +
+          qCards +
+        '</div>' +
+      '</div>' +
+    '</div>';
   }
 
   P("/monitoring", {
@@ -762,88 +1256,48 @@
       var tabs = monTabs(e, m.cls);
       if (!tabs.some(function (t) { return t[0] === m.tab; })) m.tab = "working";
       var p = partOf(e.id, m.cls);
-      var subCount = p.filter(function (x) { return x.att === "SUBMITTED"; }).length;
-      var isE2_5A = e.id === "e2" && m.cls === "5A" && S.grading && S.grading.items;
-      var pendCount = isE2_5A
-        ? S.grading.items.filter(function (x) { return x.status === "NEEDS_REVIEW"; }).length
-        : p.reduce(function (a, x) { return a + (x.rev || 0); }, 0);
-      var doneCount = isE2_5A
-        ? S.grading.items.filter(function (x) { return x.status === "DONE"; }).length
-        : p.filter(function (x) { return x.att === "SUBMITTED" && !x.rev && x.fin != null; }).length;
       out += '<div class="ctx-panel">' +
-        '<div class="ctx-panel-left"><button type="button" class="btn ghost" onclick="A.monBack()">← Ganti ujian</button><b>' + esc(inferSubject(e)) + "</b>" + H.B.access(e.acc[m.cls].st) + "</div>" +
+        '<div class="ctx-panel-left"><button type="button" class="btn ghost" onclick="A.monBack()">← Ganti ujian</button></div>' +
         '<div class="act-group">' + (ad
           ? H.btn("Atur akses", "ghost", call("accGo", m.cls))
           : H.btn("Izin remedial", "ghost", "A.go('/remedial')") + H.btn("Pengecualian terlambat", "ghost", "A.go('/exceptions')")
         ) + "</div>" +
         "</div>" +
+        '<div class="ctx-subj-row">' +
+          accessIconOnly(e.acc[m.cls].st) +
+          '<h2 class="ctx-subj-title">' + esc(inferSubject(e)) + "</h2>" +
+        "</div>" +
         H.tabs(m.tab, tabs, "A.monTab");
       if (!p.length) return out + '<div class="center"><h3>Belum ada data pengerjaan.</h3><p>' + (e.acc[m.cls].st === "NOT_OPEN" ? "Akses ujian ini belum dibuka oleh Admin." : "Belum ada siswa yang memulai ujian ini.") + "</p></div>";
       var rows;
       if (m.tab === "working") rows = p.filter(function (x) { return x.att === "IN_PROGRESS"; }).map(function (x) { return [nm(x), H.B.attempt(x.att), num(x.ans || "—"), x.sec ? '<span class="st st-caution"><span class="st-ic">' + H.icon("shieldAlert") + '</span><span class="st-tx">' + esc(x.sec) + "</span></span>" : '<span class="meta">—</span>']; });
-      else if (m.tab === "none") rows = p.filter(function (x) { return x.att === "NONE"; }).map(function (x) { return [nm(x), H.B.attempt(x.att), '<span class="meta">—</span>', '<span class="meta">—</span>']; });
       else if (m.tab === "submitted") rows = p.filter(function (x) { return x.att === "SUBMITTED"; }).map(function (x) {
         return [nm(x), H.B.attempt(x.att), num(x.ans), (x.late ? H.B.exc("LATE_NEEDS_EXCEPTION") + " " : "") + (x.rev ? H.B.review("NEEDS_REVIEW", x.rev) : '<span class="meta">Tidak ada yang perlu diperiksa</span>')];
       });
-      if (m.tab === "review") {
-        if (isE2_5A) {
-          var mf = (S.grading && S.grading.monFilter) || "NEEDS_REVIEW";
-          var allG = S.grading.items;
-          var pendG = allG.filter(function (x) { return x.status === "NEEDS_REVIEW"; });
-          var doneG = allG.filter(function (x) { return x.status === "DONE"; });
-          var visG = allG.filter(function (x) { return mf === "ALL" || x.status === mf; });
-          var fChips = [
-            ["NEEDS_REVIEW", "Perlu diperiksa (" + pendG.length + ")"],
-            ["DONE", "Selesai dinilai (" + doneG.length + ")"],
-            ["ALL", "Semua jawaban manual (" + allG.length + ")"]
-          ].map(function (c) {
-            return '<button type="button" class="' + (mf === c[0] ? "on" : "") + '" onclick="A.setMonRevFilter(\'' + c[0] + '\')">' + c[1] + '</button>';
-          }).join("");
-
-          var queueHeader = '<div class="grad-work-header" style="margin:10px 0">' +
-            '<div><h2 style="margin:0">Jawaban mana yang harus saya periksa sekarang?</h2><p class="meta" style="margin:2px 0 0">Daftar pekerjaan penilaian manual (isian singkat yang memerlukan tinjauan dan uraian/esai). Soal pilihan ganda & benar/salah sudah dinilai otomatis.</p></div>' +
-            '<div class="chips" style="margin:0">' + fChips + '</div>' +
-          '</div>';
-
-          if (!visG.length) {
-            return out + queueHeader + '<div class="center"><h3>' + (mf === "NEEDS_REVIEW" ? "Semua jawaban sudah diperiksa!" : "Belum ada jawaban pada filter ini.") + '</h3><p>Anda dapat melihat hasil penilaian pada tab Nilai dan hasil atau mengubah filter di atas.</p></div>';
-          }
-          return out + queueHeader + H.table(["Siswa & Kelas", "Nomor & Jenis Soal", "Ringkasan Jawaban Siswa", "Status Penilaian", "Aksi"], visG.map(function (it) {
-            var snip = it.qType === "js"
-              ? '<div>Jawaban: <b>“' + esc(it.answer) + '”</b></div><div class="meta">Kunci: “' + esc(it.key) + '”</div>'
-              : '<div>“' + esc(it.answer.length > 95 ? it.answer.slice(0, 95) + "…" : it.answer) + '”</div><div class="meta">Nilai maks: ' + it.max + ' poin</div>';
-            var stCol = it.status === "DONE"
-              ? H.B.review("DONE") + ' <b class="num">(' + it.score + ' / ' + it.max + ')</b>'
-              : H.B.review("NEEDS_REVIEW", "") + (it.late ? '<div style="margin-top:4px">' + H.B.exc("LATE_NEEDS_EXCEPTION") + '</div>' : '');
-            var actCol = ad
-              ? '<span class="meta">Diperiksa oleh Guru</span>'
-              : '<div class="td-acts"><button type="button" class="btn ' + (it.status === "NEEDS_REVIEW" ? "primary" : "ghost") + '" style="height:30px;font-size:12.5px" onclick="A.openGradeItem(\'' + it.id + '\')">' + (it.status === "NEEDS_REVIEW" ? "Periksa jawaban" : "Ubah nilai") + '</button></div>';
-            return ['<b>' + esc(it.student) + '</b><div class="meta">Kelas ' + esc(it.cls) + '</div>', '<b>Soal ' + it.qNo + '</b> · ' + esc(it.qTypeLabel), snip, stCol, actCol];
-          })) + '<p class="meta" style="margin-top:8px">Jawaban yang sudah dikirim belum tentu sudah dinilai. Esai dan jawaban singkat yang tidak pasti cocok menunggu pemeriksaan Guru.</p>';
-        }
-        var rv = p.filter(function (x) { return x.rev; });
-        if (!rv.length) return out + '<div class="center"><h3>Semua jawaban sudah diperiksa.</h3></div>';
-        return out + H.table(["Siswa", "Jawaban menunggu", "Keterangan", "Aksi"], rv.map(function (x) {
-          return [nm(x), H.B.review("NEEDS_REVIEW", x.rev), x.late ? H.B.exc("LATE_NEEDS_EXCEPTION") : '<span class="meta">Tepat waktu</span>',
-            ad ? '<span class="meta">Diperiksa oleh Guru</span>' : '<div class="td-acts"><button type="button" class="btn primary" style="height:30px;font-size:12.5px" onclick="A.go(\'/grading\')">Periksa jawaban</button></div>'];
-        })) + '<p class="meta" style="margin-top:8px">Jawaban yang sudah dikirim belum tentu sudah dinilai. Esai dan jawaban singkat yang tidak pasti cocok menunggu pemeriksaan Guru.</p>';
-      }
       if (m.tab === "results") {
         var sub = p.filter(function (x) { return x.att === "SUBMITTED"; });
         if (!sub.length) return out + '<div class="center"><h3>Belum ada jawaban yang dikirim.</h3></div>';
+        var totMax = totalExamPoints(e) || 100;
         var resultsCard = ad
           ? '<div class="ses-card" style="margin-top:12px"><div class="ses-info"><span>Hasil untuk siswa: <b>' + (S.pub[m.cls] ? "Dipublikasikan (simulasi)" : "Belum dipublikasikan") + '</b></span><span class="meta">Mode pemantauan Admin: publikasi dan ekspor hasil dikelola oleh Guru.</span></div></div>'
           : '<div class="ses-card" style="margin-top:12px"><div class="ses-info"><span>Hasil untuk siswa: <b>' + (S.pub[m.cls] ? "Dipublikasikan (simulasi)" : "Belum dipublikasikan") + '</b></span><span class="meta">Siswa baru melihat hasil setelah dipublikasikan sesuai aturan sistem.</span></div><div class="act-group">' +
             H.btn("Publikasi hasil…", "primary", "A.go('/publication')") + H.btn("Ekspor Excel…", "ghost", "A.go('/publication')") + H.btn("Unduh Rekap Nilai (.csv)", "ghost", "A.expRun('rekap')") + H.btn("Unduh Rincian Jawaban (.csv)", "ghost", "A.expRun('rincian')") + "</div></div>";
+        var activeStu = m.detailStu ? sub.filter(function (x) { return x.id === m.detailStu || x.n === m.detailStu; })[0] : null;
+        var detailOverlay = activeStu ? renderStuDetailPanel(e, m.cls, activeStu, ad) : "";
         return out + H.table(["Siswa", "Nilai sementara otomatis", "Pemeriksaan", "Nilai akhir", "Aksi"], sub.map(function (x) {
-          var revCell = x.rev ? H.B.review("NEEDS_REVIEW", x.rev) : (hasReview(e) ? H.B.review("DONE") : H.B.review("AUTO"));
-          var finCell = x.fin === null || x.fin === undefined ? '<span class="meta">Belum final (menunggu pemeriksaan)</span>' : '<b class="num">' + x.fin + ' / 100</b> <span class="meta">(Nilai akhir)</span>';
-          var actBtns = (!ad && x.rev ? '<button type="button" class="btn primary" style="height:30px;font-size:12.5px" onclick="A.openGradeStudent(\'' + esc(x.n) + '\')">Beri nilai</button>' : '') +
-            '<button type="button" class="btn ghost" onclick="A.openDetailStudent(\'' + esc(x.n) + '\')">Detail</button>';
-          return [nm(x), (x.prov == null ? '<span class="meta">Belum dihitung (simulasi)</span>' : num(x.prov + " / 100") + ' <span class="meta">(Nilai otomatis)</span>'), revCell, finCell, '<div class="td-acts">' + actBtns + '</div>'];
+          var rec = getStuDetail(e, m.cls, x);
+          var sum = computeStuSummary(e, rec);
+          var provVal = x.prov != null ? x.prov : sum.prov;
+          var revCount = x.rev !== undefined ? x.rev : sum.rev;
+          var finVal = x.fin !== undefined ? x.fin : sum.fin;
+          var revCell = revCount ? H.B.review("NEEDS_REVIEW", revCount) : (hasReview(e) ? H.B.review("DONE") : H.B.review("AUTO"));
+          var finCell = finVal === null || finVal === undefined ? '<span class="meta">Belum final (menunggu pemeriksaan)</span>' : '<b class="num">' + finVal + ' / ' + totMax + '</b> <span class="meta">(Nilai akhir)</span>';
+          var actBtns = '<button type="button" class="btn ghost" onclick="A.openStuDetail(\'' + esc(x.id) + '\')">Detail</button>';
+          return [nm(x), num(provVal + " / " + totMax) + ' <span class="meta">(Nilai sementara)</span>', revCell, finCell, '<div class="td-acts">' + actBtns + '</div>'];
         })) + resultsCard +
           '<p class="meta" style="margin-top:8px">Jawaban esai atau isian singkat yang belum diperiksa tidak pernah dihitung sebagai nilai 0 secara diam-diam. Nilai Akhir hanya ditampilkan setelah seluruh jawaban yang perlu diperiksa selesai dinilai oleh Guru.</p>' +
-          H.openNote("OQ-18 / OQ-12", "Siapa yang berwenang memublikasikan hasil dan apakah nilai sementara boleh dipublikasikan sebelum pemeriksaan selesai belum ditetapkan.");
+          H.openNote("OQ-18 / OQ-12", "Siapa yang berwenang memublikasikan hasil dan apakah nilai sementara boleh dipublikasikan sebelum pemeriksaan selesai belum ditetapkan.") +
+          detailOverlay;
       }
       out += rows.length ? H.table(["Siswa", "Status pengerjaan", m.tab === "submitted" ? "Soal terjawab" : "Soal terjawab (simulasi)", m.tab === "submitted" ? "Pemeriksaan" : "Catatan dan indikasi"], rows) : '<div class="center"><h3>Tidak ada siswa pada kelompok ini.</h3></div>';
       if (m.tab === "working") out += H.openNote("OQ-17", "Mekanisme teknis deteksi perpindahan aplikasi di Android belum ditetapkan. Peringatan dicatat sebagai indikasi, bukan bukti pasti kecurangan.");

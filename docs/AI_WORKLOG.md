@@ -388,3 +388,30 @@ Dokumen ini mencatat riwayat pekerjaan proyek **EduExam** secara kronologis dan 
   - [`docs/PRD.md`](PRD.md) dipastikan 100% utuh tanpa perubahan (`19.190 byte`, `0 diff`).
   - Laporan lengkap Prompt C tersimpan di [`docs/STAGE_3_PROMPT_C_RESPONSIVE_UI_REPORT.md`](STAGE_3_PROMPT_C_RESPONSIVE_UI_REPORT.md).
   - Laporan serah terima kondisi terkini tersimpan di [`docs/AI_HANDOFF_CURRENT_STATE.md`](AI_HANDOFF_CURRENT_STATE.md).
+
+---
+
+## [2026-10-27 17:23 WITA] — Revisi Stage 3: Poin Soal per Butir, Panel Detail Siswa di Nilai dan Hasil, & Penataan Header Detail Ujian (3A–6B)
+
+- **Tujuan Pekerjaan:**
+  1. Memastikan setiap soal pada halaman pembuatan soal (`/exams/new` dan `/questions/new`) memiliki pengaturan label singkat **`Poin`** yang dapat diatur berbeda-beda per soal, serta tetap mempertahankan pengaturan **`Wajib diisi`** yang terhubung ke validasi pengerjaan siswa di Android.
+  2. Menghadirkan **Panel Detail Siswa** (`#stuDetailOverlay` / `.stu-detail-panel`) saat tombol **`Detail`** pada siswa di tab **`Nilai dan hasil`** (`Guru → Hasil dan Penilaian → pilih kelas → pilih ujian → Lihat Detail → Nilai dan hasil → Detail`) diklik, menampilkan seluruh soal ujian secara berurutan (1 s.d. N) dengan scroll vertikal dari atas ke bawah, indikator hijau/merah untuk soal objektif, serta input & tombol **Simpan nilai** langsung untuk isian singkat dan esai beserta pembaruan otomatis **`Nilai sementara`**.
+  3. Menata ulang bagian atas halaman detail ujian (`#/monitoring`) di semua kelas (`3A`, `3B`, `4A`, `4B`, `5A`, `5B`, `6A`, `6B`): menghapus tulisan **`"Sedang dibuka"`** di samping tombol **`← Ganti ujian`**, memindahkan nama mata pelajaran bersama ikon status akses ke baris khusus (`.ctx-subj-row`) di bawah tombol **`← Ganti ujian`**, dan menampilkan 3 tab utama yang rapi (**`Sedang mengerjakan`**, **`Sudah mengirim`**, **`Nilai dan hasil`**).
+- **File yang Diubah:**
+  - `prototype/web/pages-1.js`: Label singkat `Poin` (`#qw`) dan checkbox `Wajib diisi` (`#qreq_bank`) pada halaman Bank Soal (`/questions` dan `/questions/new`).
+  - `prototype/web/pages-3.js`:
+    - Pengaturan `Poin` (`#qpts${i}`, `A.dPts`) dan `Wajib diisi` (`#qreq${i}`, `A.dReq`) pada setiap kartu soal di `/exams/new` beserta validasi `problems()` dan ringkasan total poin `countText()`.
+    - Penyempurnaan header detail ujian di `#/monitoring`: penghapusan teks `"Sedang dibuka"` di samping `← Ganti ujian`, penambahan `.ctx-subj-row` (`accessIconOnly` + `<h2 class="ctx-subj-title">`) di bawah `← Ganti ujian`, dan penyelarasan 3 tab `monTabs` di seluruh kelas `3A` s.d. `6B`.
+    - Implementasi **Panel Detail Siswa** (`getStuDetail`, `computeStuSummary`, `A.openStuDetail`, `A.closeStuDetail`, `A.saveStuQScore`, `renderStuDetailPanel`) pada tab `Nilai dan hasil`.
+  - `prototype/web/pages-2.js`: Sinkronisasi state penilaian (`syncGradingToPart`, `initGradingState`) dengan `S.stuDetails`.
+  - `prototype/web/web-core.js`: Pelestarian posisi scroll `.stu-detail-body` saat re-render dan dukungan tombol `Escape` untuk menutup Panel Detail Siswa.
+  - `prototype/assets/sim-store.js`: Pelestarian properti `points` dan `required` pada `Sim.stripKeys`.
+  - `prototype/android/android.js`: Penampilan info `Poin` dan `Wajib diisi` pada soal siswa (`A07`) serta validasi blokir kirim di `A09` (`D.send()`) apabila soal wajib belum diisi.
+  - `prototype/assets/web.css`: Styling `.qcard-head`, `.q-pts-box`, `.q-pts-in`, `.q-req-box`, `.ctx-subj-row`, `.ctx-subj-title`, `.ctx-access-icon`, serta overlay `.stu-detail-backdrop` dan `.stu-detail-panel` (~85% lebar layar di desktop dengan backdrop blur, penuh dan nyaman di layar mobile).
+  - `prototype/tests/stage3-tests.html`: Penambahan dan penyesuaian pengujian otomatis untuk ke-13 skenario pengujian wajib (total 227 pengujian).
+- **Hasil Pengujian Aktual:**
+  - Eksekusi `powershell -ExecutionPolicy Bypass -File prototype/tests/run-tests.ps1` di Microsoft Edge Headless:
+  - **`RINGKASAN: 227 pengujian | LULUS 227 | GAGAL 0 | TIDAK DAPAT DIUJI 0`** (0 JavaScript error).
+- **Integritas Dokumen Acuan:**
+  - `PROJECT_BASELINE.md` tetap `31.455 byte` (`0 diff`).
+  - `docs/PRD.md` tetap `19.190 byte` (`0 diff`).

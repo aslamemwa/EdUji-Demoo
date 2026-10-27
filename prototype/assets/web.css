@@ -2630,3 +2630,364 @@ input:focus, textarea:focus, select:focus, .rt-ed:focus { outline: none; border-
     padding: 12px;
   }
 }
+
+/* =====================================================================
+   REVISI STAGE 3 — POIN SOAL, HEADER DETAIL UJIAN, & PANEL DETAIL SISWA
+   ===================================================================== */
+
+/* 1. Pengaturan Poin & Wajib Diisi pada Kartu Pembuat Soal (/exams/new) */
+.qcard-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+
+.q-pts-box {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--slate-800);
+  background: var(--slate-50);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 2px 8px;
+}
+
+.q-pts-in {
+  width: 62px !important;
+  height: 28px !important;
+  padding: 0 6px !important;
+  font-size: 13px !important;
+  font-weight: 600;
+  text-align: center;
+}
+
+.q-req-box {
+  font-size: 13px;
+  color: var(--slate-700);
+  margin-left: 2px;
+}
+
+/* 2. Header Detail Ujian: Ikon Status + Judul Mata Pelajaran di Bawah Tombol Ganti Ujian */
+.ctx-subj-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 14px 0 18px;
+  padding: 2px 0;
+}
+
+.ctx-subj-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  color: var(--slate-900);
+  line-height: 1.3;
+}
+
+.ctx-access-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.ctx-access-icon svg {
+  width: 15px;
+  height: 15px;
+}
+
+.ctx-access-icon.is-positive {
+  color: var(--positive-fg);
+  background: var(--positive-bg);
+  border: 1px solid var(--positive-bd);
+}
+
+.ctx-access-icon.is-caution {
+  color: var(--caution-fg);
+  background: var(--caution-bg);
+  border: 1px solid var(--caution-bd);
+}
+
+.ctx-access-icon.is-info {
+  color: var(--info-fg);
+  background: var(--info-bg);
+  border: 1px solid var(--info-bd);
+}
+
+.ctx-access-icon.is-neutral {
+  color: var(--neutral-fg);
+  background: var(--neutral-bg);
+  border: 1px solid var(--neutral-bd);
+}
+
+/* 3. Panel Detail Siswa di Atas Halaman Nilai dan Hasil (#/monitoring) */
+.stu-detail-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  background: rgba(15, 23, 42, 0.48);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.stu-detail-panel {
+  width: min(85vw, 1080px);
+  max-height: 88vh;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: var(--shadow-lg);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.stu-detail-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+  padding: 16px 22px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-surface);
+  flex-wrap: wrap;
+}
+
+.stu-detail-title-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.stu-detail-name {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--slate-900);
+}
+
+.stu-detail-head-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.stu-prov-pill {
+  background: var(--slate-50);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 6px 12px;
+  font-size: 13.5px;
+  color: var(--slate-800);
+}
+
+.stu-detail-close {
+  font-weight: 600;
+}
+
+.stu-detail-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 18px 22px 24px;
+  background: var(--bg-canvas);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.stu-qcard {
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px 16px;
+}
+
+.stu-qcard-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+
+.stu-qcard-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+  color: var(--slate-800);
+}
+
+.stu-qcard-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.q-res-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 3px 9px;
+  border-radius: 999px;
+}
+
+.q-res-badge svg {
+  width: 14px;
+  height: 14px;
+}
+
+.q-res-badge.is-correct {
+  color: var(--positive-fg);
+  background: var(--positive-bg);
+  border: 1px solid var(--positive-bd);
+}
+
+.q-res-badge.is-wrong {
+  color: var(--critical-fg);
+  background: var(--critical-bg);
+  border: 1px solid var(--critical-bd);
+}
+
+.q-res-badge.is-pending {
+  color: var(--caution-fg);
+  background: var(--caution-bg);
+  border: 1px solid var(--caution-bd);
+}
+
+.q-pts-badge {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--slate-700);
+  background: var(--slate-100);
+  border-radius: 6px;
+  padding: 3px 8px;
+}
+
+.stu-qtext {
+  font-size: 14.5px;
+  line-height: 1.55;
+  color: var(--slate-900);
+  font-weight: 500;
+  margin-bottom: 10px;
+}
+
+.stu-ans-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.stu-ans-box {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 9px 12px;
+  background: var(--slate-50);
+  min-width: 0;
+}
+
+.stu-ans-box.is-correct {
+  background: #F0FDF4;
+  border-color: #BBF7D0;
+}
+
+.stu-ans-box.is-wrong {
+  background: #FEF2F2;
+  border-color: #FECACA;
+}
+
+.stu-ans-box.is-key {
+  background: #F8FAFC;
+  border-color: var(--slate-200);
+}
+
+.stu-ans-lbl {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  margin-bottom: 3px;
+}
+
+.stu-ans-val {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--slate-900);
+  overflow-wrap: anywhere;
+}
+
+.stu-essay-ans {
+  border: 1px solid var(--slate-300);
+  border-radius: 8px;
+  padding: 12px 14px;
+  background: #F8FAFC;
+}
+
+.stu-essay-txt {
+  font-size: 14.5px;
+  line-height: 1.65;
+  color: var(--slate-900);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.stu-grade-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+
+.stu-grade-lbl {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--slate-800);
+}
+
+.stu-score-in {
+  width: 90px !important;
+  height: 34px !important;
+  font-weight: 600;
+}
+
+@media (max-width: 640px) {
+  .stu-detail-backdrop {
+    padding: 0;
+  }
+  .stu-detail-panel {
+    width: 100vw;
+    height: 100vh;
+    max-height: 100vh;
+    border-radius: 0;
+    border: 0;
+  }
+  .stu-detail-head {
+    padding: 12px 14px;
+  }
+  .stu-detail-body {
+    padding: 12px 14px 20px;
+  }
+  .stu-ans-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
