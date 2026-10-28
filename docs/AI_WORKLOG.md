@@ -4,6 +4,22 @@ Dokumen ini mencatat riwayat pekerjaan proyek **EduExam** secara kronologis dan 
 
 ---
 
+## [2026-10-28 11:35 WITA] — Penyederhanaan Indikator Status Siswa Belum Diperiksa pada Tab Nilai dan Hasil (`249/249 LULUS`)
+
+- **Tujuan Pekerjaan:**
+  - Menghapus kalimat tambahan saat masih ada siswa belum diperiksa (`ungradedStudents > 0`) di tab *Nilai dan hasil* (`#/monitoring`):
+    - Menghapus teks ` · <span class="meta">Masih ada jawaban yang perlu dinilai guru</span>` pada `prototype/web/pages-3.js` (sebelumnya baris 1334) sehingga indikator hanya menampilkan `<b class="num"><N></b> siswa belum diperiksa` berdampingan dengan tombol **Tampilkan** / **Tampilkan semua**.
+    - Menyelaraskan asersi pengujian 3c pada `prototype/tests/stage3-tests.html`.
+- **File yang Dimodifikasi (`TERVERIFIKASI`):**
+  - `prototype/web/pages-3.js`: Menghapus subteks meta pada status caution `ungradedStudents > 0`.
+  - `prototype/tests/stage3-tests.html`: Menghapus asersi regex terhadap subteks meta yang telah dihapus pada skenario 3c.
+- **Pengujian yang Dilakukan (`TERVERIFIKASI`):**
+  - Microsoft Edge Headless (`prototype/tests/run-tests.ps1`): **`RINGKASAN: 249 pengujian | LULUS 249 | GAGAL 0 | TIDAK DAPAT DIUJI 0`** (0 error JS, 0 horizontal overflow pada 320px–1440px).
+- **Integritas Dokumen Baseline:**
+  - `PROJECT_BASELINE.md` (31.455 byte, 0 diff) dan `docs/PRD.md` (19.190 byte, 0 diff) **100% utuh**.
+
+---
+
 ## [2026-10-28 11:27 WITA] — Penyederhanaan Teks Status Saat Seluruh Siswa Selesai Diperiksa pada Tab Nilai dan Hasil (`249/249 LULUS`)
 
 - **Tujuan Pekerjaan:**

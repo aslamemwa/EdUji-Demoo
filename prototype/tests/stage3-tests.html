@@ -1127,10 +1127,9 @@ async function tKonsistensiStatusUjian() {
   var allRowsAfter = qa(app, "#main tbody tr");
   var topBarTxtBefore = q(app, "#main .res-top-bar").innerText;
   var btnFilterInTab = q(app, "#main .res-ungraded-wrap .btn-tampilkan");
-  ok(G, "3c. Pada tab Nilai dan hasil, indikator menampilkan '2 siswa belum diperiksa · Masih ada jawaban yang perlu dinilai guru' beserta tombol 'Tampilkan'",
+  ok(G, "3c. Pada tab Nilai dan hasil, indikator menampilkan '2 siswa belum diperiksa' beserta tombol 'Tampilkan'",
     app.S.mon.onlyUngraded === false && allRowsAfter.length === 3 &&
     /2\s*siswa belum diperiksa/.test(topBarTxtBefore) &&
-    /Masih ada jawaban yang perlu dinilai guru/.test(topBarTxtBefore) &&
     !!btnFilterInTab && btnFilterInTab.textContent.trim() === "Tampilkan");
 
   // Klik tombol 'Tampilkan' di dalam tab Nilai dan hasil

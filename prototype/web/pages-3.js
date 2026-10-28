@@ -1331,7 +1331,7 @@
         var pubLabel = isPub ? "Dipublikasikan (simulasi)" : "Belum dipublikasikan";
         var ungradedStatusHtml = ungradedStudents > 0
           ? '<span class="res-ungraded-wrap">' +
-              '<span class="st st-caution"><span class="st-ic">' + H.icon("fileSearch") + '</span><span class="st-tx"><b class="num">' + ungradedStudents + '</b> siswa belum diperiksa · <span class="meta">Masih ada jawaban yang perlu dinilai guru</span></span></span>' +
+              '<span class="st st-caution"><span class="st-ic">' + H.icon("fileSearch") + '</span><span class="st-tx"><b class="num">' + ungradedStudents + '</b> siswa belum diperiksa</span></span>' +
               (m.onlyUngraded
                 ? ' <button type="button" class="btn ghost btn-tampilkan" onclick="A.showAllStudents()">Tampilkan semua (' + sub.length + ')</button>'
                 : ' <button type="button" class="btn ghost btn-tampilkan" onclick="A.showUngradedStudents(\'' + e.id + '\',\'' + m.cls + '\')">Tampilkan</button>') +
