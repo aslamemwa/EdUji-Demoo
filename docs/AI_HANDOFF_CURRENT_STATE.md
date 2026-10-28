@@ -1,7 +1,7 @@
 # AI HANDOFF — LAPORAN KONDISI TERKINI PROYEK EDUEXAM
 **Dokumen Serah Terima Antar-Akun AI / Laporan Status Faktual Terverifikasi**
 
-- **Tanggal & Waktu Pembaruan:** 2026-10-28 11:15 WITA (UTC+8)
+- **Tanggal & Waktu Pembaruan:** 2026-10-28 11:27 WITA (UTC+8)
 - **Status Tahap Proyek:** **STAGE 3: REVISI & PENYEMPURNAAN FRONTEND PROTOTIPE** *(DILARANG MEMULAI STAGE 4)*
 - **Sumber Kebenaran Mutlak:** [`PROJECT_BASELINE.md`](../PROJECT_BASELINE.md) *(Ukuran: 31.455 byte, 0 diff — DILARANG DIUBAH)*
 - **Dokumen Spesifikasi Inti:** [`docs/PRD.md`](PRD.md) *(Ukuran: 19.190 byte, 0 diff — DILARANG DIUBAH)*
@@ -31,7 +31,7 @@ Seluruh poin berikut telah diimplementasikan pada kode prototipe di direktori `p
    - Panel Detail Siswa (`#stuDetailOverlay` / `.stu-detail-panel`) terbuka saat tombol `Detail` diklik pada tab `Nilai dan hasil`.
    - Seluruh soal ketikan (isian singkat & esai) memiliki tombol **Benar** dan **Salah** langsung di bawah jawaban siswa (tanpa input angka / tombol Simpan nilai dan tanpa angka nomor soal di atas kartu), menggunakan identitas soal (`data-qid`), serta memperbarui `Nilai sementara` dan `Belum diperiksa: X soal` secara real-time tanpa menambah poin dua kali.
    - Pada tab `Nilai dan hasil` (`m.tab === "results"`), bagian indikator *Belum diperiksa* di atas tabel menampilkan `<N> siswa belum diperiksa · Masih ada jawaban yang perlu dinilai guru` beserta tombol **Tampilkan** (`A.showUngradedStudents(e.id, m.cls)`) yang menyaring baris tabel di tempat (`S.mon.onlyUngraded = true`) tanpa berpindah halaman, serta tombol **Tampilkan semua (`<total_siswa>`)** (`A.showAllStudents()`).
-   - Saat guru menilai seluruh soal isian/esai seorang siswa hingga tuntas, angka `ungradedStudents` otomatis berkurang (`2` → `1` → `0`). Ketika `ungradedStudents === 0`, filter otomatis dimatikan (`m.onlyUngraded = false`), tombol **Tampilkan** menghilang, dan indikator menampilkan `0 siswa belum diperiksa · Semua jawaban telah diperiksa`.
+   - Saat guru menilai seluruh soal isian/esai seorang siswa hingga tuntas, angka `ungradedStudents` otomatis berkurang (`2` → `1` → `0`). Ketika `ungradedStudents === 0`, filter otomatis dimatikan (`m.onlyUngraded = false`), tombol **Tampilkan** menghilang, dan indikator menampilkan `Semua jawaban telah diperiksa`.
    - **Peringatan Konfirmasi Modal Saat Publikasi Hasil (`A.pubExamNow`)**: ketika guru mengeklik tombol `Publikasi hasil` dan masih terdapat siswa yang belum diperiksa (`ungradedStudents > 0`), muncul dialog modal peringatan (`A.modal`) yang memberitahukan jumlah siswa belum diperiksa dan menanyakan apakah guru tetap ingin memublikasikan sekarang (`Batal` / `Ya, tetap publikasikan`). Jika seluruh siswa telah selesai diperiksa (`ungradedStudents === 0`), publikasi langsung dieksekusi tanpa dialog modal.
    - Konsistensi 3 status ujian (**`Belum dimulai`**, **`Sedang berlangsung`**, **`Selesai`**) dengan ikon SVG kecil (`lockClosed`, `clock`, `circleCheck`) diterapkan seragam pada Admin, Guru, dan Siswa (`A04`), terpisah dari status pengerjaan siswa individu (`Belum mulai`, `Sedang mengerjakan`, `Sudah dikirim`).
    - Dokumen laporan teknis lengkap: [`docs/STAGE_3_REVISION_GRADING_PANEL_REPORT.md`](STAGE_3_REVISION_GRADING_PANEL_REPORT.md).

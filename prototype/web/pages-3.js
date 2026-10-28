@@ -1337,7 +1337,7 @@
                 : ' <button type="button" class="btn ghost btn-tampilkan" onclick="A.showUngradedStudents(\'' + e.id + '\',\'' + m.cls + '\')">Tampilkan</button>') +
             '</span>'
           : '<span class="res-ungraded-wrap">' +
-              '<span class="st st-positive"><span class="st-ic">' + H.icon("circleCheck") + '</span><span class="st-tx"><b class="num">0</b> siswa belum diperiksa · Semua jawaban telah diperiksa</span></span>' +
+              '<span class="st st-positive"><span class="st-ic">' + H.icon("circleCheck") + '</span><span class="st-tx">Semua jawaban telah diperiksa</span></span>' +
             '</span>';
         var topResultsBar = ad
           ? '<div class="ses-card res-top-bar"><div class="ses-info">' + ungradedStatusHtml + '<span>Hasil untuk siswa: <b>' + pubLabel + '</b></span><span class="meta">Mode pemantauan Admin: publikasi dan ekspor hasil dikelola oleh Guru.</span></div></div>'

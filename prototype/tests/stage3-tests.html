@@ -941,7 +941,7 @@ async function tRedesainPenilaian() {
   await wait(40);
   ok(G, "D. Klik 'Buka detail ujian' pada Publikasi Hasil langsung membuka detail ujian terkait (Evaluasi Bahasa Indonesia · Kelas 3A) pada tab Nilai dan hasil",
     app.win.location.hash === "#/monitoring" && app.S.mon.cls === "3A" && app.S.mon.exam === "e3" && app.S.mon.tab === "results" &&
-    /0\s*siswa belum diperiksa/.test(q(app, "#main .res-top-bar").innerText));
+    /Semua jawaban telah diperiksa/.test(q(app, "#main .res-top-bar").innerText));
 
   // Klik tombol Publikasi hasil pada Bahasa Indonesia Kelas 3A
   q(app, "#btnPubExam").click();
@@ -1198,7 +1198,6 @@ async function tKonsistensiStatusUjian() {
     !q(app, "#main .res-ungraded-wrap .btn-tampilkan") &&
     app.S.mon.onlyUngraded === false &&
     rowsAfterAllDone.length === 3 &&
-    /0\s*siswa belum diperiksa/.test(topBarAllDoneTxt) &&
     /Semua jawaban telah diperiksa/.test(topBarAllDoneTxt));
 
   // Saat seluruh siswa selesai diperiksa (0 siswa belum diperiksa), klik Publikasi hasil langsung memublikasikan tanpa modal peringatan
@@ -1215,7 +1214,6 @@ async function tKonsistensiStatusUjian() {
   var topBar3ATxt = q(app, "#main .res-top-bar").innerText;
   ok(G, "3g. Ketika semua jawaban pada suatu ujian sudah diperiksa sejak awal (0 siswa belum diperiksa), tombol Tampilkan tidak muncul dan tertulis 'Semua jawaban telah diperiksa'",
     !q(app, "#main .res-ungraded-wrap .btn-tampilkan") &&
-    /0\s*siswa belum diperiksa/.test(topBar3ATxt) &&
     /Semua jawaban telah diperiksa/.test(topBar3ATxt));
 
   app.win.Sim.clearAll();
