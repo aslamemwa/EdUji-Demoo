@@ -43,7 +43,7 @@
       var s = bank[i % bank.length];
       q.push({
         id: tag + "-q" + (i + 1), t: "pg",
-        text: s[0] + (i >= bank.length ? " (Soal " + (i + 1) + ")" : ""),
+        text: s[0],
         html: "", opts: s[1].slice(),
         optIds: ["a", "b", "c", "d"].map(function (x) { return tag + "-q" + (i + 1) + "-" + x; }),
         optImgs: [], key: s[2], points: pPt, required: true
@@ -52,53 +52,30 @@
     for (i = 0; i < es; i++) {
       q.push({
         id: tag + "-es" + (i + 1), t: "es",
-        text: "Jelaskan langkah penyelesaian soal cerita nomor " + (pg + i + 1) + " dengan kalimatmu sendiri!",
+        text: "Jelaskan langkah penyelesaian soal cerita dengan kalimatmu sendiri!",
         html: "", guide: "Skor penuh jika langkah dan hasil akhir tepat.", points: ePt, required: true
       });
     }
     return q;
   }
   function mkE2Qs() {
-    var q = [
+    return [
       { id: "e2-q1", t: "pg", text: "Perubahan wujud air laut menjadi uap air karena panas matahari disebut…", html: "", opts: ["Kondensasi", "Evaporasi", "Presipitasi", "Infiltrasi"], optIds: ["e2-q1-a", "e2-q1-b", "e2-q1-c", "e2-q1-d"], optImgs: [], key: 1, points: 5, required: true },
       { id: "e2-q2", t: "bs", text: "Uap air di atmosfer yang mendingin akan mengalami kondensasi menjadi titik-titik air di awan.", html: "", key: "T", points: 5, required: true },
       { id: "e2-q3", t: "pg", text: "Proses meresapnya air hujan ke dalam pori-pori tanah disebut…", html: "", opts: ["Transpirasi", "Evaporasi", "Kondensasi", "Infiltrasi"], optIds: ["e2-q3-a", "e2-q3-b", "e2-q3-c", "e2-q3-d"], optImgs: [], key: 3, points: 5, required: true },
       { id: "e2-q4", t: "pg", text: "Penguapan air dari permukaan daun tumbuhan disebut…", html: "", opts: ["Presipitasi", "Kondensasi", "Transpirasi", "Infiltrasi"], optIds: ["e2-q4-a", "e2-q4-b", "e2-q4-c", "e2-q4-d"], optImgs: [], key: 2, points: 5, required: true },
       { id: "e2-q5", t: "bs", text: "Jumlah air di bumi secara keseluruhan selalu berkurang setiap tahun karena menguap ke luar angkasa.", html: "", key: "F", points: 5, required: true },
-      { id: "e2-q6", t: "js", text: "Turunnya titik-titik air dari awan ke permukaan bumi disebut proses…", html: "", ans: "Presipitasi", points: 5, required: true }
+      { id: "e2-q6", t: "pg", text: "Sumber energi utama yang menggerakkan daur air di bumi adalah…", html: "", opts: ["Angin laut", "Cahaya dan panas matahari", "Gelombang laut", "Gaya gravitasi bulan"], optIds: ["e2-q6-a", "e2-q6-b", "e2-q6-c", "e2-q6-d"], optImgs: [], key: 1, points: 5, required: true },
+      { id: "e2-q7", t: "pg", text: "Kegiatan manusia yang dapat menghambat peresapan air hujan ke dalam tanah adalah…", html: "", opts: ["Menanam pohon di lereng", "Membuat lubang biopori", "Menutup seluruh halaman dengan beton", "Membuat sumur resapan"], optIds: ["e2-q7-a", "e2-q7-b", "e2-q7-c", "e2-q7-d"], optImgs: [], key: 2, points: 5, required: true },
+      { id: "e2-q8", t: "pg", text: "Air tanah yang keluar secara alami ke permukaan bumi disebut…", html: "", opts: ["Mata air", "Air payau", "Gletser", "Embun"], optIds: ["e2-q8-a", "e2-q8-b", "e2-q8-c", "e2-q8-d"], optImgs: [], key: 0, points: 5, required: true },
+      { id: "e2-q9", t: "bs", text: "Menanam pohon di daerah hulu dapat membantu menjaga ketersediaan air tanah saat musim kemarau.", html: "", key: "T", points: 5, required: true },
+      { id: "e2-q10", t: "pg", text: "Awan tebal yang siap menurunkan air hujan mengandung titik-titik air hasil proses…", html: "", opts: ["Evaporasi", "Kondensasi", "Transpirasi", "Infiltrasi"], optIds: ["e2-q10-a", "e2-q10-b", "e2-q10-c", "e2-q10-d"], optImgs: [], key: 1, points: 5, required: true },
+      { id: "e2-q11", t: "js", text: "Sebutkan proses perubahan wujud uap air menjadi titik-titik air di awan!", html: "", ans: "Kondensasi", points: 10, required: true },
+      { id: "e2-q12", t: "js", text: "Sebutkan proses perubahan wujud air menjadi uap air karena panas matahari!", html: "", ans: "Evaporasi", points: 10, required: true },
+      { id: "e2-q13", t: "es", text: "Jelaskan mengapa siklus air sangat penting bagi kelangsungan makhluk hidup dan lingkungan di bumi!", html: "", guide: "10 poin: menjelaskan ketersediaan air bersih dan kelangsungan ekosistem · 5 poin: penjelasan kurang lengkap.", points: 10, required: true },
+      { id: "e2-q14", t: "js", text: "Turunnya titik-titik air dari awan ke permukaan bumi disebut peristiwa…", html: "", ans: "Presipitasi", points: 10, required: true },
+      { id: "e2-q15", t: "es", text: "Jelaskan secara singkat 3 tahapan utama siklus air di bumi (evaporasi, kondensasi, presipitasi) beserta contohnya!", html: "", guide: "10 poin: menjelaskan 3 tahap secara runtut dan tepat · 5 poin: hanya menjelaskan 1–2 tahap.", points: 10, required: true }
     ];
-    var extraPg = [
-      ["Sumber energi utama yang menggerakkan daur air di bumi adalah…", ["Angin laut", "Cahaya dan panas matahari", "Gelombang laut", "Gaya gravitasi bulan"], 1],
-      ["Kegiatan manusia yang dapat menghambat peresapan air hujan ke dalam tanah adalah…", ["Menanam pohon di lereng", "Membuat lubang biopori", "Menutup seluruh halaman dengan beton", "Membuat sumur resapan"], 2],
-      ["Air tanah yang keluar secara alami ke permukaan bumi disebut…", ["Mata air", "Air payau", "Gletser", "Embun"], 0],
-      ["Salah satu manfaat menjaga kelestarian hutan bagi siklus air adalah…", ["Mempercepat banjir", "Menyimpan cadangan air tanah", "Mengurangi curah hujan", "Mengeringkan sungai"], 1],
-      ["Awan gelap yang tebal dan siap menurunkan hujan mengandung banyak…", ["Debu kering", "Titik-titik air hasil kondensasi", "Asap kendaraan", "Gas oksigen murni"], 1],
-      ["Perubahan wujud dari uap air (gas) menjadi titik-titik air (cair) disebut…", ["Membeku", "Mengembun (kondensasi)", "Mencair", "Menyublim"], 1],
-      ["Contoh tindakan menghemat air bersih di rumah adalah…", ["Membiarkan keran mengalir saat menyabuni tangan", "Mematikan keran air setelah bak penuh", "Mencuci sepeda setiap jam", "Menyiram halaman saat hujan deras"], 1],
-      ["Air sungai pada akhirnya akan mengalir menuju ke…", ["Puncak gunung", "Laut", "Atmosfer", "Sumur warga"], 1],
-      ["Bila daerah resapan air berkurang drastis, dampak yang paling mudah terjadi saat musim hujan adalah…", ["Air tanah melimpah", "Genangan dan banjir", "Udara menjadi sejuk", "Tanah semakin subur"], 1]
-    ];
-    for (var i = 0; i < extraPg.length; i++) {
-      var no = 7 + i, p = extraPg[i];
-      q.push({
-        id: "e2-q" + no, t: "pg", text: p[0], html: "", opts: p[1].slice(),
-        optIds: ["a", "b", "c", "d"].map(function (x) { return "e2-q" + no + "-" + x; }),
-        optImgs: [], key: p[2], points: 5, required: true
-      });
-    }
-    q.push({
-      id: "e2-q16", t: "js",
-      text: "Sebutkan proses perubahan wujud air menjadi uap air karena panas matahari!",
-      html: "", ans: "Evaporasi", points: 10, required: true
-    });
-    q.push({
-      id: "e2-q17", t: "es",
-      text: "Jelaskan secara singkat 3 tahapan utama siklus air di bumi beserta contohnya dalam kehidupan sehari-hari!",
-      html: "",
-      guide: "15 poin: menjelaskan 3 tahap (evaporasi, kondensasi, presipitasi) secara runtut dan tepat · 10 poin: hanya 2 tahap tepat · 5 poin: hanya 1 tahap tepat.",
-      points: 15, required: true
-    });
-    return q;
   }
   S.teacherName = "Guru Contoh";
   S.exams = [
@@ -130,18 +107,18 @@
       { n: "Siswa Contoh E", att: "NONE" }
     ],
     "e2|5A": [
-      { n: "Siswa Contoh D", att: "SUBMITTED", ans: "17 / 17", rev: 2, baseProv: 60, prov: 60, fin: null, late: true },
-      { n: "Siswa Contoh G", att: "SUBMITTED", ans: "17 / 17", rev: 2, baseProv: 55, prov: 55, fin: null, late: true },
-      { n: "Siswa Contoh H", att: "SUBMITTED", ans: "17 / 17", rev: 0, baseProv: 75, prov: 90, fin: 90 },
-      { n: "Siswa Contoh I", att: "IN_PROGRESS", ans: "9 / 17" },
+      { n: "Siswa Contoh D", att: "SUBMITTED", ans: "15 / 15", rev: 5, baseProv: 40, prov: 40, fin: null, late: true },
+      { n: "Siswa Contoh G", att: "SUBMITTED", ans: "15 / 15", rev: 5, baseProv: 35, prov: 35, fin: null, late: true },
+      { n: "Siswa Contoh H", att: "SUBMITTED", ans: "15 / 15", rev: 0, baseProv: 40, prov: 90, fin: 90 },
+      { n: "Siswa Contoh I", att: "IN_PROGRESS", ans: "8 / 15" },
       { n: "Siswa Contoh E", att: "NONE" }
     ],
     "e2|5B": [
-      { n: "Siswa Contoh O", att: "SUBMITTED", ans: "17 / 17", baseProv: 75, prov: 90, fin: 90 },
-      { n: "Siswa Contoh P", att: "SUBMITTED", ans: "17 / 17", baseProv: 70, prov: 82, fin: 82 },
-      { n: "Siswa Contoh Q", att: "SUBMITTED", ans: "17 / 17", baseProv: 75, prov: 90, fin: 90 },
-      { n: "Siswa Contoh R", att: "SUBMITTED", ans: "17 / 17", baseProv: 65, prov: 76, fin: 76 },
-      { n: "Siswa Contoh S", att: "SUBMITTED", ans: "17 / 17", baseProv: 70, prov: 85, fin: 85 }
+      { n: "Siswa Contoh O", att: "SUBMITTED", ans: "15 / 15", baseProv: 40, prov: 90, fin: 90 },
+      { n: "Siswa Contoh P", att: "SUBMITTED", ans: "15 / 15", baseProv: 40, prov: 82, fin: 82 },
+      { n: "Siswa Contoh Q", att: "SUBMITTED", ans: "15 / 15", baseProv: 40, prov: 90, fin: 90 },
+      { n: "Siswa Contoh R", att: "SUBMITTED", ans: "15 / 15", baseProv: 40, prov: 76, fin: 76 },
+      { n: "Siswa Contoh S", att: "SUBMITTED", ans: "15 / 15", baseProv: 40, prov: 85, fin: 85 }
     ],
     "e3|3A": [
       { n: "Siswa Contoh F", att: "SUBMITTED", ans: "10 / 10", baseProv: 80, prov: 80, fin: 80 },
@@ -195,10 +172,6 @@
         } else if (q.t === "bs") {
           var v = ua && ua.value ? (ua.value === "Benar" ? "T" : ua.value === "Salah" ? "F" : ua.value) : null;
           if (v && v === q.key) autoScore += pts;
-        } else if (q.t === "js") {
-          var jv = ua && ua.value ? ua.value : "";
-          if (q.ans && normJsText(jv) === normJsText(q.ans)) autoScore += pts;
-          else nrev++;
         } else {
           nrev++;
         }
@@ -383,9 +356,9 @@
     return H.head("W04", "Dashboard", "Ringkasan operasional ujian sekolah " + H.sample(), H.btn("Kontrol Akses Ujian", "primary", "A.go('/exams/access')")) +
       '<div class="ses-card"><div class="ses-info">' + H.B.session() + '<span class="meta">Berlaku untuk seluruh kelas · tidak memutus siswa yang sedang mengerjakan</span></div><div class="act-group"><button type="button" class="btn ghost" onclick="A.go(\'/settings\')">Pengaturan sesi</button></div></div>' +
       accSection("adminTodo", "Perlu tindakan", items.length, sumAdmin, bodyAdmin) +
-      adminAccGroup("adminOpen", "Ujian yang sedang dibuka", ["OPEN"], "sedang berlangsung di kelas", "Belum ada ujian yang sedang dibuka saat ini.", S, H) +
-      adminAccGroup("adminNotOpen", "Ujian yang belum dibuka", ["NOT_OPEN"], "siap dibuka aksesnya oleh Admin", "Tidak ada ujian siap yang menunggu dibuka.", S, H) +
-      adminAccGroup("adminClosed", "Akses ditutup", ["ACCESS_CLOSED"], "akses ditutup sementara", "Tidak ada ujian berstatus akses ditutup.", S, H) +
+      adminAccGroup("adminOpen", "Ujian sedang berlangsung", ["OPEN"], "sedang berlangsung di kelas", "Belum ada ujian yang sedang berlangsung saat ini.", S, H) +
+      adminAccGroup("adminNotOpen", "Ujian belum dimulai", ["NOT_OPEN"], "belum dimulai (siap dibuka oleh Admin)", "Tidak ada ujian siap yang belum dimulai.", S, H) +
+      adminAccGroup("adminClosed", "Akses ditutup", ["ACCESS_CLOSED"], "akses ditutup oleh Admin", "Tidak ada ujian berstatus akses ditutup.", S, H) +
       adminAccGroup("adminDone", "Ujian selesai", ["COMPLETED"], "pelaksanaan telah selesai", "Belum ada ujian yang ditandai selesai.", S, H);
   }
   A.monGo = function (c, id, tab) { S.mon.cls = c; S.mon.exam = id; S.mon.tab = tab || "working"; A.go("/monitoring"); };
@@ -437,7 +410,7 @@
       }).join("");
     }).join("");
     return '<div class="cls-grid">' + cards + "</div>" +
-      '<p class="meta" style="margin:10px 0 0">Hanya menampilkan ujian yang sedang berlangsung (Sedang dibuka). Draf dan ujian mendatang dikelola di halaman <a href="#/exams">Ujian dan Soal</a>. Angka pengerjaan di atas adalah data contoh di memori peramban.</p>';
+      '<p class="meta" style="margin:10px 0 0">Hanya menampilkan ujian yang sedang berlangsung. Draf dan ujian mendatang dikelola di halaman <a href="#/exams">Ujian dan Soal</a>. Angka pengerjaan di atas adalah data contoh di memori peramban.</p>';
   }
 
   /* ---------- Tabel Ringkas & Filter untuk Halaman "Ujian dan Soal" (/exams, W09) ---------- */
@@ -504,7 +477,7 @@
     empty: ["Belum ada ujian.", "Mulai dengan Buat Ujian Baru. Menyimpan ujian tidak membuka akses siswa."],
     render: function (S, H) {
       var mine = S.exams.filter(function (e) { return e.by === S.teacherName; });
-      var stOpts = [["Semua", "Semua status"], ["OPEN", "Sedang dibuka"], ["NOT_OPEN", "Belum dibuka"], ["DRAFT", "Draf"], ["CLOSED", "Ditutup / Selesai"]];
+      var stOpts = [["Semua", "Semua status"], ["OPEN", "Sedang berlangsung"], ["NOT_OPEN", "Belum dimulai"], ["CLOSED", "Selesai"], ["DRAFT", "Draf"]];
       var clsOpts = [["Semua", "Semua kelas"]].concat(CLASSES.map(function (c) { return [c, "Kelas " + c]; }));
       return H.head("W09", "Ujian dan Soal", "Kelola draf, ujian mendatang, ujian aktif, dan soal pada satu tempat " + H.sample(),
         H.btn("Bank Soal", "", "A.go('/questions')") + H.btn(H.icon("plus") + " Buat Ujian Baru", "primary", "A.exNew()", true)) +
@@ -751,7 +724,7 @@
     var a = ACT[act], r = e.acc[cls];
     if (!r) return "Tidak ada untuk kelas ini";
     if (a.ready && e.prep !== "READY") return "Masih draf Guru";
-    if (a.from.indexOf(r.st) < 0) return "Status saat ini: " + ({ NOT_OPEN: "belum dibuka", OPEN: "sedang dibuka", ACCESS_CLOSED: "akses ditutup", COMPLETED: "selesai" }[r.st]);
+    if (a.from.indexOf(r.st) < 0) return "Status saat ini: " + ({ NOT_OPEN: "belum dimulai", OPEN: "sedang berlangsung", ACCESS_CLOSED: "selesai", COMPLETED: "selesai" }[r.st]);
     return "";
   }
   // Satu pintu untuk semua perubahan akses: tunjukkan dampak dulu, minta konfirmasi, baru eksekusi.
@@ -782,7 +755,7 @@
       e.acc[cls] = { st: a.to, at: "Baru saja (simulasi)" };
       done.push(e);
       S.accessHistory.unshift(["Baru saja (simulasi)", "Admin Contoh", a.verb + ": " + e.title + " · Kelas " + cls, ""]);
-      pushNotif(["teacher"], "Akses ujian", "Akses ujian berubah", "Kelas " + cls + " · " + e.title + " → " + ({ OPEN: "Sedang dibuka", ACCESS_CLOSED: "Akses ditutup", COMPLETED: "Selesai" }[a.to]) + " oleh Admin", "/exams");
+      pushNotif(["teacher"], "Akses ujian", "Akses ujian berubah", "Kelas " + cls + " · " + e.title + " → " + ({ OPEN: "Sedang berlangsung", ACCESS_CLOSED: "Selesai", COMPLETED: "Selesai" }[a.to]) + " oleh Admin", "/exams");
     });
     S.acc.sel = {}; A.close(); publish();
     A.toast("SIMULASI: " + done.length + " ujian diubah di Kelas " + cls + ". Perubahan hanya di memori."); H.render();
@@ -819,6 +792,20 @@
     return '<div class="chips" role="group" aria-label="Pilih kelas">' + CLASSES.map(function (c) {
       return '<button aria-pressed="' + (c === cur) + '" class="' + (c === cur ? "on" : "") + '" onclick="' + call(fn, c) + '">Kelas ' + c + "</button>";
     }).join("") + "</div>";
+  }
+
+  function classSelect(cur, fn) {
+    return '<div class="cls-select-wrap">' +
+      '<div class="cls-select-box">' +
+        '<select id="monClsSelect" class="cls-select" aria-label="Pilih kelas" onchange="A.' + fn + '(this.value||null)">' +
+          '<option value=""' + (!cur ? " selected" : "") + '>Pilih kelas…</option>' +
+          CLASSES.map(function (c) {
+            return '<option value="' + c + '"' + (c === cur ? " selected" : "") + '>Kelas ' + c + '</option>';
+          }).join("") +
+        '</select>' +
+        '<span class="cls-select-arrow" aria-hidden="true">▼</span>' +
+      '</div>' +
+    '</div>';
   }
 
   function accTimeInfo(r) {
@@ -872,22 +859,34 @@
   /* =====================================================================
    * PEMANTAUAN DAN HASIL UJIAN (ADMIN & GURU)
    * ===================================================================== */
-  S.mon = { cls: null, exam: null, tab: "working", detailStu: null };
+  S.mon = { cls: null, exam: null, tab: "working", detailStu: null, onlyUngraded: false };
   S.stuDetails = S.stuDetails || {};
-  A.monCls = function (c) { S.mon.cls = c; S.mon.exam = null; S.mon.tab = "working"; S.mon.detailStu = null; H.render(); };
-  A.monExam = function (id) { S.mon.exam = id; S.mon.tab = "working"; S.mon.detailStu = null; H.render(); };
-  A.monBack = function () { S.mon.exam = null; S.mon.detailStu = null; H.render(); };
-  A.monTab = function (t) { S.mon.tab = t; S.mon.detailStu = null; H.render(); };
+  A.monCls = function (c) { S.mon.cls = c; S.mon.exam = null; S.mon.tab = "working"; S.mon.detailStu = null; S.mon.onlyUngraded = false; H.render(); };
+  A.monExam = function (id) { S.mon.exam = id; S.mon.tab = "working"; S.mon.detailStu = null; S.mon.onlyUngraded = false; H.render(); };
+  A.monBack = function () { S.mon.exam = null; S.mon.detailStu = null; S.mon.onlyUngraded = false; H.render(); };
+  A.monTab = function (t) { S.mon.tab = t; S.mon.detailStu = null; S.mon.onlyUngraded = false; H.render(); };
   A.openStuDetail = function (stuKey) { S.mon.detailStu = stuKey; H.render(); };
   A.closeStuDetail = function () { S.mon.detailStu = null; H.render(); };
+  A.showUngradedStudents = function (examId, cls) {
+    if (cls) S.mon.cls = cls;
+    if (examId) S.mon.exam = examId;
+    S.mon.tab = "results";
+    S.mon.detailStu = null;
+    S.mon.onlyUngraded = true;
+    H.render();
+  };
+  A.showAllStudents = function () {
+    S.mon.onlyUngraded = false;
+    H.render();
+  };
 
   function accessIconOnly(st) {
     var m = {
-      OPEN: ["positive", "lockOpen", "Ujian sedang dibuka"],
-      NOT_OPEN: ["neutral", "clock", "Ujian belum dibuka"],
-      ACCESS_CLOSED: ["caution", "lock", "Akses ujian ditutup"],
-      COMPLETED: ["info", "circleCheck", "Ujian selesai"]
-    }[st] || ["neutral", "clock", "Status akses"];
+      OPEN: ["positive", "clock", "Sedang berlangsung"],
+      NOT_OPEN: ["neutral", "lockClosed", "Belum dimulai"],
+      ACCESS_CLOSED: ["info", "circleCheck", "Selesai"],
+      COMPLETED: ["info", "circleCheck", "Selesai"]
+    }[st] || ["neutral", "lockClosed", "Belum dimulai"];
     return '<span class="ctx-access-icon is-' + m[0] + '" title="' + m[2] + '" aria-label="' + m[2] + '">' + H.icon(m[1]) + "</span>";
   }
 
@@ -911,19 +910,18 @@
       if (!stu.live) {
         var autoQs = [];
         e.qs.forEach(function (q, idx) {
-          var isAutoJs = q.t === "js" && q.id === "e2-q6";
-          if (q.t === "pg" || q.t === "bs" || isAutoJs) autoQs.push({ idx: idx, pts: Number(q.points) > 0 ? Number(q.points) : 5 });
+          if (q.t === "pg" || q.t === "bs") autoQs.push({ idx: idx, pts: Number(q.points) > 0 ? Number(q.points) : 5 });
         });
         var maxAutoSum = autoQs.reduce(function (a, b) { return a + b.pts; }, 0);
         var needDrop = Math.max(0, maxAutoSum - targetObjPts);
         // Pilih indeks soal salah yang deterministik (dimulai dari soal ke-3 dst. agar tampak alami di daftar)
         var candOrder = autoQs.slice().sort(function (a, b) {
-          var wa = (a.idx === 2 || a.idx === 7 || a.idx === 11 || a.idx === 14) ? 0 : 1;
-          var wb = (b.idx === 2 || b.idx === 7 || b.idx === 11 || b.idx === 14) ? 0 : 1;
+          var wa = (a.idx === 2 || a.idx === 6 || a.idx === 7) ? 0 : 1;
+          var wb = (b.idx === 2 || b.idx === 6 || b.idx === 7) ? 0 : 1;
           return wa - wb || a.idx - b.idx;
         });
         candOrder.forEach(function (c) {
-          if (needDrop >= c.pts && c.idx !== 5) {
+          if (needDrop >= c.pts) {
             wrongSet[c.idx] = true;
             needDrop -= c.pts;
           }
@@ -949,37 +947,46 @@
         if (q.t === "js") {
           var ansTxt = "";
           if (stu.live) ansTxt = (ua && ua.value) || "";
-          else if (q.id === "e2-q6") ansTxt = "presipitasi";
-          else if (q.id === "e2-q16") {
+          else if (q.id === "e2-q11") {
+            if (stu.n === "Siswa Contoh D") ansTxt = "kondensasi awan";
+            else if (stu.n === "Siswa Contoh G") ansTxt = "Kondensasii";
+            else ansTxt = "Kondensasi";
+          } else if (q.id === "e2-q12") {
             if (stu.n === "Siswa Contoh D") ansTxt = "penguapan air (evaporasi)";
             else if (stu.n === "Siswa Contoh G") ansTxt = "Evaporasiy";
             else ansTxt = "Evaporasi";
+          } else if (q.id === "e2-q14") {
+            if (stu.n === "Siswa Contoh D") ansTxt = "presipitasi hujan";
+            else if (stu.n === "Siswa Contoh G") ansTxt = "hujan (presipitasi)";
+            else ansTxt = "Presipitasi";
           } else ansTxt = q.ans || "Jawaban singkat siswa";
-          var autoMatch = !!(q.ans && normJsText(ansTxt) === normJsText(q.ans));
-          var initStatus = autoMatch ? "AUTO" : "NEEDS_REVIEW";
-          var initScore = autoMatch ? maxPts : null;
-          if (!autoMatch && e.id === "e2" && cls === "5A" && S.grading && S.grading.items) {
-            var gIt = S.grading.items.filter(function (g) { return g.student === stu.n && g.qType === "js"; })[0];
-            if (gIt && gIt.status === "DONE") { initStatus = "DONE"; initScore = gIt.score; }
-          } else if (!autoMatch && stu.rev === 0 && stu.fin != null) {
+          var initStatus = "NEEDS_REVIEW";
+          var initScore = null;
+          if (!stu.rev && stu.fin != null) {
             initStatus = "DONE"; initScore = maxPts;
           }
-          return { qId: q.id, t: "js", answer: ansTxt, autoMatched: autoMatch, status: initStatus, score: initScore };
+          return { qId: q.id, t: "js", answer: ansTxt, status: initStatus, score: initScore };
         }
         // Esai / uraian (q.t === "es")
         var esTxt = "";
         if (stu.live) esTxt = (ua && ua.value) || "(Belum diisi)";
-        else if (stu.n === "Siswa Contoh D") esTxt = "Tahap pertama adalah evaporasi yaitu air laut dan sungai menguap karena sinar matahari. Tahap kedua adalah kondensasi yaitu uap air naik ke udara yang dingin lalu berubah menjadi titik-titik air membentuk awan. Tahap ketiga adalah presipitasi yaitu titik-titik air di awan turun kembali ke bumi menjadi hujan.";
-        else if (stu.n === "Siswa Contoh G") esTxt = "Air di laut menguap karena panas matahari lalu naik menjadi awan mendung dan akhirnya turun menjadi air hujan yang mengalir kembali ke sungai.";
-        else if (stu.n === "Siswa Contoh H") esTxt = "1. Evaporasi: air laut menguap karena panas matahari. 2. Kondensasi: uap air mendingin menjadi awan. 3. Presipitasi: awan jenuh turun sebagai hujan ke permukaan bumi.";
-        else esTxt = "Air menguap karena panas matahari (evaporasi), membentuk awan (kondensasi), lalu turun kembali sebagai hujan (presipitasi).";
+        else if (q.id === "e2-q13") {
+          if (stu.n === "Siswa Contoh D") esTxt = "Siklus air sangat penting karena menjaga ketersediaan air tawar untuk minum dan pertanian, serta menjaga keseimbangan suhu dan iklim di bumi agar tidak terlalu panas.";
+          else if (stu.n === "Siswa Contoh G") esTxt = "Penting untuk tanaman dan manusia minum air setiap hari.";
+          else if (stu.n === "Siswa Contoh H") esTxt = "Siklus air menjaga ketersediaan air bersih di seluruh dunia, mendukung kelangsungan ekosistem dan pertanian.";
+          else esTxt = "Menjaga keseimbangan ekosistem dan pasokan air bersih bumi.";
+        } else if (q.id === "e2-q15") {
+          if (stu.n === "Siswa Contoh D") esTxt = "Tahap pertama adalah evaporasi yaitu air laut dan sungai menguap karena sinar matahari. Tahap kedua adalah kondensasi yaitu uap air naik ke udara yang dingin lalu berubah menjadi titik-titik air membentuk awan. Tahap ketiga adalah presipitasi yaitu titik-titik air di awan turun kembali ke bumi menjadi hujan.";
+          else if (stu.n === "Siswa Contoh G") esTxt = "Air di laut menguap karena panas matahari lalu naik menjadi awan mendung dan akhirnya turun menjadi air hujan yang mengalir kembali ke sungai.";
+          else if (stu.n === "Siswa Contoh H") esTxt = "1. Evaporasi: air laut menguap karena panas matahari. 2. Kondensasi: uap air mendingin menjadi awan. 3. Presipitasi: awan jenuh turun sebagai hujan ke permukaan bumi.";
+          else esTxt = "Air menguap karena panas matahari (evaporasi), membentuk awan (kondensasi), lalu turun kembali sebagai hujan (presipitasi).";
+        } else {
+          esTxt = "Penjelasan siswa mengenai materi ujian.";
+        }
         var esStatus = "NEEDS_REVIEW", esScore = null;
-        if (e.id === "e2" && cls === "5A" && S.grading && S.grading.items) {
-          var gEs = S.grading.items.filter(function (g) { return g.student === stu.n && g.qType === "es"; })[0];
-          if (gEs && gEs.status === "DONE") { esStatus = "DONE"; esScore = gEs.score; }
-        } else if (!stu.rev && stu.fin != null) {
+        if (!stu.rev && stu.fin != null) {
           esStatus = "DONE";
-          esScore = Math.max(0, Math.min(maxPts, (stu.fin - targetObjPts)));
+          esScore = maxPts;
         }
         return { qId: q.id, t: "es", answer: esTxt, status: esStatus, score: esScore };
       });
@@ -989,17 +996,23 @@
     // Sinkronkan status item manual dari S.grading.items jika ada perubahan dari halaman /grading
     if (e.id === "e2" && cls === "5A" && S.grading && S.grading.items) {
       rec.items.forEach(function (it, idx) {
-        var q = e.qs[idx]; if (!q) return;
-        if (q.t === "js" && !it.autoMatched) {
-          var gJs = S.grading.items.filter(function (g) { return g.student === stu.n && g.qType === "js"; })[0];
-          if (gJs) { it.status = gJs.status; it.score = gJs.score; }
-        } else if (q.t === "es") {
-          var gEs2 = S.grading.items.filter(function (g) { return g.student === stu.n && g.qType === "es"; })[0];
-          if (gEs2) { it.status = gEs2.status; it.score = gEs2.score; }
+        var q = e.qs.filter(function (x) { return x.id === it.qId; })[0] || e.qs[idx];
+        if (!q) return;
+        if (q.t === "js" || q.t === "es") {
+          var gMatch = S.grading.items.filter(function (g) { return g.student === stu.n && (g.qId === q.id || g.qNo === (idx + 1)); })[0];
+          if (gMatch) { it.status = gMatch.status; it.score = gMatch.score; }
         }
       });
     }
     return rec;
+  }
+
+  function findStuItem(rec, qId, fallbackIdx) {
+    if (!rec || !rec.items) return null;
+    for (var i = 0; i < rec.items.length; i++) {
+      if (rec.items[i] && rec.items[i].qId === qId) return rec.items[i];
+    }
+    return fallbackIdx !== undefined ? rec.items[fallbackIdx] : null;
   }
 
   function computeStuSummary(e, rec) {
@@ -1007,23 +1020,13 @@
     e.qs.forEach(function (q, idx) {
       var maxPts = Number(q.points); if (isNaN(maxPts) || maxPts <= 0) maxPts = q.t === "es" ? 10 : 5;
       totalMax += maxPts;
-      var it = rec.items[idx] || {};
+      var it = findStuItem(rec, q.id, idx) || {};
       if (q.t === "pg") {
         var okPg = it.chosenIdx !== null && it.chosenIdx !== undefined && it.chosenIdx === q.key;
         if (okPg) autoEarned += maxPts;
       } else if (q.t === "bs") {
         var okBs = it.chosenBs && it.chosenBs === q.key;
         if (okBs) autoEarned += maxPts;
-      } else if (q.t === "js") {
-        var autoMatch = !!(q.ans && normJsText(it.answer) === normJsText(q.ans));
-        it.autoMatched = autoMatch;
-        if (autoMatch) {
-          autoEarned += maxPts;
-        } else if (it.status === "DONE" && typeof it.score === "number") {
-          manualEarned += it.score;
-        } else {
-          pending++;
-        }
       } else {
         if (it.status === "DONE" && typeof it.score === "number") {
           manualEarned += it.score;
@@ -1043,44 +1046,35 @@
     };
   }
 
-  A.saveStuQScore = function (qIdx) {
+  A.quickGradeStuQ = function (qIdOrIdx, isCorrect) {
     var m = S.mon, e = exById(m.exam);
     if (!e || !m.cls || !m.detailStu) return;
     var p = partOf(e.id, m.cls);
     var stu = p.filter(function (x) { return x.id === m.detailStu || x.n === m.detailStu; })[0];
     if (!stu) return;
-    var q = e.qs[qIdx]; if (!q) return;
+    var qIdx = -1, q = null;
+    if (typeof qIdOrIdx === "number") {
+      qIdx = qIdOrIdx;
+      q = e.qs[qIdx];
+    } else {
+      e.qs.forEach(function (item, idx) {
+        if (item.id === qIdOrIdx) { q = item; qIdx = idx; }
+      });
+    }
+    if (!q) return;
     var maxPts = Number(q.points); if (isNaN(maxPts) || maxPts <= 0) maxPts = q.t === "es" ? 10 : 5;
-    var inp = document.getElementById("stu-qscore-" + qIdx);
-    var errEl = document.getElementById("stu-qerr-" + qIdx);
-    if (errEl) errEl.textContent = "";
-    var raw = inp ? String(inp.value).trim() : "";
-    if (raw === "") {
-      if (errEl) errEl.textContent = "Masukkan nilai terlebih dahulu (0 sampai " + maxPts + ").";
-      return;
-    }
-    var val = Number(raw);
-    if (isNaN(val)) {
-      if (errEl) errEl.textContent = "Nilai harus berupa angka yang valid.";
-      return;
-    }
-    if (val < 0) {
-      if (errEl) errEl.textContent = "Nilai tidak boleh kurang dari 0.";
-      return;
-    }
-    if (val > maxPts) {
-      if (errEl) errEl.textContent = "Nilai tidak boleh melebihi poin maksimum soal (" + maxPts + " poin).";
-      return;
-    }
+    var val = isCorrect ? maxPts : 0;
+
     var rec = getStuDetail(e, m.cls, stu);
-    var it = rec.items[qIdx];
+    var it = findStuItem(rec, q.id, qIdx);
+    if (!it) return;
     it.score = val;
     it.status = "DONE";
     it.justSaved = true;
 
     // Sinkronkan ke S.grading.items bila relevan
     if (e.id === "e2" && m.cls === "5A" && S.grading && S.grading.items) {
-      var gMatch = S.grading.items.filter(function (g) { return g.student === stu.n && g.qType === q.t; })[0];
+      var gMatch = S.grading.items.filter(function (g) { return g.student === stu.n && (g.qId === q.id || g.qNo === (qIdx + 1)); })[0];
       if (gMatch) {
         gMatch.score = val;
         gMatch.status = "DONE";
@@ -1098,7 +1092,7 @@
       }
     });
     H.render();
-    A.toast("Nilai Soal " + (qIdx + 1) + " (" + val + " / " + maxPts + " poin) disimpan.");
+    A.toast("Jawaban dinilai " + (isCorrect ? "Benar (" + maxPts + " poin)." : "Salah (0 poin)."));
   };
 
   function renderStuDetailPanel(e, cls, stu, ad) {
@@ -1107,7 +1101,7 @@
     var L = "ABCDE";
     var qCards = e.qs.map(function (q, i) {
       var maxPts = Number(q.points); if (isNaN(maxPts) || maxPts <= 0) maxPts = q.t === "es" ? 10 : 5;
-      var it = rec.items[i] || {};
+      var it = findStuItem(rec, q.id, i) || {};
       var qTitle = Rich.sanitize(q.html) || esc(q.text || "");
       var typeLbl = TYPE_LABEL[q.t] || q.t;
 
@@ -1129,9 +1123,9 @@
         var badge = isCorrect
           ? '<span class="q-res-badge is-correct">' + H.icon("circleCheck") + ' <span>Benar</span></span>'
           : '<span class="q-res-badge is-wrong">' + H.icon("circleX") + ' <span>Salah</span></span>';
-        return '<div class="stu-qcard" data-qno="' + (i + 1) + '">' +
+        return '<div class="stu-qcard" data-qid="' + esc(q.id) + '">' +
           '<div class="stu-qcard-top">' +
-            '<div class="stu-qcard-meta"><span class="stepno">' + (i + 1) + '</span><b>Soal ' + (i + 1) + '</b><span class="meta">· ' + esc(typeLbl) + '</span></div>' +
+            '<div class="stu-qcard-meta"><span class="q-type-lbl">' + esc(typeLbl) + '</span></div>' +
             '<div class="stu-qcard-right">' + badge + '<span class="q-pts-badge num">' + earned + ' / ' + maxPts + ' poin</span></div>' +
           '</div>' +
           '<div class="stu-qtext">' + qTitle + '</div>' +
@@ -1142,76 +1136,58 @@
         '</div>';
       }
 
+      var isDone = it.status === "DONE" && typeof it.score === "number";
+      var isMarkedCorrect = isDone && it.score > 0;
+      var isMarkedWrong = isDone && it.score === 0;
+      var subBadge = isDone
+        ? (isMarkedCorrect
+            ? '<span class="q-res-badge is-correct">' + H.icon("circleCheck") + ' <span>Benar</span></span>'
+            : '<span class="q-res-badge is-wrong">' + H.icon("circleX") + ' <span>Salah</span></span>')
+        : '<span class="q-res-badge is-pending">' + H.icon("fileSearch") + ' <span>Perlu diperiksa</span></span>';
+      var subPtsTxt = isDone
+        ? '<span class="q-pts-badge num">' + it.score + ' / ' + maxPts + ' poin</span>'
+        : '<span class="q-pts-badge num">Poin maks: ' + maxPts + '</span>';
+
+      var gradeButtons = !ad
+        ? '<div class="stu-grade-actions">' +
+            '<button type="button" class="btn stu-btn-correct' + (isMarkedCorrect ? " is-active" : "") + '" aria-pressed="' + (isMarkedCorrect ? "true" : "false") + '" onclick="A.quickGradeStuQ(\'' + esc(q.id) + '\',true)">' + H.icon("circleCheck") + ' Benar</button>' +
+            '<button type="button" class="btn stu-btn-wrong' + (isMarkedWrong ? " is-active" : "") + '" aria-pressed="' + (isMarkedWrong ? "true" : "false") + '" onclick="A.quickGradeStuQ(\'' + esc(q.id) + '\',false)">' + H.icon("circleX") + ' Salah</button>' +
+          '</div>'
+        : '<div class="meta" style="margin-top:8px">Diperiksa oleh Guru (mode lihat Admin).</div>';
+
       if (q.t === "js") {
-        var autoMatch = !!(q.ans && normJsText(it.answer) === normJsText(q.ans));
-        var jsBadge = "", jsPtsTxt = "";
-        if (autoMatch) {
-          jsBadge = '<span class="q-res-badge is-correct">' + H.icon("circleCheck") + ' <span>Benar</span></span>';
-          jsPtsTxt = '<span class="q-pts-badge num">' + maxPts + ' / ' + maxPts + ' poin</span>';
-        } else if (it.status === "DONE" && typeof it.score === "number") {
-          jsBadge = '<span class="q-res-badge ' + (it.score > 0 ? "is-correct" : "is-wrong") + '">' + H.icon(it.score > 0 ? "circleCheck" : "circleX") + ' <span>Dinilai guru</span></span>';
-          jsPtsTxt = '<span class="q-pts-badge num">' + it.score + ' / ' + maxPts + ' poin</span>';
-        } else {
-          jsBadge = '<span class="q-res-badge is-pending">' + H.icon("fileSearch") + ' <span>Perlu dinilai</span></span>';
-          jsPtsTxt = '<span class="q-pts-badge num">Maks ' + maxPts + ' poin</span>';
-        }
-        var jsControl = "";
-        if (!autoMatch && !ad) {
-          jsControl = '<div class="stu-grade-bar">' +
-            '<label class="stu-grade-lbl" for="stu-qscore-' + i + '">Nilai guru (0–' + maxPts + ' poin):</label>' +
-            '<input id="stu-qscore-' + i + '" type="number" min="0" max="' + maxPts + '" class="stu-score-in num" aria-label="Nilai soal ' + (i + 1) + '" value="' + (it.score !== null && it.score !== undefined ? it.score : "") + '" placeholder="0–' + maxPts + '">' +
-            '<button type="button" class="btn primary" onclick="A.saveStuQScore(' + i + ')">Simpan nilai</button>' +
-            (it.status === "DONE" ? '<span class="meta" style="color:var(--positive-fg);font-weight:600">✓ Tersimpan</span>' : '') +
-            '<div class="err" id="stu-qerr-' + i + '" role="alert" style="width:100%"></div>' +
-          '</div>';
-        } else if (!autoMatch && ad) {
-          jsControl = '<div class="meta" style="margin-top:6px">Diperiksa oleh Guru (mode lihat Admin).</div>';
-        }
-        return '<div class="stu-qcard" data-qno="' + (i + 1) + '">' +
+        var jsBoxCls = isDone ? (isMarkedCorrect ? " is-correct" : " is-wrong") : "";
+        return '<div class="stu-qcard" data-qid="' + esc(q.id) + '">' +
           '<div class="stu-qcard-top">' +
-            '<div class="stu-qcard-meta"><span class="stepno">' + (i + 1) + '</span><b>Soal ' + (i + 1) + '</b><span class="meta">· ' + esc(typeLbl) + '</span></div>' +
-            '<div class="stu-qcard-right">' + jsBadge + jsPtsTxt + '</div>' +
+            '<div class="stu-qcard-meta"><span class="q-type-lbl">' + esc(typeLbl) + '</span></div>' +
+            '<div class="stu-qcard-right">' + subBadge + subPtsTxt + '</div>' +
           '</div>' +
           '<div class="stu-qtext">' + qTitle + '</div>' +
           '<div class="stu-ans-grid">' +
-            '<div class="stu-ans-box"><div class="stu-ans-lbl">Jawaban siswa</div><div class="stu-ans-val">' + esc(it.answer || "—") + '</div></div>' +
+            '<div class="stu-ans-box' + jsBoxCls + '"><div class="stu-ans-lbl">Jawaban siswa</div><div class="stu-ans-val">' + esc(it.answer || "—") + '</div></div>' +
             '<div class="stu-ans-box is-key"><div class="stu-ans-lbl">Kunci jawaban</div><div class="stu-ans-val">' + esc(q.ans || "—") + '</div></div>' +
           '</div>' +
-          jsControl +
+          gradeButtons +
         '</div>';
       }
 
       // Esai / uraian (q.t === "es")
-      var esBadge = it.status === "DONE" && typeof it.score === "number"
-        ? '<span class="q-res-badge is-correct">' + H.icon("circleCheck") + ' <span>Dinilai guru</span></span>'
-        : '<span class="q-res-badge is-pending">' + H.icon("fileSearch") + ' <span>Perlu dinilai</span></span>';
-      var esPtsTxt = it.status === "DONE" && typeof it.score === "number"
-        ? '<span class="q-pts-badge num">' + it.score + ' / ' + maxPts + ' poin</span>'
-        : '<span class="q-pts-badge num">Poin maks: ' + maxPts + '</span>';
-      var esControl = !ad
-        ? '<div class="stu-grade-bar">' +
-            '<label class="stu-grade-lbl" for="stu-qscore-' + i + '">Nilai guru (0–' + maxPts + ' poin):</label>' +
-            '<input id="stu-qscore-' + i + '" type="number" min="0" max="' + maxPts + '" class="stu-score-in num" aria-label="Nilai soal ' + (i + 1) + '" value="' + (it.score !== null && it.score !== undefined ? it.score : "") + '" placeholder="0–' + maxPts + '">' +
-            '<button type="button" class="btn primary" onclick="A.saveStuQScore(' + i + ')">Simpan nilai</button>' +
-            (it.status === "DONE" ? '<span class="meta" style="color:var(--positive-fg);font-weight:600">✓ Tersimpan</span>' : '') +
-            '<div class="err" id="stu-qerr-' + i + '" role="alert" style="width:100%"></div>' +
-          '</div>'
-        : '<div class="meta" style="margin-top:6px">Diperiksa oleh Guru (mode lihat Admin).</div>';
-      return '<div class="stu-qcard" data-qno="' + (i + 1) + '">' +
+      var esBoxCls = isDone ? (isMarkedCorrect ? " is-correct" : " is-wrong") : "";
+      return '<div class="stu-qcard" data-qid="' + esc(q.id) + '">' +
         '<div class="stu-qcard-top">' +
-          '<div class="stu-qcard-meta"><span class="stepno">' + (i + 1) + '</span><b>Soal ' + (i + 1) + '</b><span class="meta">· ' + esc(typeLbl) + '</span></div>' +
-          '<div class="stu-qcard-right">' + esBadge + esPtsTxt + '</div>' +
+          '<div class="stu-qcard-meta"><span class="q-type-lbl">' + esc(typeLbl) + '</span></div>' +
+          '<div class="stu-qcard-right">' + subBadge + subPtsTxt + '</div>' +
         '</div>' +
         '<div class="stu-qtext">' + qTitle + '</div>' +
-        '<div class="stu-essay-ans"><div class="stu-ans-lbl">Jawaban siswa</div><div class="stu-essay-txt">' + esc(it.answer || "—") + '</div></div>' +
+        '<div class="stu-essay-ans' + esBoxCls + '"><div class="stu-ans-lbl">Jawaban siswa</div><div class="stu-essay-txt">' + esc(it.answer || "—") + '</div></div>' +
         (q.guide ? '<div class="meta" style="margin-top:6px">Pedoman: ' + esc(q.guide) + '</div>' : '') +
-        esControl +
+        gradeButtons +
       '</div>';
     }).join("");
 
-    var statusText = sum.rev > 0
-      ? '<span class="meta">(' + sum.rev + ' soal menunggu penilaian)</span>'
-      : '<span class="meta" style="color:var(--positive-fg);font-weight:600">(Selesai dinilai)</span>';
+    var pendingText = sum.rev > 0
+      ? '<span class="stu-pending-sub" style="color:var(--caution-fg)">Belum diperiksa: <b class="num">' + sum.rev + ' soal</b></span>'
+      : '<span class="stu-done-sub" style="color:var(--positive-fg);font-weight:600">✓ Semua soal sudah dinilai (Selesai dinilai)</span>';
 
     return '<div class="stu-detail-backdrop" id="stuDetailOverlay" onclick="if(event.target===this)A.closeStuDetail()">' +
       '<div class="stu-detail-panel" role="dialog" aria-modal="true" aria-label="Detail jawaban ' + esc(stu.n) + '">' +
@@ -1221,7 +1197,10 @@
             '<span class="meta">Kelas ' + esc(cls) + ' · ' + esc(e.title) + ' · ' + e.qs.length + ' soal</span>' +
           '</div>' +
           '<div class="stu-detail-head-right">' +
-            '<div class="stu-prov-pill">Nilai sementara: <b class="num">' + sum.prov + ' / ' + sum.totalMax + '</b> ' + statusText + '</div>' +
+            '<div class="stu-prov-pill">' +
+              '<div>Nilai sementara: <b class="num">' + sum.prov + ' / ' + sum.totalMax + '</b></div>' +
+              '<div style="font-size:12px;margin-top:2px">' + pendingText + '</div>' +
+            '</div>' +
             '<button type="button" class="btn stu-detail-close" aria-label="Tutup panel detail siswa" onclick="A.closeStuDetail()">✕ Tutup</button>' +
           '</div>' +
         '</div>' +
@@ -1232,21 +1211,56 @@
     '</div>';
   }
 
+  S.examClsStats = function (examId, cls) {
+    var e = exById(examId);
+    if (!e || !cls) return { submitted: 0, ungradedStudents: 0 };
+    if (S.syncGradingToPart) S.syncGradingToPart();
+    var p = partOf(e.id, cls);
+    var sub = p.filter(function (x) { return x.att === "SUBMITTED"; });
+    var ungraded = 0;
+    sub.forEach(function (x) {
+      var rec = getStuDetail(e, cls, x);
+      var sum = computeStuSummary(e, rec);
+      var revCount = x.rev !== undefined ? x.rev : sum.rev;
+      if (revCount > 0) ungraded++;
+    });
+    return { submitted: sub.length, ungradedStudents: ungraded };
+  };
+
+  A.pubExamNow = function (examId, cls) {
+    var e = exById(examId || (S.mon && S.mon.exam));
+    var c = cls || (S.mon && S.mon.cls);
+    if (!e || !c) return;
+    S.setPublished(e.id, c, true);
+    H.render();
+    A.toast("SIMULASI: Hasil " + e.title + " untuk Kelas " + c + " ditandai dipublikasikan di memori prototipe.");
+  };
+
+  A.openExamResult = function (examId, cls) {
+    S.mon = { cls: cls, exam: examId, tab: "results", detailStu: null, onlyUngraded: false };
+    A.go("/monitoring");
+  };
+
   P("/monitoring", {
     wf: "W12/W13", title: "Pemantauan dan Hasil Ujian",
     empty: ["Belum ada data pengerjaan.", "Data muncul setelah ujian dibuka dan siswa mulai mengerjakan."],
     render: function (S, H) {
       var ad = S.role === "admin", m = S.mon, title = H.monLabel();
       var out = H.head("W12", title, "Lihat per kelas dan ujian. Pemantauan hanya menampilkan status percobaan ujian, bukan absensi sekolah " + H.sample()) +
-        '<div class="f-label" style="margin-top:4px">Pilih Kelas</div>' + classChips(m.cls, "monCls");
+        '<label class="f-label" for="monClsSelect" style="margin-top:4px;display:block">Pilih Kelas</label>' + classSelect(m.cls, "monCls");
       if (!m.cls) return out + '<div class="center"><h3>Pilih kelas untuk melihat ujiannya.</h3><p>Data peserta dan nilai ditampilkan setelah kelas dan ujian dipilih.</p></div>';
       var list = examsFor(m.cls, true);
       if (!m.exam) {
         out += '<div class="ctx-bar"><div class="ctx-title">Pilih Ujian — Kelas ' + m.cls + '</div></div>';
         if (!list.length) return out + '<div class="center"><h3>Belum ada ujian siap untuk Kelas ' + m.cls + ".</h3><p>Ujian yang masih draf belum ditampilkan.</p></div>";
-        return out + H.table(["Ujian", "Mata Pelajaran", "Status Akses", "Pengerjaan", "Aksi"], list.map(function (e) {
+        return out + H.table(["Ujian", "Mata Pelajaran", "Status Ujian", "Pengerjaan", "Aksi"], list.map(function (e) {
           var p = partOf(e.id, m.cls), w = p.filter(function (x) { return x.att === "IN_PROGRESS"; }).length, s = p.filter(function (x) { return x.att === "SUBMITTED"; }).length;
-          return ["<b>" + esc(e.title) + '</b><div class="meta">' + esc(e.created) + "</div>", esc(inferSubject(e)), H.B.access(e.acc[m.cls].st), p.length ? num(w) + " mengerjakan · " + num(s) + " mengirim" : '<span class="meta">Belum ada pengerjaan</span>',
+          var stats = S.examClsStats(e.id, m.cls);
+          var progCol = p.length ? num(w) + " mengerjakan · " + num(s) + " mengirim" : '<span class="meta">Belum ada pengerjaan</span>';
+          if (stats.ungradedStudents > 0) {
+            progCol += '<div class="mon-ungraded-row"><span class="meta"><b class="num">' + stats.ungradedStudents + '</b> siswa belum diperiksa</span> <button type="button" class="btn-link" onclick="A.showUngradedStudents(\'' + e.id + '\',\'' + m.cls + '\')">Tampilkan</button></div>';
+          }
+          return ["<b>" + esc(e.title) + '</b><div class="meta">' + esc(e.created) + "</div>", esc(inferSubject(e)), H.B.access(e.acc[m.cls].st), progCol,
             '<div class="td-acts"><button type="button" class="btn ghost" onclick="' + call("monExam", e.id) + '">Lihat detail</button></div>'];
         }));
       }
@@ -1256,6 +1270,7 @@
       var tabs = monTabs(e, m.cls);
       if (!tabs.some(function (t) { return t[0] === m.tab; })) m.tab = "working";
       var p = partOf(e.id, m.cls);
+      var exStats = S.examClsStats(e.id, m.cls);
       out += '<div class="ctx-panel">' +
         '<div class="ctx-panel-left"><button type="button" class="btn ghost" onclick="A.monBack()">← Ganti ujian</button></div>' +
         '<div class="act-group">' + (ad
@@ -1278,23 +1293,50 @@
         var sub = p.filter(function (x) { return x.att === "SUBMITTED"; });
         if (!sub.length) return out + '<div class="center"><h3>Belum ada jawaban yang dikirim.</h3></div>';
         var totMax = totalExamPoints(e) || 100;
-        var resultsCard = ad
-          ? '<div class="ses-card" style="margin-top:12px"><div class="ses-info"><span>Hasil untuk siswa: <b>' + (S.pub[m.cls] ? "Dipublikasikan (simulasi)" : "Belum dipublikasikan") + '</b></span><span class="meta">Mode pemantauan Admin: publikasi dan ekspor hasil dikelola oleh Guru.</span></div></div>'
-          : '<div class="ses-card" style="margin-top:12px"><div class="ses-info"><span>Hasil untuk siswa: <b>' + (S.pub[m.cls] ? "Dipublikasikan (simulasi)" : "Belum dipublikasikan") + '</b></span><span class="meta">Siswa baru melihat hasil setelah dipublikasikan sesuai aturan sistem.</span></div><div class="act-group">' +
-            H.btn("Publikasi hasil…", "primary", "A.go('/publication')") + H.btn("Ekspor Excel…", "ghost", "A.go('/publication')") + H.btn("Unduh Rekap Nilai (.csv)", "ghost", "A.expRun('rekap')") + H.btn("Unduh Rincian Jawaban (.csv)", "ghost", "A.expRun('rincian')") + "</div></div>";
-        var activeStu = m.detailStu ? sub.filter(function (x) { return x.id === m.detailStu || x.n === m.detailStu; })[0] : null;
-        var detailOverlay = activeStu ? renderStuDetailPanel(e, m.cls, activeStu, ad) : "";
-        return out + H.table(["Siswa", "Nilai sementara otomatis", "Pemeriksaan", "Nilai akhir", "Aksi"], sub.map(function (x) {
+        var ungradedStudents = 0;
+        var enrichedSub = sub.map(function (x) {
           var rec = getStuDetail(e, m.cls, x);
           var sum = computeStuSummary(e, rec);
           var provVal = x.prov != null ? x.prov : sum.prov;
           var revCount = x.rev !== undefined ? x.rev : sum.rev;
           var finVal = x.fin !== undefined ? x.fin : sum.fin;
+          if (revCount > 0) ungradedStudents++;
+          return { x: x, provVal: provVal, revCount: revCount, finVal: finVal };
+        });
+        if (ungradedStudents === 0 && m.onlyUngraded) {
+          m.onlyUngraded = false;
+        }
+        var visibleSub = (m.onlyUngraded && ungradedStudents > 0)
+          ? enrichedSub.filter(function (item) { return item.revCount > 0; })
+          : enrichedSub;
+        var resultRows = visibleSub.map(function (item) {
+          var x = item.x, provVal = item.provVal, revCount = item.revCount, finVal = item.finVal;
           var revCell = revCount ? H.B.review("NEEDS_REVIEW", revCount) : (hasReview(e) ? H.B.review("DONE") : H.B.review("AUTO"));
           var finCell = finVal === null || finVal === undefined ? '<span class="meta">Belum final (menunggu pemeriksaan)</span>' : '<b class="num">' + finVal + ' / ' + totMax + '</b> <span class="meta">(Nilai akhir)</span>';
           var actBtns = '<button type="button" class="btn ghost" onclick="A.openStuDetail(\'' + esc(x.id) + '\')">Detail</button>';
           return [nm(x), num(provVal + " / " + totMax) + ' <span class="meta">(Nilai sementara)</span>', revCell, finCell, '<div class="td-acts">' + actBtns + '</div>'];
-        })) + resultsCard +
+        });
+        var isPub = S.isPublished(e.id, m.cls);
+        var pubLabel = isPub ? "Dipublikasikan (simulasi)" : "Belum dipublikasikan";
+        var ungradedStatusHtml = ungradedStudents > 0
+          ? '<span class="res-ungraded-wrap">' +
+              '<span class="st st-caution"><span class="st-ic">' + H.icon("fileSearch") + '</span><span class="st-tx"><b class="num">' + ungradedStudents + '</b> siswa belum diperiksa · <span class="meta">Masih ada jawaban yang perlu dinilai guru</span></span></span>' +
+              (m.onlyUngraded
+                ? ' <button type="button" class="btn ghost btn-tampilkan" onclick="A.showAllStudents()">Tampilkan semua (' + sub.length + ')</button>'
+                : ' <button type="button" class="btn ghost btn-tampilkan" onclick="A.showUngradedStudents(\'' + e.id + '\',\'' + m.cls + '\')">Tampilkan</button>') +
+            '</span>'
+          : '<span class="res-ungraded-wrap">' +
+              '<span class="st st-positive"><span class="st-ic">' + H.icon("circleCheck") + '</span><span class="st-tx"><b class="num">0</b> siswa belum diperiksa · Semua jawaban telah diperiksa</span></span>' +
+            '</span>';
+        var topResultsBar = ad
+          ? '<div class="ses-card res-top-bar"><div class="ses-info">' + ungradedStatusHtml + '<span>Hasil untuk siswa: <b>' + pubLabel + '</b></span><span class="meta">Mode pemantauan Admin: publikasi dan ekspor hasil dikelola oleh Guru.</span></div></div>'
+          : '<div class="ses-card res-top-bar"><div class="ses-info">' + ungradedStatusHtml + '<span>Hasil untuk siswa (Kelas ' + esc(m.cls) + '): <b>' + pubLabel + '</b></span></div><div class="act-group">' +
+            '<button type="button" class="btn primary" id="btnPubExam" onclick="A.pubExamNow(\'' + e.id + '\',\'' + m.cls + '\')">' + (isPub ? "Publikasi hasil (Terpublikasi)" : "Publikasi hasil") + '</button>' +
+            '<button type="button" class="btn ghost" id="btnDownloadRekap" onclick="A.expRun(\'rekap\',\'' + e.id + '\',\'' + m.cls + '\')">Unduh rekap nilai (Excel)</button>' +
+            "</div></div>";
+        var activeStu = m.detailStu ? sub.filter(function (x) { return x.id === m.detailStu || x.n === m.detailStu; })[0] : null;
+        var detailOverlay = activeStu ? renderStuDetailPanel(e, m.cls, activeStu, ad) : "";
+        return out + topResultsBar + H.table(["Siswa", "Nilai sementara otomatis", "Pemeriksaan", "Nilai akhir", "Aksi"], resultRows) +
           '<p class="meta" style="margin-top:8px">Jawaban esai atau isian singkat yang belum diperiksa tidak pernah dihitung sebagai nilai 0 secara diam-diam. Nilai Akhir hanya ditampilkan setelah seluruh jawaban yang perlu diperiksa selesai dinilai oleh Guru.</p>' +
           H.openNote("OQ-18 / OQ-12", "Siapa yang berwenang memublikasikan hasil dan apakah nilai sementara boleh dipublikasikan sebelum pemeriksaan selesai belum ditetapkan.") +
           detailOverlay;

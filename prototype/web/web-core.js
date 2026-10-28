@@ -43,6 +43,16 @@
       { id: "x3", s: "Siswa Contoh H", c: "4A", late: 2, st: "APPROVED", reason: "Contoh.", dec: "Contoh alasan keputusan." }
     ],
     pub: { "4A": false, "4B": false, "5A": false },
+    isPublished: function (examId, cls) {
+      if (!examId && cls) return !!S.pub[cls];
+      var k = examId + "|" + cls;
+      if (S.pub && S.pub[k] !== undefined) return !!S.pub[k];
+      return false;
+    },
+    setPublished: function (examId, cls, val) {
+      S.pub = S.pub || {};
+      S.pub[examId + "|" + cls] = !!val;
+    },
     loginState: "normal"
   };
 
@@ -118,11 +128,11 @@
   var B = {
     access: function (k) {
       var m = {
-        NOT_OPEN: ["neutral", ICONS.circleDashed, "Belum dibuka"],
-        OPEN: ["positive", ICONS.lockOpen, "Sedang dibuka"],
-        ACCESS_CLOSED: ["caution", ICONS.lockClosed, "Akses ditutup"],
+        NOT_OPEN: ["neutral", ICONS.lockClosed, "Belum dimulai"],
+        OPEN: ["positive", ICONS.clock, "Sedang berlangsung"],
+        ACCESS_CLOSED: ["info", ICONS.circleCheck, "Selesai"],
         COMPLETED: ["info", ICONS.circleCheck, "Selesai"]
-      }[k];
+      }[k] || ["neutral", ICONS.lockClosed, "Belum dimulai"];
       return st(m[0], m[1], m[2]);
     },
     attempt: function (k) {
@@ -190,7 +200,7 @@
     "/results/detail": [["@MON", "/monitoring"], ["Rekap Hasil", "/results"], ["Detail Jawaban"]],
     "/grading": [["@MON", "/monitoring"], ["Pemeriksaan Jawaban"]],
     "/exceptions": [["@MON", "/monitoring"], ["Pengecualian Jawaban Terlambat"]],
-    "/publication": [["@MON", "/monitoring"], ["Publikasi Hasil dan Ekspor"]],
+    "/publication": [["Publikasi Hasil"]],
     "/remedial": [["@MON", "/monitoring"], ["Izin Remedial"]],
     "/remedial/new": [["@MON", "/monitoring"], ["Izin Remedial", "/remedial"], ["Beri Izin Remedial"]],
     "/master": [["Data Sekolah"]],
@@ -275,13 +285,13 @@
 
   /* ---------- Struktur Navigasi Sidebar: menu terpisah untuk Admin dan Guru (datar, tanpa submenu) ----------
    * Catatan: pemisahan ini hanya di antarmuka prototipe. Penegakan hak akses sesungguhnya adalah tugas backend (Tahap 4+). */
-  var MON_ROUTES = ["/monitoring", "/results", "/results/detail", "/grading", "/exceptions", "/publication"];
+  var MON_ROUTES = ["/monitoring", "/results", "/results/detail", "/grading", "/exceptions"];
   function navTree() {
     if (S.role === "admin") {
       return [
         { to: "/dashboard", match: ["/dashboard"], icon: "home", label: "Dashboard" },
         { to: "/exams/access", match: ["/exams/access"], icon: "lockOpen", label: "Kontrol Akses Ujian" },
-        { to: "/monitoring", match: MON_ROUTES, icon: "chart", label: "Pemantauan dan Hasil Ujian" },
+        { to: "/monitoring", match: MON_ROUTES.concat(["/publication"]), icon: "chart", label: "Pemantauan dan Hasil Ujian" },
         { to: "/master", match: ["/master"], icon: "school", label: "Data Sekolah" },
         { to: "/settings", match: ["/settings", "/audit", "/account"], icon: "sliders", label: "Pengaturan" }
       ];
@@ -290,6 +300,7 @@
       { to: "/dashboard", match: ["/dashboard"], icon: "home", label: "Dashboard" },
       { to: "/exams", match: ["/exams", "/exams/new", "/questions", "/questions/new", "/questions/preview"], icon: "file", label: "Ujian dan Soal" },
       { to: "/monitoring", match: MON_ROUTES.concat(["/remedial", "/remedial/new"]), icon: "checkSq", label: "Hasil dan Penilaian" },
+      { to: "/publication", match: ["/publication"], icon: "send", label: "Publikasi Hasil" },
       { to: "/notifications", match: ["/notifications"], icon: "bell", label: "Notifikasi", badge: unread() }
     ];
   }

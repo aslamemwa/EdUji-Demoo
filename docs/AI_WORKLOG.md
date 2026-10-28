@@ -4,6 +4,66 @@ Dokumen ini mencatat riwayat pekerjaan proyek **EduExam** secara kronologis dan 
 
 ---
 
+## [2026-10-28 10:12 WITA] — Tombol Filter "Tampilkan" Siswa Belum Diperiksa pada Tab Nilai dan Hasil (#/monitoring) & Konsistensi Status Ujian (`245/245 LULUS`)
+
+- **Tujuan Pekerjaan:**
+  - Menambahkan fitur penyaringan (*in-place filtering*) langsung **Tampilkan** siswa yang belum diperiksa pada bagian indikator/ringkasan *Belum diperiksa* di tab *Nilai dan hasil* halaman **Hasil dan Penilaian** (`#/monitoring` — Guru) serta **Pemantauan dan Hasil Ujian** (`#/monitoring` — Admin), beserta penyelarasan konsistensi 3 status ujian (`Belum dimulai`, `Sedang berlangsung`, `Selesai`) dengan ikon SVG kecil:
+    1. **State & Fungsi Penyaringan di `S.mon`:**
+       - Menambahkan properti `onlyUngraded: false` pada `S.mon` yang otomatis di-reset ke `false` saat berganti kelas (`A.monCls`), berganti ujian (`A.monExam` / `A.monBack`), atau berpindah tab (`A.monTab`).
+       - Menyediakan `A.showUngradedStudents(examId, cls)` untuk menyaring daftar siswa belum diperiksa langsung pada tab `results` (`S.mon.onlyUngraded = true`) tanpa berpindah rute keluar dari `#/monitoring`, serta `A.showAllStudents()` untuk menampilkan kembali seluruh siswa (`S.mon.onlyUngraded = false`).
+    2. **Indikator Belum Diperiksa & Tombol `Tampilkan` di Atas Tabel Siswa (Tab *Nilai dan hasil*):**
+       - Ketika `ungradedStudents > 0` (mis. `2 siswa belum diperiksa`), menampilkan `<N> siswa belum diperiksa · Masih ada jawaban yang perlu dinilai guru` beserta tombol aksi **Tampilkan** (`onclick="A.showUngradedStudents(e.id, m.cls)"`), atau tombol **Tampilkan semua (`<total_siswa>`)** (`onclick="A.showAllStudents()"`) saat filter sedang aktif.
+       - Saat guru memeriksa seluruh soal ketikan seorang siswa di Panel Detail Siswa, angka `ungradedStudents` otomatis berkurang secara real-time (`2` → `1` → `0`).
+       - Ketika `ungradedStudents === 0` (semua jawaban telah diperiksa sejak awal atau setelah selesai dinilai), filter otomatis dimatikan (`m.onlyUngraded = false`), tombol **Tampilkan** menghilang, dan indikator menampilkan `0 siswa belum diperiksa · Semua jawaban telah diperiksa`.
+       - Menyediakan pula shortcut `<N> siswa belum diperiksa` + **Tampilkan** pada baris daftar ujian kelas (`!m.exam`) di `#/monitoring`.
+    3. **Konsistensi Status Ujian (`Belum dimulai`, `Sedang berlangsung`, `Selesai`) & Revisi Panel Detail / Publikasi:**
+       - Menyelaraskan status ujian dengan ikon SVG proyek (`lockClosed` → `Belum dimulai`, `clock` → `Sedang berlangsung`, `circleCheck` → `Selesai`) pada Admin, Guru, dan Siswa (`A04`), terpisah tegas dari status pengerjaan siswa individu (`Belum mulai`, `Sedang mengerjakan`, `Sudah dikirim`).
+       - Mempertahankan tombol penilaian biner **Benar** & **Salah** langsung di bawah jawaban isian singkat/esai pada Panel Detail Siswa, dropdown ringkas `#monClsSelect`, publikasi spesifik per ujian & kelas di tab *Nilai dan hasil*, serta halaman mandiri **Publikasi Hasil** (`#/publication`).
+- **File yang Dimodifikasi (`TERVERIFIKASI`):**
+  - `prototype/web/pages-3.js`: Penambahan `S.mon.onlyUngraded`, `A.showUngradedStudents`, `A.showAllStudents`, indikator & tombol `Tampilkan` / `Tampilkan semua` pada `.res-top-bar` di tab `results`, shortcut `.mon-ungraded-row` di daftar ujian kelas, serta konsistensi label status ujian.
+  - `prototype/web/web-core.js`: Pembaruan `B.access` (`Belum dimulai`, `Sedang berlangsung`, `Selesai` dengan ikon SVG kecil) dan pelacakan publikasi per `examId|cls`.
+  - `prototype/web/pages-2.js`: Penyelarasan halaman mandiri `#/publication` untuk daftar ujian lintas kelas yang belum dipublikasikan.
+  - `prototype/android/android.js` & `prototype/assets/android.css`: Penyelarasan `accessBadge` dan layar `A04` siswa dengan ikon SVG kecil dan teks status konsisten.
+  - `prototype/assets/web.css`: Penambahan gaya `.res-ungraded-wrap`, `.mon-ungraded-row`, `.btn-tampilkan`, `.btn-link`, dan `.cls-card-top .st`.
+  - `prototype/tests/stage3-tests.html`: Penambahan suite `tKonsistensiStatusUjian` yang memverifikasi seluruh skenario filter `Tampilkan`, pengurangan angka otomatis `2` → `1` → `0`, hilangnya tombol `Tampilkan` saat `0 siswa belum diperiksa`, dan tampilan `Semua jawaban telah diperiksa`.
+- **Pengujian yang Dilakukan (`TERVERIFIKASI`):**
+  - Microsoft Edge Headless (`prototype/tests/run-tests.ps1`): **`RINGKASAN: 245 pengujian | LULUS 245 | GAGAL 0 | TIDAK DAPAT DIUJI 0`** (0 error JS, 0 horizontal overflow pada 320px–1440px).
+- **Integritas Dokumen Baseline:**
+  - `PROJECT_BASELINE.md` (31.455 byte, 0 diff) dan `docs/PRD.md` (19.190 byte, 0 diff) **100% utuh**.
+
+---
+
+## [2026-10-27 21:26 WITA] — Revisi Terbatas Stage 3: Pemeriksaan Jawaban Isian dan Esai Berurutan (Soal 11–15) di Panel Detail Siswa (`228/228 LULUS`)
+
+- **Tujuan Pekerjaan:**
+  - Melanjutkan revisi terarah Stage 3 pada Panel Detail Siswa (`#stuDetailOverlay` / `.stu-detail-panel`) di halaman Hasil dan Penilaian (`#/monitoring`):
+    1. Membedakan 4 tipe soal secara tepat: Pilihan Ganda (`pg`), Benar/Salah (`bs`), Isian Singkat (`js`), dan Esai (`es`).
+    2. Menyusun 15 soal contoh ujian IPAS (`e2`) dengan tepat: Soal 1–10 objektif (PG & BS, 5 poin tiap soal = 50 poin), dan Soal 11–15 merupakan **soal ketikan (isian singkat & esai)** (10 poin tiap soal = 50 poin; total 100 poin).
+    3. Menyediakan kontrol pemeriksaan lengkap pada seluruh soal ketikan (Soal 11–15):
+       - Tombol cepat biner `✓ Benar (10 poin)` dan `✕ Salah (0 poin)`.
+       - Input nilai sebagian (`0..10`) yang divalidasi tidak melebihi poin maksimal + tombol `Simpan pemeriksaan`.
+       - Status dinamis `Perlu diperiksa` (oranye) dan `Dinilai guru` / `✓ Hasil tersimpan (X / 10 poin)` (hijau).
+    4. Perhitungan dinamis `Nilai sementara` dan sisa `Belum diperiksa: X soal` di header panel tanpa menutup panel dan tanpa me-reset scroll.
+    5. Menjamin soal yang belum diperiksa tetap `Perlu diperiksa` dan tidak pernah dianggap otomatis 0 atau salah.
+- **File yang Dimodifikasi (`TERVERIFIKASI`):**
+  - `prototype/web/pages-3.js`:
+    - Memperbarui `mkE2Qs()` sehingga soal 11–15 adalah isian singkat (`e2-q11`, `e2-q12`, `e2-q14`) dan esai (`e2-q13`, `e2-q15`).
+    - Menyesuaikan data contoh `PART["e2|5A"]`, `PART["e2|5B"]`, dan `getStuDetail` untuk Siswa Contoh D, G, dan H.
+    - Menambahkan `A.quickGradeStuQ(qIdx, isCorrect)` dan menyempurnakan `A.saveStuQScore(qIdx)` dengan label tombol `Simpan pemeriksaan`.
+    - Menyesuaikan badge status `Perlu diperiksa` dan sinkronisasi dua arah ke `S.grading.items`.
+  - `prototype/web/pages-2.js`:
+    - Menyelaraskan `defaultGradingItems()` dan `initGradingState()` untuk mencakup kelima soal ketikan Siswa Contoh D (Soal 11–15).
+  - `prototype/assets/web.css`:
+    - Menambahkan gaya CSS untuk `.stu-grade-quick`, `.stu-grade-custom`, `.stu-btn-correct`, dan `.stu-btn-wrong`.
+  - `prototype/tests/stage3-tests.html`:
+    - Menguji kontrol pemeriksaan lengkap pada soal 11–15, tombol biner & parsial, validasi batas nilai, dan pembaruan nilai sementara.
+- **Pengujian yang Dilakukan (`TERVERIFIKASI`):**
+  - Microsoft Edge Headless (`run-tests.ps1`): **`RINGKASAN: 228 pengujian | LULUS 228 | GAGAL 0 | TIDAK DAPAT DIUJI 0`** (0 error JS).
+- **Integritas Dokumen Baseline:**
+  - `PROJECT_BASELINE.md` (31.455 byte, 0 diff) dan `docs/PRD.md` (19.190 byte, 0 diff) **100% utuh**.
+
+---
+
 ## [2026-10-26 22:40 WITA] — Penghapusan Kartu Ringkasan Penilaian Atas (.grad-summary-grid) & Tab "Belum mulai" di Detail Pemantauan (#/monitoring) (`228/228 LULUS`)
 
 - **Tujuan Pekerjaan:**
@@ -415,3 +475,23 @@ Dokumen ini mencatat riwayat pekerjaan proyek **EduExam** secara kronologis dan 
 - **Integritas Dokumen Acuan:**
   - `PROJECT_BASELINE.md` tetap `31.455 byte` (`0 diff`).
   - `docs/PRD.md` tetap `19.190 byte` (`0 diff`).
+
+---
+
+## [2026-10-27 20:36 WITA] — Pemenuhan Lengkap Revisi Stage 3: Tombol Cepat Biner Benar/Salah untuk Seluruh Isian Ketikan, Label Header 'Belum diperiksa: X soal', Laporan STAGE_3_REVISION_GRADING_PANEL_REPORT.md, & 228 Pengujian LULUS
+
+- **Tujuan Pekerjaan:**
+  1. Menyediakan tombol penilaian cepat biner satu-klik (**`✓ Benar`** dan **`✕ Salah`**) serta input nilai sebagian (**`0–maks`** + **`Simpan nilai`**) untuk seluruh soal bertipe isian ketikan (baik isian singkat `js` maupun uraian/esai `es`) di Panel Detail Siswa.
+  2. Menyelaraskan redaksi header Panel Detail Siswa agar menampilkan **`Nilai sementara: X / Total`** dan label ringkas **`Belum diperiksa: X soal`** (atau `✓ Semua soal sudah dinilai` saat selesai).
+  3. Menyusun dokumen laporan fisik resmi: [`docs/STAGE_3_REVISION_GRADING_PANEL_REPORT.md`](STAGE_3_REVISION_GRADING_PANEL_REPORT.md) sesuai seluruh ketentuan bagian 8 prompt.
+- **Pekerjaan yang Dilakukan:**
+  - `prototype/web/pages-3.js`: Menambahkan fungsi `A.quickGradeStuQ(qIdx, isCorrect)` untuk penilaian instan biner pada seluruh soal isian ketikan, memperbarui `jsControl` dan `esControl` dengan tombol `.stu-btn-correct` dan `.stu-btn-wrong`, serta merapikan baris status header panel (`Belum diperiksa: X soal`).
+  - `prototype/assets/web.css`: Menambahkan styling `.stu-grade-bar`, `.stu-grade-quick`, `.stu-grade-custom`, `.stu-btn-correct`, dan `.stu-btn-wrong`.
+  - `prototype/tests/stage3-tests.html`: Menambahkan asersi pengujian untuk tombol biner isian singkat & esai serta verifikasi teks header `Belum diperiksa: X soal` (total 228 pengujian).
+  - `docs/STAGE_3_REVISION_GRADING_PANEL_REPORT.md`: Dibuat lengkap sesuai seluruh 8 butir pelaporan prompt.
+- **Hasil Pengujian Aktual:**
+  - Eksekusi `powershell -ExecutionPolicy Bypass -File prototype/tests/run-tests.ps1`:
+  - **`RINGKASAN: 228 pengujian | LULUS 228 | GAGAL 0 | TIDAK DAPAT DIUJI 0`** (0 JavaScript error).
+- **Integritas Dokumen Acuan:**
+  - `PROJECT_BASELINE.md`: 31.455 byte (0 diff).
+  - `docs/PRD.md`: 19.190 byte (0 diff).

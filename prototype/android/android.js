@@ -73,7 +73,20 @@
   var WARN_TRI = '<svg class="warn-tri" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>';
 
   /* ---------- komponen status (dipisah per sumbu) ---------- */
-  function accessBadge(k) { var m = { NOT_OPEN: ["neutral", "○", "Belum Dibuka"], OPEN: ["positive", "●", "Sedang Dibuka"], ACCESS_CLOSED: ["caution", "◐", "Akses Ditutup"], COMPLETED: ["info", "■", "Selesai"] }[k]; return '<span class="badge tone-' + m[0] + '"><span aria-hidden="true">' + m[1] + "</span>" + m[2] + "</span>"; }
+  var ICONS_ACCESS = {
+    lockClosed: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>',
+    clock: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>',
+    circleCheck: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>'
+  };
+  function accessBadge(k) {
+    var m = {
+      NOT_OPEN: ["neutral", ICONS_ACCESS.lockClosed, "Belum dimulai"],
+      OPEN: ["positive", ICONS_ACCESS.clock, "Sedang berlangsung"],
+      ACCESS_CLOSED: ["info", ICONS_ACCESS.circleCheck, "Selesai"],
+      COMPLETED: ["info", ICONS_ACCESS.circleCheck, "Selesai"]
+    }[k] || ["neutral", ICONS_ACCESS.lockClosed, "Belum dimulai"];
+    return '<span class="exam-st st-' + m[0] + '"><span class="exam-st-ic" aria-hidden="true">' + m[1] + '</span><span class="exam-st-tx">' + m[2] + "</span></span>";
+  }
   function overall() {
     var ks = Object.keys(st.ans); if (!ks.length) return "SYNCED";
     var s = ks.map(function (k) { return st.ans[k].s; });
@@ -117,12 +130,11 @@
     else if (st.pstate === "error") body = errBox("Daftar ujian belum bisa dimuat.");
     else if (st.pstate === "empty") body = '<div class="center"><div class="bigicon">📭</div><div class="title">Belum ada ujian untuk ' + cl + " saat ini.</div></div>";
     else if (!exList().length) body = '<div class="center"><div class="title">Belum ada ujian siap untuk ' + cl + '.</div></div>'; else body = exList().map(function (e) {
-      var msg = { NOT_OPEN: "Ujian belum dimulai", ACCESS_CLOSED: "Akses ujian ditutup", COMPLETED: "Ujian sudah selesai" }[e.k] || "";
-      return '<div class="card"><div style="font-weight:700">' + e.t + '</div><div class="help">' + (e.m || "Ujian Sekolah") + " · " + (e.n || Q.length) + " soal (contoh)</div><div style=\"margin:6px 0\">" + accessBadge(e.k) + "</div>" + (msg ? '<div class="help">' + msg + "</div>" : "") +
+      return '<div class="card"><div style="font-weight:700">' + e.t + '</div><div class="help">' + (e.m || "Ujian Sekolah") + " · " + (e.n || Q.length) + ' soal (contoh)</div><div style="margin:6px 0">' + accessBadge(e.k) + "</div>" +
         (e.k === "OPEN" ? '<button class="big primary" onclick="D.pickExam(\'' + e.id + '\')">Pilih Ujian Ini</button>' : '<button class="big" disabled>Pilih Ujian Ini</button>') + "</div>";
     }).join("");
     return top("A03", cl) + '<div class="banner tone-positive"><span aria-hidden="true">●</span> Sesi Operasional Aktif</div>' + offBanner() + '<div class="title">Pilih ujianmu</div>' + body +
-      '<div class="help">Status Sedang Dibuka belum menjamin bisa mulai. Pemeriksaan akhir dilakukan server (belum ada di prototipe ini).</div>';
+      '<div class="help">Status Sedang berlangsung belum menjamin bisa mulai. Pemeriksaan akhir dilakukan server (belum ada di prototipe ini).</div>';
   };
   S.A05 = function () {
     var n = esc(st.name), r = st.nres === "EMPTY" ? '<div class="box tone-caution warn-row" role="alert">' + WARN_TRI + "<span>Ketik namamu dulu ya.</span></div>" : "";

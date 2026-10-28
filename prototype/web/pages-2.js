@@ -12,45 +12,72 @@
     return [
       {
         id: "g1", student: "Siswa Contoh D", cls: "5A", examId: "e2", examTitle: "Ulangan IPAS Siklus Air", subject: "IPAS",
-        qNo: 7, qType: "js", qTypeLabel: "Isian singkat", max: 10,
-        prompt: "Sebutkan proses perubahan wujud air menjadi uap air karena panas matahari!",
-        answer: "penguapan air (evaporasi)",
-        key: "Evaporasi / Penguapan",
-        normNote: "Pemeriksaan otomatis (normalisasi huruf kapital & spasi) mendeteksi kata tambahan dalam kurung. Karena aturan toleransi salah ketik/variasi kata belum final (OQ-15), jawaban tidak langsung disalahkan melainkan masuk ke daftar Perlu diperiksa untuk keputusan Guru.",
+        qNo: 11, qType: "js", qTypeLabel: "Isian singkat", max: 10,
+        prompt: "Sebutkan proses perubahan wujud uap air menjadi titik-titik air di awan!",
+        answer: "kondensasi awan",
+        key: "Kondensasi",
+        normNote: "Pemeriksaan otomatis mendeteksi kata tambahan di luar kunci. Jawaban masuk ke daftar Perlu diperiksa untuk keputusan Guru.",
         status: "NEEDS_REVIEW", score: null, note: "", late: false
       },
       {
         id: "g2", student: "Siswa Contoh D", cls: "5A", examId: "e2", examTitle: "Ulangan IPAS Siklus Air", subject: "IPAS",
-        qNo: 9, qType: "es", qTypeLabel: "Uraian / Esai", max: 15,
-        prompt: "Jelaskan secara singkat 3 tahapan utama siklus air di bumi beserta contohnya dalam kehidupan sehari-hari!",
-        answer: "Tahap pertama adalah evaporasi yaitu air laut dan sungai menguap karena sinar matahari. Tahap kedua adalah kondensasi yaitu uap air naik ke udara yang dingin lalu berubah menjadi titik-titik air membentuk awan. Tahap ketiga adalah presipitasi yaitu titik-titik air di awan turun kembali ke bumi menjadi hujan.",
-        guide: "15 poin: menjelaskan 3 tahap (evaporasi, kondensasi, presipitasi) secara runtut dan tepat · 10 poin: hanya 2 tahap tepat · 5 poin: hanya 1 tahap tepat.",
-        status: "NEEDS_REVIEW", score: null, note: "", late: true
-      },
-      {
-        id: "g3", student: "Siswa Contoh G", cls: "5A", examId: "e2", examTitle: "Ulangan IPAS Siklus Air", subject: "IPAS",
-        qNo: 7, qType: "js", qTypeLabel: "Isian singkat", max: 10,
+        qNo: 12, qType: "js", qTypeLabel: "Isian singkat", max: 10,
         prompt: "Sebutkan proses perubahan wujud air menjadi uap air karena panas matahari!",
-        answer: "Evaporasiy",
-        key: "Evaporasi / Penguapan",
-        normNote: "Terdapat perbedaan ejaan 1 huruf ('Evaporasiy'). Prototipe tidak mengklaim algoritma toleransi salah ketik otomatis (OQ-15), sehingga jawaban ini masuk ke daftar Perlu diperiksa agar Guru dapat memberi keputusan.",
+        answer: "penguapan air (evaporasi)",
+        key: "Evaporasi",
+        normNote: "Pemeriksaan otomatis mendeteksi kata tambahan dalam kurung. Jawaban masuk ke daftar Perlu diperiksa untuk keputusan Guru.",
         status: "NEEDS_REVIEW", score: null, note: "", late: false
       },
       {
-        id: "g4", student: "Siswa Contoh G", cls: "5A", examId: "e2", examTitle: "Ulangan IPAS Siklus Air", subject: "IPAS",
-        qNo: 9, qType: "es", qTypeLabel: "Uraian / Esai", max: 15,
-        prompt: "Jelaskan secara singkat 3 tahapan utama siklus air di bumi beserta contohnya dalam kehidupan sehari-hari!",
-        answer: "Air di laut menguap karena panas matahari lalu naik menjadi awan mendung dan akhirnya turun menjadi air hujan yang mengalir kembali ke sungai.",
-        guide: "15 poin: menjelaskan 3 tahap (evaporasi, kondensasi, presipitasi) secara runtut dan tepat · 10 poin: hanya 2 tahap tepat · 5 poin: hanya 1 tahap tepat.",
+        id: "g3", student: "Siswa Contoh D", cls: "5A", examId: "e2", examTitle: "Ulangan IPAS Siklus Air", subject: "IPAS",
+        qNo: 13, qType: "es", qTypeLabel: "Uraian / Esai", max: 10,
+        prompt: "Jelaskan mengapa siklus air sangat penting bagi kelangsungan makhluk hidup dan lingkungan di bumi!",
+        answer: "Siklus air penting karena menjaga ketersediaan air tawar untuk minum dan pertanian, serta menjaga keseimbangan suhu dan iklim di bumi agar tidak terlalu panas.",
+        guide: "10 poin: menjelaskan ketersediaan air bersih dan kelangsungan ekosistem · 5 poin: penjelasan kurang lengkap.",
+        status: "NEEDS_REVIEW", score: null, note: "", late: false
+      },
+      {
+        id: "g4", student: "Siswa Contoh D", cls: "5A", examId: "e2", examTitle: "Ulangan IPAS Siklus Air", subject: "IPAS",
+        qNo: 14, qType: "js", qTypeLabel: "Isian singkat", max: 10,
+        prompt: "Turunnya titik-titik air dari awan ke permukaan bumi disebut peristiwa…",
+        answer: "presipitasi hujan",
+        key: "Presipitasi",
+        normNote: "Pemeriksaan otomatis mendeteksi kata tambahan di luar kunci. Jawaban masuk ke daftar Perlu diperiksa untuk keputusan Guru.",
+        status: "NEEDS_REVIEW", score: null, note: "", late: false
+      },
+      {
+        id: "g5", student: "Siswa Contoh D", cls: "5A", examId: "e2", examTitle: "Ulangan IPAS Siklus Air", subject: "IPAS",
+        qNo: 15, qType: "es", qTypeLabel: "Uraian / Esai", max: 10,
+        prompt: "Jelaskan secara singkat 3 tahapan utama siklus air di bumi (evaporasi, kondensasi, presipitasi) beserta contohnya!",
+        answer: "Tahap pertama adalah evaporasi yaitu air laut dan sungai menguap karena sinar matahari. Tahap kedua adalah kondensasi yaitu uap air naik ke udara yang dingin lalu berubah menjadi titik-titik air membentuk awan. Tahap ketiga adalah presipitasi yaitu titik-titik air di awan turun kembali ke bumi menjadi hujan.",
+        guide: "10 poin: menjelaskan 3 tahap secara runtut dan tepat · 5 poin: hanya menjelaskan 1–2 tahap.",
         status: "NEEDS_REVIEW", score: null, note: "", late: true
       },
       {
-        id: "g5", student: "Siswa Contoh H", cls: "5A", examId: "e2", examTitle: "Ulangan IPAS Siklus Air", subject: "IPAS",
-        qNo: 9, qType: "es", qTypeLabel: "Uraian / Esai", max: 15,
-        prompt: "Jelaskan secara singkat 3 tahapan utama siklus air di bumi beserta contohnya dalam kehidupan sehari-hari!",
+        id: "g6", student: "Siswa Contoh G", cls: "5A", examId: "e2", examTitle: "Ulangan IPAS Siklus Air", subject: "IPAS",
+        qNo: 11, qType: "js", qTypeLabel: "Isian singkat", max: 10,
+        prompt: "Sebutkan proses perubahan wujud uap air menjadi titik-titik air di awan!",
+        answer: "Kondensasii",
+        key: "Kondensasi",
+        normNote: "Terdapat perbedaan ejaan 1 huruf ('Kondensasii'). Jawaban masuk ke daftar Perlu diperiksa agar Guru dapat memberi keputusan.",
+        status: "NEEDS_REVIEW", score: null, note: "", late: false
+      },
+      {
+        id: "g7", student: "Siswa Contoh G", cls: "5A", examId: "e2", examTitle: "Ulangan IPAS Siklus Air", subject: "IPAS",
+        qNo: 12, qType: "js", qTypeLabel: "Isian singkat", max: 10,
+        prompt: "Sebutkan proses perubahan wujud air menjadi uap air karena panas matahari!",
+        answer: "Evaporasiy",
+        key: "Evaporasi",
+        normNote: "Terdapat perbedaan ejaan 1 huruf ('Evaporasiy'). Jawaban masuk ke daftar Perlu diperiksa agar Guru dapat memberi keputusan.",
+        status: "NEEDS_REVIEW", score: null, note: "", late: false
+      },
+      {
+        id: "g8", student: "Siswa Contoh H", cls: "5A", examId: "e2", examTitle: "Ulangan IPAS Siklus Air", subject: "IPAS",
+        qNo: 15, qType: "es", qTypeLabel: "Uraian / Esai", max: 10,
+        prompt: "Jelaskan secara singkat 3 tahapan utama siklus air di bumi (evaporasi, kondensasi, presipitasi) beserta contohnya!",
         answer: "1. Evaporasi: air laut menguap karena panas matahari. 2. Kondensasi: uap air mendingin menjadi awan. 3. Presipitasi: awan jenuh turun sebagai hujan ke permukaan bumi.",
-        guide: "15 poin: menjelaskan 3 tahap (evaporasi, kondensasi, presipitasi) secara runtut dan tepat · 10 poin: hanya 2 tahap tepat · 5 poin: hanya 1 tahap tepat.",
-        status: "DONE", score: 15, note: "Penjelasan sangat lengkap dan runtut.", late: false
+        guide: "10 poin: menjelaskan 3 tahap secara runtut dan tepat · 5 poin: hanya 1–2 tahap tepat.",
+        status: "DONE", score: 10, note: "Penjelasan sangat lengkap dan runtut.", late: false
       }
     ];
   }
@@ -90,9 +117,9 @@
     };
     if (S.PART && S.PART["e2|5A"]) {
       S.PART["e2|5A"].forEach(function (r) {
-        if (r.n === "Siswa Contoh D") { r.baseProv = 60; r.prov = 60; r.rev = 2; r.fin = null; }
-        if (r.n === "Siswa Contoh G") { r.baseProv = 55; r.prov = 55; r.rev = 2; r.fin = null; }
-        if (r.n === "Siswa Contoh H") { r.baseProv = 75; r.prov = 90; r.rev = 0; r.fin = 90; }
+        if (r.n === "Siswa Contoh D") { r.baseProv = 40; r.prov = 40; r.rev = 5; r.fin = null; }
+        if (r.n === "Siswa Contoh G") { r.baseProv = 35; r.prov = 35; r.rev = 5; r.fin = null; }
+        if (r.n === "Siswa Contoh H") { r.baseProv = 40; r.prov = 90; r.rev = 0; r.fin = 90; }
       });
     }
     syncGradingToPart();
@@ -579,50 +606,53 @@
   };
   A.excView = function (id) { var x = find(id); A.modal("Detail Pengecualian Jawaban Terlambat", "<dl class='kv'><dt>Siswa</dt><dd>" + x.s + " (Kelas " + x.c + ")</dd><dt>Status</dt><dd>" + H.B.exc(x.st) + "</dd><dt>Alasan Keputusan Guru</dt><dd>" + H.esc(x.dec || "Disetujui oleh Guru") + "</dd></dl>"); };
 
-  /* ---------- W17 Publikasi & Ekspor (varian P-2) ---------- */
+  /* ---------- W17 Publikasi Hasil ---------- */
   var expCls = "4A";
   A.expPickCls = function (c) { expCls = c; if (S.mon) S.mon.cls = c; H.render(); };
   P("/publication", {
-    wf: "W17", title: "Publikasi Hasil & Ekspor",
-    empty: ["Belum ada data untuk dipublikasikan atau diekspor.", "Data tersedia setelah terdapat percobaan ujian yang dikirim."],
+    wf: "W17", title: "Publikasi Hasil",
+    empty: ["Belum ada ujian yang menunggu publikasi.", "Semua hasil ujian siap pakai sudah dipublikasikan atau belum ada ujian siap pakai."],
     render: R(function (S, H) {
-      var curCls = (S.mon && S.mon.cls) || expCls || "4A";
-      var curExTitle = curCls === "5A" ? "Ulangan IPAS Siklus Air" : curCls === "3A" ? "Evaluasi Bahasa Indonesia" : "Latihan Matematika Bab Pecahan";
-      var curSubj = curCls === "5A" ? "IPAS" : curCls === "3A" ? "Bahasa Indonesia" : "Matematika";
-      var rows = Object.keys(S.pub).map(function (c) {
-        return ["<b>" + c + "</b>", (c === "5A" ? "Ulangan IPAS Siklus Air" : "Latihan Matematika Bab Pecahan"), "Perlu Diperiksa: <span class='num'>2</span> · Terlambat diputuskan Guru: <span class='num'>1</span> · Nilai Akhir siap: <span class='num'>24 / 27</span>", S.pub[c] ? tone("info", "Dipublikasikan (simulasi)") : tone("neutral", "Belum dipublikasikan"), '<div class="td-acts">' + (S.pub[c] ? '<span class="meta">Sudah dipublikasikan</span>' : '<button class="btn ghost" onclick="A.pubDlg(\'' + c + "')\">Publikasikan…</button>") + "</div>"];
+      var ad = S.role === "admin";
+      var unpubRows = [];
+      (S.exams || []).forEach(function (e) {
+        if (e.prep !== "READY" || !e.acc) return;
+        Object.keys(e.acc).forEach(function (cls) {
+          if (S.isPublished && S.isPublished(e.id, cls)) return;
+          var stats = S.examClsStats ? S.examClsStats(e.id, cls) : { submitted: 0, ungradedStudents: 0 };
+          var checkTxt = stats.submitted === 0
+            ? '<span class="meta">Belum ada kiriman siswa</span>'
+            : (stats.ungradedStudents > 0
+                ? '<span class="st st-caution"><span class="st-ic">' + H.icon("fileSearch") + '</span><span class="st-tx"><b class="num">' + stats.ungradedStudents + '</b> siswa belum diperiksa</span></span>'
+                : '<span class="st st-positive"><span class="st-ic">' + H.icon("circleCheck") + '</span><span class="st-tx"><b class="num">0</b> siswa belum diperiksa · Siap dipublikasikan</span></span>');
+          unpubRows.push([
+            "<b>" + H.esc(e.title) + '</b><div class="meta">' + H.esc(e.subject || "") + "</div>",
+            "<b>Kelas " + H.esc(cls) + "</b>",
+            checkTxt,
+            tone("neutral", "Belum dipublikasikan"),
+            '<div class="td-acts"><button type="button" class="btn primary" onclick="A.openExamResult(\'' + e.id + '\',\'' + cls + '\')">' + (ad ? "Lihat detail ujian" : "Buka detail ujian") + "</button></div>"
+          ]);
+        });
       });
-      var rekapPreview = H.table(["Nama", "Kelas", "Pelajaran", "Nilai"], [
-        ["Siswa Contoh B", curCls, curSubj, '<b class="num">85</b>'],
-        ["Siswa Contoh A", curCls, curSubj, '<span class="meta">Belum final (menunggu pemeriksaan)</span>'],
-        ["Siswa Contoh D", curCls, curSubj, '<span class="meta">Belum final (menunggu keputusan Guru)</span>']
-      ]);
-      var rincianPreview = H.table(["Nama", "No. soal", "Jawaban siswa", "Kunci"], [
-        ["Siswa Contoh B", '<span class="num">1</span>', '<span class="mono">B</span>', '<span class="mono">B</span>'],
-        ["Siswa Contoh B", '<span class="num">2</span>', '<span class="mono">A</span>', '<span class="mono">A</span>'],
-        ["Siswa Contoh A", '<span class="num">9</span>', "Uap air naik dan membentuk awan…", "Pedoman esai guru"]
-      ]);
-      return H.head("W17", "Publikasi Hasil & Ekspor Laporan", "Konteks aktif: Kelas " + curCls + " — " + curExTitle + " " + H.sample(), H.btn("← Kembali ke " + H.monLabel(), "", "A.go('/monitoring')")) +
-        '<div class="panel ctx-panel"><div class="ctx-panel-main"><div class="act-group"><span class="f-label" style="margin:0">Konteks Kelas &amp; Ujian:</span>' +
-        ["3A", "4A", "5A"].map(function (c) { return '<button type="button" class="btn ' + (curCls === c ? "primary" : "ghost") + '" onclick="A.expPickCls(\'' + c + '\')">Kelas ' + c + "</button>"; }).join("") +
-        '</div><span class="meta">Ujian terpilih: <b>' + H.esc(curExTitle) + "</b> (" + H.esc(curSubj) + ")</span></div></div>" +
-        '<h2>Dua File Ekspor Excel Terpisah (Baseline §5.12 &amp; D-20)</h2>' +
-        '<p class="meta" style="margin:0 0 10px">Guru mengunduh kedua file secara terpisah sesuai kebutuhan. Mengunduh file ekspor <b>tidak menghapus hasil ujian</b> atau mengubah data yang tersimpan di sistem. Kop berkas memuat identitas institusi <b>' + H.esc(S.schoolName) + "</b> dan produk <b>" + H.esc(S.appName) + "</b> secara terpisah (D-03).</p>" +
-        '<div class="grid2">' +
-        '<div class="panel" id="exp-file-1"><h3 style="margin:0 0 4px;font-size:14.5px">File 1 — Rekap nilai siswa</h3><p class="meta" style="margin:0 0 10px">Kolom wajib baseline: <code>Nama</code>, <code>Kelas</code>, <code>Pelajaran</code>, <code>Nilai</code>.</p>' + rekapPreview +
-        '<div class="row act-btns" style="margin-top:12px"><button type="button" class="btn primary" id="btnExpRekap" onclick="A.expRun(\'rekap\')" data-online>Unduh Rekap Nilai (.csv)</button></div></div>' +
-        '<div class="panel" id="exp-file-2"><h3 style="margin:0 0 4px;font-size:14.5px">File 2 — Rincian jawaban siswa</h3><p class="meta" style="margin:0 0 10px">Kolom wajib baseline: <code>Nama</code>, <code>No. soal</code>, <code>Jawaban siswa</code>, <code>Kunci</code>.</p>' + rincianPreview +
-        '<div class="row act-btns" style="margin-top:12px"><button type="button" class="btn primary" id="btnExpRincian" onclick="A.expRun(\'rincian\')" data-online>Unduh Rincian Jawaban (.csv)</button></div></div>' +
-        "</div>" +
-        '<div id="exs" class="note tone-neutral" role="status" style="margin:4px 0 18px">Pilih salah satu tombol unduh di atas untuk mengunduh berkas Excel terpisah untuk <b>Kelas ' + curCls + " — " + H.esc(curExTitle) + "</b>.</div>" +
-        "<h2>Status Publikasi Hasil per Kelas &amp; Ujian</h2>" + H.table(["Kelas", "Ujian", "Kelengkapan Pemeriksaan", "Status Publikasi", "Aksi"], rows) +
-        H.openNote("OQ-18 / OQ-12", "Kewenangan siapa yang berwenang memublikasikan hasil serta apakah Nilai Sementara Otomatis boleh dipublikasikan sebelum pemeriksaan manual selesai belum ditetapkan. Varian P-2 hanya keputusan tata letak halaman.");
+
+      var listContent = unpubRows.length
+        ? H.table(["Ujian", "Kelas", "Status Pemeriksaan", "Status Publikasi", "Aksi"], unpubRows)
+        : '<div class="center"><h3>Semua hasil ujian sudah dipublikasikan.</h3><p>Tidak ada ujian lintas kelas yang menunggu publikasi saat ini.</p></div>';
+
+      return H.head("W17", "Publikasi Hasil", "Daftar ujian lintas kelas yang hasilnya belum dipublikasikan ke siswa " + H.sample()) +
+        '<p class="meta" style="margin:0 0 12px">Pilih <b>Buka detail ujian</b> untuk memeriksa nilai akhir siswa lalu memublikasikan hasil melalui tombol <b>Publikasi hasil</b> pada ujian terkait (status simulasi prototipe).</p>' +
+        listContent +
+        H.openNote("OQ-18 / OQ-12", "Kewenangan siapa yang berwenang memublikasikan hasil serta apakah Nilai Sementara Otomatis boleh dipublikasikan sebelum pemeriksaan manual selesai belum ditetapkan.");
     })
   });
-  A.expRun = function (kind) {
-    var curCls = (S.mon && S.mon.cls) || expCls || "4A";
-    var curExTitle = curCls === "5A" ? "Ulangan IPAS Siklus Air" : curCls === "3A" ? "Evaluasi Bahasa Indonesia" : "Latihan Matematika Bab Pecahan";
-    var curSubj = curCls === "5A" ? "IPAS" : curCls === "3A" ? "Bahasa Indonesia" : "Matematika";
+  A.expRun = function (kind, examId, clsArg) {
+    var curCls = clsArg || (S.mon && S.mon.cls) || expCls || "4A";
+    var exObj = null;
+    if (examId && S.exams) {
+      exObj = S.exams.filter(function (x) { return x.id === examId; })[0];
+    }
+    var curExTitle = exObj ? exObj.title : (curCls === "5A" ? "Ulangan IPAS Siklus Air" : curCls === "3A" ? "Evaluasi Bahasa Indonesia" : "Latihan Matematika Bab Pecahan");
+    var curSubj = exObj ? (exObj.subject || "Mata Pelajaran") : (curCls === "5A" ? "IPAS" : curCls === "3A" ? "Bahasa Indonesia" : "Matematika");
     if (!S.online) {
       var sErr = document.getElementById("exs");
       if (sErr) {
@@ -639,7 +669,7 @@
         ["Nama", "Kelas", "Pelajaran", "Nilai"],
         ["Siswa Contoh B", curCls, curSubj, "85"],
         ["Siswa Contoh A", curCls, curSubj, "Belum final (menunggu pemeriksaan)"],
-        ["Siswa Contoh D", curCls, curSubj, "Belum final (menunggu keputusan Guru)"]
+        ["Siswa Contoh D", curCls, curSubj, "Belum final (menunggu pemeriksaan)"]
       ];
     } else {
       filename = "Rincian_Jawaban_" + curCls + "_" + curSubj.replace(/\s+/g, "_") + ".csv";
@@ -677,7 +707,7 @@
       s.className = "note tone-positive";
       s.innerHTML = "<b>BERKAS BERHASIL DIUNDUH:</b> Mengunduh berkas <b>" + filename + "</b> (" + label + ") ke perangkat Anda. Data hasil ujian tetap aman tersimpan di sistem.";
     }
-    A.toast("Berhasil mengunduh " + filename);
+    A.toast("Berhasil mengunduh " + filename + " (" + curExTitle + ")");
   };
   A.pubDlg = function (c) {
     A.modal("Publikasikan Hasil Ujian Kelas " + c + "?", "<p style='margin-top:0'>Ringkasan kelengkapan saat ini: Perlu Diperiksa <b class='num'>2</b> · Terlambat menunggu keputusan <b class='num'>1</b> · Nilai Akhir selesai <b class='num'>24</b> dari <b class='num'>27</b>.</p>" + H.openNote("OQ-18", "Bentuk hasil yang akan tampil pada aplikasi Android siswa (H-1 hanya konfirmasi, H-2 nilai sementara berlabel, atau H-3 nilai akhir) mengikuti keputusan kebijakan nanti.") + '<p class="meta" style="margin-bottom:0">Konfirmasi di bawah hanya mengubah penanda di memori simulasi.</p>',

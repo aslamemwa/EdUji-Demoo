@@ -1,7 +1,7 @@
 # AI HANDOFF — LAPORAN KONDISI TERKINI PROYEK EDUEXAM
 **Dokumen Serah Terima Antar-Akun AI / Laporan Status Faktual Terverifikasi**
 
-- **Tanggal & Waktu Pembaruan:** 2026-10-26 22:40 WITA (UTC+8)
+- **Tanggal & Waktu Pembaruan:** 2026-10-28 10:12 WITA (UTC+8)
 - **Status Tahap Proyek:** **STAGE 3: REVISI & PENYEMPURNAAN FRONTEND PROTOTIPE** *(DILARANG MEMULAI STAGE 4)*
 - **Sumber Kebenaran Mutlak:** [`PROJECT_BASELINE.md`](../PROJECT_BASELINE.md) *(Ukuran: 31.455 byte, 0 diff — DILARANG DIUBAH)*
 - **Dokumen Spesifikasi Inti:** [`docs/PRD.md`](PRD.md) *(Ukuran: 19.190 byte, 0 diff — DILARANG DIUBAH)*
@@ -15,7 +15,7 @@
 
 1. **PROYEK MASIH STAGE 3:** Dilarang memulai Stage 4. Dilarang menulis skema database SQL produksi, migration, backend API (Express/NestJS/FastAPI), otentikasi server JWT, atau sinkronisasi produksi.
 2. **ZERO DIFF PADA BASELINE & PRD:** File `PROJECT_BASELINE.md` dan `docs/PRD.md` adalah kontrak terkunci. Jangan memodifikasi satu karakter pun pada kedua dokumen tersebut.
-3. **DILARANG MERESET / MENGHAPUS PERUBAHAN KERJA:** Seluruh perubahan di direktori `prototype/` adalah hasil implementasi teruji (210 pengujian lulus). Dilarang melakukan `git reset --hard`, `git checkout .`, `git clean -fd`, atau membuang modifikasi yang ada di working tree.
+3. **DILARANG MERESET / MENGHAPUS PERUBAHAN KERJA:** Seluruh perubahan di direktori `prototype/` adalah hasil implementasi teruji (245 pengujian lulus). Dilarang melakukan `git reset --hard`, `git checkout .`, `git clean -fd`, atau membuang modifikasi yang ada di working tree.
 4. **PEMISAHAN IDENTITAS:** `appName` ("EduExam", fallback "EdUji") dan `schoolName` ("SDIT Al-Farih", zona waktu `Asia/Makassar` WITA) wajib dipisahkan di seluruh teks, komponen UI, notifikasi, dan ekspor.
 5. **DOKUMENTASI WAJIB DIPERBARUI:** Setiap unit pekerjaan selesai wajib dicatat di `docs/AI_PROJECT_STATE.md` dan `docs/AI_WORKLOG.md`.
 
@@ -25,9 +25,17 @@
 
 ### A. SUDAH DIVERIFIKASI (`TERVERIFIKASI` melalui Kode & Pengujian Browser Nyata)
 
-Seluruh poin berikut telah diimplementasikan pada kode prototipe di direktori `prototype/` dan diverifikasi dengan suite pengujian otomatis (`prototype/tests/run-tests.ps1`) di Microsoft Edge Headless dengan hasil **227/227 LULUS (0 Gagal, 0 Tidak Dapat Diuji, 0 JavaScript Error)**:
+Seluruh poin berikut telah diimplementasikan pada kode prototipe di direktori `prototype/` dan diverifikasi dengan suite pengujian otomatis (`prototype/tests/run-tests.ps1`) di Microsoft Edge Headless dengan hasil **245/245 LULUS (0 Gagal, 0 Tidak Dapat Diuji, 0 JavaScript Error)**:
 
-1. **Dashboard Guru (`#/dashboard`, `W05`):**
+1. **Panel Detail Siswa, Penilaian Biner Benar/Salah, & Filter In-Place `Tampilkan` Siswa Belum Diperiksa (`#/monitoring`):**
+   - Panel Detail Siswa (`#stuDetailOverlay` / `.stu-detail-panel`) terbuka saat tombol `Detail` diklik pada tab `Nilai dan hasil`.
+   - Seluruh soal ketikan (isian singkat & esai) memiliki tombol **Benar** dan **Salah** langsung di bawah jawaban siswa (tanpa input angka / tombol Simpan nilai dan tanpa angka nomor soal di atas kartu), menggunakan identitas soal (`data-qid`), serta memperbarui `Nilai sementara` dan `Belum diperiksa: X soal` secara real-time tanpa menambah poin dua kali.
+   - Pada tab `Nilai dan hasil` (`m.tab === "results"`), bagian indikator *Belum diperiksa* di atas tabel menampilkan `<N> siswa belum diperiksa · Masih ada jawaban yang perlu dinilai guru` beserta tombol **Tampilkan** (`A.showUngradedStudents(e.id, m.cls)`) yang menyaring baris tabel di tempat (`S.mon.onlyUngraded = true`) tanpa berpindah halaman, serta tombol **Tampilkan semua (`<total_siswa>`)** (`A.showAllStudents()`).
+   - Saat guru menilai seluruh soal isian/esai seorang siswa hingga tuntas, angka `ungradedStudents` otomatis berkurang (`2` → `1` → `0`). Ketika `ungradedStudents === 0`, filter otomatis dimatikan (`m.onlyUngraded = false`), tombol **Tampilkan** menghilang, dan indikator menampilkan `0 siswa belum diperiksa · Semua jawaban telah diperiksa`.
+   - Konsistensi 3 status ujian (**`Belum dimulai`**, **`Sedang berlangsung`**, **`Selesai`**) dengan ikon SVG kecil (`lockClosed`, `clock`, `circleCheck`) diterapkan seragam pada Admin, Guru, dan Siswa (`A04`), terpisah dari status pengerjaan siswa individu (`Belum mulai`, `Sedang mengerjakan`, `Sudah dikirim`).
+   - Dokumen laporan teknis lengkap: [`docs/STAGE_3_REVISION_GRADING_PANEL_REPORT.md`](STAGE_3_REVISION_GRADING_PANEL_REPORT.md).
+
+2. **Dashboard Guru (`#/dashboard`, `W05`):**
    - Bagian *collapsible* `Perlu ditindaklanjuti` dan `Ujian saya` dimulai dalam keadaan tertutup (`collapsed` / `aria-expanded="false"`) saat halaman pertama dibuka.
    - `Ujian saya` difilter secara ketat hanya menampilkan ujian aktif (`OPEN`) milik Guru, dikelompokkan per Kelas (`Kelas 3A`, `Kelas 4A`, `Kelas 4B`, `Kelas 5A`, `Kelas 5B`).
    - Draf ujian (`DRAFT`) dan ujian mendatang (`NOT_OPEN`) dipindahkan ke halaman Ujian dan Soal (`#/exams`).
