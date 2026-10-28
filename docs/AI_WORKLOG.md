@@ -4,6 +4,20 @@ Dokumen ini mencatat riwayat pekerjaan proyek **EduExam** secara kronologis dan 
 
 ---
 
+## [2026-10-28 11:42 WITA] — Pembersihan Keterangan Mode Pemantauan Admin pada Tab Nilai dan Hasil (`249/249 LULUS`)
+
+- **Tujuan Pekerjaan:**
+  - Menghapus teks keterangan redundan `Mode pemantauan Admin: publikasi dan ekspor hasil dikelola oleh Guru.` pada baris atas tab *Nilai dan hasil* (`#/monitoring` — mode Admin) di `prototype/web/pages-3.js` (baris 1343) sesuai koreksi visual pengguna.
+  - Memastikan antarmuka baris atas hasil (`.res-top-bar`) pada mode Admin bersih dan proporsional.
+- **File yang Dimodifikasi (`TERVERIFIKASI`):**
+  - `prototype/web/pages-3.js`: Menghapus elemen `<span class="meta">Mode pemantauan Admin: publikasi dan ekspor hasil dikelola oleh Guru.</span>` pada `topResultsBar` mode Admin.
+- **Pengujian yang Dilakukan (`TERVERIFIKASI`):**
+  - Microsoft Edge Headless (`prototype/tests/run-tests.ps1`): **`RINGKASAN: 249 pengujian | LULUS 249 | GAGAL 0 | TIDAK DAPAT DIUJI 0`** (0 error JS, 0 horizontal overflow pada 320px–1440px).
+- **Integritas Dokumen Baseline:**
+  - `PROJECT_BASELINE.md` (31.455 byte, 0 diff) dan `docs/PRD.md` (19.190 byte, 0 diff) **100% utuh**.
+
+---
+
 ## [2026-10-28 11:35 WITA] — Penyederhanaan Indikator Status Siswa Belum Diperiksa pada Tab Nilai dan Hasil (`249/249 LULUS`)
 
 - **Tujuan Pekerjaan:**

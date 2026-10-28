@@ -1340,7 +1340,7 @@
               '<span class="st st-positive"><span class="st-ic">' + H.icon("circleCheck") + '</span><span class="st-tx">Semua jawaban telah diperiksa</span></span>' +
             '</span>';
         var topResultsBar = ad
-          ? '<div class="ses-card res-top-bar"><div class="ses-info">' + ungradedStatusHtml + '<span>Hasil untuk siswa: <b>' + pubLabel + '</b></span><span class="meta">Mode pemantauan Admin: publikasi dan ekspor hasil dikelola oleh Guru.</span></div></div>'
+          ? '<div class="ses-card res-top-bar"><div class="ses-info">' + ungradedStatusHtml + '<span>Hasil untuk siswa: <b>' + pubLabel + '</b></span></div></div>'
           : '<div class="ses-card res-top-bar"><div class="ses-info">' + ungradedStatusHtml + '<span>Hasil untuk siswa (Kelas ' + esc(m.cls) + '): <b>' + pubLabel + '</b></span></div><div class="act-group">' +
             '<button type="button" class="btn primary" id="btnPubExam" onclick="A.pubExamNow(\'' + e.id + '\',\'' + m.cls + '\')">' + (isPub ? "Publikasi hasil (Terpublikasi)" : "Publikasi hasil") + '</button>' +
             '<button type="button" class="btn ghost" id="btnDownloadRekap" onclick="A.expRun(\'rekap\',\'' + e.id + '\',\'' + m.cls + '\')">Unduh rekap nilai (Excel)</button>' +
