@@ -4,6 +4,28 @@ Dokumen ini mencatat riwayat pekerjaan proyek **EduExam** secara kronologis dan 
 
 ---
 
+## [2026-10-28 11:15 WITA] — Peringatan Konfirmasi Modal Saat Publikasi Hasil (`A.pubExamNow`) dengan Siswa Belum Diperiksa (`249/249 LULUS`)
+
+- **Tujuan Pekerjaan:**
+  - Menambahkan dialog konfirmasi modal peringatan saat guru mengeklik tombol **Publikasi hasil** (`A.pubExamNow`) apabila masih terdapat siswa yang belum diperiksa (`ungradedStudents > 0`):
+    1. **Logika Modal Peringatan pada `A.pubExamNow` (`prototype/web/pages-3.js`):**
+       - Memeriksa statistik `ungradedStudents` melalui `S.examClsStats(e.id, c)`.
+       - Jika `ungradedStudents > 0` dan pemanggilan belum dikonfirmasi (`!force`), menampilkan dialog modal (`A.modal`) dengan judul `"Publikasikan Hasil Ujian?"`, rincian jumlah siswa yang belum diperiksa pada ujian & kelas terkait, dan pertanyaan: *"Apakah Anda tetap ingin memublikasikan hasil sekarang?"*.
+       - Menyediakan tombol aksi **Batal** (`A.close()`) dan **Ya, tetap publikasikan** (`A.close(); A.pubExamNow(e.id, c, true)`).
+       - Menjaga status publikasi tetap `false` jika guru membatalkan (`Batal` atau tombol Escape/klik backdrop).
+       - Menandai ujian dipublikasikan di memori prototipe (`S.setPublished(e.id, c, true)`) jika guru menyetujui (`Ya, tetap publikasikan`) atau jika sejak awal seluruh siswa telah selesai diperiksa (`ungradedStudents === 0`, tanpa memunculkan modal peringatan).
+    2. **Pengujian Otomatis (`prototype/tests/stage3-tests.html`):**
+       - Menambahkan asersi pengujian 3h, 3i, 3j, dan 3k pada suite `tKonsistensiStatusUjian` untuk memvalidasi kemunculan modal peringatan, pembatalan publikasi, konfirmasi publikasi paksa saat masih ada siswa belum diperiksa, dan publikasi langsung tanpa dialog saat `0 siswa belum diperiksa`.
+- **File yang Dimodifikasi (`TERVERIFIKASI`):**
+  - `prototype/web/pages-3.js`: Penambahan parameter `force`, pengecekan `stats.ungradedStudents > 0`, pemanggilan modal peringatan konfirmasi, dan tombol `Batal` / `Ya, tetap publikasikan` pada `A.pubExamNow`.
+  - `prototype/tests/stage3-tests.html`: Penambahan asersi skenario 3h, 3i, 3j, dan 3k pada suite `tKonsistensiStatusUjian`.
+- **Pengujian yang Dilakukan (`TERVERIFIKASI`):**
+  - Microsoft Edge Headless (`prototype/tests/run-tests.ps1`): **`RINGKASAN: 249 pengujian | LULUS 249 | GAGAL 0 | TIDAK DAPAT DIUJI 0`** (0 error JS, 0 horizontal overflow pada 320px–1440px).
+- **Integritas Dokumen Baseline:**
+  - `PROJECT_BASELINE.md` (31.455 byte, 0 diff) dan `docs/PRD.md` (19.190 byte, 0 diff) **100% utuh**.
+
+---
+
 ## [2026-10-28 10:12 WITA] — Tombol Filter "Tampilkan" Siswa Belum Diperiksa pada Tab Nilai dan Hasil (#/monitoring) & Konsistensi Status Ujian (`245/245 LULUS`)
 
 - **Tujuan Pekerjaan:**

@@ -1227,10 +1227,21 @@
     return { submitted: sub.length, ungradedStudents: ungraded };
   };
 
-  A.pubExamNow = function (examId, cls) {
+  A.pubExamNow = function (examId, cls, force) {
     var e = exById(examId || (S.mon && S.mon.exam));
     var c = cls || (S.mon && S.mon.cls);
     if (!e || !c) return;
+    var stats = S.examClsStats ? S.examClsStats(e.id, c) : { ungradedStudents: 0 };
+    if (!force && stats.ungradedStudents > 0) {
+      A.modal(
+        "Publikasikan Hasil Ujian?",
+        "<p style='margin-top:0'>Masih ada <b class='num'>" + stats.ungradedStudents + "</b> siswa yang belum diperiksa pada ujian <b>" + esc(e.title) + "</b> (Kelas " + esc(c) + ").</p>" +
+        "<p class='meta' style='margin-bottom:0'>Apakah Anda tetap ingin memublikasikan hasil sekarang?</p>",
+        '<button type="button" class="btn" onclick="A.close()">Batal</button>' +
+        '<button type="button" class="btn primary" onclick="A.close();A.pubExamNow(\'' + e.id + '\',\'' + c + '\',true)">Ya, tetap publikasikan</button>'
+      );
+      return;
+    }
     S.setPublished(e.id, c, true);
     H.render();
     A.toast("SIMULASI: Hasil " + e.title + " untuk Kelas " + c + " ditandai dipublikasikan di memori prototipe.");

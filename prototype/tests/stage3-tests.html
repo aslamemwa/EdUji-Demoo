@@ -1144,6 +1144,33 @@ async function tKonsistensiStatusUjian() {
     rowsInTabFiltered.some(function (r) { return /Siswa Contoh G/.test(r); }) &&
     !rowsInTabFiltered.some(function (r) { return /Siswa Contoh H/.test(r); }));
 
+  // Klik 'Publikasi hasil' saat masih ada 2 siswa belum diperiksa memunculkan modal peringatan konfirmasi
+  q(app, "#btnPubExam").click();
+  await wait(30);
+  var dlgPubWarn = q(app, "#layer .dlg");
+  ok(G, "3h. Klik 'Publikasi hasil' saat masih ada 2 siswa belum diperiksa menampilkan modal peringatan dengan jumlah siswa belum diperiksa dan pilihan Batal / Ya, tetap publikasikan",
+    !!dlgPubWarn && /2\s*siswa/.test(dlgPubWarn.innerText) && /belum diperiksa/.test(dlgPubWarn.innerText) &&
+    /tetap ingin memublikasikan/i.test(dlgPubWarn.innerText) &&
+    !!btnByText(app, "Batal", "#layer") && !!btnByText(app, "Ya, tetap publikasikan", "#layer"));
+
+  // Klik 'Batal' menutup dialog tanpa memublikasikan hasil ujian
+  await click(app, "Batal", "#layer");
+  ok(G, "3i. Klik 'Batal' pada modal konfirmasi publikasi menutup dialog tanpa memublikasikan hasil ujian",
+    !q(app, "#layer .dlg") && app.S.isPublished("e2", "5A") === false);
+
+  // Klik 'Ya, tetap publikasikan' memublikasikan hasil meskipun masih ada siswa belum diperiksa
+  q(app, "#btnPubExam").click();
+  await wait(30);
+  await click(app, "Ya, tetap publikasikan", "#layer");
+  ok(G, "3j. Klik 'Ya, tetap publikasikan' pada modal konfirmasi publikasi tetap memublikasikan hasil ujian di memori simulasi",
+    !q(app, "#layer .dlg") && app.S.isPublished("e2", "5A") === true &&
+    /Dipublikasikan \(simulasi\)/.test(q(app, "#main .res-top-bar").innerText));
+
+  // Kembalikan status publikasi ke false untuk melanjutkan skenario pengujian berikutnya
+  app.S.setPublished("e2", "5A", false);
+  app.win.WebApp.H.render();
+  await wait(30);
+
   // Nilai seluruh soal ketikan Siswa Contoh D di Panel Detail Siswa -> sisa berkurang dari 2 menjadi 1
   await click(app, "Detail", "#main table");
   ["e2-q11", "e2-q12", "e2-q13", "e2-q14", "e2-q15"].forEach(function (qid) {
@@ -1173,6 +1200,13 @@ async function tKonsistensiStatusUjian() {
     rowsAfterAllDone.length === 3 &&
     /0\s*siswa belum diperiksa/.test(topBarAllDoneTxt) &&
     /Semua jawaban telah diperiksa/.test(topBarAllDoneTxt));
+
+  // Saat seluruh siswa selesai diperiksa (0 siswa belum diperiksa), klik Publikasi hasil langsung memublikasikan tanpa modal peringatan
+  q(app, "#btnPubExam").click();
+  await wait(30);
+  ok(G, "3k. Saat seluruh siswa telah diperiksa (0 siswa belum diperiksa), klik Publikasi hasil langsung memublikasikan tanpa menampilkan modal peringatan",
+    !q(app, "#layer .dlg") && app.S.isPublished("e2", "5A") === true &&
+    /Dipublikasikan \(simulasi\)/.test(q(app, "#main .res-top-bar").innerText));
 
   // Buka ujian yang sejak awal 0 siswa belum diperiksa (Kelas 3A -> Evaluasi Bahasa Indonesia)
   app.A.monCls("3A"); await wait(30);
