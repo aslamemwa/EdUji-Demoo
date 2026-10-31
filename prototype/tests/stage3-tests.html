@@ -202,7 +202,7 @@ async function tAdmin() {
   var mt = main(a);
   ok(G, "Kelas 4B: ujian siap Guru tampil dengan judul, tanpa memilih mata pelajaran", /Latihan Matematika Bab Pecahan/.test(mt) && !/Mata pelajaran/i.test(mt));
   ok(G, "Ujian draf tidak bisa diatur dan dijelaskan", /Belum bisa diatur/.test(mt) && /Kuis Perkalian/.test(mt) && !a.doc.querySelector("input[aria-label='Pilih Kuis Perkalian (draf)']"));
-  ok(G, "Tidak ada kontrol jadwal otomatis; catatan OQ-16 ditampilkan", /OQ-16/.test(mt) && !/jadwalkan/i.test(mt));
+  ok(G, "Kontrol jadwal otomatis tersedia pada pengaturan akses; catatan OQ-16 telah dihapus", !/OQ-16/.test(mt) && /Atur jadwal/i.test(mt));
   var e1 = a.S.exams[a.S.exams.length - 4] && a.S.exams.filter(function (e) { return e.id === "e1"; })[0];
   // batalkan
   await click(a, "Buka akses", "#main table");
@@ -342,7 +342,7 @@ async function tStatus() {
   // label sumbu tetap benar
   var a2 = await openApp(1366, 768); var B = a2.win.WebApp.H.B;
   var txt = function (h) { var d = a2.doc.createElement("div"); d.innerHTML = h; return d.textContent.trim(); };
-  ok(G, "Label status ujian konsisten: Belum dimulai / Sedang berlangsung / Selesai", [B.access("NOT_OPEN"), B.access("OPEN"), B.access("ACCESS_CLOSED"), B.access("COMPLETED")].map(txt).join("|") === "Belum dimulai|Sedang berlangsung|Selesai|Selesai");
+  ok(G, "Label status ujian konsisten: Belum dimulai / Sedang berlangsung / Akses Ditutup / Selesai", [B.access("NOT_OPEN"), B.access("OPEN"), B.access("ACCESS_CLOSED"), B.access("COMPLETED")].map(txt).join("|") === "Belum dimulai|Sedang berlangsung|Akses Ditutup|Selesai");
   ok(G, "Label percobaan siswa terpisah dari akses: Belum mulai / Sedang mengerjakan / Sudah dikirim", [B.attempt("NONE"), B.attempt("IN_PROGRESS"), B.attempt("SUBMITTED")].map(txt).join("|") === "Belum mulai|Sedang mengerjakan|Sudah dikirim");
 }
 
@@ -1043,10 +1043,10 @@ async function tKonsistensiStatusUjian() {
   var stOpen = B.access("OPEN");
   var stClosed = B.access("ACCESS_CLOSED");
   var stCompleted = B.access("COMPLETED");
-  ok(G, "1. Status ujian memakai ikon SVG proyek yang sesuai: gembok untuk 'Belum dimulai', jam untuk 'Sedang berlangsung', centang untuk 'Selesai'",
+  ok(G, "1. Status ujian memakai ikon SVG proyek yang sesuai: gembok untuk 'Belum dimulai' & 'Akses Ditutup', jam untuk 'Sedang berlangsung', centang untuk 'Selesai'",
     /Belum dimulai/.test(stNotOpen) && /<rect width="18" height="11"/.test(stNotOpen) &&
     /Sedang berlangsung/.test(stOpen) && /<path d="M12 6v6l4 2"\/>/.test(stOpen) &&
-    /Selesai/.test(stClosed) && /<path d="m9 12 2 2 4-4"\/>/.test(stClosed) &&
+    /Akses Ditutup/.test(stClosed) && /<rect width="18" height="11"/.test(stClosed) &&
     /Selesai/.test(stCompleted) && /<path d="m9 12 2 2 4-4"\/>/.test(stCompleted));
 
   // 2. Konsistensi status antara Admin, Guru, dan Siswa saat ujian ditutup (Belum dimulai), dibuka (Sedang berlangsung), dan selesai (Selesai)
@@ -1096,16 +1096,16 @@ async function tKonsistensiStatusUjian() {
 
   stuApp.D.pickCls(4); stuApp.D.pickGrp("B"); await wait(30);
   var stu4BDone = scrText(stuApp);
-  ok(G, "2d. Saat ujian ditutup/selesai, status berubah menjadi 'Selesai' secara konsisten di Admin, Guru, dan Siswa tanpa mencampur status pengerjaan siswa individu",
-    /Selesai/.test(adm4BDone) && /Selesai/.test(tchMon4BDone) && /Selesai/.test(stu4BDone));
+  ok(G, "2d. Saat ujian ditutup, status berubah menjadi 'Akses Ditutup' secara konsisten di Admin, Guru, dan Siswa tanpa mencampur status pengerjaan siswa individu",
+    /Akses Ditutup/.test(adm4BDone) && /Akses Ditutup/.test(tchMon4BDone) && /Akses Ditutup/.test(stu4BDone));
 
   // 3. Hasil dan Penilaian: informasi '2 siswa belum diperiksa' beserta aksi 'Tampilkan'
   await go(app, "/monitoring");
   await click(app, "Kelas 5A", ".chips");
   var mon5AListTxt = main(app);
   var tampilkanBtnInList = q(app, "#main .mon-ungraded-row button");
-  ok(G, "3a. Pada Hasil dan Penilaian setelah memilih Kelas 5A, daftar ujian menampilkan status ujian ('Selesai') dengan ikon kecil serta informasi '2 siswa belum diperiksa' beserta tombol 'Tampilkan'",
-    /Ulangan IPAS Siklus Air/.test(mon5AListTxt) && /Selesai/.test(mon5AListTxt) &&
+  ok(G, "3a. Pada Hasil dan Penilaian setelah memilih Kelas 5A, daftar ujian menampilkan status ujian ('Akses Ditutup') dengan ikon kecil serta informasi '2 siswa belum diperiksa' beserta tombol 'Tampilkan'",
+    /Ulangan IPAS Siklus Air/.test(mon5AListTxt) && /Akses Ditutup/.test(mon5AListTxt) &&
     /2\s*siswa belum diperiksa/.test(mon5AListTxt) && !!tampilkanBtnInList && /Tampilkan/.test(tampilkanBtnInList.textContent));
 
   // Klik tombol 'Tampilkan' pada daftar ujian Kelas 5A

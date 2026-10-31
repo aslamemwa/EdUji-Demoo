@@ -130,7 +130,7 @@
       var m = {
         NOT_OPEN: ["neutral", ICONS.lockClosed, "Belum dimulai"],
         OPEN: ["positive", ICONS.clock, "Sedang berlangsung"],
-        ACCESS_CLOSED: ["info", ICONS.circleCheck, "Selesai"],
+        ACCESS_CLOSED: ["caution", ICONS.lockClosed, "Akses Ditutup"],
         COMPLETED: ["info", ICONS.circleCheck, "Selesai"]
       }[k] || ["neutral", ICONS.lockClosed, "Belum dimulai"];
       return st(m[0], m[1], m[2]);

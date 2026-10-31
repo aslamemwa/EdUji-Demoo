@@ -191,7 +191,7 @@
         [
           "<b>Siswa Contoh D</b><div class=\"meta\">Kelas 5A · Ulangan IPAS Siklus Air</div>",
           '<span class="num">Ke-1</span>',
-          '<span class="num">60 / 100</span> <span class="meta">(Nilai otomatis)</span>',
+          '<span class="num">60 / 100</span> <span class="meta">(Nilai sementara otomatis)</span>',
           dPend > 0 ? H.B.review("NEEDS_REVIEW", '<span class="num">' + dPend + "</span>") : H.B.review("DONE"),
           dScore === null ? '<span class="meta">Belum Final (menunggu pemeriksaan)</span>' : '<b class="num">' + dScore + ' / 100</b> <span class="meta">(Nilai Akhir)</span>',
           '<div class="td-acts">' + (S.role === "teacher" ? '<button class="btn ' + (dPend > 0 ? "primary" : "ghost") + '" onclick="A.openGradeStudent(\'Siswa Contoh D\')">' + (dPend > 0 ? "Beri nilai" : "Ubah nilai") + "</button>" : "") + '<button class="btn ghost" onclick="A.openDetailStudent(\'Siswa Contoh D\')">Lihat Detail</button></div>',
@@ -200,7 +200,7 @@
         [
           "<b>Siswa Contoh G</b><div class=\"meta\">Kelas 5A · Ulangan IPAS Siklus Air</div>",
           '<span class="num">Ke-1</span>',
-          '<span class="num">55 / 100</span> <span class="meta">(Nilai otomatis)</span>',
+          '<span class="num">55 / 100</span> <span class="meta">(Nilai sementara otomatis)</span>',
           gPend > 0 ? H.B.review("NEEDS_REVIEW", '<span class="num">' + gPend + "</span>") : H.B.review("DONE"),
           gScore === null ? '<span class="meta">Belum Final (menunggu pemeriksaan)</span>' : '<b class="num">' + gScore + ' / 100</b> <span class="meta">(Nilai Akhir)</span>',
           '<div class="td-acts">' + (S.role === "teacher" ? '<button class="btn ' + (gPend > 0 ? "primary" : "ghost") + '" onclick="A.openGradeStudent(\'Siswa Contoh G\')">' + (gPend > 0 ? "Beri nilai" : "Ubah nilai") + "</button>" : "") + '<button class="btn ghost" onclick="A.openDetailStudent(\'Siswa Contoh G\')">Lihat Detail</button></div>',
@@ -209,7 +209,7 @@
         [
           "<b>Siswa Contoh H</b><div class=\"meta\">Kelas 5A · Ulangan IPAS Siklus Air</div>",
           '<span class="num">Ke-1</span>',
-          '<span class="num">75 / 100</span> <span class="meta">(Nilai otomatis)</span>',
+          '<span class="num">75 / 100</span> <span class="meta">(Nilai sementara otomatis)</span>',
           H.B.review("DONE"),
           '<b class="num">90 / 100</b> <span class="meta">(Nilai Akhir)</span>',
           '<div class="td-acts"><button class="btn ghost" onclick="A.openDetailStudent(\'Siswa Contoh H\')">Lihat Detail</button></div>',
@@ -218,7 +218,7 @@
         [
           "<b>Siswa Contoh B</b><div class=\"meta\">Kelas 4A · Latihan Matematika Bab Pecahan</div>",
           '<span class="num">Ke-1</span>',
-          '<span class="num">85 / 100</span> <span class="meta">(Nilai otomatis)</span>',
+          '<span class="num">85 / 100</span> <span class="meta">(Nilai sementara otomatis)</span>',
           H.B.review("AUTO"),
           '<b class="num">85 / 100</b> <span class="meta">(Nilai Akhir)</span>',
           '<div class="td-acts"><button class="btn ghost" onclick="A.openDetailStudent(\'Siswa Contoh B\')">Lihat Detail</button></div>',
@@ -227,13 +227,14 @@
         [
           "<b>Siswa Contoh C</b><div class=\"meta\">Kelas 4A · Latihan Matematika Bab Pecahan</div>",
           '<span class="num">Ke-2</span> ' + tone("info", "Remedial"),
-          '<span class="num">90 / 100</span> <span class="meta">(Nilai otomatis)</span>',
+          '<span class="num">90 / 100</span> <span class="meta">(Nilai sementara otomatis)</span>',
           H.B.review("AUTO"),
           '<b class="num">90 / 100</b> <span class="meta">(Nilai Akhir)</span>',
           '<div class="td-acts"><button class="btn ghost" onclick="A.openDetailStudent(\'Siswa Contoh B\')">Lihat Detail</button></div>',
           "rem"
         ]
       ];
+      all = all.filter(function (r) { var m = /<b>([^<]*)<\/b>.*Kelas (\w+)/.exec(r[0]); return !(m && S.delStu && S.delStu[m[1] + "|" + m[2]]); });
       var rows = all.filter(function (r) { return rf === "Semua" || r[6] === rf; });
       var totalPend = S.grading.items.filter(function (x) { return x.status === "NEEDS_REVIEW"; }).length;
       var totalDone = S.grading.items.filter(function (x) { return x.status === "DONE"; }).length;
@@ -740,9 +741,8 @@
     render: R(function (S, H) {
       return H.head("W18", "Beri Izin Remedial", "Urutan alur baseline §9: pilih kelas → pilih siswa roster → pilih ujian → konfigurasi izin → tinjau ringkasan", H.btn("← Kembali ke Daftar", "", "A.go('/remedial')")) +
         '<div class="panel">' +
-        '<div class="grid2"><div><label class="f" for="rc" style="margin-top:0"><span class="stepno">1</span><b>Pilih Kelompok Kelas</b></label><select id="rc" style="width:100%" onchange="A.rSum()"><option>4A</option><option>4B</option><option>5A</option><option>5B</option></select></div>' +
-        '<div><label class="f" for="rs" style="margin-top:0"><span class="stepno">2</span><b>Pilih Siswa (Satu Siswa dari Roster Admin)</b></label><select id="rs" style="width:100%" onchange="A.rSum()"><option>Siswa Contoh A</option><option>Siswa Contoh C</option><option>Siswa Kembar (penanda sementara #1)</option><option>Siswa Kembar (penanda sementara #2)</option></select></div></div>' +
-        H.openNote("OQ-31", "Mekanisme spesifik untuk membedakan dua siswa bernama sama di kelas yang sama belum ditetapkan. Penanda “#1/#2” hanya contoh visual agar form dapat diuji.") +
+        '<div class="grid2"><div><label class="f" for="rc" style="margin-top:0"><span class="stepno">1</span><b>Pilih Kelompok Kelas</b></label><select id="rc" style="width:100%" onchange="A.rCls(this.value)">' + ["4A", "4B", "5A", "5B", "3A", "3B", "6A", "6B"].map(function (c) { return "<option value=\'" + c + "\'>Kelas " + c + "</option>"; }).join("") + '</select></div>' +
+        '<div><label class="f" for="rs" style="margin-top:0"><span class="stepno">2</span><b>Pilih Siswa (Roster Admin)</b></label><select id="rs" style="width:100%" onchange="A.rSum()">' + remStuOpts("4A") + '</select></div></div>' +
         '<label class="f" for="re" style="margin-top:14px"><span class="stepno">3</span><b>Pilih Ujian</b></label><select id="re" style="width:100%;max-width:420px" onchange="A.rSum()"><option>Latihan Matematika Bab Pecahan</option><option>Ulangan IPAS Siklus Air</option></select>' +
         '<p style="margin:16px 0 6px"><span class="stepno">4</span><b>Aturan Izin &amp; Masa Berlaku</b> — Percobaan tambahan: <b class="num">+1 percobaan</b> (tetap)</p>' +
         '<div class="rem-opts">' +
@@ -754,27 +754,46 @@
         '<div class="row act-btns" style="margin-top:16px;padding-top:12px;border-top:1px solid var(--border)"><button class="btn" onclick="A.go(\'/remedial\')">Batal</button><button class="btn primary right" id="rok" onclick="A.rSave()" data-online>Konfirmasi &amp; Simpan Izin</button></div></div>';
     })
   });
+  function remStuOpts(c) {
+    var list = Sim.roster(c);
+    if (!list.length) return '<option value="">(Belum ada siswa di Kelas ' + c + ')</option>';
+    return list.map(function (s) {
+      return '<option value="' + H.esc(s.name) + '" data-sid="' + H.esc(s.sid) + '" data-uid="' + H.esc(s.uid) + '">' + H.esc(s.name) + ' (ID: ' + H.esc(s.sid) + ')</option>';
+    }).join("");
+  }
+  A.rCls = function (c) {
+    var el = document.getElementById("rs");
+    if (el) el.innerHTML = remStuOpts(c);
+    A.rSum();
+  };
   A.rSum = function () {
-    var s = document.getElementById("rs").value, e = document.getElementById("re").value, c = document.getElementById("rc").value, o = document.getElementById("ro").checked;
+    var rsEl = document.getElementById("rs");
+    var s = rsEl ? rsEl.value : "", selOpt = rsEl && rsEl.options[rsEl.selectedIndex];
+    var sid = selOpt ? selOpt.getAttribute("data-sid") : "";
+    var e = document.getElementById("re").value, c = document.getElementById("rc").value, o = document.getElementById("ro").checked;
     var until = document.querySelectorAll('input[name="rv"]')[0].checked ? "Akhir hari sekolah (" + H.lockLabel() + ")" : (document.getElementById("rt").value || "(isi tanggal/jam)");
     var dup = S.grants.some(function (g) { return g.s === s && g.e === e && g.st === "ACTIVE"; });
-    document.getElementById("rsum").innerHTML = '<dl class="kv"><dt>Siswa Target</dt><dd><b>' + H.esc(s) + "</b> (Kelas " + c + ")</dd><dt>Ujian</dt><dd>" + e + "</dd><dt>Kuota Percobaan</dt><dd class='num'>+1 percobaan baru (record terpisah)</dd><dt>Masa Berlaku</dt><dd>" + H.esc(until) + "</dd><dt>Akses Luar Jam</dt><dd>" + (o ? "Diizinkan (eksplisit)" : "Tidak diizinkan (mengikuti jam operasional)") + "</dd></dl><p class='meta' style='margin:8px 0 0'>Izin ini hanya membuka akses untuk siswa di atas dan TIDAK membuka ujian bagi siswa lain.</p>" +
+    document.getElementById("rsum").innerHTML = '<dl class="kv"><dt>Siswa Target</dt><dd><b>' + H.esc(s) + '</b> ' + (sid ? '<span class="meta mono">(ID: ' + H.esc(sid) + ')</span> ' : '') + '(Kelas ' + c + ')</dd><dt>Ujian</dt><dd>' + e + "</dd><dt>Kuota Percobaan</dt><dd class='num'>+1 percobaan baru (record terpisah)</dd><dt>Masa Berlaku</dt><dd>" + H.esc(until) + "</dd><dt>Akses Luar Jam</dt><dd>" + (o ? "Diizinkan (eksplisit)" : "Tidak diizinkan (mengikuti jam operasional)") + "</dd></dl><p class='meta' style='margin:8px 0 0'>Izin ini hanya membuka akses untuk siswa di atas dan TIDAK membuka ujian bagi siswa lain.</p>" +
       (dup ? H.info("caution", "<b>Pencegahan Izin Ganda:</b> Siswa ini sudah memiliki izin berstatus <b>Izin Aktif</b> untuk ujian tersebut. Cabut izin lama terlebih dahulu atau tinjau riwayatnya.") : "");
     document.getElementById("rok").disabled = dup || !S.online;
   };
   A.rSave = function () {
-    var s = document.getElementById("rs").value, e = document.getElementById("re").value, c = document.getElementById("rc").value;
-    S.grants.unshift({ id: "g" + Date.now(), s: s, c: c, e: e, until: "Akhir hari sekolah", out: document.getElementById("ro").checked, st: "ACTIVE" });
-    A.toast("SIMULASI: izin remedial tersimpan untuk " + s + "."); A.go("/remedial");
+    var rsEl = document.getElementById("rs");
+    var s = rsEl ? rsEl.value : "", selOpt = rsEl && rsEl.options[rsEl.selectedIndex];
+    var sid = selOpt ? selOpt.getAttribute("data-sid") : "";
+    var uid = selOpt ? selOpt.getAttribute("data-uid") : "";
+    var e = document.getElementById("re").value, c = document.getElementById("rc").value;
+    S.grants.unshift({ id: "g" + Date.now(), s: s, sid: sid, uid: uid, c: c, e: e, until: "Akhir hari sekolah", out: document.getElementById("ro").checked, st: "ACTIVE" });
+    A.toast("SIMULASI: izin remedial tersimpan untuk " + s + (sid ? " (ID: " + sid + ")" : "") + "."); A.go("/remedial");
   };
   window.addEventListener("hashchange", function () { setTimeout(function () { if (document.getElementById("rsum")) A.rSum(); }, 0); });
 
   /* ---------- W19 Data master ---------- */
-  var mt = "guru", mc = "4A", mrq = "";
+  var mt = "guru", mc = "4A", mrq = "", msel = {};
   A.mTab = function (t) { mt = t; H.render(); };
-  A.mCls = function (c) { mc = c; H.render(); };
+  A.mCls = function (c) { mc = c; msel = {}; H.render(); };
   A.mSearch = function (v) { mrq = v; H.render(); };
-  var ROSTER = { "4A": ["Siswa Contoh A", "Siswa Contoh B", "Siswa Kembar", "Siswa Kembar", "Siswa Contoh C"], "6B": [] };
+  // Roster siswa disimpan pada Sim (bersama dengan layar Android). Setiap siswa punya SATU ID permanen (sid).
   P("/master", {
     wf: "W19", title: "Data Sekolah", roles: ["admin"], deniedMsg: "Data sekolah (akun Guru, kelas, siswa) dikelola oleh akun Admin.",
     empty: ["Belum ada data master.", "Admin mengelola akun guru, roster siswa per kelas, dan mata pelajaran."],
@@ -788,18 +807,21 @@
         ]);
         if (ad) body = '<div class="row act-btns" style="margin-bottom:10px"><span class="meta">Akun baru dibuat dengan kata sandi sementara yang wajib diganti saat login pertama (R-07).</span><button class="btn primary right" onclick="A.tAdd()" data-online>+ Tambah Akun Guru</button></div>' + body;
       } else if (mt === "kelas") {
-        var allList = ROSTER[mc] || [];
-        var list = allList.filter(function (n) { return !mrq || n.toLowerCase().indexOf(mrq.toLowerCase()) >= 0; });
-        var dup = allList.filter(function (n, i) { return allList.indexOf(n) !== i; });
-        body = '<div class="filters"><label class="meta" style="font-weight:600;color:var(--slate-700)">Kelas:</label><select aria-label="Pilih Kelas" onchange="A.mCls(this.value)">' + ["3A", "3B", "4A", "4B", "5A", "5B", "6A", "6B"].map(function (c) { return "<option value='" + c + "'" + (c === mc ? " selected" : "") + ">Kelas " + c + "</option>"; }).join("") + '</select><input type="text" class="f-search" placeholder="Cari nama siswa…" aria-label="Cari siswa" value="' + H.esc(mrq) + '" oninput="A.mSearch(this.value)">' + (ad ? '<button class="btn primary right" onclick="A.sAdd()" data-online>+ Tambah Siswa ke Roster</button>' : "") + "</div>";
+        var allList = Sim.roster(mc);
+        var list = allList.filter(function (s) { var q = mrq.toLowerCase(); return !mrq || s.name.toLowerCase().indexOf(q) >= 0 || s.sid.toLowerCase().indexOf(q) >= 0; });
+        var nmList = allList.map(function (s) { return s.name; }), dup = nmList.filter(function (n, i) { return nmList.indexOf(n) !== i; });
+        body = '<div class="filters"><label class="meta" style="font-weight:600;color:var(--slate-700)">Kelas:</label><select aria-label="Pilih Kelas" onchange="A.mCls(this.value)">' + ["3A", "3B", "4A", "4B", "5A", "5B", "6A", "6B"].map(function (c) { return "<option value=\'" + c + "\'" + (c === mc ? " selected" : "") + ">Kelas " + c + "</option>"; }).join("") + '</select><input type="text" class="f-search" placeholder="Cari nama atau ID siswaâ€¦" aria-label="Cari siswa" value="' + H.esc(mrq) + '" oninput="A.mSearch(this.value)">' + (ad ? '<button class="btn right" onclick="A.mvAsk()" data-online>Pindahkan Siswa Terpilih (' + Object.keys(msel).length + ')</button><button class="btn primary" onclick="A.sAdd()" data-online>+ Tambah Siswa ke Roster</button>' : "") + "</div>";
         if (!allList.length) body += '<div class="center"><h2>Belum ada siswa terdaftar di Kelas ' + mc + ".</h2><p>" + (ad ? "Tambahkan nama siswa ke roster kelas ini agar dapat divalidasi saat ujian." : "Roster siswa dikelola oleh Admin sekolah.") + "</p></div>";
         else if (!list.length) body += '<div class="center"><h2>Tidak ada siswa yang cocok dengan pencarian.</h2></div>';
         else {
-          if (dup.length) body += '<div class="note tone-caution" role="alert"><b>Peringatan Roster Kelas ' + mc + ':</b> Terdapat nama siswa yang sama persis di kelas ini (<b>' + H.esc(dup[0]) + '</b> ×2). Sesuai D-45, aplikasi Android tidak akan memilih identitas secara diam-diam saat siswa mengetik nama tersebut.</div>' + H.openNote("OQ-31", "Mekanisme spesifik penyelesaian nama ganda pada roster kelas yang sama (tanpa mewajibkan full_name unik secara sepihak dan tanpa nomor absen/PIN/QR) belum ditetapkan.");
-          body += H.table(["Nama Siswa", "Kelas", "Status", "Aksi"], list.map(function (n) { return ["<b>" + H.esc(n) + "</b>", mc, tone("positive", "Aktif"), '<div class="td-acts">' + (ad ? '<button class="btn ghost" onclick="A.sim(\'ubah nama siswa\')">Ubah</button><button class="btn ghost" onclick="A.sim(\'dinonaktifkan/diarsipkan (kandidat, OQ-24)\')">Nonaktifkan</button>' : lockText) + "</div>"]; })) +
+          if (dup.length) body += '<div class="note tone-caution" role="alert"><b>Peringatan Roster Kelas ' + mc + ':</b> Terdapat nama siswa yang sama persis di kelas ini (<b>' + H.esc(dup[0]) + '</b> Ã—2). Sesuai D-58, siswa dibedakan secara deterministik melalui ID Siswa permanen masing-masing saat verifikasi di Android maupun pemberian remedial.</div>';
+          body += H.table((ad ? ['<input type="checkbox" aria-label="Pilih semua siswa pada daftar" onchange="A.mSelAll(this.checked)">'] : []).concat(["Nama Siswa", "ID Siswa", "Kelas", "Status", "Aksi"]), list.map(function (s) {
+            var cells = ["<b>" + H.esc(s.name) + "</b>", '<span class="mono">' + H.esc(s.sid) + "</span>", mc, tone("positive", "Aktif"), '<div class="td-acts">' + (ad ? '<button class="btn ghost" onclick="A.sim(\'ubah nama siswa\')">Ubah</button><button class="btn ghost" onclick="A.sDelAsk(\'' + s.uid + '\')">Hapus</button>' : lockText) + "</div>"];
+            return ad ? ['<input type="checkbox" aria-label="Pilih ' + H.esc(s.name) + " (" + H.esc(s.sid) + ')"' + (msel[s.uid] ? " checked" : "") + ' onchange="A.mSel(\'' + s.uid + '\',this.checked)">'].concat(cells) : cells;
+          })) +
             '<div class="count">Menampilkan <span class="num">' + list.length + '</span> dari <span class="num">' + allList.length + "</span> siswa di Kelas " + mc + "</div>";
         }
-        body += '<p class="meta" style="margin-top:8px">Sesuai batasan MVP (D-21, D-45): Tidak ada kolom nomor absensi, PIN, kata sandi siswa, atau QR code.</p>';
+        body += '<p class="meta" style="margin-top:8px">Sesuai batasan MVP (D-21, D-45): Tidak ada kolom nomor absensi, PIN, kata sandi siswa, atau QR code. Setiap siswa memiliki satu ID permanen untuk verifikasi.</p>';
       } else {
         body = H.table(["Mata Pelajaran", "Ringkasan", "Status", "Aksi"], [
           ["<b>Matematika</b>", '<span class="num">12</span> soal · <span class="num">2</span> ujian', tone("positive", "Aktif"), '<div class="td-acts">' + (ad ? '<button class="btn ghost" onclick="A.sim(\'ubah mata pelajaran\')">Ubah</button>' : lockText) + "</div>"],
@@ -814,8 +836,94 @@
   A.tAdd = function () { A.modal("Tambah Akun Guru Baru", '<label class="f" style="margin-top:0">Nama Lengkap</label><input type="text" style="width:100%" placeholder="Nama lengkap beserta gelar…"><label class="f">Email / Identitas Login</label><input type="text" style="width:100%" placeholder="guru@example.test"><p class="meta" style="margin-bottom:0">Kata sandi sementara dibuat oleh sistem. Guru wajib menggantinya pada saat login pertama (W02).</p>', '<button class="btn" onclick="A.close()">Batal</button><button class="btn primary" onclick="A.close();A.sim(\'akun guru tidak dibuat di prototipe\')">Simpan Akun Guru</button>'); };
   A.tReset = function () { A.modal("Reset Kata Sandi Guru?", "<p style='margin:0'>Kata sandi sementara baru akan diterbitkan dan seluruh sesi aktif guru ini akan segera dicabut.</p>", '<button class="btn" onclick="A.close()">Batal</button><button class="btn danger" onclick="A.close();A.sim(\'sandi tidak direset di prototipe\')">Reset Kata Sandi</button>'); };
   A.tOff = function () { A.modal("Nonaktifkan Akun Guru?", "<p style='margin:0'>Sesi aktif guru ini akan dicabut dan akun tidak dapat digunakan masuk hingga diaktifkan kembali. Data soal dan riwayat pemeriksaan tetap terjaga (OQ-24).</p>", '<button class="btn" onclick="A.close()">Batal</button><button class="btn danger" onclick="A.close();A.sim(\'akun tidak diubah di prototipe\')">Nonaktifkan Akun</button>'); };
-  A.sAdd = function () { A.modal("Tambah Siswa ke Roster Kelas " + mc, '<label class="f" style="margin-top:0">Nama Lengkap Siswa</label><input type="text" style="width:100%" placeholder="Ketik nama lengkap sesuai daftar resmi…"><p class="meta" style="margin-bottom:0">Record Student hanya dibuat oleh Admin melalui roster ini, tidak pernah dibuat otomatis dari ketikan bebas siswa di Android (D-36).</p>', '<button class="btn" onclick="A.close()">Batal</button><button class="btn primary" onclick="A.close();A.sim(\'siswa tidak ditambahkan di prototipe\')">Simpan ke Roster</button>'); };
+  A.sAdd = function () { A.modal("Tambah Siswa ke Roster Kelas " + mc, '<label class="f" style="margin-top:0" for="sn1">Nama Lengkap Siswa</label><input id="sn1" type="text" style="width:100%" placeholder="Ketik nama lengkap sesuai daftar resmi..."><label class="f" for="sid1">ID Siswa (Permanen)</label><input id="sid1" type="text" class="mono" style="width:100%" placeholder="mis. SD-1009" autocomplete="off"><div class="err" id="sae"></div><p class="meta" style="margin-bottom:0">Setiap siswa hanya memiliki satu ID permanen yang ditetapkan Admin. ID tetap sama bila siswa dipindah kelas dan dimasukkan siswa saat verifikasi di Android. ID bukan kata sandi dan bukan akun login.</p>', '<button class="btn" onclick="A.close()">Batal</button><button class="btn primary" onclick="A.sSave()">Simpan ke Roster</button>'); };
+  A.sSave = function () {
+    var r = Sim.addStudent({ name: document.getElementById("sn1").value, sid: document.getElementById("sid1").value, cls: mc });
+    if (!r.ok) { document.getElementById("sae").textContent = r.err; return; }
+    A.close(); A.toast("SIMULASI: " + r.rec.name + " (" + r.rec.sid + ") ditambahkan ke roster Kelas " + mc + "."); H.render();
+  };
 
+  /* ---------- T-04/T-05: pindah kelas & hapus siswa (roster Admin) ---------- */
+  var ALL_CLS = ["3A", "3B", "4A", "4B", "5A", "5B", "6A", "6B"];
+  function mVisible() { var q = mrq.toLowerCase(); return Sim.roster(mc).filter(function (s) { return !mrq || s.name.toLowerCase().indexOf(q) >= 0 || s.sid.toLowerCase().indexOf(q) >= 0; }); }
+  A.mSel = function (uid, on) { if (on) msel[uid] = true; else delete msel[uid]; H.render(); };
+  A.mSelAll = function (on) { msel = {}; if (on) mVisible().forEach(function (s) { msel[s.uid] = true; }); H.render(); };
+  S.audit = function (action, entity, detail) {
+    S.auditExtra = S.auditExtra || [];
+    S.auditExtra.unshift(["Baru saja (simulasi)", S.role === "admin" ? "Admin Contoh" : "Guru Contoh", action, entity, detail || ""]);
+  };
+  A.mvAsk = function () {
+    var picked = Sim.roster(mc).filter(function (s) { return msel[s.uid]; });
+    if (!picked.length) { A.toast("Pilih satu atau beberapa siswa yang akan dipindahkan terlebih dahulu."); return; }
+    var opts = ALL_CLS.filter(function (c) { return c !== mc; }).map(function (c) { return '<option value="' + c + '">Kelas ' + c + "</option>"; }).join("");
+    A.modal("Pindahkan " + picked.length + " siswa dari Kelas " + mc,
+      "<p style='margin:0'>Siswa yang dipindahkan:</p><ul style='margin:6px 0 10px;padding-left:20px'>" + picked.map(function (s) { return "<li>" + H.esc(s.name) + ' <span class="meta mono">' + H.esc(s.sid) + "</span></li>"; }).join("") + "</ul>" +
+      '<label class="f" for="mvc" style="margin-top:0">Kelas tujuan</label><select id="mvc" style="width:100%">' + opts + "</select>" +
+      '<p class="meta" style="margin-bottom:0">Siswa dipindahkan, bukan disalin: setiap siswa tetap satu record dengan ID Siswa yang sama dan tidak ada siswa ganda. Riwayat ujian tetap melekat pada siswa. Setelah dipindahkan, siswa tidak lagi terdaftar di Kelas ' + mc + " dan mengikuti ujian Kelas tujuan.</p>",
+      '<button class="btn" onclick="A.close()">Batal</button><button class="btn primary" onclick="A.mvDo()" data-online>Pindahkan</button>');
+  };
+  A.mvDo = function () {
+    var to = document.getElementById("mvc").value, ids = Object.keys(msel).filter(function (k) { return msel[k]; });
+    var picked = Sim.roster(mc).filter(function (s) { return msel[s.uid]; });
+    var n = Sim.moveStudents(ids, to);
+    S.audit("Pindahkan " + n + " siswa: Kelas " + mc + " ke Kelas " + to, "Student", picked.map(function (s) { return s.name + " (" + s.sid + ")"; }).join(", "));
+    msel = {}; A.close(); A.toast("SIMULASI: " + n + " siswa dipindahkan ke Kelas " + to + " dengan ID Siswa yang sama."); H.render();
+  };
+  function stuKeys(s) { return Object.keys(S.PART || {}).filter(function (k) { return k.split("|")[1] === s.cls; }); }
+  function sameLink(s, g) { return g.uid ? g.uid === s.uid : (g.s === s.name && g.c === s.cls); }
+  function stuRelated(s) {
+    var att = Sim.attempts().filter(function (a) { return a.studentUid === s.uid; }).length;
+    stuKeys(s).forEach(function (k) { S.PART[k].forEach(function (row) { if (!row.deleted && row.n === s.name && row.att !== "NONE") att++; }); });
+    return {
+      att: att,
+      grants: S.grants.filter(function (g) { return sameLink(s, g); }).length,
+      exc: S.exceptions.filter(function (x) { return x.s === s.name && x.c === s.cls; }).length
+    };
+  }
+  S.fixGrading = function () {
+    var g = S.grading; if (!g) return;
+    var ids = g.items.map(function (x) { return x.id; });
+    if (g.curId !== "__ALL_DONE__" && ids.indexOf(g.curId) < 0) g.curId = ids.length ? ids[0] : "__ALL_DONE__";
+    var rows = ((S.PART && S.PART["e2|5A"]) || []).filter(function (r) { return !r.deleted; });
+    if (rows.length && !rows.some(function (r) { return r.n === g.detailStudent; })) g.detailStudent = (rows.filter(function (r) { return r.att === "SUBMITTED"; })[0] || rows[0]).n;
+  };
+  A.sDelAsk = function (uid) {
+    var s = Sim.rosterAll().filter(function (x) { return x.uid === uid; })[0]; if (!s) return;
+    var r = stuRelated(s);
+    A.modal("Hapus siswa secara permanen?",
+      "<p style='margin:0'><b>" + H.esc(s.name) + '</b> <span class="meta mono">' + H.esc(s.sid) + "</span> - Kelas " + s.cls + "</p>" +
+      "<p style='margin:10px 0 4px'>Yang akan ikut terhapus secara permanen:</p><ul style='margin:0 0 10px;padding-left:20px'>" +
+      "<li>Data pendaftaran siswa dan ID Siswa</li>" +
+      "<li>Percobaan ujian siswa (<b class='num'>" + r.att + "</b> tercatat) beserta seluruh lembar jawaban dan nilainya</li>" +
+      "<li>Catatan peristiwa keamanan pengerjaan dan catatan jawaban terlambat (<b class='num'>" + r.exc + "</b> tercatat)</li>" +
+      "<li>Izin remedial siswa (<b class='num'>" + r.grants + "</b> tercatat)</li></ul>" +
+      "<p class='meta' style='margin-bottom:0'>Catatan audit operasional tetap disimpan. Tindakan ini tidak dapat dibatalkan. Untuk hanya memindahkan siswa ke kelas lain, gunakan <b>Pindahkan Siswa Terpilih</b>.</p>",
+      '<button class="btn" onclick="A.close()">Batal</button><button class="btn danger" onclick="A.sDelDo(\'' + uid + '\')" data-online>Hapus Siswa Permanen</button>');
+  };
+  A.sDelDo = function (uid) {
+    var s = Sim.rosterAll().filter(function (x) { return x.uid === uid; })[0];
+    if (!s) { A.close(); return; }
+    var r = stuRelated(s);
+    Sim.deleteStudent(uid);
+    var twin = Sim.roster(s.cls).some(function (x) { return x.name === s.name; });
+    S.stuDetails = S.stuDetails || {};
+    if (!twin) {
+      S.delStu = S.delStu || {}; S.delStu[s.name + "|" + s.cls] = true;
+      stuKeys(s).forEach(function (k) {
+        S.PART[k].forEach(function (row, i) {
+          if (row.n === s.name && !row.deleted) { row.deleted = true; var ex = k.split("|")[0]; delete S.stuDetails[ex + "|" + s.cls + "|contoh-" + ex + "-" + s.cls + "-" + (i + 1)]; }
+        });
+      });
+      S.exceptions = S.exceptions.filter(function (x) { return !(x.s === s.name && x.c === s.cls); });
+      if (S.grading) S.grading.items = S.grading.items.filter(function (x) { return !(x.student === s.name && x.cls === s.cls); });
+    }
+    S.grants = S.grants.filter(function (g) { return !sameLink(s, g); });
+    S.fixGrading();
+    if (S.mon) S.mon.detailStu = null;
+    delete msel[uid];
+    S.audit("Hapus siswa: " + s.name + " (" + s.sid + ") - Kelas " + s.cls, "Student", "Ikut terhapus: " + r.att + " percobaan ujian, " + r.grants + " izin remedial");
+    A.close(); A.toast("SIMULASI: " + s.name + " (" + s.sid + ") dan data terkaitnya dihapus."); H.render();
+  };
   /* ---------- W20 Sesi & profil ---------- */
   P("/settings", {
     wf: "W20", title: "Pengaturan", roles: ["admin"], deniedMsg: "Pengaturan sistem dan profil sekolah khusus akun Admin.",
@@ -827,13 +935,19 @@
         H.openNote("OQ-01", "Nilai default final jam penguncian sekolah belum dikonfirmasi pemilik proyek. Pukul 16.00 WITA hanya contoh visual sementara.") +
         H.info("neutral", "<b>Aturan Penguncian Operasional (D-07, D-43):</b> Jam penguncian mencegah dimulainya ujian baru setelah batas waktu, tetapi <b>tidak otomatis memutus siswa yang sedang mengerjakan (<code>IN_PROGRESS</code>)</b> dan tidak menghapus jawaban lokal. Penguncian ini bukan timer durasi per siswa.") +
         '<div class="row act-btns" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border)"><div class="act-group"><button class="btn warn" ' + d + ' onclick="A.sesClose()" data-online>Tutup Sesi untuk Seluruh Kelas</button><button class="btn" ' + d + ' onclick="A.sesOpen()" data-online>Buka Kembali Sesi</button></div><button class="btn primary right" ' + d + ' onclick="A.lockSave()" data-online>Simpan Jam Penguncian</button></div></div>' +
-        '<div class="panel"><h2>Profil Sekolah (SchoolProfile — Terpisah dari appName)</h2>' +
-        '<div class="grid2"><div><label class="f" for="sn" style="margin-top:0">Nama Sekolah (<code>schoolName</code> — Terkunci, D-55)</label><input id="sn" type="text" style="width:100%" value="' + H.esc(S.schoolName) + '" disabled><div class="err" id="sne"></div></div>' +
-        '<div><label class="f" for="stz" style="margin-top:0">Zona Waktu Sekolah (<code>timezone</code>)</label><select id="stz" style="width:100%" ' + d + "><option>Asia/Makassar (WITA — UTC+8)</option><option>Asia/Jakarta (WIB — UTC+7)</option><option>Asia/Jayapura (WIT — UTC+9)</option></select></div></div>" +
-        '<label class="f" for="sap">Nama Produk Aplikasi (<code>appName</code> — Konfigurasi Produk, Hanya Baca)</label><input id="sap" type="text" value="' + H.esc(S.appName) + '" disabled style="width:100%;max-width:260px">' +
-        '<p class="meta" style="margin:8px 0 0">Sesuai D-03 &amp; D-38: <code>appName</code> dan <code>schoolName</code> wajib dipisahkan. Mengubah <code>schoolName</code> akan memperbarui tampilan header web, layar sambutan Android, dan kop ekspor Excel tanpa mengubah kode.</p>' +
-        '<div class="row act-btns" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border)"><button class="btn primary right" ' + d + ' onclick="A.profSave()" data-online>Simpan Profil Sekolah</button></div></div>' +
-        H.openNote("OQ-13", "Apakah peran selain Admin boleh mengubah SchoolProfile belum ditetapkan; saat ini menggunakan default khusus Admin.");
+        '<div class="panel"><h2>Profil Sekolah (SchoolProfile â€” Terpisah dari appName)</h2>' +
+        '<div class="grid2"><div><label class="f" for="sn" style="margin-top:0">Nama Sekolah (<code>schoolName</code> â€” Terkunci, D-55)</label><input id="sn" type="text" style="width:100%" value="' + H.esc(S.schoolName) + '" disabled><div class="err" id="sne"></div></div>' +
+        '<div><label class="f" for="stz" style="margin-top:0">Zona Waktu Sekolah (<code>timezone</code>)</label><select id="stz" style="width:100%" ' + d + "><option>Asia/Makassar (WITA â€” UTC+8)</option><option>Asia/Jakarta (WIB â€” UTC+7)</option><option>Asia/Jayapura (WIT â€” UTC+9)</option></select></div></div>" +
+        '<label class="f" for="sap">Nama Produk Aplikasi (<code>appName</code> â€” Konfigurasi Produk, Hanya Baca)</label><input id="sap" type="text" value="' + H.esc(S.appName) + '" disabled style="width:100%;max-width:260px">' +
+        '<label class="f" style="margin-top:14px">Logo Sekolah (<code>logo_url</code>)</label>' +
+        '<div class="row" style="align-items:center;gap:14px;margin-top:4px">' +
+          '<div id="logoPrev" style="width:56px;height:56px;border-radius:var(--radius-sm);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;background:var(--slate-50);overflow:hidden">' +
+            (S.schoolLogo ? '<img src="' + H.esc(S.schoolLogo) + '" alt="Logo Sekolah" style="max-width:100%;max-height:100%;object-fit:contain">' : '<span class="meta" style="font-size:11px;text-align:center">Belum ada logo</span>') +
+          '</div>' +
+          (ad ? '<div class="stack"><input type="file" id="logoFile" accept="image/*" style="display:none" onchange="A.logoUpload(this)"><div class="row" style="gap:8px"><button type="button" class="btn ghost" onclick="document.getElementById(\'logoFile\').click()">Unggah Logo</button>' + (S.schoolLogo ? '<button type="button" class="btn ghost" onclick="A.logoRemove()">Hapus</button>' : "") + '</div><span class="meta">Format PNG, JPG, atau SVG (maks 1 MB). Pratinjau langsung diperbarui di memori.</span></div>' : '<span class="meta">Logo dikelola Admin</span>') +
+        '</div>' +
+        '<p class="meta" style="margin:12px 0 0">Sesuai D-03 &amp; D-38: <code>appName</code> dan <code>schoolName</code> wajib dipisahkan. Mengubah <code>schoolName</code> dan logo akan memperbarui tampilan identitas institusi pada antarmuka web, kop rekap, dan layar aplikasi siswa.</p>' +
+        '<div class="row act-btns" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border)"><button class="btn primary right" ' + d + ' onclick="A.profSave()" data-online>Simpan Profil Sekolah</button></div></div>';
     })
   });
   A.lockSave = function () {
@@ -844,6 +958,21 @@
   A.profSave = function () {
     var v = document.getElementById("sn").value.trim(); if (!v) { document.getElementById("sne").textContent = "Nama sekolah tidak boleh kosong."; return; }
     document.getElementById("sne").textContent = ""; S.schoolName = v; A.toast("SIMULASI: schoolName diperbarui di memori."); H.render();
+  };
+  A.logoUpload = function (inp) {
+    if (!inp.files || !inp.files[0]) return;
+    var f = inp.files[0];
+    if (f.size > 1048576) { A.toast("Ukuran file logo melebihi 1 MB."); return; }
+    var r = new FileReader();
+    r.onload = function (e) {
+      S.schoolLogo = e.target.result;
+      A.toast("SIMULASI: Logo sekolah berhasil diunggah."); H.render();
+    };
+    r.readAsDataURL(f);
+  };
+  A.logoRemove = function () {
+    S.schoolLogo = "";
+    A.toast("SIMULASI: Logo sekolah dihapus."); H.render();
   };
   A.sesClose = function () { A.modal("Tutup Sesi Operasional untuk Seluruh Kelas?", "<p style='margin:0'>Siswa baru tidak dapat memulai ujian biasa di kelas mana pun. Siswa yang <b>sedang mengerjakan tidak diputus</b> dan jawaban lokal tetap aman. Izin remedial aktif yang secara eksplisit mengizinkan pengerjaan di luar jam tetap berlaku.</p>", '<button class="btn" onclick="A.close()">Batal</button><button class="btn warn" onclick="A.set(\'session\',\'LOCKED_MANUAL\');A.close()">Tutup Sesi Sekarang</button>'); };
   A.sesOpen = function () { S.session = "OPEN"; A.toast("SIMULASI: sesi operasional dibuka kembali di memori."); H.render(); };
@@ -858,7 +987,7 @@
       var ad = S.role === "admin", body;
       if (at === "audit") {
         if (!ad) body = H.denied("Audit Log sistem global hanya dapat diakses oleh Admin. Guru dapat meninjau tab Peristiwa Keamanan ujian.");
-        else body = H.table(["Waktu Server", "Aktor", "Tindakan", "Entitas", "Alasan / Detail"], (S.accessHistory.length ? S.accessHistory.map(function (x) { return [x[0], x[1], x[2], "ExamClassAccess", x[3] || "—"]; }) : []).concat([
+        else body = H.table(["Waktu Server", "Aktor", "Tindakan", "Entitas", "Alasan / Detail"], (S.accessHistory.length ? S.accessHistory.map(function (x) { return [x[0], x[1], x[2], "ExamClassAccess", x[3] || "—"]; }) : []).concat((S.auditExtra || []).map(function (x) { return [x[0], x[1], H.esc(x[2]), x[3], H.esc(x[4] || "-")]; })).concat([
           ['<span class="mono">{waktu contoh}</span>', "Admin Contoh", "Konfigurasi jam penguncian (contoh)", "OperationalSession", "Penyesuaian jadwal ujian"],
           ['<span class="mono">{waktu contoh}</span>', "Guru Contoh", "Pemeriksaan &amp; simpan skor esai (contoh)", "Answer", "Pemeriksaan manual soal #9"]
         ])) + '<p class="meta" style="margin-top:8px">AuditLog bersifat append-only (hanya tambah, tidak dapat dihapus atau diubah melalui antarmuka).</p>';

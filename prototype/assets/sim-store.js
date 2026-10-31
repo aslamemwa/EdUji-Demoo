@@ -8,7 +8,7 @@
  *   tidak mengubah urutan asli yang disimpan guru, dan tidak berubah saat render ulang.
  */
 (function () {
-  var K_ATT = "eduexam.sim.attempts.v1", K_EX = "eduexam.sim.exams.v1";
+  var K_ATT = "eduexam.sim.attempts.v1", K_EX = "eduexam.sim.exams.v1", K_RO = "eduexam.sim.roster.v1", K_ROI = "eduexam.sim.roster.init.v1";
   var mem = {};
   function rd(k) { try { var v = window.localStorage.getItem(k); return v ? JSON.parse(v) : []; } catch (e) { return mem[k] ? JSON.parse(mem[k]) : []; } }
   function wr(k, v) { var s = JSON.stringify(v); try { window.localStorage.setItem(k, s); } catch (e) { mem[k] = s; } }
@@ -49,12 +49,31 @@
     };
   }
 
+  // Roster siswa SIMULASI bersama Web Admin dan Android. Satu siswa = satu record dengan SATU ID permanen (sid, unik global).
+  // uid = pengenal teknis internal (setara UUID); sid = ID Siswa yang dikelola Admin dan dimasukkan siswa saat verifikasi.
+  function seedRoster() {
+    return [
+      { uid: "stu-seed-01", sid: "SD-1001", name: "Siswa Contoh A", cls: "4A" },
+      { uid: "stu-seed-02", sid: "SD-1002", name: "Siswa Contoh B", cls: "4A" },
+      { uid: "stu-seed-03", sid: "SD-1003", name: "Siswa Kembar", cls: "4A" },
+      { uid: "stu-seed-04", sid: "SD-1004", name: "Siswa Kembar", cls: "4A" },
+      { uid: "stu-seed-05", sid: "SD-1005", name: "Siswa Contoh C", cls: "4A" },
+      { uid: "stu-seed-06", sid: "SD-1006", name: "Siswa Contoh D", cls: "5A" },
+      { uid: "stu-seed-07", sid: "SD-1007", name: "Siswa Contoh G", cls: "5A" },
+      { uid: "stu-seed-08", sid: "SD-1008", name: "Siswa Contoh H", cls: "5A" }
+    ];
+  }
+  function rosterAll() {
+    if (!rd(K_ROI).length) { wr(K_RO, seedRoster()); wr(K_ROI, [1]); }
+    return rd(K_RO);
+  }
+
   window.Sim = {
     KEY: K_ATT, KEY_EX: K_EX, uid: uid, hash: hash, shuffleStable: shuffleStable, arrange: arrange, stripKeys: stripKeys,
     attempts: function () { return rd(K_ATT); },
     addAttempt: function (a) {
       var list = rd(K_ATT);
-      var rec = { id: uid("att"), name: a.name, cls: a.cls, examId: a.examId, examTitle: a.examTitle, status: "IN_PROGRESS", answered: 0, total: a.total || 0,
+      var rec = { id: uid("att"), studentUid: a.studentUid, studentId: a.studentId, name: a.name, cls: a.cls, examId: a.examId, examTitle: a.examTitle, status: "IN_PROGRESS", answered: 0, total: a.total || 0,
         answers: {}, review: 0, startedAt: new Date().toISOString(), submittedAt: null, source: "android-simulasi" };
       list.push(rec); wr(K_ATT, list); return rec;
     },
@@ -66,6 +85,33 @@
     clearAttempts: function () { wr(K_ATT, []); },
     setExams: function (exams) { wr(K_EX, exams.map(stripKeys)); },
     exams: function () { return rd(K_EX); },
+    roster: function (cls) { return rosterAll().filter(function (s) { return s.cls === cls; }); },
+    rosterAll: function () { return rosterAll(); },
+    addStudent: function (o) {
+      var name = String(o.name || "").trim(), sid = String(o.sid || "").trim();
+      if (!name) return { ok: false, err: "Nama siswa wajib diisi." };
+      if (!sid) return { ok: false, err: "ID Siswa wajib diisi." };
+      var all = rosterAll();
+      if (all.some(function (s) { return s.sid.toLowerCase() === sid.toLowerCase(); })) return { ok: false, err: "ID Siswa sudah dipakai siswa lain. Setiap siswa hanya memiliki satu ID permanen yang unik." };
+      var rec = { uid: uid("stu"), sid: sid, name: name, cls: o.cls };
+      all.push(rec); wr(K_RO, all); return { ok: true, rec: rec };
+    },
+    moveStudents: function (uids, cls) {
+      var all = rosterAll(), n = 0;
+      all.forEach(function (s) { if (uids.indexOf(s.uid) >= 0 && s.cls !== cls) { s.cls = cls; n++; } });
+      wr(K_RO, all); return n;
+    },
+    deleteStudent: function (uid) {
+      var all = rosterAll(), keep = all.filter(function (s) { return s.uid !== uid; });
+      if (keep.length === all.length) return 0;
+      wr(K_RO, keep);
+      var at = rd(K_ATT), keepAt = at.filter(function (a) { return a.studentUid !== uid; });
+      wr(K_ATT, keepAt); return at.length - keepAt.length;
+    },
+    deleteExamAttempts: function (examId) {
+      var at = rd(K_ATT), keepAt = at.filter(function (a) { return a.examId !== examId; });
+      wr(K_ATT, keepAt); return at.length - keepAt.length;
+    },
     clearAll: function () { wr(K_ATT, []); wr(K_EX, []); }
   };
 })();
