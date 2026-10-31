@@ -8,7 +8,7 @@
  *   tidak mengubah urutan asli yang disimpan guru, dan tidak berubah saat render ulang.
  */
 (function () {
-  var K_ATT = "eduexam.sim.attempts.v1", K_EX = "eduexam.sim.exams.v1", K_RO = "eduexam.sim.roster.v1", K_ROI = "eduexam.sim.roster.init.v1";
+  var K_ATT = "eduexam.sim.attempts.v1", K_EX = "eduexam.sim.exams.v1", K_RO = "eduexam.sim.roster.v1", K_ROI = "eduexam.sim.roster.init.v1", K_CLS = "eduexam.sim.classes.v1", K_CLSI = "eduexam.sim.classes.init.v1";
   var mem = {};
   function rd(k) { try { var v = window.localStorage.getItem(k); return v ? JSON.parse(v) : []; } catch (e) { return mem[k] ? JSON.parse(mem[k]) : []; } }
   function wr(k, v) { var s = JSON.stringify(v); try { window.localStorage.setItem(k, s); } catch (e) { mem[k] = s; } }
@@ -63,13 +63,25 @@
       { uid: "stu-seed-08", sid: "SD-1008", name: "Siswa Contoh H", cls: "5A" }
     ];
   }
+  function defaultClasses() {
+    return ["3A", "3B", "4A", "4B", "5A", "5B", "6A", "6B"];
+  }
+  function masterClasses() {
+    if (!rd(K_CLSI).length) { wr(K_CLS, defaultClasses()); wr(K_CLSI, [1]); }
+    return rd(K_CLS);
+  }
+
   function rosterAll() {
     if (!rd(K_ROI).length) { wr(K_RO, seedRoster()); wr(K_ROI, [1]); }
     return rd(K_RO);
   }
 
   window.Sim = {
-    KEY: K_ATT, KEY_EX: K_EX, uid: uid, hash: hash, shuffleStable: shuffleStable, arrange: arrange, stripKeys: stripKeys,
+    KEY: K_ATT, KEY_EX: K_EX, KEY_CLS: K_CLS, uid: uid, hash: hash, shuffleStable: shuffleStable, arrange: arrange, stripKeys: stripKeys,
+    classes: function () { return masterClasses(); },
+    setClasses: function (list) { wr(K_CLS, list); wr(K_CLSI, [1]); },
+    resetClasses: function () { wr(K_CLS, defaultClasses()); wr(K_CLSI, [1]); },
+    clearClasses: function () { wr(K_CLS, []); wr(K_CLSI, [1]); },
     attempts: function () { return rd(K_ATT); },
     addAttempt: function (a) {
       var list = rd(K_ATT);

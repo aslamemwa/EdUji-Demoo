@@ -1218,9 +1218,154 @@ async function tKonsistensiStatusUjian() {
   app.win.Sim.clearAll();
 }
 
+async function tAlurAwalAndroidSiswa() {
+  var G = "Penyempurnaan Alur Awal Siswa Android (Misi 7 & D-58)";
+  var p = await openAndroid(412, 880, true);
+
+  // S01: Dinamisasi tingkat kelas pada A02 berdasarkan Sim.classes()
+  p.D.go("A02"); await wait(40);
+  var btnClasses = qa(p, "#screen .grid2 button");
+  ok(G, "S01. Pilihan tingkat kelas di A02 dinamis dari Sim.classes() (Kelas 3–6)",
+    btnClasses.length === 4 && /Kamu kelas berapa/.test(scrText(p)) &&
+    btnClasses.map(function (b) { return b.textContent.trim(); }).join(",") === "Kelas 3,Kelas 4,Kelas 5,Kelas 6");
+
+  // S02: Tampilan kosong (empty state) pada A02 saat Sim.classes() bernilai []
+  p.win.Sim.setClasses([]);
+  p.D.go("A02"); await wait(40);
+  var a02EmptyTxt = scrText(p);
+  ok(G, "S02. Tampilan kosong di A02 saat data kelas kosong tanpa membuat kelas palsu",
+    /Belum ada data kelas pada sistem/.test(a02EmptyTxt) && qa(p, "#screen .grid2 button").length === 0);
+  p.win.Sim.resetClasses(); // reset to default classes
+
+  // S03: Pilihan rombel dinamis pada A03 sesuai tingkat kelas yang dipilih
+  p.D.go("A02"); await wait(40);
+  p.D.pickCls(4); await wait(40);
+  var rombelBtns = qa(p, "#screen button.big");
+  ok(G, "S03. Pilihan rombongan belajar di A03 dinamis untuk Kelas 4 (Kelompok A & Kelompok B)",
+    rombelBtns.length === 2 && /Kelompok A/.test(rombelBtns[0].textContent) && /Kelompok B/.test(rombelBtns[1].textContent));
+
+  // S04: Daftar nama siswa pada A03B murni bersumber dari Sim.roster(cl)
+  p.D.selectRombel("A"); await wait(40);
+  var rosterNames = p.win.Sim.roster("4A").map(function (s) { return s.name; });
+  var renderedNames = qa(p, "#screen .stu-list button").map(function (b) { return b.textContent.trim(); });
+  ok(G, "S04. Layar A03B menampilkan daftar siswa dari roster resmi kelas terpilih (4A) tanpa ketik nama manual",
+    renderedNames.length === rosterNames.length && renderedNames.indexOf("Siswa Contoh A") >= 0);
+
+  // S05: Peringatan nama ganda pada A03B saat ada siswa bernama sama di kelas yang sama (D-45, D-58)
+  var a03bTxt = scrText(p);
+  ok(G, "S05. Layar A03B menampilkan notice peringatan nama ganda (D-58) tanpa memilih identitas secara diam-diam",
+    /Ada siswa dengan nama yang sama/i.test(a03bTxt) && /ID Siswa unikmu/.test(a03bTxt));
+
+  // S06: Tampilan kosong pada A03B jika rombel belum memiliki data siswa
+  p.D.go("A02"); await wait(30);
+  p.D.pickCls(6); await wait(30);
+  p.D.selectRombel("A"); await wait(40);
+  ok(G, "S06. Layar A03B menampilkan empty state jika kelas/rombel belum memiliki siswa di roster",
+    /Belum ada nama siswa untuk Kelas 6A|Belum ada nama siswa terdaftar/.test(scrText(p)));
+
+  // S07: Layar verifikasi ID Siswa A05 menolak ID yang tidak cocok
+  p.D.go("A02"); await wait(30);
+  p.D.pickCls(4); await wait(30);
+  p.D.selectRombel("A"); await wait(40);
+  var targetStu = p.win.Sim.roster("4A")[0]; // "Siswa Contoh A", "SD-1001"
+  p.D.pickStudent(targetStu.uid); await wait(30);
+  p.D.nextName(); await wait(40);
+  p.D.typeSid("SD-9999"); p.D.verifyStudent(); await wait(30);
+  ok(G, "S07. Verifikasi ID Siswa di A05 menolak ID yang salah dan menampilkan pesan ramah anak",
+    /Nama dan ID Siswa tidak cocok/i.test(scrText(p)) && p.doc.querySelector("#screen .warn-row"));
+
+  // S08: Verifikasi ID Siswa A05 yang benar berhasil memvalidasi identitas dan mengarahkan ke A00
+  p.D.typeSid(targetStu.sid); p.D.verifyStudent(); await wait(40);
+  ok(G, "S08. Verifikasi ID Siswa yang tepat berhasil dan mengarahkan siswa ke Beranda Siswa (A00)",
+    /Pilih Layanan/.test(scrText(p)) && /Selamat belajar/.test(scrText(p)));
+
+  // S09: Beranda Siswa A00 menampilkan nama, badge kelas, tombol Ganti Siswa, dan 2 menu utama
+  var a00Txt = scrText(p);
+  var btnSwitch = q(p, "#screen button[onclick*='switchStudent']");
+  var btnMenuUjian = q(p, "#screen button[onclick*=\"D.go('A04')\"]");
+  var btnMenuHasil = q(p, "#screen button[onclick*=\"D.go('A17')\"]");
+  ok(G, "S09. Beranda Siswa (A00) menampilkan profil siswa, badge kelas, tombol Ganti Siswa, dan 2 menu utama (Ujian & Lihat Hasil)",
+    a00Txt.indexOf(targetStu.name) >= 0 && /Kelas 4A/.test(a00Txt) && !!btnSwitch && !!btnMenuUjian && !!btnMenuHasil);
+
+  // S10: Menu 'Ujian' di A00 membuka A04 dengan evaluasi akses 4 variabel
+  btnMenuUjian.click(); await wait(40);
+  var a04Cards = qa(p, "#screen .card");
+  var a04HasBadge = qa(p, "#screen .exam-st").length >= 1;
+  var a04BackBtn = q(p, "#screen button.back");
+  ok(G, "S10. Menu 'Ujian' membuka A04 dengan evaluasi status akses ujian, sesi operasional, dan tombol kembali ke Beranda (A00)",
+    /Pilih ujianmu/.test(scrText(p)) && a04Cards.length >= 1 && a04HasBadge && !!a04BackBtn);
+  a04BackBtn.click(); await wait(40); // kembali ke A00
+
+  // S11: Menu 'Lihat Hasil' di A00 membuka A17 yang hanya menampilkan riwayat ujian siswa aktif
+  p.win.Sim.addAttempt({
+    studentUid: targetStu.uid, studentId: targetStu.sid, name: targetStu.name, cls: "4A",
+    examId: "e1", examTitle: "Latihan Matematika Bab Pecahan", total: 4
+  });
+  var otherStu = p.win.Sim.roster("4A")[1]; // Siswa Contoh B
+  p.win.Sim.addAttempt({
+    studentUid: otherStu.uid, studentId: otherStu.sid, name: otherStu.name, cls: "4A",
+    examId: "e1", examTitle: "Latihan Matematika Bab Pecahan (Milik B)", total: 4
+  });
+  var myAttList = p.win.Sim.attempts().filter(function (x) { return x.studentUid === targetStu.uid; });
+  p.win.Sim.updateAttempt(myAttList[0].id, { status: "SUBMITTED", submittedAt: new Date().toISOString(), answered: 4, review: 1, provisionalScore: 75 });
+
+  q(p, "#screen button[onclick*=\"D.go('A17')\"]").click(); await wait(40);
+  var a17Txt = scrText(p);
+  ok(G, "S11. Layar A17 (Lihat Hasil) menyaring data secara aman dan HANYA menampilkan riwayat ujian siswa aktif",
+    /Hasil Ujian Saya/.test(a17Txt) && a17Txt.indexOf(targetStu.name) >= 0 && !/Milik B/.test(a17Txt));
+
+  // S12: Card A17 ramah anak SD (sederhana tanpa teks administratif), membuka detail via tombol 'Lihat Detail Hasil' (D-47, D-54)
+  var cardIsSimple = /Nilai sementara/.test(a17Txt) && /75 \/ 100/.test(a17Txt) &&
+    !/Nilai diumumkan/i.test(a17Txt) && !/Sudah dipublikasikan oleh guru/i.test(a17Txt) && !/Nilai akhir resmi/i.test(a17Txt);
+  var btnDetail = q(p, "#screen button[onclick*=\"showResultDetail\"]");
+  if (btnDetail) btnDetail.click(); await wait(40);
+  var detailTxt = scrText(p);
+  var hasProvisional = /NILAI SEMENTARA OTOMATIS/.test(detailTxt) && /1 soal esai/.test(detailTxt) && /menunggu pemeriksaan Guru/i.test(detailTxt);
+  ok(G, "S12. Card A17 sangat sederhana ramah anak SD, dan tombol 'Lihat Detail Hasil' menampilkan rincian D-47 & D-54",
+    cardIsSimple && hasProvisional && /Terkirim:/.test(detailTxt));
+  p.D.ov(null); await wait(30);
+
+  // S15: Card notifikasi hasil per pelajaran di Beranda (A00) membedakan status Sudah vs Belum Dipublikasikan
+  p.D.go("A00"); await wait(40);
+  var notifUnpubTxt = scrText(p);
+  ok(G, "S15. Card notifikasi hasil pelajaran di A00 menampilkan status 'BELUM DIPUBLIKASIKAN' dan berubah menjadi 'SUDAH DIPUBLIKASIKAN' saat guru mempublikasikan",
+    /Status Pengumuman Hasil Pelajaran/.test(notifUnpubTxt) && /BELUM DIPUBLIKASIKAN/.test(notifUnpubTxt));
+  p.D.setSimPub("true"); await wait(30);
+  var notifPubTxt = scrText(p);
+  ok(G, "S15b. Saat hasil dipublikasikan oleh Guru, card notifikasi di A00 dan A17 menampilkan status 'SUDAH DIPUBLIKASIKAN'",
+    /SUDAH DIPUBLIKASIKAN/.test(notifPubTxt));
+  p.D.setSimPub("auto"); await wait(20);
+
+  // S13: Fungsi D.switchStudent() memastikan persistensi jawaban sebelum membersihkan konteks dan tidak menghapus storage attempt
+  p.D.go("A04"); await wait(30);
+  p.D.pickExam(1); await wait(30);
+  p.D.start(); await wait(40);
+  p.D.ans("B"); await wait(40);
+  var switchOk = p.D.switchStudent(); await wait(40);
+  var attsAfterSwitch = p.win.Sim.attempts();
+  var savedAtt = attsAfterSwitch.filter(function (a) { return a.studentUid === targetStu.uid && a.status === "IN_PROGRESS"; })[0];
+  ok(G, "S13. D.switchStudent() memastikan jawaban terakhir tersimpan aman di storage sebelum membersihkan memori dan kembali ke A02",
+    switchOk === true && !!savedAtt && savedAtt.answered >= 1 && /Kamu kelas berapa/.test(scrText(p)));
+
+  // S14: Siswa berikutnya yang masuk pada perangkat yang sama tidak dapat melihat data siswa sebelumnya (isolasi total pada shared device)
+  p.D.pickCls(4); await wait(30);
+  p.D.selectRombel("A"); await wait(30);
+  p.D.pickStudent(otherStu.uid); await wait(30);
+  p.D.nextName(); await wait(30);
+  p.D.typeSid(otherStu.sid); p.D.verifyStudent(); await wait(40);
+  var newStuHomeTxt = scrText(p);
+  p.D.go("A17"); await wait(40);
+  var newStuResultsTxt = scrText(p);
+  ok(G, "S14. Siswa berikutnya pada perangkat bersama (HP teman) terisolasi penuh: nama, jawaban, dan hasil siswa sebelumnya tidak bocor",
+    newStuHomeTxt.indexOf(otherStu.name) >= 0 && !newStuHomeTxt.includes(targetStu.name) &&
+    !newStuResultsTxt.includes(targetStu.name) && !newStuResultsTxt.includes("75 (sementara)"));
+
+  p.win.Sim.clearAll();
+}
+
 async function main_() {
   try { localStorage.clear(); } catch (e) {}
-  var steps = [["Navigasi", tNav], ["Sidebar", tSidebar], ["Guru", tTeacher], ["Admin", tAdmin], ["Pemantauan", tMonitoring], ["Status", tStatus], ["Sapuan", tSweep], ["A11y", tA11y], ["Android", tAndroid], ["Tahap2", tTahap2], ["RevisiFiturLogin", tRevisiFiturLogin], ["RedesainPenilaian", tRedesainPenilaian], ["KonsistensiStatusUjian", tKonsistensiStatusUjian]];
+  var steps = [["Navigasi", tNav], ["Sidebar", tSidebar], ["Guru", tTeacher], ["Admin", tAdmin], ["Pemantauan", tMonitoring], ["Status", tStatus], ["Sapuan", tSweep], ["A11y", tA11y], ["Android", tAndroid], ["Tahap2", tTahap2], ["RevisiFiturLogin", tRevisiFiturLogin], ["RedesainPenilaian", tRedesainPenilaian], ["KonsistensiStatusUjian", tKonsistensiStatusUjian], ["AlurAwalAndroidSiswa", tAlurAwalAndroidSiswa]];
   for (var s of steps) {
     try { await s[1](); } catch (e) { ok("EKSEPSI", s[0], false, String(e && e.stack || e)); }
   }

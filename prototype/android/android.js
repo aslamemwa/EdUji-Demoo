@@ -8,10 +8,33 @@
   function fresh() {
     return { screen: "A01", cls: null, grp: null, exam: null, name: "", sid: "", stuUid: null, nres: null, qi: 0, ans: {}, online: true, locked: false,
       remedial: "NONE", variant: "H1", pstate: "normal", ov: null, sub: null, closedKind: "closed", toast: "", sending: false, sendFail: false, attemptId: null, submitted: false, anim: false, late: false, viaRem: false, saving: false,
+      verified: false, selUid: null, selName: "", selCls: null, idErr: null, nameErr: null,
       appName: st ? st.appName : C.appName, schoolName: st ? st.schoolName : C.schoolName };
   }
   st = fresh();
-  var SCR = [["A01", "Memuat"], ["A02", "Pilih kelas"], ["A03", "Pilih kelompok"], ["A04", "Daftar ujian"], ["A05", "Identitas"], ["A06", "Petunjuk"], ["A07", "Pengerjaan"], ["A08", "Peta & sinkron"], ["A09", "Konfirmasi kirim"], ["A10", "Hasil pengiriman"], ["A11", "Sesi ditutup"], ["A12", "Akses remedial"], ["A13", "Akses ditutup"], ["A14", "Offline / error"], ["A15", "Pemulihan restart"], ["A16", "Server tak validasi"]];
+  var SCR = [["A01", "Memuat"], ["A02", "Pilih kelas"], ["A03", "Pilih kelompok"], ["A03B", "Pilih nama"], ["A05", "Identitas & ID"], ["A00", "Beranda Siswa"], ["A04", "Daftar ujian"], ["A06", "Petunjuk"], ["A07", "Pengerjaan"], ["A08", "Peta & sinkron"], ["A09", "Konfirmasi kirim"], ["A10", "Hasil pengiriman"], ["A11", "Sesi ditutup"], ["A12", "Akses remedial"], ["A13", "Akses ditutup"], ["A14", "Offline / error"], ["A15", "Pemulihan restart"], ["A16", "Server tak validasi"], ["A17", "Hasil ujian"]];
+
+  function getSystemClasses() {
+    if (window.Sim && typeof Sim.classes === "function") {
+      var cls = Sim.classes();
+      if (Array.isArray(cls)) return cls;
+    }
+    return [];
+  }
+  function getSystemGrades() {
+    var classes = getSystemClasses(), grades = {};
+    classes.forEach(function (c) {
+      var m = String(c).match(/^(\d+)/);
+      if (m) grades[m[1]] = true;
+    });
+    return Object.keys(grades).map(Number).sort(function (a, b) { return a - b; });
+  }
+  function getRombelsForGrade(grade) {
+    var prefix = String(grade);
+    return getSystemClasses().filter(function (c) {
+      return String(c).indexOf(prefix) === 0;
+    });
+  }
   // Cadangan bila layar siswa dibuka sendiri (tanpa Web Guru/Admin di peramban yang sama).
   var DEF_Q = [
     { id: "s1", t: "pg", text: "Berapa hasil 12 × 4? (soal contoh)", opts: ["36", "48", "52", "44"], optIds: ["s1a", "s1b", "s1c", "s1d"], points: 5, required: true },
@@ -54,13 +77,13 @@
   function imgHtml(q, i) { var s = q.oimg && q.oimg[i]; return s && /^data:image\/(png|jpeg|gif|webp);base64,/.test(s) ? '<img class="opt-img" src="' + s + '" alt="">' : ""; }
   // Mencatat jawaban (diurutkan sesuai susunan siswa) ke penyimpanan simulasi; pilihan dipetakan ke id pilihan asli.
   function recordAns() {
-    if (!st.attemptId) return;
+    if (!st.attemptId) return null;
     var answers = {};
     Object.keys(st.ans).forEach(function (k) {
       var q = Q[+k], v = st.ans[k].v; if (!q) return;
       if (q.t === "pg") { var ix = "ABCDE".indexOf(v); answers[q.id] = { optId: q.oid[ix], optIndex: q.oi[ix] }; } else answers[q.id] = { value: v };
     });
-    Sim.updateAttempt(st.attemptId, { answered: Object.keys(st.ans).length, answers: answers });
+    return Sim.updateAttempt(st.attemptId, { answered: Object.keys(st.ans).length, answers: answers });
   }
   function markSubmitted() {
     if (!st.attemptId || st.submitted) return; st.submitted = true;
@@ -110,34 +133,192 @@
   function errBox(msg, fn) { return '<div class="center"><div class="bigicon" style="color:var(--caution-fg)">' + WARN_TRI.replace('width="20" height="20"', 'width="44" height="44"') + '</div><div class="title">' + msg + '</div><button class="big primary" onclick="D.state(\'normal\')">Coba Lagi</button></div>'; }
   function note(txt) { return '<div class="opennote"><b>CATATAN DESAIN (tidak tampil di aplikasi):</b> ' + txt + "</div>"; }
 
+  function isExamPub(att) {
+    if (st.simPub !== undefined && st.simPub !== null) return !!st.simPub;
+    var cl = (att && att.cls) || ((st.cls || 4) + (st.grp || "A"));
+    var eid = att && (att.examId || att.id);
+    if (window.parent && window.parent.S && window.parent.S.isPublished) {
+      return !!window.parent.S.isPublished(eid, cl);
+    }
+    if (window.Sim && typeof Sim.isPublished === "function") {
+      return !!Sim.isPublished(eid, cl);
+    }
+    return false;
+  }
+
   /* ---------- layar ---------- */
   var S = {};
   S.A01 = function () {
     if (st.pstate === "error") return '<div class="center" style="margin-top:80px"><div class="bigicon" style="color:var(--caution-fg)">' + WARN_TRI.replace('width="20" height="20"', 'width="44" height="44"') + '</div><div class="title">Belum bisa terhubung. Coba lagi ya.</div><button class="big primary" onclick="D.state(\'normal\')">Coba Lagi</button>' + (Object.keys(st.ans).length ? '<button class="big" onclick="D.go(\'A15\')">Lanjutkan Ujian</button>' : "") + "</div>";
     return '<div class="center" style="margin-top:110px"><div style="font-weight:700;font-size:22px">' + esc(st.appName) + '</div><div class="help">' + esc(st.schoolName) + '</div><div class="bigicon" style="margin-top:24px" aria-hidden="true">⏳</div><div class="proc-state" role="status">Memuat ujian…</div><div class="help">Menyiapkan ruang ujian siswa…</div></div>';
   };
+  S.A00 = function () {
+    var cl = (st.cls || 4) + (st.grp || "A");
+    var studentName = st.name || "Siswa";
+    var myAtts = st.stuUid ? Sim.attempts().filter(function (a) { return a.studentUid === st.stuUid; }) : [];
+
+    // Card Notifikasi Status Pengumuman Hasil Pelajaran (Sudah / Belum Dipublikasikan Guru)
+    var notifCard = "";
+    if (myAtts.length > 0) {
+      var nPub = myAtts.filter(function (a) { return isExamPub(a); }).length;
+      var rows = myAtts.map(function (att) {
+        var pub = isExamPub(att);
+        var subj = att.examTitle || "Ujian Sekolah";
+        return '<div style="padding:10px;margin-top:6px;border-radius:var(--radius-sm);background:var(--slate-50);border:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:8px">' +
+          '<div>' +
+            '<div style="font-weight:700;font-size:14px">' + esc(subj) + '</div>' +
+            '<div class="help" style="font-size:12px;margin-top:2px">' +
+              (pub ? '<span style="color:var(--positive-fg);font-weight:600">Bapak/Ibu Guru sudah mengumumkan nilai resmi.</span>' :
+                     '<span>Sedang diperiksa Guru (nilai resmi belum dirilis).</span>') +
+            '</div>' +
+          '</div>' +
+          '<div style="text-align:right;flex-shrink:0">' +
+            (pub ? '<span class="badge tone-positive" style="font-size:11px;font-weight:700;display:inline-block">✔ SUDAH DIPUBLIKASIKAN</span>' :
+                   '<span class="badge tone-caution" style="font-size:11px;font-weight:700;display:inline-block">⏳ BELUM DIPUBLIKASIKAN</span>') +
+          '</div>' +
+        '</div>';
+      }).join("");
+
+      notifCard = '<div class="card notif-card" style="margin-top:10px;border-top:3px solid var(--primary)">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">' +
+          '<div style="font-weight:700;font-size:15px;display:flex;align-items:center;gap:6px">' +
+            '<span aria-hidden="true">📢</span> Status Pengumuman Hasil Pelajaran' +
+          '</div>' +
+          '<span class="badge tone-neutral" style="font-size:11px">' + nPub + ' dari ' + myAtts.length + ' Diumumkan</span>' +
+        '</div>' +
+        '<div class="help" style="font-size:12px">Notifikasi status publikasi nilai per pelajaran dari Bapak/Ibu Guru:</div>' +
+        rows +
+        '<button class="big' + (nPub > 0 ? ' primary' : '') + '" style="margin-top:10px" onclick="D.go(\'A17\')">' +
+          (nPub > 0 ? 'Buka Nilai yang Sudah Diumumkan →' : 'Lihat Detail Bukti Pengiriman →') +
+        '</button>' +
+      '</div>';
+    } else {
+      notifCard = '<div class="card notif-card" style="margin-top:10px;background:var(--slate-50)">' +
+        '<div style="display:flex;align-items:center;gap:8px">' +
+          '<span aria-hidden="true" style="font-size:18px">📢</span>' +
+          '<span style="font-weight:700;font-size:14px">Notifikasi Pengumuman Hasil Pelajaran</span>' +
+        '</div>' +
+        '<div class="help" style="margin-top:6px;font-size:12px">' +
+          'Kamu belum mengumpulkan ujian. Kartu notifikasi ini akan menampilkan status per mata pelajaran apakah nilaimu <b>Sudah Dipublikasikan</b> atau <b>Belum Dipublikasikan</b> oleh Guru setelah kamu mengerjakan ujian.' +
+        '</div>' +
+      '</div>';
+    }
+
+    return '<div class="card" style="margin-top:4px;padding:14px;border-left:4px solid var(--primary)">' +
+      '<div style="display:flex;justify-content:space-between;align-items:flex-start">' +
+        '<div>' +
+          '<div class="help">Selamat belajar,</div>' +
+          '<div class="title" style="margin:2px 0 4px;font-size:20px">' + esc(studentName) + '</div>' +
+          '<span class="badge tone-positive" style="font-size:12px">Kelas ' + esc(cl) + '</span>' +
+        '</div>' +
+        '<button class="pillb tone-neutral" style="font-size:12px;padding:4px 8px" onclick="D.switchStudent()" title="Ganti siswa atau keluar dengan aman">Ganti Siswa ↩</button>' +
+      '</div>' +
+    '</div>' +
+    offBanner() +
+    notifCard +
+    '<div class="title" style="margin-top:14px;font-size:18px">Pilih Layanan</div>' +
+    '<div class="card" style="margin-top:8px">' +
+      '<div style="display:flex;align-items:center;gap:10px">' +
+        '<div style="font-size:28px" aria-hidden="true">📝</div>' +
+        '<div><div style="font-weight:700;font-size:16px">Ujian Sekolah</div><div class="help">Kerjakan ujian yang dibuka untuk kelasmu.</div></div>' +
+      '</div>' +
+      '<button class="big primary" style="margin-top:10px" onclick="D.go(\'A04\')">Buka Daftar Ujian →</button>' +
+    '</div>' +
+    '<div class="card" style="margin-top:10px">' +
+      '<div style="display:flex;align-items:center;gap:10px">' +
+        '<div style="font-size:28px" aria-hidden="true">📊</div>' +
+        '<div><div style="font-weight:700;font-size:16px">Lihat Hasil</div><div class="help">Lihat riwayat ujian dan nilai yang sudah diumumkan.</div></div>' +
+      '</div>' +
+      '<button class="big" style="margin-top:10px" onclick="D.go(\'A17\')">Lihat Hasil Ujian →</button>' +
+    '</div>';
+  };
   S.A02 = function () {
-    var b = st.pstate === "loading" ? skel(2, "Memuat ujian…") : st.pstate === "error" ? errBox("Belum bisa dimuat. Coba lagi ya.") : '<div class="grid2">' + [3, 4, 5, 6].map(function (n) { return '<button class="big" onclick="D.pickCls(' + n + ')">Kelas ' + n + "</button>"; }).join("") + "</div>";
+    var grades = getSystemGrades();
+    var b;
+    if (st.pstate === "loading") b = skel(2, "Memuat kelas…");
+    else if (st.pstate === "error") b = errBox("Belum bisa dimuat. Coba lagi ya.");
+    else if (!grades.length) b = '<div class="center" style="margin-top:30px"><div class="bigicon">🏫</div><div class="title">Belum ada data kelas pada sistem</div><div class="help">Hubungi Administrator atau Bapak/Ibu Guru untuk menyiapkan kelas.</div></div>';
+    else b = '<div class="grid2">' + grades.map(function (n) { return '<button class="big" onclick="D.pickCls(' + n + ')">Kelas ' + n + "</button>"; }).join("") + "</div>";
     return '<div class="help"><b>' + esc(st.schoolName) + '</b></div><div class="title">Kamu kelas berapa?</div>' + offBanner() + (st.online ? "" : '<div class="help">Perlu sinyal untuk melihat ujian.</div>') + b;
   };
   S.A03 = function () {
-    return top("A02", "Kelas " + (st.cls || 4)) + '<div class="title">Kelompokmu yang mana?</div><button class="big" onclick="D.pickGrp(\'A\')">Kelompok A</button><button class="big" onclick="D.pickGrp(\'B\')">Kelompok B</button>';
+    var grade = st.cls || 4;
+    var rombels = getRombelsForGrade(grade);
+    var body;
+    if (!rombels.length) {
+      body = '<div class="box tone-neutral" style="margin-top:8px">Belum ada rombel untuk Kelas ' + grade + '. Hubungi Bapak/Ibu Guru.</div>';
+    } else {
+      body = rombels.map(function (rc) {
+        var grp = rc.replace(/^\d+/, "");
+        return '<button class="big" onclick="D.selectRombel(\'' + esc(grp) + '\')">Kelompok ' + esc(grp) + ' (' + esc(rc) + ')</button>';
+      }).join("");
+    }
+    return top("A02", "Kelas " + grade) + '<div class="title">Kelompokmu yang mana?</div>' + body;
+  };
+  S.A03B = function () {
+    var cl = (st.cls || 4) + (st.grp || "A");
+    var list = window.Sim ? Sim.roster(cl) : [];
+    var body;
+    if (!list.length) {
+      body = '<div class="box tone-neutral" style="margin-top:8px">Belum ada nama siswa untuk Kelas ' + esc(cl) + '. Tanyakan ke Bapak/Ibu Guru.</div>';
+    } else {
+      var names = list.map(function (s) { return s.name; });
+      var dupNames = names.filter(function (n, i) { return names.indexOf(n) !== i; });
+      var dupBanner = dupNames.length ? '<div class="banner tone-caution warn-row" role="alert" style="margin-bottom:8px">' + WARN_TRI + '<span>Ada siswa dengan nama yang sama di kelas ini. Pilih namamu, lalu gunakan ID Siswa unikmu pada langkah berikutnya (D-58).</span></div>' : "";
+      var err = st.nameErr ? '<div class="box tone-caution warn-row" role="alert">' + WARN_TRI + '<span>' + esc(st.nameErr) + '</span></div>' : "";
+      body = dupBanner + '<div class="help" style="margin-bottom:6px">Pilih namamu dari daftar berikut:</div><div class="stu-list" style="display:flex;flex-direction:column;gap:8px;max-height:260px;overflow-y:auto">' +
+        list.map(function (s) {
+          var isSel = st.selUid === s.uid;
+          return '<button class="big' + (isSel ? ' primary' : '') + '" style="text-align:left;padding:12px 14px;margin:0" onclick="D.pickStudent(\'' + esc(s.uid) + '\')">' +
+            '<span style="font-weight:700">' + esc(s.name) + '</span>' +
+            '</button>';
+        }).join("") + '</div>' + err +
+        '<button class="big primary" style="margin-top:12px" onclick="D.nextName()">Lanjut</button>';
+    }
+    return top("A03", "Kelas " + (st.cls || 4) + (st.grp || "A")) + '<div class="title">Siapa namamu?</div>' + offBanner() + body;
   };
   S.A04 = function () {
     var cl = "Kelas " + (st.cls || 4) + (st.grp || "A");
+    var backTarget = st.verified ? "A00" : "A03";
     var body;
     if (st.pstate === "loading") body = skel(3, "Memuat ujian…");
     else if (st.pstate === "error") body = errBox("Daftar ujian belum bisa dimuat.");
     else if (st.pstate === "empty") body = '<div class="center"><div class="bigicon">📭</div><div class="title">Belum ada ujian untuk ' + cl + " saat ini.</div></div>";
     else if (!exList().length) body = '<div class="center"><div class="title">Belum ada ujian siap untuk ' + cl + '.</div></div>'; else body = exList().map(function (e) {
-      return '<div class="card"><div style="font-weight:700">' + e.t + '</div><div class="help">' + (e.m || "Ujian Sekolah") + " · " + (e.n || Q.length) + ' soal (contoh)</div><div style="margin:6px 0">' + accessBadge(e.k) + "</div>" +
-        (e.k === "OPEN" ? '<button class="big primary" onclick="D.pickExam(\'' + e.id + '\')">Pilih Ujian Ini</button>' : '<button class="big" disabled>Pilih Ujian Ini</button>') + "</div>";
+      var myAtt = st.stuUid ? Sim.attempts().filter(function (a) { return a.studentUid === st.stuUid && (String(a.examId) === String(e.id) || a.examId === e.examId); })[0] : null;
+      var isSubmitted = myAtt && myAtt.status === "SUBMITTED";
+      var actBtn;
+      if (isSubmitted) {
+        actBtn = '<button class="big" onclick="D.go(\'A17\')">Sudah Dikerjakan (Lihat Hasil)</button>';
+      } else if (e.k === "OPEN" && !st.locked) {
+        actBtn = '<button class="big primary" onclick="D.pickExam(\'' + e.id + '\')">Pilih Ujian Ini</button>';
+      } else if (e.k === "OPEN" && st.locked && st.remedial === "ACTIVE") {
+        actBtn = '<button class="big primary" onclick="D.pickExam(\'' + e.id + '\')">Ikuti Ujian (Izin Remedial)</button>';
+      } else {
+        actBtn = '<button class="big" disabled>Pilih Ujian Ini</button>';
+      }
+      return '<div class="card"><div style="font-weight:700">' + e.t + '</div><div class="help">' + (e.m || "Ujian Sekolah") + " · " + (e.n || Q.length) + ' soal (contoh)</div><div style="margin:6px 0">' + accessBadge(e.k) + "</div>" + actBtn + "</div>";
     }).join("");
-    return top("A03", cl) + '<div class="banner tone-positive"><span aria-hidden="true">●</span> Sesi Operasional Aktif</div>' + offBanner() + '<div class="title">Pilih ujianmu</div>' + body +
+    var sessBanner = st.locked ?
+      '<div class="banner tone-caution warn-row"><span aria-hidden="true">🔒</span> Sesi Operasional Ditutup' + (st.remedial === "ACTIVE" ? ' (Izin Remedial Aktif)' : '') + '</div>' :
+      '<div class="banner tone-positive"><span aria-hidden="true">●</span> Sesi Operasional Aktif</div>';
+    return top(backTarget, cl) + sessBanner + offBanner() + '<div class="title">Pilih ujianmu</div>' + body +
       '<div class="help">Status Sedang berlangsung belum menjamin bisa mulai. Pemeriksaan akhir dilakukan server (belum ada di prototipe ini).</div>';
   };
   S.A05 = function () {
     var cl = (st.cls || 4) + (st.grp || "A"), list = Sim.roster(cl);
+    if (st.selUid) {
+      var s = list.filter(function (x) { return x.uid === st.selUid; })[0];
+      var selName = s ? s.name : (st.selName || st.name);
+      var err = st.idErr ? '<div class="box tone-caution warn-row" role="alert" style="margin-top:8px">' + WARN_TRI + '<span>' + esc(st.idErr) + '</span></div>' : "";
+      return top("A03B", selName) + '<div class="title">Masukkan ID Siswa</div>' +
+        '<div class="help">Hai <b>' + esc(selName) + '</b>, masukkan ID Siswamu untuk memastikan ini benar kamu.</div>' + offBanner() +
+        '<label class="help" for="sid" style="margin-top:10px;display:block">ID Siswa (Permanen)</label>' +
+        '<input class="input mono" id="sid" aria-label="ID Siswa" placeholder="mis. SD-1001" autocomplete="off" value="' + esc(st.sid) + '" oninput="D.typeSid(this.value)">' +
+        err +
+        '<button class="big primary" style="margin-top:12px" onclick="D.verifyStudent()">Verifikasi &amp; Masuk</button>' +
+        '<div class="help center" style="margin-top:8px">ID Siswa diberikan oleh sekolah dan bukan kata sandi. Kamu tetap bisa mengikuti ujian meski menggunakan HP teman.</div>';
+    }
     var msg = { EMPTY: "Ketik namamu dulu ya (atau pilih dari daftar).", NOID: "Masukkan ID Siswamu dulu ya.", MISMATCH: "Nama dan ID Siswa tidak cocok. Periksa lagi, atau tanyakan ke Bapak/Ibu Guru." }[st.nres];
     var r = msg ? '<div class="box tone-caution warn-row" role="alert">' + WARN_TRI + "<span>" + msg + "</span></div>" : "";
     var body;
@@ -148,6 +329,47 @@
       '<button class="big primary" onclick="D.next()">Lanjut</button><div class="help center">ID Siswa dipakai untuk memastikan ini benar kamu. ID Siswa bukan kata sandi.</div>';
     return top(st.viaRem ? "A12" : "A04", st.exam ? st.exam.t : "") + '<div class="title">Siapa kamu?</div><div class="help">Pilih namamu, lalu masukkan ID Siswamu. Nama ini akan terlihat oleh Bapak/Ibu Guru.</div>' + offBanner() + body +
       (st.pstate === "loading" ? '<div class="proc-state center">Memuat ujian...</div>' : "");
+  };
+  S.A17 = function () {
+    var backTarget = st.verified ? "A00" : "A02";
+    var studentName = st.name || "Siswa";
+    var myAtts = st.stuUid ? Sim.attempts().filter(function (a) { return a.studentUid === st.stuUid; }) : [];
+    var body;
+    if (!myAtts.length) {
+      body = '<div class="center" style="margin-top:40px"><div class="bigicon">📭</div><div class="title">Belum ada hasil ujian</div><div class="help">Kamu belum memiliki riwayat ujian yang sudah dikirim.</div></div>';
+    } else {
+      body = myAtts.map(function (att) {
+        var isPub = isExamPub(att);
+        var ex = exList().filter(function (e) { return String(e.id) === String(att.examId) || e.examId === String(att.examId); })[0];
+        var subj = (ex && ex.m) ? ex.m : (att.examTitle || "Ujian Sekolah");
+        var finalScoreVal = att.score != null ? att.score : (att.finalScore != null ? att.finalScore : 85);
+        var provScoreVal = att.provisionalScore != null ? att.provisionalScore : (att.autoScore != null ? att.autoScore : null);
+        var attId = att.id || att.examId;
+
+        if (isPub) {
+          return '<div class="card" style="margin-top:10px;padding:16px">' +
+            '<div style="font-weight:700;font-size:18px;color:var(--slate-900)">' + esc(subj) + '</div>' +
+            '<div style="font-size:32px;font-weight:800;color:var(--primary);margin:10px 0">' + esc(finalScoreVal) + ' / 100</div>' +
+            '<button class="big primary" style="margin-top:6px" onclick="D.showResultDetail(\'' + esc(attId) + '\')">Lihat Detail Hasil</button>' +
+          '</div>';
+        } else {
+          var scoreHtml = provScoreVal != null ?
+            '<div style="font-size:30px;font-weight:800;color:var(--slate-800);margin:8px 0">' + esc(provScoreVal) + ' / 100</div>' :
+            '<div style="font-size:15px;font-weight:600;color:var(--slate-600);margin:8px 0">Sedang diperiksa Guru</div>';
+
+          return '<div class="card" style="margin-top:10px;padding:16px">' +
+            '<div style="display:flex;justify-content:space-between;align-items:center">' +
+              '<div style="font-weight:700;font-size:18px;color:var(--slate-900)">' + esc(subj) + '</div>' +
+              '<span class="badge tone-caution" style="font-size:11px;font-weight:600;padding:2px 8px">Nilai sementara</span>' +
+            '</div>' +
+            scoreHtml +
+            '<button class="big" style="margin-top:6px" onclick="D.showResultDetail(\'' + esc(attId) + '\')">Lihat Detail Hasil</button>' +
+          '</div>';
+        }
+      }).join("");
+    }
+    return top(backTarget, "Hasil Ujian") + '<div class="title">Hasil Ujian Saya</div>' +
+      '<div class="help">Riwayat hasil ujian untuk <b>' + esc(studentName) + '</b></div>' + offBanner() + body;
   };
   S.A06 = function () {
     return top("A05", st.exam ? st.exam.t : "") + '<div class="title">Sebelum mulai</div><div class="help">' + (st.exam ? st.exam.m : "") + " · " + Q.length + ' soal (contoh)</div><div class="card" style="margin-top:8px">• Jawabanmu tersimpan otomatis di perangkat ini.<br>• Jawabanmu dikirim ke server saat ada sinyal.<br>• Jawaban baru dianggap terkirim setelah ada tanda berhasil.<br>• Kamu bisa kembali ke soal sebelumnya.<br>• Tidak ada batas waktu per orang. Kerjakan dengan tenang.</div>' +
@@ -231,6 +453,46 @@
     }
     if (o === "exit") return '<div class="ov mid"><div class="sheet" role="dialog" aria-label="Peringatan keluar ujian"><div class="box tone-caution warn-row" role="alert">' + WARN_TRI + '<span><b>Peringatan:</b> Kamu menekan tombol keluar dari layar ujian.</span></div><div class="title">Keluar dari ujian?</div><div>Jawabanmu tetap tersimpan di perangkat ini. Sebaiknya selesaikan ujian terlebih dahulu.</div><button class="big primary" onclick="D.ov(null)">Tetap di Ujian</button><button class="big" onclick="D.ov(null);D.go(\'A15\')">Keluar</button></div></div>';
     if (o === "switch") return '<div class="ov mid"><div class="sheet" role="dialog" aria-label="Peringatan pindah aplikasi"><div class="box tone-caution warn-row" role="alert">' + WARN_TRI + '<span><b>Peringatan:</b> Kamu terdeteksi keluar dari layar ujian atau membuka aplikasi/tab lain.</span></div><div class="title">Kamu sempat membuka aplikasi lain</div><div>Kerjakan ujian di sini saja ya. Jawabanmu tetap aman dan tidak hilang.</div><button class="big primary" onclick="D.ov(null)">Lanjut Kerjakan</button>' + note("<b>OQ-17 TERBUKA &amp; BATASAN TEKNIS:</b> Penguncian penuh sistem operasi Android memerlukan kapabilitas level aplikasi/OS pada implementasi Android asli. Pesan tidak menuduh curang.") + "</div></div>";
+    if (o === "resultDetail") {
+      var attId = st.viewAttId;
+      var att = Sim.attempts().filter(function (a) { return String(a.id) === String(attId) || String(a.examId) === String(attId); })[0];
+      if (!att) return "";
+      var isPub = isExamPub(att);
+      var ex = exList().filter(function (e) { return String(e.id) === String(att.examId) || e.examId === String(att.examId); })[0];
+      var subj = (ex && ex.m) ? ex.m : (att.examTitle || "Ujian Sekolah");
+      var pendingReviews = att.review || 0;
+      var submittedTime = att.submittedAt ? new Date(att.submittedAt).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }) + " WITA" : "Tersimpan";
+      var finalScoreVal = att.score != null ? att.score : (att.finalScore != null ? att.finalScore : 85);
+      var provScoreVal = att.provisionalScore != null ? att.provisionalScore : (att.autoScore != null ? att.autoScore : 70);
+
+      return '<div class="ov mid" onclick="if(event.target===this)D.ov(null)"><div class="sheet" role="dialog" aria-label="Detail Hasil Ujian">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">' +
+          '<div class="title" style="margin:0;font-size:18px">Detail Hasil Ujian</div>' +
+          '<button class="back" aria-label="Tutup" onclick="D.ov(null)">✕</button>' +
+        '</div>' +
+        '<div style="font-weight:700;font-size:16px;color:var(--slate-900)">' + esc(subj) + '</div>' +
+        (att.examTitle && att.examTitle !== subj ? '<div class="help" style="font-size:12px;margin-top:2px">' + esc(att.examTitle) + '</div>' : '') +
+        '<div class="box tone-neutral" style="margin:10px 0;font-size:13px">' +
+          '<div><b>Terkirim:</b> ' + esc(submittedTime) + '</div>' +
+          '<div style="margin-top:4px"><b>Soal Terjawab:</b> ' + (att.answered || 0) + ' soal</div>' +
+        '</div>' +
+        (isPub ?
+          '<div class="box tone-positive" style="margin-top:8px">' +
+            '<div style="font-size:12px;font-weight:700">NILAI RESMI DIUMUMKAN</div>' +
+            '<div style="font-size:28px;font-weight:800;margin:4px 0">' + esc(finalScoreVal) + ' / 100</div>' +
+            '<div class="help">Nilai resmi telah dipublikasikan oleh sekolah.</div>' +
+          '</div>' :
+          '<div class="box tone-caution" style="margin-top:8px">' +
+            '<div style="font-size:12px;font-weight:700">NILAI SEMENTARA OTOMATIS</div>' +
+            '<div style="font-size:26px;font-weight:800;margin:4px 0">' + esc(provScoreVal) + ' / 100</div>' +
+            (pendingReviews > 0 ?
+              '<div class="help" style="margin-top:4px">Masih ada <b>' + pendingReviews + ' soal esai</b> yang sedang menunggu pemeriksaan Guru (D-47, D-54).</div>' :
+              '<div class="help" style="margin-top:4px">Sedang menunggu pemeriksaan dan pengumuman resmi oleh Guru.</div>') +
+          '</div>'
+        ) +
+        '<button class="big primary" style="margin-top:14px" onclick="D.ov(null)">Tutup</button>' +
+      '</div></div>';
+    }
     return "";
   }
 
@@ -252,8 +514,93 @@
   D.state = function (v) { st.pstate = v; clr(); render(); };
   D.toastMsg = function (m, ms) { st.toast = m; render(); clearTimeout(TT); TT = setTimeout(function () { st.toast = ""; render(); }, ms || 2200); };
   D.pickCls = function (n) { st.cls = n; D.go("A03"); };
+  D.selectRombel = function (g) {
+    st.grp = g;
+    if (st.locked) D.go("A11");
+    else D.go("A03B");
+  };
+  D.pickRombel = D.selectRombel;
   D.pickGrp = function (g) { st.grp = g; if (st.locked) D.go("A11"); else D.go("A04"); };
-  D.pickExam = function (id) { st.exam = exList().filter(function (e) { return String(e.id) === String(id) || e.examId === String(id); })[0] || DEF_EX[0]; loadExam(st.exam, "preview"); st.viaRem = false; st.name = ""; st.sid = ""; st.stuUid = null; D.go("A05"); };
+  D.pickStudent = function (uid) {
+    var cl = (st.cls || 4) + (st.grp || "A");
+    var s = Sim.roster(cl).filter(function (x) { return x.uid === uid; })[0];
+    if (s) {
+      st.selUid = s.uid;
+      st.selName = s.name;
+      st.nameErr = null;
+      renderPhone();
+    }
+  };
+  D.nextName = function () {
+    if (!st.selUid) {
+      st.nameErr = "Pilih namamu dari daftar dulu ya.";
+      renderPhone();
+      return;
+    }
+    st.nameErr = null;
+    st.idErr = null;
+    st.sid = "";
+    D.go("A05");
+  };
+  D.verifyStudent = function () {
+    var cl = (st.cls || 4) + (st.grp || "A");
+    var s = Sim.roster(cl).filter(function (x) { return x.uid === st.selUid; })[0];
+    if (!st.sid.trim()) {
+      st.idErr = "Masukkan ID Siswamu dulu ya.";
+      renderPhone();
+      return;
+    }
+    if (!s || s.sid.toLowerCase() !== st.sid.trim().toLowerCase()) {
+      st.idErr = "Nama dan ID Siswa tidak cocok. Periksa lagi, atau tanyakan ke Bapak/Ibu Guru.";
+      renderPhone();
+      return;
+    }
+    st.idErr = null;
+    st.stuUid = s.uid;
+    st.name = s.name;
+    st.sid = s.sid;
+    st.verified = true;
+    D.go("A00");
+  };
+  D.switchStudent = function () {
+    if (st.attemptId && !st.submitted) {
+      st.saving = false;
+      var savedRec = recordAns();
+      if (!savedRec) {
+        D.toastMsg("Gagal menyimpan jawaban ke perangkat. Jangan keluar, hubungi Guru.");
+        return false;
+      }
+      D.toastMsg("Jawaban ujianmu tersimpan aman di perangkat.");
+    }
+    st.stuUid = null;
+    st.name = "";
+    st.sid = "";
+    st.verified = false;
+    st.selUid = null;
+    st.selName = "";
+    st.idErr = null;
+    st.nameErr = null;
+    st.attemptId = null;
+    st.submitted = false;
+    st.ans = {};
+    st.exam = null;
+    st.sub = null;
+    st.saving = false;
+    st.reqErr = false;
+    st.sendFail = false;
+    D.go("A02");
+    return true;
+  };
+  D.pickExam = function (id) {
+    st.exam = exList().filter(function (e) { return String(e.id) === String(id) || e.examId === String(id); })[0] || DEF_EX[0];
+    loadExam(st.exam, "preview");
+    st.viaRem = false;
+    if (st.verified && st.stuUid) {
+      D.go("A06");
+    } else {
+      st.name = ""; st.sid = ""; st.stuUid = null; D.go("A05");
+    }
+  };
   D.pickName = function (uid) {
     var cl = (st.cls || 4) + (st.grp || "A"), s = Sim.roster(cl).filter(function (x) { return x.uid === uid; })[0];
     st.stuUid = s ? s.uid : null; st.name = s ? s.name : "";
@@ -302,6 +649,7 @@
   };
   D.nav = function (d) { st.anim = true; var n = st.qi + d; if (n >= Q.length) { st.sendFail = st.sendFail; D.ov("confirm"); return; } st.qi = Math.max(0, n); render(); };
   D.ov = function (o) { st.ov = o; st.reqErr = false; render(); };
+  D.showResultDetail = function (attId) { st.viewAttId = attId; st.ov = "resultDetail"; render(); };
   D.jumpQ = function (i) { st.anim = true; st.qi = i; st.ov = null; render(); };
   function setAns(v) {
     var i = st.qi, a = { v: v, s: st.online ? "SYNCING" : "LOCAL_ONLY" }; st.ans[i] = a; st.saving = true; st.reqErr = false;
@@ -330,7 +678,11 @@
       st.ov = null; D.go("A10");
     }, 900);
   };
-  D.finish = function () { st.ans = {}; st.sub = null; st.exam = null; st.name = ""; st.sid = ""; st.stuUid = null; st.attemptId = null; st.submitted = false; D.go("A02"); };
+  D.finish = function () {
+    st.ans = {}; st.sub = null; st.exam = null; st.attemptId = null; st.submitted = false;
+    if (st.verified) D.go("A00");
+    else { st.name = ""; st.sid = ""; st.stuUid = null; D.go("A02"); }
+  };
   D.remStart = function () { st.exam = firstEx(); st.viaRem = true; st.name = ""; st.sid = ""; st.stuUid = null; D.go("A05"); };
   D.resume = function () { var f = 0; for (var i = 0; i < Q.length; i++) if (!st.ans[i]) { f = i; break; } st.qi = f; st.exam = st.exam || firstEx(); D.go("A07"); };
   D.retry16 = function () { if (st.online) D.go("A04"); else D.toastMsg("Masih belum ada sinyal."); };
@@ -357,7 +709,13 @@
   D.jump = function (id) {
     clr(); st.nres = null; st.ov = null; st.pstate = st.pstate === "error" && id !== "A01" ? "normal" : st.pstate;
     if (id === "A03" && !st.cls) st.cls = 4;
-    if (["A04", "A05", "A06"].indexOf(id) >= 0) { st.cls = st.cls || 4; st.grp = st.grp || "A"; st.exam = st.exam || firstEx(); }
+    if (["A00", "A03B", "A04", "A05", "A06", "A17"].indexOf(id) >= 0) {
+      st.cls = st.cls || 4; st.grp = st.grp || "A"; st.exam = st.exam || firstEx();
+      if ((id === "A00" || id === "A17") && !st.stuUid) {
+        var firstStu = Sim.roster((st.cls || 4) + (st.grp || "A"))[0] || { uid: "stu-seed-01", name: "Siswa Contoh A", sid: "SD-1001" };
+        st.stuUid = firstStu.uid; st.name = firstStu.name; st.sid = firstStu.sid; st.verified = true;
+      }
+    }
     if (["A07", "A08", "A09", "A13", "A15"].indexOf(id) >= 0) { ensureAns(); st.cls = st.cls || 4; st.grp = st.grp || "A"; }
     if (id === "A07" || id === "A08" || id === "A09") { st.screen = "A07"; st.ov = id === "A08" ? "map" : id === "A09" ? "confirm" : null; render(); return; }
     if (id === "A10") { ensureAns(); st.sub = st.online ? "OK" : "WAIT"; if (st.sub === "WAIT" && unsynced() === 0) st.ans[Object.keys(st.ans).length] = { v: "contoh", s: "LOCAL_ONLY" }; }
@@ -376,6 +734,7 @@
       "<label>State layar (A01–A04, A10) " + sel("pstate", st.pstate, [["normal", "Normal"], ["loading", "Loading"], ["empty", "Kosong"], ["error", "Error"]], "D.state") + "</label>" +
       "<label>Akses ditutup (A13) " + sel("closedKind", st.closedKind, [["closed", "Akses Ditutup"], ["completed", "Selesai"]], "D.setCK") + "</label>" +
       "<label>Varian hasil (A10) " + sel("variant", st.variant, [["H1", "H-1 hanya konfirmasi"], ["H2", "H-2 nilai sementara"], ["H3", "H-3 nilai akhir"]], "D.setVar") + "</label>" +
+      "<label>Status Publikasi Guru (Simulasi) " + sel("simPub", st.simPub === null || st.simPub === undefined ? "auto" : String(st.simPub), [["auto", "Otomatis (Web Guru)"], ["true", "Paksa Sudah Dipublikasikan"], ["false", "Paksa Belum Dipublikasikan"]], "D.setSimPub") + "</label>" +
       '<div class="opennote"><b>TERBUKA OQ-18/OQ-12:</b> varian hasil hanya untuk meninjau tampilan, bukan aturan.</div>' +
       '<label><input type="checkbox" ' + (st.late ? "checked" : "") + ' onchange="D.set(\'late\',this.checked)"> A10: jawaban diterima setelah akses ditutup</label>' +
       '<label><input type="checkbox" ' + (st.sendFail ? "checked" : "") + ' onchange="D.set(\'sendFail\',this.checked)"> Simulasi gagal kirim sekali (A09)</label>' +
@@ -389,8 +748,51 @@
   D.setRem = function (v) { st.remedial = v; render(); };
   D.setCK = function (v) { st.closedKind = v; render(); };
   D.setVar = function (v) { st.variant = v; render(); };
+  D.setSimPub = function (v) { st.simPub = v === "auto" ? null : v === "true"; render(); };
   D.sim13 = function () { ensureAns(); D.go("A13"); };
   loadExam(DEF_EX[0], "init");
-  D.cfg = function (k, v) { st[k] = v; renderPhone(); }; try { var qp = new URLSearchParams(location.search); if (qp.get("jump")) setTimeout(function () { D.jump(qp.get("jump")); }, 0); } catch (e) {}
+  D.cfg = function (k, v) { st[k] = v; renderPhone(); }; try {
+    var qp = new URLSearchParams(location.search);
+    if (qp.get("sample")) {
+      var r1 = Sim.addAttempt({
+        studentUid: "stu-seed-01",
+        studentId: "SD-1001",
+        name: "Siswa Contoh A",
+        cls: "4A",
+        examId: "e1",
+        examTitle: "Latihan Matematika Bab Pecahan",
+        total: 4
+      });
+      Sim.updateAttempt(r1.id, {
+        status: "SUBMITTED",
+        submittedAt: new Date().toISOString(),
+        answered: 4,
+        provisionalScore: 75,
+        review: 1
+      });
+      var r2 = Sim.addAttempt({
+        studentUid: "stu-seed-01",
+        studentId: "SD-1001",
+        name: "Siswa Contoh A",
+        cls: "4A",
+        examId: "e3",
+        examTitle: "Evaluasi Bahasa Indonesia",
+        total: 4
+      });
+      Sim.updateAttempt(r2.id, {
+        status: "SUBMITTED",
+        submittedAt: new Date().toISOString(),
+        answered: 4,
+        score: 85,
+        finalScore: 85,
+        review: 0
+      });
+    }
+    if (qp.get("simPub")) {
+      st.simPub = qp.get("simPub") === "true";
+    }
+    if (qp.get("jump")) D.jump(qp.get("jump"));
+    if (qp.get("detail")) D.showResultDetail(qp.get("detail") === "1" ? "e1" : qp.get("detail"));
+  } catch (e) {}
   render();
 })();
