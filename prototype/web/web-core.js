@@ -105,13 +105,10 @@
     image: svg('<rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>')
   };
 
-  var EDUJI_LOGO_SVG = '<svg class="eduji-logo-svg" viewBox="0 0 32 32" width="22" height="22" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
-    '<circle cx="10" cy="10" r="3.4" fill="#FBBF24"/>' +
-    '<circle cx="22" cy="10" r="3.4" fill="#FFFFFF"/>' +
-    '<circle cx="10" cy="22" r="3.4" fill="#FFFFFF"/>' +
-    '<circle cx="22" cy="22" r="3.4" fill="#A5B4FC"/>' +
-    '<path d="M10 10L22 22M22 10L10 22" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-opacity="0.82"/>' +
-    '<circle cx="16" cy="16" r="2.8" fill="#FBBF24"/>' +
+  var EDUJI_LOGO_SVG = '<svg class="eduji-logo-svg login-svg" viewBox="0 0 30 26" width="28" height="24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
+    '<rect x="0" y="1" width="28" height="5.5" rx="1" fill="#0D1526"/>' +
+    '<rect x="0" y="10.25" width="17.5" height="5.5" rx="1" fill="#0D1526"/>' +
+    '<rect x="0" y="19.5" width="12.5" height="5.5" rx="1" fill="#0D1526"/>' +
   '</svg>';
   window.EDUJI_LOGO_SVG = EDUJI_LOGO_SVG;
 

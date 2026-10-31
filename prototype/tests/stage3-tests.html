@@ -713,14 +713,9 @@ async function tRevisiFiturLogin() {
     var hasLogo = !!q(app, ".eduji-mark");
     var hasNucField = qa(app, ".nucleus-field").length === 2;
     var hasChips = qa(app, ".chips button").length === 5;
-    if (w > 860) {
-      var hasSvg = !!q(app, ".login-svg");
-      var illoVisible = !!q(app, ".auth-illo") && app.win.getComputedStyle(q(app, ".auth-illo")).display !== "none";
-      ok(G, "Login desktop (" + w + "px): split-screen aktif, ilustrasi .login-svg & logo .eduji-mark tampil", hasSvg && illoVisible && hasLogo && hasNucField && hasChips);
-    } else {
-      var illoHidden = !q(app, ".auth-illo") || app.win.getComputedStyle(q(app, ".auth-illo")).display === "none";
-      ok(G, "Login responsif (" + w + "px): panel kiri ilustrasi disembunyikan secara anggun", illoHidden && hasLogo && hasNucField && hasChips);
-    }
+    var hasSvg = !!q(app, ".login-svg");
+    var illoHidden = !q(app, ".auth-illo") || app.win.getComputedStyle(q(app, ".auth-illo")).display === "none";
+    ok(G, "Login (" + w + "px): desain 1 kolom minimalis seragam PC & HP, ilustrasi samping disembunyikan, logo & kontrol tampil", illoHidden && hasSvg && hasLogo && hasNucField && hasChips);
   }
 
   // 2. Tombol Ganti Kelas: Dihapus dari Guru & Admin di #/monitoring serta Admin di #/exams/access (perpindahan kelas cukup melalui .chips Pilih Kelas)

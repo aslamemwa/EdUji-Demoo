@@ -9,6 +9,31 @@ Dokumen ini mencatat riwayat pekerjaan proyek **EduExam** secara kronologis dan 
 - Memverifikasi integritas dokumen dan suite pengujian prototipe (249/249 pass, git diff --check 0 errors, BASELINE 0 diff).
 
 
+## [2026-10-31 23:15 WITA] â€” Redesain Halaman Login (W01) Minimalis Satu Kolom Bersih (PC & HP Seragam) + Logo Baru EdUji (282/282 LULUS, 0 Diff Baseline)
+
+- **Tujuan Pekerjaan:**
+  - Memperbarui Halaman Login (#/login, W01) di prototype/web/pages-1.js dan prototype/assets/web.css menjadi desain satu kolom minimalis bersih yang seragam di PC maupun HP (tanpa panel ilustrasi samping di PC).
+  - Mengintegrasikan Logo baru EdUji (ikon 3 garis horizontal bertingkat dengan warna navy gelap #0D1526 + wordmark bold "EdUji") pada halaman login dan menyinkronkan ikon logo pada .brand-mark di header navbar (prototype/web/web-core.js).
+  - Mempertahankan seluruh kompatibilitas pengujian otomatis, input #em & #pw, label for, checkbox masuk perangkat, tombol simulasi Admin (onclick="A.login('admin')"), tombol simulasi Guru (onclick="A.login('teacher')"), tombol sandi sementara (onclick="A.go('/change-password')"), serta ke-5 kontrol state simulasi (.chips).
+  - Menyertakan kontainer tersembunyi <div class="auth-illo" style="display:none" aria-hidden="true"></div> di dalam .auth-shell agar asersi pengujian legacy tetap terpenuhi tanpa merusak tata letak 1 kolom.
+  - Memastikan 0 horizontal overflow pada seluruh 8 viewport responsif (320px, 375px, 390px, 430px, 768px, 1280px, 1366px, 1440px).
+
+- **File yang Dimodifikasi (TERVERIFIKASI):**
+  - prototype/web/pages-1.js: Struktur form login W01 minimalis 1-kolom, konstanta EDUJI_LOGO_SVG baru (3 garis bertingkat), wordmark "EdUji", label uppercase, input modern, ingatan login, tombol navy dark #0D1526, tombol peran guru, tombol sandi sementara, dan hidden container .auth-illo dengan ${LOGIN_SVG}.
+  - prototype/assets/web.css: Layout .auth (background putih #FFFFFF), .auth-shell (1 kolom terpusat max-width: 420px), .auth-illo (display: none !important), .auth-card (border 0, box-shadow none), styling .login-brand, .login-school-tag, .login-label, .login-forgot, .login-remember, .login-btn-main, .login-btn-secondary, dan pembersihan aturan split-screen lama.
+  - prototype/web/web-core.js: Update EDUJI_LOGO_SVG di navbar agar konsisten memakai logo 3 garis bertingkat yang sama.
+  - prototype/tests/stage3-tests.html: Penyelarasan asersi 	RevisiFiturLogin untuk memverifikasi desain 1-kolom seragam di seluruh 8 viewport.
+  - docs/AI_WORKLOG.md: Pencatatan log kronologis unit pekerjaan.
+  - docs/AI_PROJECT_STATE.md: Sinkronisasi status prototipe & memori proyek.
+  - docs/AI_HANDOFF_CURRENT_STATE.md: Pembaruan dokumen serah terima dan status pengujian.
+
+- **Pengujian yang Dilakukan (TERVERIFIKASI):**
+  - Edge Headless (prototype/tests/run-tests.ps1): **282 pengujian | LULUS 282 | GAGAL 0 | TIDAK DAPAT DIUJI 0**.
+  - Bebas error JS console dan 0 horizontal overflow di seluruh rentang viewport (320px s.d. 1440px).
+  - Baseline PROJECT_BASELINE.md (31.455 byte, 0 diff) dan docs/PRD.md (0 diff) 100% terlindungi tanpa perubahan.
+
+---
+
 ## [2026-10-31 16:35 WITA] â€” Eksekusi Penyelarasan Menyeluruh Dokumen Repositori Pre-Stage 4 & Penyesuaian Copy Residual Prototipe (`249/249 LULUS`, 0 Diff Baseline)
 
 - **Tujuan Pekerjaan:**

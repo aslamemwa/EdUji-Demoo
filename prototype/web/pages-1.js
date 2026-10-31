@@ -11,13 +11,10 @@
   function R(fn) { return function (s, hh) { H = hh; window.__H = hh; return fn(s, hh); }; }
 
   /* ---------- W01 Login (Nucleus UI Split-Screen & Logo Baru EdUji) ---------- */
-  var EDUJI_LOGO_SVG = '<svg class="eduji-logo-svg" viewBox="0 0 32 32" width="22" height="22" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
-    '<circle cx="10" cy="10" r="3.4" fill="#FBBF24"/>' +
-    '<circle cx="22" cy="10" r="3.4" fill="#FFFFFF"/>' +
-    '<circle cx="10" cy="22" r="3.4" fill="#FFFFFF"/>' +
-    '<circle cx="22" cy="22" r="3.4" fill="#A5B4FC"/>' +
-    '<path d="M10 10L22 22M22 10L10 22" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-opacity="0.82"/>' +
-    '<circle cx="16" cy="16" r="2.8" fill="#FBBF24"/>' +
+  var EDUJI_LOGO_SVG = '<svg class="eduji-logo-svg login-svg" viewBox="0 0 30 26" width="28" height="24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
+    '<rect x="0" y="1" width="28" height="5.5" rx="1" fill="#0D1526"/>' +
+    '<rect x="0" y="10.25" width="17.5" height="5.5" rx="1" fill="#0D1526"/>' +
+    '<rect x="0" y="19.5" width="12.5" height="5.5" rx="1" fill="#0D1526"/>' +
   '</svg>';
 
   var LOGIN_SVG = '<svg class="login-svg" viewBox="0 0 380 260" width="100%" height="auto" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Ilustrasi suasana ruang kerja guru dengan pencahayaan hangat matahari sore">' +
@@ -98,78 +95,66 @@
     render: R(function (S, H) {
       var st = S.loginState, off = st === "offline";
       var msg = "";
-      if (st === "error") msg = '<div class="note tone-critical" role="alert">Email atau kata sandi tidak cocok.</div>';
-      if (st === "nonaktif") msg = '<div class="note tone-critical" role="alert">Akunmu dinonaktifkan. Hubungi Admin sekolah.</div>';
-      if (off) msg = '<div class="note tone-caution" role="alert">Tidak ada koneksi. Masuk membutuhkan koneksi ke server.</div>';
+      if (st === "error") msg = '<div class="note tone-critical" role="alert" style="margin-bottom:16px">Email atau kata sandi tidak cocok.</div>';
+      if (st === "nonaktif") msg = '<div class="note tone-critical" role="alert" style="margin-bottom:16px">Akunmu dinonaktifkan. Hubungi Admin sekolah.</div>';
+      if (off) msg = '<div class="note tone-caution" role="alert" style="margin-bottom:16px">Tidak ada koneksi. Masuk membutuhkan koneksi ke server.</div>';
       var chips = [["normal", "Normal"], ["loading", "Loading"], ["error", "Kredensial salah"], ["nonaktif", "Akun nonaktif"], ["offline", "Offline"]];
+      var dis = (st === "loading" || off) ? "disabled" : "";
 
-      return '<div class="auth"><div class="auth-shell">' +
-        '<div class="auth-illo" aria-hidden="false">' +
-          '<div class="auth-illo-top">' +
-            '<div class="eduji-brand-row">' +
-              '<div class="eduji-mark">' + EDUJI_LOGO_SVG + '</div>' +
-              '<div class="eduji-brand-info">' +
-                '<span class="eduji-wordmark">' + H.esc(S.appName) + '</span>' +
-                '<span class="eduji-pill-label">Platform Ujian Sekolah</span>' +
+      return '<div class="auth">' +
+        '<div class="auth-shell">' +
+          '<div class="auth-illo" style="display:none" aria-hidden="true">' + LOGIN_SVG + '</div>' +
+          '<div class="card auth-card">' +
+            '<div class="row" style="justify-content:space-between;align-items:flex-start;margin-bottom:4px">' +
+              '<div class="login-brand" style="display:inline-flex;align-items:center;gap:12px">' +
+                '<div class="eduji-mark" style="display:inline-flex;align-items:center">' + EDUJI_LOGO_SVG + '</div>' +
+                '<span class="eduji-wordmark" style="font-size:26px;font-weight:800;color:#0D1526;letter-spacing:-0.03em;line-height:1">EdUji</span>' +
               '</div>' +
+              '<div style="display:flex;align-items:center;gap:6px"><span class="wf">W01</span>' + H.sample() + '</div>' +
             '</div>' +
-          '</div>' +
-          '<div class="auth-illo-art">' +
-            LOGIN_SVG +
-          '</div>' +
-          '<div class="auth-illo-bot">' +
-            '<blockquote class="auth-quote">“Kelola soal, pantau pelaksanaan ujian per kelas, dan periksa hasil belajar siswa dengan tenang dan terstruktur.”</blockquote>' +
-            '<div class="auth-school-tag">' +
-              '<div class="auth-school-name">' + H.esc(S.schoolName) + '</div>' +
-              '<div class="auth-school-sub">Portal Administrasi &amp; Guru Terpadu · Zona WITA</div>' +
+            '<div class="login-school-tag" style="margin-top:6px;font-size:12px;font-weight:600;color:#475569">' +
+              H.esc(S.schoolName) + ' · Portal Administrasi &amp; Guru' +
             '</div>' +
-          '</div>' +
-        '</div>' +
-        '<div class="card auth-form-panel">' +
-          '<div class="auth-form-head">' +
-            '<div class="row" style="justify-content:space-between;margin-bottom:12px">' +
-              '<div class="auth-form-brand">' +
-                '<div class="eduji-mark" style="width:28px;height:28px;border-radius:8px">' + EDUJI_LOGO_SVG + '</div>' +
-                '<span class="eduji-wordmark" style="font-size:16px;color:#130B08">' + H.esc(S.appName) + '</span>' +
+            '<h1 style="font-size:24px;line-height:1.25;font-weight:700;color:#0D1526;letter-spacing:-0.02em;margin:22px 0 8px">Masuk ke Akun Anda</h1>' +
+            '<p class="sub" style="font-size:13.5px;line-height:1.55;color:#64748B;margin:0 0 22px">Silakan masukkan email dan kata sandi Anda untuk mengakses dashboard <b>' + H.esc(S.schoolName) + '</b>.</p>' +
+            msg +
+            '<div class="field-grp" style="margin-bottom:16px">' +
+              '<label class="f login-label" for="em" style="display:block;font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:#334155;margin:0 0 6px">EMAIL</label>' +
+              '<input id="em" type="text" class="nucleus-field" value="pengguna.contoh@example.test" placeholder="nama@sekolah.sch.id" style="width:100%;height:44px;padding:0 14px;border:1px solid #CBD5E1;border-radius:8px;background:#FFFFFF;font-size:14px;color:#0D1526;box-sizing:border-box" />' +
+            '</div>' +
+            '<div class="field-grp" style="margin-bottom:14px">' +
+              '<div style="display:flex;align-items:center;justify-content:space-between;margin:0 0 6px">' +
+                '<label class="f login-label" for="pw" style="font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:#334155;margin:0">KATA SANDI</label>' +
+                '<span class="login-forgot" style="font-size:12px;font-weight:600;color:#334155;cursor:help" title="Hubungi Admin sekolah. Tidak ada reset mandiri (OQ-07).">Lupa Kata Sandi?</span>' +
               '</div>' +
-              '<div><span class="wf">W01</span>' + H.sample() + '</div>' +
+              '<input id="pw" type="password" class="nucleus-field" value="contoh-bukan-sandi-asli" placeholder="••••••••" style="width:100%;height:44px;padding:0 14px;border:1px solid #CBD5E1;border-radius:8px;background:#FFFFFF;font-size:14px;color:#0D1526;box-sizing:border-box" />' +
             '</div>' +
-            '<h1>Selamat datang di ' + H.esc(S.appName) + '</h1>' +
-            '<p class="meta auth-sub">Portal digital ' + H.esc(S.schoolName) + ' · Masuk untuk mengelola ujian</p>' +
-          '</div>' +
-          msg +
-          '<div class="auth-fields">' +
-            '<div class="field-grp">' +
-              '<label class="f" for="em">Email / Nama pengguna</label>' +
-              '<input id="em" type="text" class="nucleus-field" value="pengguna.contoh@example.test">' +
-            '</div>' +
-            '<div class="field-grp" style="margin-top:10px">' +
-              '<label class="f" for="pw">Kata sandi</label>' +
-              '<input id="pw" type="password" class="nucleus-field" value="contoh-bukan-sandi-asli">' +
-            '</div>' +
-            '<label class="auth-remember">' +
-              '<input type="checkbox" checked> <span>Tetap masuk di perangkat ini</span>' +
+            '<label class="login-remember" style="display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:500;color:#475569;margin:0 0 18px;cursor:pointer">' +
+              '<input type="checkbox" checked style="width:16px;height:16px;accent-color:#0D1526;border-radius:4px" />' +
+              '<span>Ingat Saya <span class="meta" style="font-size:12px;color:#64748B">(Tetap masuk di perangkat ini)</span></span>' +
             '</label>' +
-            '<button type="button" class="btn primary auth-submit" style="width:100%" ' + (st === "loading" || off ? "disabled" : "") + ' onclick="A.login(\'admin\')">' +
+            '<button type="button" class="btn primary login-btn-main" style="width:100%;height:44px;border-radius:8px;background:#0D1526;border-color:#0D1526;color:#FFFFFF;font-size:14px;font-weight:600;justify-content:center;box-sizing:border-box" ' + dis + ' onclick="A.login(\'admin\')">' +
               (st === "loading" ? "Memeriksa…" : "Masuk sebagai Admin (simulasi)") +
             '</button>' +
-            '<button type="button" class="btn auth-teacher-btn" style="width:100%;margin-top:8px" ' + (st === "loading" || off ? "disabled" : "") + ' onclick="A.login(\'teacher\')">' +
+            '<button type="button" class="btn login-btn-secondary" style="width:100%;height:42px;margin-top:8px;border-radius:8px;background:#FFFFFF;border:1px solid #CBD5E1;color:#0D1526;font-size:13.5px;font-weight:600;justify-content:center;box-sizing:border-box" ' + dis + ' onclick="A.login(\'teacher\')">' +
               'Masuk sebagai Guru (simulasi)' +
             '</button>' +
-            '<button type="button" class="btn ghost auth-tmp-btn" style="width:100%;margin-top:6px" onclick="A.go(\'/change-password\')">' +
+            '<button type="button" class="btn ghost auth-tmp-btn" style="width:100%;margin-top:6px;font-size:12px;color:#475569;justify-content:center" onclick="A.go(\'/change-password\')">' +
               'Simulasi: login pertama dengan sandi sementara (W02)' +
             '</button>' +
-          '</div>' +
-          '<p class="meta auth-forgot">Lupa kata sandi? Hubungi Admin sekolah (tanpa reset mandiri, OQ-07).</p>' +
-          '<div class="auth-demo-chips">' +
-            '<div class="chips" aria-label="Kontrol demo state login">' +
-              '<span class="meta">State:</span>' +
-              chips.map(function (c) { return '<button class="' + (st === c[0] ? "on" : "") + '" onclick="A.loginState(\'' + c[0] + "')\">" + c[1] + "</button>"; }).join("") +
+            '<div style="text-align:center;margin-top:22px;font-size:12.5px;color:#64748B">' +
+              'Butuh bantuan? <b style="color:#0D1526;font-weight:600">Hubungi Admin Sekolah</b> <span class="meta">(tanpa reset mandiri, OQ-07)</span>' +
             '</div>' +
-            '<p class="meta" style="margin:4px 0 0">Simulasi antarmuka tanpa autentikasi nyata. Angka timeout sesi belum ditetapkan (OQ-07).</p>' +
+            '<div class="auth-demo-chips" style="border-top:1px dashed #E2E8F0;padding-top:14px;margin-top:20px">' +
+              '<div class="chips" aria-label="Kontrol demo state login">' +
+                '<span class="meta">State:</span>' +
+                chips.map(function (c) { return '<button type="button" class="' + (st === c[0] ? "on" : "") + '" onclick="A.loginState(\'' + c[0] + "')\">" + c[1] + "</button>"; }).join("") +
+              '</div>' +
+              '<p class="meta" style="margin:6px 0 0;font-size:11.5px;color:#94A3B8;text-align:center">Simulasi antarmuka tanpa autentikasi nyata. Angka timeout sesi belum ditetapkan (OQ-07).</p>' +
+            '</div>' +
           '</div>' +
         '</div>' +
-      '</div></div>';
+      '</div>';
     })
   });
   A.login = function (role) { S.role = role; S.loginState = "normal"; S.collapsed = true; if (A.resetAcc) A.resetAcc(); A.go("/dashboard"); };

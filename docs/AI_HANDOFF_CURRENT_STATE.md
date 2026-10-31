@@ -1,7 +1,7 @@
 # AI HANDOFF — LAPORAN KONDISI TERKINI PROYEK EDUEXAM
 **Dokumen Serah Terima Antar-Akun AI / Laporan Status Faktual Terverifikasi**
 
-- **Tanggal & Waktu Pembaruan:** 2026-10-31 16:30 WITA (UTC+8)
+- **Tanggal & Waktu Pembaruan:** 2026-10-31 23:20 WITA (UTC+8)
 - **Status Tahap Proyek:** **PRE-STAGE 4: AUDIT & PENYELARASAN DOKUMEN REPOSITORI SELESAI** *(MENUNGGU PERSETUJUAN OWNER SEBELUM IMPLEMENTASI STAGE 4)*
 - **Sumber Kebenaran Mutlak:** [`PROJECT_BASELINE.md`](../PROJECT_BASELINE.md) *(Ukuran: 31.455 byte, 0 diff — DILARANG DIUBAH)*
 - **Dokumen Spesifikasi Inti:** [`docs/PRD.md`](PRD.md) *(Ukuran: 19.190 byte, 0 diff — DILARANG DIUBAH)*
@@ -15,7 +15,7 @@
 
 1. **PENYELARASAN SELURUH DOKUMEN PRE-STAGE 4 SELESAI:** Seluruh dokumen repositori (`PRE_STAGE_4_FINAL_AUDIT_AND_PREPARATION.md`, `DATA_MODEL.md`, `PRD.md`, `APP_FLOW.md`, `API_CONTRACT.md`, `ARCHITECTURE.md`, `SECURITY.md`, `DECISION_LOG.md`) telah diselaraskan penuh dengan keputusan pemilik (`D-50` s.d. `D-58`). Jangan memulai implementasi backend/database sebelum owner memeriksa laporan dan memberikan persetujuan eksplisit.
 2. **ZERO DIFF PADA BASELINE:** File `PROJECT_BASELINE.md` (31.455 byte) adalah kontrak terkunci mutlak (0 diff). Tidak ada modifikasi pada file tersebut.
-3. **DILARANG MERESET / MENGHAPUS PERUBAHAN KERJA:** Seluruh perubahan di direktori `prototype/` adalah hasil implementasi teruji (249 pengujian lulus). Dilarang melakukan `git reset --hard`, `git checkout .`, `git clean -fd`, atau membuang modifikasi yang ada di working tree.
+3. **DILARANG MERESET / MENGHAPUS PERUBAHAN KERJA:** Seluruh perubahan di direktori `prototype/` adalah hasil implementasi teruji (282 pengujian lulus). Dilarang melakukan `git reset --hard`, `git checkout .`, `git clean -fd`, atau membuang modifikasi yang ada di working tree.
 4. **PEMISAHAN IDENTITAS:** `appName` ("EduExam", fallback "EdUji") dan `schoolName` ("SDIT Al-Farih", zona waktu `Asia/Makassar` WITA) wajib dipisahkan di seluruh teks, komponen UI, notifikasi, dan ekspor.
 5. **DOKUMENTASI WAJIB DIPERBARUI:** Setiap unit pekerjaan selesai wajib dicatat di `docs/AI_PROJECT_STATE.md` dan `docs/AI_WORKLOG.md`.
 
@@ -25,7 +25,7 @@
 
 ### A. SUDAH DIVERIFIKASI (`TERVERIFIKASI` melalui Kode & Pengujian Browser Nyata)
 
-Seluruh poin berikut telah diimplementasikan pada kode prototipe di direktori `prototype/` dan diverifikasi dengan suite pengujian otomatis (`prototype/tests/run-tests.ps1`) di Microsoft Edge Headless dengan hasil **249/249 LULUS (0 Gagal, 0 Tidak Dapat Diuji, 0 JavaScript Error)**:
+Seluruh poin berikut telah diimplementasikan pada kode prototipe di direktori `prototype/` dan diverifikasi dengan suite pengujian otomatis (`prototype/tests/run-tests.ps1`) di Microsoft Edge Headless dengan hasil **282/282 LULUS (0 Gagal, 0 Tidak Dapat Diuji, 0 JavaScript Error)**:
 
 1. **Panel Detail Siswa, Penilaian Biner Benar/Salah, Filter In-Place `Tampilkan`, & Modal Konfirmasi Publikasi (`#/monitoring`):**
    - Panel Detail Siswa (`#stuDetailOverlay` / `.stu-detail-panel`) terbuka saat tombol `Detail` diklik pada tab `Nilai dan hasil`.

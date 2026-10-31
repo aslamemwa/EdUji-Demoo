@@ -165,21 +165,20 @@ a:hover {
 }
 
 .brand-mark {
-  width: 24px;
+  width: auto;
   height: 24px;
-  border-radius: 7px;
-  background: #130B08;
-  color: #FFFFFF;
+  background: transparent;
+  color: #0D1526;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  box-shadow: 0 1px 3px rgba(19, 11, 8, 0.25);
+  box-shadow: none;
 }
 
 .brand-mark svg {
   display: block;
-  width: 18px;
+  width: 22px;
   height: 18px;
 }
 
@@ -1084,13 +1083,13 @@ tr:last-child td {
 }
 
 .auth {
-  flex: 1;
-  min-height: 0;
-  overflow: auto;
+  background: #FFFFFF;
+  min-height: calc(100vh - 36px);
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 24px 16px;
+  padding: 32px 16px;
+  box-sizing: border-box;
 }
 
 .auth .card {
@@ -1772,275 +1771,168 @@ input:focus, textarea:focus, select:focus, .rt-ed:focus { outline: none; border-
   margin-top: 2px;
 }
 
-/* Halaman Login: Nucleus UI Split-Screen Card */
+/* Halaman Login: Minimalis Satu Kolom Bersih & Seragam (PC & HP) */
 .auth-shell {
-  display: grid;
-  grid-template-columns: 440px 460px;
-  width: 100%;
-  max-width: 900px;
-  min-height: 600px;
-  background: #FFFFFF;
-  border: 1px solid #E2E8F0;
-  border-radius: 26px;
-  box-shadow: 0 24px 60px -15px rgba(19, 11, 8, 0.14), 0 4px 16px rgba(19, 11, 8, 0.04);
-  overflow: hidden;
-  margin: auto;
-}
-
-/* Panel Kiri: Nuansa Warm Editorial Golden Hour & Espresso */
-.auth-illo {
-  background: linear-gradient(165deg, #180D09 0%, #2A1810 45%, #130B08 100%);
-  border-right: 1px solid #38241B;
-  padding: 34px 30px;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  text-align: left;
-  box-sizing: border-box;
-  position: relative;
-  overflow: hidden;
-}
-
-.auth-illo-top {
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
-  z-index: 2;
-}
-
-.auth-illo-art {
-  margin: 14px 0;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  z-index: 2;
-}
-
-.login-svg {
-  width: 100%;
-  max-width: 380px;
-  height: auto;
-  border-radius: 14px;
-  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
   display: block;
-}
-
-.auth-illo-bot {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  z-index: 2;
-}
-
-.auth-quote {
-  font-size: 13px;
-  line-height: 1.55;
-  color: #FDE68A;
-  font-style: italic;
-  margin: 0;
-  padding: 10px 14px;
-  background: rgba(253, 230, 138, 0.07);
-  border-left: 3px solid #F59E0B;
-  border-radius: 0 8px 8px 0;
-}
-
-.auth-school-tag {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.auth-school-name {
-  font-size: 13px;
-  font-weight: 600;
-  color: #FFFFFF;
-  letter-spacing: -0.01em;
-}
-
-.auth-school-sub {
-  font-size: 11.5px;
-  color: #94A3B8;
-}
-
-/* Panel Kanan: Form Masuk Bersih, Tenang, dan Presisi */
-.auth-form-panel {
-  padding: 34px 32px;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  box-sizing: border-box;
-  background: #FFFFFF;
-  border: 0;
-  border-radius: 0;
-  box-shadow: none;
   width: 100%;
+  max-width: 420px;
+  margin: 0 auto;
+  box-sizing: border-box;
 }
 
-.auth-form-head {
-  margin-bottom: 16px;
+.auth-illo {
+  display: none !important;
 }
 
-.auth-form-head h1 {
-  font-size: 22px;
+.auth-card {
+  background: #FFFFFF !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  padding: 8px 4px !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+}
+
+.login-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.eduji-wordmark {
+  font-size: 26px;
+  font-weight: 800;
+  color: #0D1526;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+
+.login-school-tag {
+  margin-top: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #475569;
+}
+
+.login-label {
+  display: block;
+  font-size: 11.5px;
   font-weight: 700;
-  color: #0F172A;
-  letter-spacing: -0.02em;
-  margin: 4px 0 6px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #334155;
 }
 
-.auth-sub {
-  font-size: 13px;
-  color: #64748B;
-  margin: 0;
-  line-height: 1.45;
+.login-forgot {
+  font-size: 12px;
+  font-weight: 600;
+  color: #334155;
+  cursor: pointer;
 }
 
-.auth-form-brand {
-  display: flex;
+.login-remember {
+  display: inline-flex;
   align-items: center;
   gap: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #475569;
+  margin: 0 0 18px;
+  cursor: pointer;
+  user-select: none;
 }
 
-.auth-fields {
-  display: flex;
-  flex-direction: column;
-}
-
-.field-grp {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
+.login-remember input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  accent-color: #0D1526;
+  border-radius: 4px;
+  margin: 0;
+  cursor: pointer;
 }
 
 /* Field Modern Nucleus UI */
 .nucleus-field {
   width: 100%;
-  height: 42px;
-  padding: 8px 14px;
-  font-size: 13.5px;
-  background: #F8F9FA;
-  border: 1.5px solid #E2E8F0;
-  border-radius: 12px;
-  color: #1E293B;
+  height: 44px;
+  padding: 0 14px;
+  font-size: 14px;
+  background: #FFFFFF;
+  border: 1px solid #CBD5E1;
+  border-radius: 8px;
+  color: #0D1526;
   box-sizing: border-box;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .nucleus-field:focus {
   outline: none;
   background: #FFFFFF;
-  border-color: #3221F5;
-  box-shadow: 0 0 0 3px rgba(50, 33, 245, 0.14);
+  border-color: #0D1526;
+  box-shadow: 0 0 0 3px rgba(13, 21, 38, 0.12);
 }
 
-.auth-remember {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 12.5px;
-  color: #475569;
-  margin: 12px 0 16px;
-  cursor: pointer;
-  user-select: none;
-}
-
-.auth-remember input[type="checkbox"] {
-  width: 16px;
-  height: 16px;
-  accent-color: #3221F5;
-  margin: 0;
-  cursor: pointer;
-}
-
-/* Tombol Masuk Primer (Indigo #3221F5) */
-.auth-submit {
-  background: #3221F5 !important;
-  border-color: #3221F5 !important;
+/* Tombol Masuk Utama (Navy Gelap #0D1526) */
+.login-btn-main {
+  background: #0D1526 !important;
+  border-color: #0D1526 !important;
   color: #FFFFFF !important;
-  height: 42px;
-  font-size: 13.5px;
+  font-size: 14px;
   font-weight: 600;
-  border-radius: 12px;
-  box-shadow: 0 4px 14px rgba(50, 33, 245, 0.28);
-  transition: background 0.15s ease, transform 0.1s ease, box-shadow 0.15s ease;
+  height: 44px;
+  border-radius: 8px;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+  box-sizing: border-box;
 }
 
-.auth-submit:hover:not(:disabled) {
-  background: #2616D8 !important;
-  border-color: #2616D8 !important;
-  box-shadow: 0 6px 18px rgba(50, 33, 245, 0.35);
+.login-btn-main:hover:not(:disabled) {
+  background: #1E293B !important;
+  border-color: #1E293B !important;
 }
 
-.auth-submit:active:not(:disabled) {
+.login-btn-main:active:not(:disabled) {
   transform: translateY(1px);
 }
 
-/* Tombol Masuk Guru (Sekunder Bertepi Bersih) */
-.auth-teacher-btn {
-  background: #F8FAFC;
-  border: 1.5px solid #CBD5E1;
-  color: #1E293B;
-  height: 42px;
+/* Tombol Masuk Guru (Sekunder Outline Bersih) */
+.login-btn-secondary {
+  background: #FFFFFF !important;
+  border: 1px solid #CBD5E1 !important;
+  color: #0D1526 !important;
   font-size: 13.5px;
   font-weight: 600;
-  border-radius: 12px;
+  height: 42px;
+  border-radius: 8px;
   transition: background 0.15s ease, border-color 0.15s ease;
+  box-sizing: border-box;
 }
 
-.auth-teacher-btn:hover:not(:disabled) {
-  background: #EDF2F7;
-  border-color: #94A3B8;
-  color: #0F172A;
+.login-btn-secondary:hover:not(:disabled) {
+  background: #F8FAFC !important;
+  border-color: #94A3B8 !important;
+  color: #0F172A !important;
 }
 
 .auth-tmp-btn {
   font-size: 12px;
-  color: #64748B;
+  color: #475569;
   padding: 6px;
-}
-
-.auth-forgot {
-  font-size: 12px;
-  color: #64748B;
-  text-align: center;
-  margin: 14px 0 10px;
 }
 
 .auth-demo-chips {
   border-top: 1px dashed #E2E8F0;
-  padding-top: 12px;
-  margin-top: 4px;
+  padding-top: 14px;
+  margin-top: 20px;
 }
 
-/* Perilaku Responsif: <= 860px sembunyikan panel kiri, kartu jadi form tunggal */
-@media (max-width: 860px) {
-  .auth-shell {
-    grid-template-columns: minmax(0, 100%);
-    max-width: 460px;
-    min-height: auto;
-    border-radius: 20px;
-  }
-  .auth-illo {
-    display: none !important;
-  }
-  .auth-form-panel {
-    padding: 26px 22px;
-  }
-}
-
+/* Perilaku Responsif: Seragam 1 kolom pada seluruh viewport (320px–1440px) */
 @media (max-width: 480px) {
   .auth {
-    padding: 12px 8px;
+    padding: 20px 12px;
   }
-  .auth-shell {
-    border-radius: 16px;
-    box-shadow: 0 8px 24px rgba(19, 11, 8, 0.08);
-  }
-  .auth-form-panel {
-    padding: 20px 14px;
-  }
-  .auth-form-head h1 {
-    font-size: 20px;
+  .auth-card {
+    padding: 4px 2px !important;
   }
 }
 
