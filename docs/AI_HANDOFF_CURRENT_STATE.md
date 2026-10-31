@@ -1,4 +1,4 @@
-# AI HANDOFF — LAPORAN KONDISI TERKINI PROYEK EDUEXAM
+﻿# AI HANDOFF — LAPORAN KONDISI TERKINI PROYEK EDUEXAM
 **Dokumen Serah Terima Antar-Akun AI / Laporan Status Faktual Terverifikasi**
 
 - **Tanggal & Waktu Pembaruan:** 2026-10-28 11:42 WITA (UTC+8)
@@ -13,7 +13,7 @@
 
 ## 1. Aturan Dasar & Batasan Proyek yang Tidak Boleh Dilanggar
 
-1. **PROYEK MASIH STAGE 3:** Dilarang memulai Stage 4. Dilarang menulis skema database SQL produksi, migration, backend API (Express/NestJS/FastAPI), otentikasi server JWT, atau sinkronisasi produksi.
+1. **AUDIT PRE-STAGE 4 & CETAK BIRU TEKNIS TELAH DISETUJUI:** Stage 3 telah selesai (249/249 lulus) dan disetujui sebagai baseline visual (D-56). Cetak biru teknis Stage 4 telah disahkan di docs/PRE_STAGE_4_FINAL_AUDIT_AND_PREPARATION.md. Jangan mulai menulis kode backend/database produksi sebelum 5 pertanyaan kebijakan produk dikonfirmasi oleh pemilik proyek.
 2. **ZERO DIFF PADA BASELINE & PRD:** File `PROJECT_BASELINE.md` dan `docs/PRD.md` adalah kontrak terkunci. Jangan memodifikasi satu karakter pun pada kedua dokumen tersebut.
 3. **DILARANG MERESET / MENGHAPUS PERUBAHAN KERJA:** Seluruh perubahan di direktori `prototype/` adalah hasil implementasi teruji (249 pengujian lulus). Dilarang melakukan `git reset --hard`, `git checkout .`, `git clean -fd`, atau membuang modifikasi yang ada di working tree.
 4. **PEMISAHAN IDENTITAS:** `appName` ("EduExam", fallback "EdUji") dan `schoolName` ("SDIT Al-Farih", zona waktu `Asia/Makassar` WITA) wajib dipisahkan di seluruh teks, komponen UI, notifikasi, dan ekspor.
@@ -134,46 +134,27 @@ Item berikut **BELUM DIKERJAKAN** dan **DILARANG DIMULAI** sebelum Tahap 3 diset
 
 ---
 
-## 3. Status Git Aktual & Alasan Retensi File Kode
+## 3. Status Git Aktual & Repository Terverifikasi
 
 ### 3.1 Status Branch & Remote
-- **Branch:** `main`
+- **Branch:** `main` (melacak `origin/main`)
 - **Remote URL:** `https://github.com/aslamemwa/EduExamm.git`
-- **Commit Terakhir di Remote Sebelum Sesi Ini:** `d435795` (`feat(prototype): refine Stage 3 visual design per Medtech analytics UX reference and add completion recovery report`).
-- **Commit Dokumentasi Sesi Ini (Lokal):** `68b945a` (`docs(handoff): add current state handoff, Stage 3 Prompt B/C audits, and update project state and worklog before account switch`).
-- **Status Push Remote:** Siap di-push. Pada sesi non-interaktif agent, eksekusi push otomatis memerlukan interaksi browser/token Git Credential Manager (`terminal prompts disabled`). Pengguna dapat mengeksekusi `git push origin main` secara langsung di terminal utama untuk menyinkronkan commit `68b945a` ke GitHub.
+- **Commit Terakhir di Remote & Lokal:** `2ad5d9b` (`fix(prototype): remove redundant admin monitoring notice on results tab`).
+- **Status Working Tree:** Bersih (`nothing to commit, working tree clean` sebelum penambahan dokumen Pre-Stage 4).
+- **Status Push Remote:** Kredensial Git CLI terotentikasi penuh ke GitHub melalui Windows Credential Manager.
 
-### 3.2 File Dokumentasi yang Di-commit dan Di-push ke GitHub
-File dokumentasi berikut di-stage dan di-commit ke branch `main`:
-1. `docs/AI_HANDOFF_CURRENT_STATE.md` (Dokumen serah terima ini).
-2. `docs/STAGE_3_PROMPT_C_RESPONSIVE_UI_REPORT.md` (Laporan lengkap Prompt C & uji responsif 7 viewport).
-3. `docs/STAGE_3_PROMPT_B_FINAL_AUDIT.md` (Laporan audit Prompt B).
-4. `docs/AI_STAGE3_IMPLEMENTATION_REPORT.md` (Laporan implementasi Prompt B).
-5. `docs/AI_STAGE3_PREPARATION_REPORT.md` (Laporan persiapan Prompt A).
-6. `docs/AI_PROJECT_STATE.md` (Diperbarui dengan metrik 182 pengujian & status terbaru).
-7. `docs/AI_WORKLOG.md` (Diperbarui dengan catatan kerja terbaru).
-8. `docs/prototype/PROGRESS_REPORT.md` (Diperbarui dengan ringkasan Section 11).
-
-### 3.3 Status File Kode di Working Tree (`prototype/`)
-File kode prototipe berikut saat ini berstatus **`modified`** di working tree lokal:
-- `prototype/android/android.js`
-- `prototype/assets/android.css`
-- `prototype/assets/rich.js`
-- `prototype/assets/web.css`
-- `prototype/tests/stage3-tests.html`
-- `prototype/web/pages-1.js`
-- `prototype/web/pages-2.js`
-- `prototype/web/pages-3.js`
-- `prototype/web/web-core.js`
-
-**Alasan Mengapa Kode Dipertahankan di Working Tree:**
-Sesuai arahan pengguna ("Prioritas sekarang adalah mencatat kondisi proyek secara akurat dan menyimpan laporannya ke GitHub, bukan melanjutkan pengembangan fitur. Jika ada file kode yang sengaja belum di-commit, jelaskan alasannya di laporan. Jangan membuang atau me-reset perubahan kerja yang belum di-commit tanpa izin"), seluruh kode prototipe hasil implementasi Prompt B, Prompt C, revisi kartu 4 baris, dan penyederhanaan toolbar pemantauan **tetap utuh dan dipertahankan 100% pada working tree lokal** menunggu peninjauan/persetujuan commit kode oleh pemilik produk. Seluruh pengujian kode ini telah **100% LULUS (182/182)**.
+### 3.2 Dokumen Resmi Pre-Stage 4 yang Disahkan Pemilik Proyek
+1. `docs/PRE_STAGE_4_FINAL_AUDIT_AND_PREPARATION.md` (Cetak biru teknis lengkap 46 KB mencakup Data Model 15 entitas, PostgreSQL DDL & migrasi, kontrak OpenAPI 3.1, keamanan 1 ID permanen siswa tanpa akun, sinkronisasi offline-first, snapshot soal JSONB, dan arsitektur server mandiri PC pemilik target Rp0 beban 300 VU).
+2. `docs/DECISION_LOG.md` (Diperbarui dengan keputusan `D-50` s.d. `D-57`).
+3. `docs/AI_PROJECT_STATE.md` (Diperbarui status Pre-Stage 4 Approved).
+4. `docs/AI_WORKLOG.md` (Mencatat riwayat audit & persetujuan).
+5. `docs/AI_HANDOFF_CURRENT_STATE.md` (Dokumen handoff ini).
 
 ---
 
-## 4. Panduan Eksekusi untuk AI yang Melanjutkan di Akun Baru
+## 4. Panduan Eksekusi untuk AI yang Melanjutkan
 
-Jika Anda adalah asisten AI yang baru saja menerima proyek ini di akun baru, ikuti urutan langkah berikut:
+Jika Anda adalah asisten AI yang melanjutkan proyek ini:
 
 ### Langkah 1: Verifikasi Integritas File Acuan
 Jalankan di PowerShell:
@@ -186,14 +167,13 @@ git status
 - Pastikan ukuran `PROJECT_BASELINE.md` tepat **31.455 byte** dan `docs/PRD.md` tepat **19.190 byte** (0 diff).
 
 ### Langkah 2: Verifikasi Uji Otomatis
-Jalankan pengujian headless untuk memastikan lingkungan berfungsi sempurna:
+Jalankan pengujian headless:
 ```powershell
 powershell -ExecutionPolicy Bypass -File prototype/tests/run-tests.ps1
 ```
-- Ekspektasi hasil: **`RINGKASAN: 182 pengujian | LULUS 182 | GAGAL 0 | TIDAK DAPAT DIUJI 0`**.
+- Ekspektasi hasil: **`RINGKASAN: 249 pengujian | LULUS 249 | GAGAL 0 | TIDAK DAPAT DIUJI 0`**.
 
 ### Langkah 3: Pahami Ruang Lingkup Permintaan Pengguna
-- Jika pengguna meminta **penyempurnaan lanjutan pada UI/UX prototipe Stage 3**, edit file di `prototype/` dengan tetap mematuhi `PROJECT_BASELINE.md` dan pastikan suite tes `prototype/tests/run-tests.ps1` tetap 100% lulus.
-- Jika pengguna meminta **persetujuan / commit kode prototipe**, lakukan commit pada file `prototype/` dengan pesan yang jelas (misal: `feat(prototype): finalize Stage 3 Prompt B, Prompt C, and 4-row card anatomy`).
-- Jika pengguna meminta **masuk ke Stage 4**, pastikan konfirmasi eksplisit dari pemilik telah diberikan sebelum menyentuh struktur backend/database.
+- Buka dan baca [`docs/PRE_STAGE_4_FINAL_AUDIT_AND_PREPARATION.md`](PRE_STAGE_4_FINAL_AUDIT_AND_PREPARATION.md) sebagai acuan arsitektur Stage 4.
+- Periksa apakah 5 pertanyaan kebijakan produk di Bagian E telah dijawab oleh pemilik proyek sebelum mengimplementasikan migrasi database atau API endpoint terkait.
 - **Wajib:** Perbarui `docs/AI_PROJECT_STATE.md` dan `docs/AI_WORKLOG.md` di akhir giliran kerja Anda.

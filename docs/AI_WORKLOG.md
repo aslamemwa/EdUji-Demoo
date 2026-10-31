@@ -1,9 +1,36 @@
-# AI WORKLOG — CATATAN KRONOLOGIS PEKERJAAN PROYEK EDUEXAM
+﻿# AI WORKLOG — CATATAN KRONOLOGIS PEKERJAAN PROYEK EDUEXAM
 
 Dokumen ini mencatat riwayat pekerjaan proyek **EduExam** secara kronologis dan faktual sebagai pendamping [`docs/AI_PROJECT_STATE.md`](AI_PROJECT_STATE.md). Setiap unit pekerjaan yang selesai wajib dicatat di bagian paling atas (urutan terbaru di atas) beserta bukti file, pengujian yang benar-benar dilakukan, masalah terbuka, dan referensi commit.
 
 ---
 
+## [2026-10-31 15:20 WITA] — Audit Final Pre-Stage 4, Penyelarasan Keputusan Produk & Cetak Biru Teknis Stage 4 (`249/249 LULUS` — DISETUJUI PEMILIK PROYEK)
+
+- **Tujuan Pekerjaan:**
+  - Melakukan audit komprehensif menyeluruh kondisi proyek sebelum memulai Stage 4 (verifikasi live test suite 249/249, rekonsiliasi riwayat angka pengujian 182 vs 228 vs 249, audit status Git/repository, dan audit kode prototipe).
+  - Menyelaraskan seluruh dokumentasi terhadap keputusan produk terbaru pemilik proyek:
+    1. Wewenang penilaian, koreksi, dan penetapan nilai akhir 100% milik Guru (`D-50`). Admin dilarang menyunting nilai akademik.
+    2. Pengelolaan siswa & kelas sederhana via web Admin; fitur salin roster antar-kelas (misal 5A ke 6A); penghapusan siswa mengeksekusi cascade delete pada seluruh riwayat ujian (`D-51`).
+    3. Guru dinonaktifkan riwayatnya tetap dapat dilihat, diarsip, atau dihapus Admin (`D-52`).
+    4. Guru memiliki opsi Mengarsipkan Ujian atau Menghapus Permanen (`D-53`).
+    5. Siswa diizinkan melihat nilai sementara disertai info butir belum diperiksa dan disclaimer nilai bisa berubah (`D-54`).
+    6. Profil sekolah terkunci permanen `SDIT Al-Farih` (tidak diubah Admin); zona waktu dikelola Admin; sediakan wadah logo sekolah; pisahkan identitas EduExam dari sekolah (`D-55`).
+    7. Prototipe Stage 3 disetujui sebagai baseline awal tampilan visual (`D-56`).
+    8. Infrastruktur server direncanakan mandiri di PC pemilik di LAN Wi-Fi sekolah dengan target biaya Rp0/bulan untuk beban 300 virtual users (`D-57`).
+  - Menyusun rancangan teknis lengkap Stage 4 (Data Model 15 tabel, DDL PostgreSQL, kontrak OpenAPI 3.1, mekanisme 1 ID permanen siswa tanpa akun, sinkronisasi offline-first Room + WorkManager + idempotency, snapshot soal JSONB, dan skenario uji beban k6).
+  - Menerbitkan dokumen laporan resmi [`docs/PRE_STAGE_4_FINAL_AUDIT_AND_PREPARATION.md`](PRE_STAGE_4_FINAL_AUDIT_AND_PREPARATION.md) yang telah disetujui langsung oleh pemilik proyek.
+- **File yang Dimodifikasi / Ditambahkan (`TERVERIFIKASI`):**
+  - `docs/PRE_STAGE_4_FINAL_AUDIT_AND_PREPARATION.md`: Dokumen laporan audit dan cetak biru teknis komprehensif (46 KB, Bagian A s.d. G).
+  - `docs/DECISION_LOG.md`: Menambahkan keputusan `D-50` s.d. `D-57` dan riwayat perubahan 2026-10-31.
+  - `docs/AI_PROJECT_STATE.md`: Memperbarui status tahap aktif menjadi Pre-Stage 4 Approved & Siap Masuk Stage 4.
+  - `docs/AI_HANDOFF_CURRENT_STATE.md`: Menyelaraskan status operasional proyek terkini.
+  - `docs/AI_WORKLOG.md`: Mencatat penyelesaian audit dan pengesahan Pre-Stage 4.
+- **Pengujian yang Dilakukan (`TERVERIFIKASI`):**
+  - Microsoft Edge Headless (`prototype/tests/run-tests.ps1`): **`RINGKASAN: 249 pengujian | LULUS 249 | GAGAL 0 | TIDAK DAPAT DIUJI 0`** (0 error JS, 0 horizontal overflow pada 320px–1440px).
+- **Integritas Dokumen Baseline:**
+  - `PROJECT_BASELINE.md` (31.455 byte, 0 diff) dan `docs/PRD.md` (19.190 byte, 0 diff) **100% utuh tanpa perubahan**.
+
+---
 ## [2026-10-28 11:42 WITA] — Pembersihan Keterangan Mode Pemantauan Admin pada Tab Nilai dan Hasil (`249/249 LULUS`)
 
 - **Tujuan Pekerjaan:**
