@@ -31,45 +31,51 @@ stateDiagram-v2
 - Saat guru membuat wadah ujian baru beserta kelas target, setiap `ExamClassAccess` kelas target diawali dengan `NOT_OPEN` (tidak otomatis terbuka untuk siswa) **[DITETAPKAN, OQ-30]**.
 - `COMPLETED`: hanya lihat riwayat; perubahan status hanya melalui tindakan khusus admin yang diaudit dan disertai alasan **[DITETAPKAN, OQ-09]**.
 - Penguncian otomatis operasional global **tidak** memindahkan `ExamClassAccess` ke `COMPLETED` dan dievaluasi sebagai lapisan terpisah bersama izin remedial **[DITETAPKAN, OQ-32]**.
-- Apakah `NOT_OPEN` dapat dijadwalkan terbuka otomatis: **[TERBUKA]** (OQ-16); baseline hanya menetapkan penguncian otomatis, bukan pembukaan otomatis.
+- **Penjadwalan Otomatis & Prioritas Override Manual Admin [DITETAPKAN, D-52, D-59]:**
+  - Admin dapat menentukan jadwal buka otomatis (uto_open_at) dan tutup otomatis (uto_close_at) per kelas.
+  - **Preseden Override Manual:** Tindakan Buka/Tutup Manual oleh Admin memiliki prioritas tertinggi dan disimpan persisten (is_manual_override = TRUE, manual_override_status = 'LOCKED_CLOSED' | 'FORCE_OPEN'). Scheduler latar belakang otomatis mengecualikan record ini (WHERE is_manual_override = FALSE AND access_status != 'COMPLETED'), sehingga scheduler **tidak dapat membuka kembali ujian yang sengaja ditutup Admin**.
+  - **Reset Override:** Admin dapat mengembalikan ujian ke jadwal otomatis kapan saja melalui aksi *Reset Override / Ikuti Jadwal Otomatis*, yang menghapus override (is_manual_override = FALSE) dan mengevaluasi status akses terkini secara instan.
+  - **Kekebalan Status COMPLETED:** Status COMPLETED terlindungi mutlak dari perubahan otomatis oleh scheduler.
 
 ## 3. Alur admin **[DITETAPKAN]**
 1. **Login:** login → validasi server → dashboard admin.
-2. **Dashboard & Modul Terpisah:** akun guru; kelas dan roster siswa (`Student`); mata pelajaran; wadah ujian dan kontrol akses kelas (`ExamClassAccess`); pemantauan pengerjaan ujian (status `ExamAttempt`, **bukan fitur absensi kehadiran tersendiri**); sesi operasional; penilaian, keputusan pengecualian terlambat, publikasi & ekspor laporan; audit log & peristiwa keamanan; notifikasi; pengaturan (termasuk profil sekolah `schoolName` dan zona waktu).
-3. **Manajemen dan kontrol akses ujian (`ExamClassAccess`):** pilih ujian/kelas → lihat status akses per kelas → tindakan tersedia oleh admin: `NOT_OPEN`→buka; `OPEN`→tutup sementara/selesaikan; `ACCESS_CLOSED`→buka kembali/selesaikan; `COMPLETED`→lihat riwayat (atau tindakan khusus admin yang diaudit).
+2. **Dashboard & Modul Terpisah:** akun guru; kelas dan siswa (`Student`) beserta salin roster antar-kelas (`D-51`); mata pelajaran; kontrol operasional akses kelas (`ExamClassAccess`) dengan jadwal otomatis opsional (`auto_open_at`/`auto_close_at`); pemantauan pengerjaan ujian (status `ExamAttempt`, **bukan absensi kehadiran**); audit log & peristiwa keamanan; notifikasi; pengaturan profil sekolah (nama sekolah dikunci permanen pada **`SDIT Al-Farih`**, `D-55`, zona waktu dikelola Admin, slot logo). Catatan: Admin **DILARANG menyunting nilai akademik siswa** (`D-50`).
+3. **Manajemen dan kontrol akses ujian (ExamClassAccess):** pilih ujian/kelas $\rightarrow$ lihat status akses per kelas $\rightarrow$ tindakan tersedia oleh admin: NOT_OPEN buka; OPEN tutup sementara/selesaikan; ACCESS_CLOSED buka kembali/selesaikan; COMPLETED lihat riwayat (atau tindakan khusus admin yang diaudit). Admin dapat mengaktifkan override manual persisten, mengatur jadwal uto_open_at/uto_close_at, atau melakukan aksi *Reset Override* agar akses kembali mengikuti jadwal otomatis (D-59). Status COMPLETED kebal dari scheduler.
 4. **Pengaturan sesi operasional:** buka pengaturan → tentukan satu jam penguncian global → simpan → backend memvalidasi dan menerapkan.
    - Satu jam penguncian global yang dapat dikonfigurasi **[DITETAPKAN, OQ-01]**; zona waktu sekolah di Bima adalah `Asia/Makassar` (WITA) **[DITETAPKAN, OQ-02]**; pukul `16.00 WITA` dipakai hanya sebagai contoh visual sementara dan nilai default jam sekolah yang belum dikonfirmasi tetap ditandai **[TERBUKA]** (OQ-01).
    - Sebelum batas: akses mengikuti kombinasi `ExamClassAccess`, `RemedialGrant`, dan `ExamAttempt`.
    - Setelah batas: mulai ujian biasa baru ditolak; **percobaan yang sedang berlangsung (`IN_PROGRESS`) tidak otomatis diputus**; admin tetap bisa menutup ujian secara manual; jawaban lokal tidak dihapus **[DITETAPKAN, OQ-05/R-14]**.
    - Izin remedial valid yang mengizinkan di luar jam operasional mengikuti aturan pengecualian.
    - Bila server tidak dapat memvalidasi: akses ujian baru ditolak **[DITETAPKAN, OQ-04]**.
-5. **Keputusan pengecualian dan tindakan khusus:** buka pengajuan pengecualian per `ExamAttempt` dari guru → setujui atau tolak disertai alasan (dicatat di audit log; jawaban tetap tersimpan apa pun hasilnya; keputusan menentukan apakah percobaan diproses lebih lanjut ke penilaian) **[DITETAPKAN, OQ-10/R-12]**; tindakan khusus mengubah `COMPLETED` dengan alasan, diaudit **[DITETAPKAN, OQ-09]**.
+5. **Tindakan operasional khusus & Kenaikan Kelas:** Tindakan khusus mengubah status `COMPLETED` dengan alasan yang diaudit (`OQ-09`). Kenaikan kelas difasilitasi dengan fitur salin roster siswa antar-kelas (`D-51`). Admin tidak mengoreksi nilai atau memutuskan pengecualian akademik, karena wewenang penilaian mutlak milik Guru (`D-50`).
 
 ## 4. Alur guru **[DITETAPKAN]**
 Login → dashboard → fitur.
 - **Bank soal:** daftar → cari/filter → buat/edit → validasi → simpan → pratinjau.
 - **Wadah ujian (pembuatan & penyusunan soal) **[DITETAPKAN, OQ-30]**:** daftar ujian → buat wadah ujian (judul, mata pelajaran, kelas target) → pilih soal dari bank soal atau buat soal baru (service yang sama) → simpan wadah ujian (status akses kelas tetap `NOT_OPEN` sampai dibuka admin).
-- **Pemantauan & Penilaian hasil ujian:** pilih kelas → pilih ujian → daftar percobaan siswa (`ExamAttempt`) dengan pembedaan eksplisit antara **nilai sementara otomatis (`provisional_score`)**, **jawaban perlu diperiksa (`NEEDS_REVIEW` & Esai)**, dan **nilai akhir (`final_score`)** → detail jawaban → pemeriksaan manual → simpan nilai (koreksi tercatat). Kewenangan memublikasikan hasil dan aturan publikasi nilai sementara ditandai **[TERBUKA]** (`OQ-18`, `OQ-12`).
-- **Pengecualian jawaban terlambat **[DITETAPKAN, OQ-10/R-12]**:** lihat percobaan (`ExamAttempt`) dengan jawaban berpenanda terlambat → ajukan pengecualian per `ExamAttempt` disertai alasan → admin menyetujui atau menolak dengan alasan dan audit log → notifikasi dikirim; jawaban tetap tersimpan apa pun hasilnya.
+- **Pemantauan & Penilaian hasil ujian (`D-50`, `D-54`):** pilih kelas → pilih ujian → daftar percobaan siswa (`ExamAttempt`) dengan pembedaan antara nilai sementara, butir belum diperiksa guru, dan nilai akhir. Guru memeriksa esai dan jawaban ragu, mengoreksi nilai, menetapkan nilai akhir, dan memublikasikan hasil ujian (`D-50`).
+- **Penanganan jawaban terlambat (`D-33`, `D-50`):** Seluruh jawaban terlambat tetap tersimpan di server dengan waktu terima dan penanda `arrival_status = 'LATE'` (`D-33`). Keputusan penilaian akademik berada di bawah wewenang guru (`D-50`). Kebijakan pemrosesan teknis kiriman terlambat adalah `[REKOMENDASI TEKNIS STAGE 4]`.
+- **Siklus Hidup Ujian (`D-53`):** Guru dapat memilih untuk **Mengarsipkan** (disembunyikan dari daftar aktif, nilai tetap tersimpan) atau **Menghapus Permanen** ujian yang sudah digunakan.
 - **Remedial **[DITETAPKAN, OQ-11/R-15]**:** pilih kelas → pilih siswa dari roster `Student` → pilih ujian → konfigurasi izin (1 siswa, 1 ujian, 1 percobaan tambahan; masa berlaku: **sampai akhir hari sekolah** atau **pilih tanggal/jam kedaluwarsa**; opsi izin di luar jam operasional **nonaktif secara default**) → tinjau ringkasan izin & riwayat izin aktif (cegah duplikat) → konfirmasi → server menyimpan izin. Guru dapat **mencabut izin sebelum digunakan**.
 - **Notifikasi:** lonceng → pusat notifikasi → detail → halaman terkait → tandai dibaca.
 - Guru dapat memilih kelas apa pun (semua kelas terlihat).
 
-## 5. Alur siswa **[DITETAPKAN]**
-Pilih tingkat kelas (3–6) → pilih kelompok (A/B) → daftar ujian → pilih ujian tersedia → masukkan nama (tanpa login, kata sandi, PIN, QR code, atau nomor absensi) → validasi pencocokan server terhadap roster `Student` → mulai → jawab → sinkronisasi → konfirmasi kirim → konfirmasi resmi server → lihat konfirmasi dan skor sementara jika tersedia / hasil setelah dipublikasikan (`OQ-18`).
+## 5. Alur siswa **[DITETAPKAN, D-54, D-58]**
+Alur masuk dan pengerjaan ujian siswa Android:
+1. Siswa memilih Kelas.
+2. Siswa memilih Nama dari daftar kelas.
+3. Siswa memasukkan SATU ID permanen miliknya untuk verifikasi identitas (`D-58`).
+4. Server memverifikasi kecocokan data tuple identitas `(class_id, student_id, full_name)`. Siswa bernama sama dibedakan semata-mata oleh 1 ID permanen ini.
+5. Siswa memilih ujian yang tersedia → mulai pengerjaan → jawab soal (tersimpan instan di Room lokal) → sinkronisasi otomatis ke server → konfirmasi kirim → konfirmasi resmi server → melihat nilai sementara otomatis, jumlah butir yang belum diperiksa guru, dan keterangan edukatif bahwa nilai dapat berubah (`D-54`).
 
-Jika sesi operasional terkunci:
-- Daftar ujian biasa tidak menawarkan akses mulai baru.
-- Tampilkan penjelasan singkat bahwa sesi telah ditutup.
-- Jika ada izin remedial valid (dengan izin luar jam aktif), tampilkan **hanya** ujian yang diizinkan untuk siswa, ujian, dan percobaan tersebut.
-- Siswa yang **sudah memulai dan sedang mengerjakan (`IN_PROGRESS`)** saat jam penguncian tiba tidak otomatis diputus oleh jam penguncian **[DITETAPKAN, OQ-05/R-14]**.
+Verifikasi identitas satu ID permanen siswa (`D-58`):
+- Siswa memilih Kelas → Memilih Nama dari daftar kelas → Memasukkan SATU ID permanen miliknya.
+- Server memvalidasi tuple `(class_id, student_id, full_name)`. Siswa **tidak membuat ID sendiri** dan tidak ada ID ganda (`student_code` vs ID lain).
+- **Penyelesaian Nama Kembar / Sama di Kelas yang Sama:** Dua siswa bernama sama dibedakan secara deterministik semata-mata oleh SATU ID permanen ini. Tidak ada constraint unik nama per kelas.
+- **Kondisi 1 — ID Tidak Cocok / Salah Input:** Tampilkan pesan ramah anak bahwa ID tidak sesuai dengan nama yang dipilih.
+- **Kondisi 2 — Percobaan Sudah Digunakan:** Tampilkan informasi jelas bahwa ujian sudah pernah dikirim dan arahkan untuk meminta izin remedial kepada guru.
+- **Tampilan Hasil Siswa (`D-54`):** Menampilkan nilai sementara otomatis, jumlah butir esai/ragu yang masih menunggu pemeriksaan guru, dan keterangan edukatif bahwa nilai dapat berubah setelah guru selesai memeriksa seluruh jawaban.
 
-Pencocokan nama siswa tanpa pemilihan diam-diam **[DITETAPKAN, OQ-14, OQ-31]**:
-- Nama diketik siswa dan dicocokkan dengan roster `Student` yang dikelola admin pada kelas terkait; **server tidak membuat record siswa baru secara otomatis dari ketikan bebas** dan **tidak memilih identitas secara diam-diam**.
-- **Kondisi 1 — Salah ketik / tidak ditemukan:** tampilkan pesan ramah anak agar siswa memeriksa ejaan namanya atau bertanya kepada pengawas/guru (tanpa menampilkan seluruh daftar siswa sekelas).
-- **Kondisi 2 — Nama ganda pada kelas yang sama:** sistem menolak memilih salah satu siswa secara diam-diam dan menampilkan penanganan eksplisit bahwa terdapat lebih dari satu siswa dengan nama tersebut di kelas itu; mekanisme penyelesaian spesifik pada roster (tanpa mewajibkan `full_name` unik sebagai keputusan final dan tanpa nomor absensi/QR/PIN) ditandai **[TERBUKA]** (`OQ-31`).
-- **Kondisi 3 — Percobaan sudah digunakan:** tampilkan informasi jelas bahwa ujian sudah pernah dikirim dan arahkan untuk meminta izin remedial kepada guru bila akan mengikuti ujian ulang.
-- **Tampilan hasil kepada siswa (`OQ-18`):** sistem membedakan secara jelas nilai sementara otomatis (`provisional_score`), jawaban perlu diperiksa (`NEEDS_REVIEW`), dan nilai akhir (`final_score`); siapa yang berwenang memublikasikan hasil serta apakah nilai sementara otomatis boleh dipublikasikan ditandai **[TERBUKA]** (`OQ-18`, `OQ-12`).
 
 ## 6. Alur gangguan **[DITETAPKAN]**
 
@@ -77,7 +83,7 @@ Pencocokan nama siswa tanpa pemilihan diam-diam **[DITETAPKAN, OQ-14, OQ-31]**:
 |---|---|
 | Internet terputus | simpan lokal → tandai belum tersinkron (`LOCAL_ONLY`/`SYNC_FAILED`) → retry saat jaringan tersedia (`SYNCING`) → validasi server → hasil (`SYNCED`) |
 | Jam penguncian tiba saat mengerjakan | percobaan yang sedang berjalan tidak otomatis diputus; siswa dapat menyelesaikan dan mengirim; jawaban lokal tidak dihapus **[DITETAPKAN, OQ-05/R-14]** |
-| Akses kelas ditutup (`ACCESS_CLOSED`) saat mengerjakan | pertahankan jawaban lokal → periksa status percobaan dan kebijakan server → tampilkan status → **jangan klaim berhasil sebelum konfirmasi server**. Jawaban yang tiba disimpan dan ditandai terlambat; guru dapat mengajukan pengecualian per `ExamAttempt` untuk diputuskan admin **[DITETAPKAN, OQ-08, OQ-10/R-12]** |
+| Akses kelas ditutup (`ACCESS_CLOSED`) saat mengerjakan | pertahankan jawaban lokal → periksa status percobaan dan kebijakan server → tampilkan status → **jangan klaim berhasil sebelum konfirmasi server**. Jawaban yang tiba disimpan dan ditandai terlambat (`arrival_status = 'LATE'`, `D-33`). Wewenang penilaian berada 100% pada Guru (`D-50`). Kebijakan teknis penanganan keterlambatan adalah `[REKOMENDASI TEKNIS STAGE 4]` |
 | Ujian `COMPLETED` | tolak percobaan baru → pertahankan data lokal → jawaban yang tiba disimpan untuk ditinjau dan dicatat sebagai kedatangan terlambat **[DITETAPKAN, OQ-09]** |
 | Remedial | guru beri izin (1 siswa, 1 ujian, 1 percobaan tambahan) → backend simpan → aplikasi memuat izin → akses hanya untuk siswa dan ujian yang ditentukan **[DITETAPKAN, OQ-11/R-15]** |
 | Restart aplikasi | pulihkan data lokal dan antrean sinkronisasi → lanjutkan retry |

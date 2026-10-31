@@ -109,7 +109,7 @@
             '<div class="eduji-brand-row">' +
               '<div class="eduji-mark">' + EDUJI_LOGO_SVG + '</div>' +
               '<div class="eduji-brand-info">' +
-                '<span class="eduji-wordmark">EdUji</span>' +
+                '<span class="eduji-wordmark">' + H.esc(S.appName) + '</span>' +
                 '<span class="eduji-pill-label">Platform Ujian Sekolah</span>' +
               '</div>' +
             '</div>' +
@@ -130,11 +130,11 @@
             '<div class="row" style="justify-content:space-between;margin-bottom:12px">' +
               '<div class="auth-form-brand">' +
                 '<div class="eduji-mark" style="width:28px;height:28px;border-radius:8px">' + EDUJI_LOGO_SVG + '</div>' +
-                '<span class="eduji-wordmark" style="font-size:16px;color:#130B08">EdUji</span>' +
+                '<span class="eduji-wordmark" style="font-size:16px;color:#130B08">' + H.esc(S.appName) + '</span>' +
               '</div>' +
               '<div><span class="wf">W01</span>' + H.sample() + '</div>' +
             '</div>' +
-            '<h1>Selamat datang di EdUji</h1>' +
+            '<h1>Selamat datang di ' + H.esc(S.appName) + '</h1>' +
             '<p class="meta auth-sub">Portal digital ' + H.esc(S.schoolName) + ' · Masuk untuk mengelola ujian</p>' +
           '</div>' +
           msg +

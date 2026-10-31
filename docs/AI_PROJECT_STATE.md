@@ -1,8 +1,8 @@
-﻿# AI PROJECT STATE — MEMORI PROYEK BERKELANJUTAN EDUEXAM
+# AI PROJECT STATE — MEMORI PROYEK BERKELANJUTAN EDUEXAM
 
-**Pembaruan Terakhir:** 2026-10-28 11:42 WITA (UTC+8)  
-**Sumber Kebenaran Utama:** [`PROJECT_BASELINE.md`](../PROJECT_BASELINE.md) *(DILARANG DIUBAH)*  
-**Repositori GitHub:** `https://github.com/aslamemwa/EduExamm` (branch `main`)  
+**Pembaruan Terakhir:** 2026-10-31 16:30 WITA (UTC+8)
+**Sumber Kebenaran Utama:** [`PROJECT_BASELINE.md`](../PROJECT_BASELINE.md) *(DILARANG DIUBAH)*
+**Repositori GitHub:** `https://github.com/aslamemwa/EduExamm` (branch `main`)
 **Dokumen Pendukung Kronologis:** [`docs/AI_HANDOFF_CURRENT_STATE.md`](AI_HANDOFF_CURRENT_STATE.md) · [`docs/AI_WORKLOG.md`](AI_WORKLOG.md) · [`docs/STAGE_3_REVISION_GRADING_PANEL_REPORT.md`](STAGE_3_REVISION_GRADING_PANEL_REPORT.md) · [`docs/STAGE_3_PROMPT_C_RESPONSIVE_UI_REPORT.md`](STAGE_3_PROMPT_C_RESPONSIVE_UI_REPORT.md) · [`docs/STAGE_3_PROMPT_B_FINAL_AUDIT.md`](STAGE_3_PROMPT_B_FINAL_AUDIT.md) · [`docs/AI_STAGE3_IMPLEMENTATION_REPORT.md`](AI_STAGE3_IMPLEMENTATION_REPORT.md) · [`docs/AI_STAGE3_PREPARATION_REPORT.md`](AI_STAGE3_PREPARATION_REPORT.md) · [`docs/AI_STAGE3_REVISION_REPORT.md`](AI_STAGE3_REVISION_REPORT.md) · [`docs/AI_STAGE3_REVISION_AUDIT.md`](AI_STAGE3_REVISION_AUDIT.md) · [`docs/AI_STAGE2_CJ_AUDIT_REPORT.md`](AI_STAGE2_CJ_AUDIT_REPORT.md) · [`docs/AI_CURRENT_STATE_AUDIT.md`](AI_CURRENT_STATE_AUDIT.md) · [`docs/DECISION_LOG.md`](DECISION_LOG.md) · [`docs/prototype/PROGRESS_REPORT.md`](prototype/PROGRESS_REPORT.md)
 
 Dokumen ini adalah sumber ringkasan tunggal (*single source of truth* ringkasan kerja) yang selalu diperbarui setelah setiap unit pekerjaan selesai agar pemilik proyek, ChatGPT (melalui GitHub), maupun AI coding agent di perangkat mana pun dapat langsung memahami posisi faktual proyek tanpa membaca riwayat chat lama.
@@ -43,7 +43,7 @@ Legenda status verifikasi:
 ### 3.1 Cakupan MVP per Peran
 - **Admin (Berakun Individual — Wewenang Administratif, Bukan Akademik `D-50`):** Mengelola data guru (tambah, reset, nonaktifkan, serta melihat/mengarsipkan/menghapus riwayat guru nonaktif `D-52`); mengelola kelas dan nama siswa via website (tambah, hapus dengan cascade delete `D-51`, ubah kelas, salin roster antar-kelas misal 5A ke 6A); mengatur akses operasional ujian (buka/tutup akses kelas `ExamClassAccess`); mengatur sesi operasional sekolah & zona waktu (`D-55`); serta melihat AuditLog dan memantau peristiwa keamanan (`SecurityEvent`). Admin dilarang menyunting nilai akademik.
 - **Guru (Berakun Individual — Wewenang Akademik & Penilaian Penuh `D-50`):** Membuat dan mengunggah soal (PG, B/S, Isian Singkat, Esai); menyiapkan ujian; mengarsipkan atau menghapus ujian milik sendiri (`D-53`); memantau pengerjaan ujian; memeriksa seluruh jawaban siswa; mengoreksi dan mengubah nilai; memutuskan penerimaan jawaban terlambat langsung di modul Guru (`D-50`); menetapkan nilai akhir; mengelola remedial (`RemedialGrant`); mempublikasikan hasil ujian; dan mengunduh berkas ekspor nilai Excel.
-- **Siswa SD Kelas 3–6 (Aplikasi Android Tanpa Akun Individual `D-04`):** Memilih tingkat kelas (`3–6`) → memilih kelompok (`A/B`) → memilih ujian → mengetik nama yang dicocokkan server ke roster `Student` Admin → mengerjakan soal dengan penyimpanan lokal instan → menyinkronkan jawaban dengan *retry* idempoten → mengirim ujian → melihat konfirmasi resmi server dan hasil sesuai status publikasi.
+- **Siswa SD Kelas 3â€“6 (Aplikasi Android Tanpa Akun Mandiri `D-04`, `D-58`):** Siswa memiliki SATU ID permanen (`student_id VARCHAR(50) UNIQUE NOT NULL`) yang dibuat/ditetapkan Admin. Siswa memilih Kelas $\rightarrow$ memilih Nama dari daftar kelas $\rightarrow$ memasukkan 1 ID permanen untuk verifikasi tuple `(class_id, student_id, full_name)`. Dua siswa bernama sama dibedakan semata-mata oleh ID permanen ini. Siswa mengerjakan ujian dengan penyimpanan lokal instan (Room/SQLite), sinkronisasi batch idempoten ke server, konfirmasi resmi, serta melihat nilai sementara otomatis disertai jumlah butir belum diperiksa dan keterangan bahwa nilai dapat berubah (`D-54`).
 
 ### 3.2 Di Luar Cakupan MVP (Dilarang Ditambahkan Tanpa Izin — `D-21`, `D-44`, `D-45`)
 - Akun atau kata sandi individual siswa, PIN, QR code, atau nomor absensi siswa.
@@ -71,8 +71,15 @@ Legenda status verifikasi:
   - Pilihan hosting, penyimpanan berkas produksi, dan enkripsi lokal Android (`OQ-19` — masih terbuka sampai uji beban 10–300 VU).
 
 ---
+- **Pemisahan Komputer Pengembangan vs Server Produksi (`D-57`):**
+  - ThinkPad T480 (Core i5-8350U, RAM 8GB, NVMe SSD) hanyalah development workstation sementara untuk penulisan kode, prototype, dan pengujian. ThinkPad BUKAN server produksi.
+  - Spesifikasi server produksi BELUM DITENTUKAN dan akan dipilih tersendiri mempertimbangkan kebutuhan sekolah, target uji beban 300 VU, biaya (mandiri Rp0), dan kemudahan pemeliharaan.
+  - Tolak ukur 300 pengguna bersamaan adalah benchmark pengujian beban k6, bukan jaminan hardware ThinkPad T480.
+  - Portabilitas Zero-Rebuild: tidak ada penulisan ulang kode aplikasi saat berpindah server. Persiapan runtime, `.env`, migrasi DDL, `BASE_URL` Android, dan penyimpanan berkas tetap wajib di server target.
+  - Keamanan akun produksi: zero default password (inisialisasi via `npm run init-admin`).
+  - Backup & restore PostgreSQL presisi: custom `-Fc` dengan `pg_restore`, atau `.sql.gz` dengan `psql`.
 
-## 5. Keputusan Penting yang Sudah Final (`D-01` s.d. `D-48` — `TERVERIFIKASI`)
+## 5. Keputusan Penting yang Sudah Final (`D-01` s.d. `D-58` â€” `TERVERIFIKASI`)
 
 1. **Pemisahan `Exam` dan `ExamClassAccess` (`D-30`, `D-39`, `D-40`):** `Exam` menyimpan metadata dan konfigurasi soal; status operasional utama berada pada `ExamClassAccess` per kelas (`NOT_OPEN`, `OPEN`, `ACCESS_CLOSED`, `COMPLETED`). Guru membuat wadah ujian (`NOT_OPEN`); hanya Admin yang membuka akses operasional.
 2. **Evaluasi Akses 4 Variabel (`D-46`):** Status `ExamClassAccess = OPEN` saja tidak pernah cukup untuk mengizinkan siswa mulai ujian. Backend wajib mengevaluasi kombinasi: `ExamClassAccess`, `OperationalSession`, `RemedialGrant`, dan `ExamAttempt`.

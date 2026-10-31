@@ -34,8 +34,8 @@ Baseline tidak mengunci stack. Stack di bawah adalah rekomendasi yang diajukan p
 | Backend | **[REKOMENDASI]** Node.js/Express |
 | Android siswa | **[REKOMENDASI]** Kotlin + Jetpack Compose; penyimpanan lokal Room/SQLite |
 | Database | **[REKOMENDASI]** PostgreSQL |
-| Hosting dan penyimpanan berkas | **[TERBUKA]** sampai kebutuhan dan hasil uji beban dievaluasi |
-| Target biaya Rp0 | sasaran yang divalidasi, bukan jaminan |
+| Hosting & Server Produksi | **[TERBUKA]** Spesifikasi server produksi belum ditentukan; dipisahkan tegas dari komputer pengembangan (ThinkPad T480) |
+| Target Uji Beban 300 VU | Tolak ukur pengujian beban (*load test benchmark* k6), bukan jaminan perangkat keras di muka |
 | ID | [REKOMENDASI] UUID; final di keputusan arsitektur (OQ-23) |
 | Dokumentasi API | [REKOMENDASI] OpenAPI |
 
@@ -62,14 +62,15 @@ Baseline juga mencantumkan `docs/DEPLOYMENT.md`; belum dibuat pada tahap ini kar
 ## 6. Evaluasi akses (keputusan pusat server atas 4 variabel) **[DITETAPKAN, OQ-01..05, OQ-11, OQ-31, OQ-32]**
 
 Empat variabel dievaluasi secara bersama di backend pada setiap permintaan daftar/mulai/kirim ujian (`ExamClassAccess`, `OperationalSession`, `RemedialGrant`, dan `ExamAttempt`). **Status `ExamClassAccess = OPEN` saja tidak pernah dianggap cukup untuk mengizinkan siswa memulai ujian:**
-1. **Validasi ketersediaan server & pencocokan siswa tanpa pilih diam-diam:** server harus berhasil memvalidasi; jika tidak, akses ujian baru ditolak sedangkan jawaban lokal siswa yang sedang mengerjakan dipertahankan (`OQ-04`). Saat memulai percobaan, nama yang diketik siswa dicocokkan dengan roster `Student` yang dikelola admin pada kelas tersebut; sistem **dilarang membuat record `Student` otomatis dari ketikan bebas** dan **dilarang memilih identitas secara diam-diam** ketika terdapat nama ganda pada kelas yang sama (`OQ-31`).
+1. **Validasi server & verifikasi satu ID permanen siswa (`D-58`):** Server harus berhasil memvalidasi. Siswa memilih Kelas $\rightarrow$ memilih Nama dari daftar kelas $\rightarrow$ memasukkan SATU ID permanen miliknya (`student_id`). Server mencocokkan tuple `(class_id, student_id, full_name)` dan menerbitkan `AttemptToken`. Dua siswa bernama sama dibedakan semata-mata oleh ID permanen ini.
 2. **Status akses kelas (`ExamClassAccess`):** status operasional utama berada pada `ExamClassAccess` (`NOT_OPEN`, `OPEN`, `ACCESS_CLOSED`, `COMPLETED`), sedangkan `Exam` menyimpan metadata dan konfigurasi ujian (`OQ-32`).
    - `COMPLETED` → percobaan baru ditolak.
    - `NOT_OPEN` → percobaan baru ditolak (wadah ujian buatan guru berada pada status ini sampai dibuka admin).
    - `ACCESS_CLOSED` → percobaan biasa baru ditolak (percobaan remedial baru hanya diizinkan bila siswa memiliki `RemedialGrant` `ACTIVE` yang memenuhi syarat).
    - `OPEN` → wajib lanjut ke evaluasi `OperationalSession`, `RemedialGrant`, dan `ExamAttempt`.
+   - **Mekanisme Prioritas Override Manual Admin & Proteksi COMPLETED (`D-59`):** Tindakan Buka/Tutup manual Admin disimpan persisten (`is_manual_override = TRUE`). Scheduler latar belakang (`auto_open_at`/`auto_close_at`) secara mutlak mengecualikan record ini (`WHERE is_manual_override = FALSE AND access_status != 'COMPLETED'`). Scheduler tidak dapat membuka kembali ujian yang sengaja ditutup Admin. Admin dapat mereset override via aksi *Reset Override*. Status `COMPLETED` terlindungi mutlak dari scheduler otomatis.
 3. **Sesi operasional global (`OperationalSession`) & Remedial (`RemedialGrant`):**
-   - Dievaluasi terhadap waktu server (UTC) dan zona waktu sekolah di `SchoolProfile` (`Asia/Makassar` untuk lokasi Bima; pukul `16.00 WITA` hanya contoh visual sementara dan nilai default jam sekolah tetap ditandai `[TERBUKA]` pada `OQ-01`).
+   - Akses operasional dikendalikan oleh Admin pada `ExamClassAccess` (manual buka/tutup atau jadwal otomatis `auto_open_at`/`auto_close_at`). Tidak ada penguncian global kaku 16:00 WITA. Zona waktu sekolah adalah `Asia/Makassar` (WITA).
    - Ketika jam penguncian telah lewat: **mulai ujian biasa baru ditolak**, tetapi **percobaan yang sedang berlangsung (`IN_PROGRESS`) tidak otomatis diputus** (`OQ-05/R-14`). Admin tetap dapat menutup akses kelas secara manual (`ACCESS_CLOSED` / `COMPLETED`).
    - Pengecualian remedial (`RemedialGrant`): membuka akses hanya untuk **1 siswa (roster `Student`), 1 ujian (`Exam`), dan 1 percobaan tambahan (`allowed_attempt_number`)** yang belum digunakan dan belum dicabut/kedaluwarsa (`OQ-11/R-15`). Jika di luar jam operasional, izin hanya berlaku apabila flag izin luar jam diaktifkan secara eksplisit (default nonaktif).
 4. **Status percobaan (`ExamAttempt`) & batas percobaan:** default 1 percobaan per `Student` (roster) per `Exam`; jika percobaan ke-1 sudah `SUBMITTED`, mulai baru ditolak kecuali terdapat `RemedialGrant` `ACTIVE` untuk `allowed_attempt_number` berikutnya (dibuat sebagai record `ExamAttempt` baru tanpa menimpa percobaan lama).
@@ -99,7 +100,7 @@ Empat variabel dievaluasi secara bersama di backend pada setiap permintaan dafta
 | OQ-05 / R-14 | Percobaan berjalan saat jam penguncian tiba | **DITETAPKAN:** jam penguncian mencegah ujian baru dimulai tetapi **tidak otomatis memutus** percobaan yang sedang berlangsung. Admin tetap dapat menutup ujian secara manual. Jawaban lokal tidak dihapus |
 | OQ-08 | Jawaban tertunda setelah akses ditutup (`ACCESS_CLOSED`) | **DITETAPKAN:** tidak dibuang; disimpan dan ditandai terlambat. Kelayakan masuk penilaian mengikuti keputusan persetujuan pengecualian |
 | OQ-09 | Jawaban setelah `COMPLETED` | **DITETAPKAN:** disimpan untuk ditinjau; perubahan status `COMPLETED` hanya lewat tindakan khusus admin yang diaudit |
-| OQ-10 / R-12 | Pengecualian jawaban terlambat | **DITETAPKAN:** diajukan **per `ExamAttempt`** oleh guru dan diputuskan admin dengan alasan serta audit log (`AnswerExceptionRequest`). Jawaban terlambat tetap disimpan; keputusan menentukan apakah percobaan dapat diproses lebih lanjut sesuai kebijakan yang disetujui |
+| OQ-10 / D-50 | Jawaban terlambat & wewenang penilaian | **DITETAPKAN:** Jawaban terlambat disimpan dengan penanda `arrival_status = 'LATE'` (`D-33`). Wewenang penilaian 100% milik Guru (`D-50`). Kebijakan teknis kiriman terlambat adalah `[REKOMENDASI TEKNIS STAGE 4]` |
 
 ### 7.4 Server tidak dapat memvalidasi **[DITETAPKAN, OQ-04]**
 Akses ujian baru ditolak bila server tidak dapat memvalidasi (termasuk konfigurasi tidak tersedia). Jawaban lokal siswa yang sedang mengerjakan dipertahankan di antrean dan disinkronkan nanti. Jam perangkat bukan otoritas; klien tidak mengklaim berhasil tanpa konfirmasi server.
@@ -112,7 +113,35 @@ Akses ujian baru ditolak bila server tidak dapat memvalidasi (termasuk konfigura
 Gambar soal di penyimpanan berkas; database hanya menyimpan referensi berkas **[DITETAPKAN]**. Entitas `FileAsset` **ditunda untuk MVP** (R-09); referensi disimpan pada `Question`. **Kontrol akses berkas tetap wajib:** berkas hanya dilayani sesuai hak akses dan status ujian (soal tidak boleh bocor sebelum waktunya); mekanisme mengikuti hosting **[TERBUKA]** (OQ-19).
 
 ## 10. Migrasi dan lingkungan
-Semua perubahan skema lewat migration berurutan; seed pengembangan terpisah dari produksi; tidak ada ubahan manual produksi **[DITETAPKAN]**. Strategi backup **[TERBUKA]** (OQ-20).
+## 10. Migrasi, Lingkungan, & Infrastruktur Deployment [DITETAPKAN, D-57]
+Semua perubahan skema lewat migration berurutan (`0001` s.d. `0006`); seed pengembangan terpisah dari produksi; tidak ada ubahan manual produksi.
+
+### 10.1 Pemisahan Komputer Pengembangan vs Server Produksi
+- **Development Workstation:** ThinkPad T480 (Core i5-8350U, RAM 8GB, NVMe SSD) hanyalah komputer kerja sementara untuk merancang UI/UX, menulis kode sumber, menjalankan prototipe, dan pengujian pengembangan.
+- **Production Server:** ThinkPad T480 **BUKAN** server produksi EduExam. Spesifikasi server produksi **BELUM DITENTUKAN** dan akan dipilih tersendiri mempertimbangkan kebutuhan sekolah, target uji beban 300 VU, biaya (target mandiri Rp0), dan kemudahan pemeliharaan.
+
+### 10.2 Portabilitas Deployment (Zero-Rebuild)
+- Zero-rebuild berarti tidak ada kode sumber yang perlu ditulis ulang saat memindahkan aplikasi dari komputer pengembangan ke server produksi.
+- Persiapan deployment di server target mencakup: instalasi Node.js LTS & PostgreSQL, konfigurasi `.env`, eksekusi migrasi DDL, konfigurasi `BASE_URL` Android, dan direktori penyimpanan berkas.
+
+### 10.3 Keamanan Akun Produksi (Zero Default Password)
+- Dilarang keras menanam kata sandi bawaan Admin produksi di repositori atau berkas seed migrasi database.
+- Inisialisasi akun Admin pertama dilakukan secara aman via perintah CLI: `npm run init-admin`.
+
+### 10.4 Perintah Backup & Restore PostgreSQL yang Benar & Presisi
+- **Format Custom PostgreSQL (-Fc) - Direkomendasikan:**
+  - Backup: `pg_dump -U postgres -F c -b -v -f /backup/eduexam_backup.dump eduexam_db`
+  - Restore: `pg_restore -U postgres -d eduexam_db -v /backup/eduexam_backup.dump`
+- **Format Plain SQL Terkompresi Gzip (`.sql.gz`):**
+  - Backup: `pg_dump -U postgres eduexam_db | gzip > /backup/eduexam_backup.sql.gz`
+  - Restore: `gunzip -c /backup/eduexam_backup.sql.gz | psql -U postgres -d eduexam_db`
+
+### 10.5 Keamanan Protokol API Android & Deployment Jaringan LAN Sekolah [DITETAPKAN, D-60]
+- **Pemisahan Protokol HTTP vs HTTPS:** Cleartext HTTP di Android hanya diizinkan untuk development lokal (emulator `10.0.2.2`, `localhost`) atau pengujian LAN tertutup via `network_security_config.xml`. Untuk lingkungan produksi yang diakses melalui internet (Cloudflare Tunnel, VPS, WAN), **wajib mutlak menggunakan HTTPS (TLS 1.2+)** (`cleartextTrafficPermitted="false"`).
+- **Pertimbangan Keamanan Deployment Jaringan LAN Sekolah:**
+  1. *AP Client Isolation:* Router/AP Wi-Fi sekolah wajib mengaktifkan isolasi klien agar perangkat siswa tidak dapat berkomunikasi antar-perangkat (mencegah ARP spoofing dan sniffing antarsiswa).
+  2. *Dedicated Exam SSID & VLAN:* Jaringan ujian dipisahkan dalam SSID dan VLAN tersendiri, terisolasi dari jaringan kantor atau tamu.
+  3. *Host Firewall:* Server LAN sekolah memblokir akses ke port database PostgreSQL (`5432`) dan SSH (`22`) dari subnet siswa; hanya port layanan HTTP/HTTPS aplikasi yang dibuka.
 
 ## 11. Konvensi **[DITETAPKAN]**
 DB `snake_case`; TS variabel/fungsi `camelCase`; komponen React `PascalCase`; konstanta `UPPER_SNAKE_CASE`; API konsisten (`/api/v1/...`); FK `<entitas>_id`; status domain didefinisikan sekali sebagai enum dan dipetakan eksplisit; hindari nama generik (`data`, `temp`, `item2`, `status2`).

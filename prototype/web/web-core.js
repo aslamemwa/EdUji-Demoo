@@ -160,8 +160,8 @@
     },
     exc: function (k) {
       var m = {
-        LATE_NEEDS_EXCEPTION: ["critical", ICONS.clock, "Terlambat, butuh pengajuan"],
-        PENDING: ["caution", ICONS.clock, "Menunggu keputusan Admin"],
+        LATE_NEEDS_EXCEPTION: ["critical", ICONS.clock, "Terlambat, butuh keputusan"],
+        PENDING: ["caution", ICONS.clock, "Menunggu keputusan Guru"],
         APPROVED: ["positive", ICONS.circleCheck, "Pengecualian disetujui"],
         REJECTED: ["critical", ICONS.circleX, "Pengecualian ditolak"]
       }[k];

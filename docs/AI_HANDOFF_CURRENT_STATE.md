@@ -1,8 +1,8 @@
-﻿# AI HANDOFF — LAPORAN KONDISI TERKINI PROYEK EDUEXAM
+# AI HANDOFF — LAPORAN KONDISI TERKINI PROYEK EDUEXAM
 **Dokumen Serah Terima Antar-Akun AI / Laporan Status Faktual Terverifikasi**
 
-- **Tanggal & Waktu Pembaruan:** 2026-10-28 11:42 WITA (UTC+8)
-- **Status Tahap Proyek:** **STAGE 3: REVISI & PENYEMPURNAAN FRONTEND PROTOTIPE** *(DILARANG MEMULAI STAGE 4)*
+- **Tanggal & Waktu Pembaruan:** 2026-10-31 16:30 WITA (UTC+8)
+- **Status Tahap Proyek:** **PRE-STAGE 4: AUDIT & PENYELARASAN DOKUMEN REPOSITORI SELESAI** *(MENUNGGU PERSETUJUAN OWNER SEBELUM IMPLEMENTASI STAGE 4)*
 - **Sumber Kebenaran Mutlak:** [`PROJECT_BASELINE.md`](../PROJECT_BASELINE.md) *(Ukuran: 31.455 byte, 0 diff — DILARANG DIUBAH)*
 - **Dokumen Spesifikasi Inti:** [`docs/PRD.md`](PRD.md) *(Ukuran: 19.190 byte, 0 diff — DILARANG DIUBAH)*
 - **Repositori GitHub:** `https://github.com/aslamemwa/EduExamm.git`
@@ -13,8 +13,8 @@
 
 ## 1. Aturan Dasar & Batasan Proyek yang Tidak Boleh Dilanggar
 
-1. **AUDIT PRE-STAGE 4 & CETAK BIRU TEKNIS TELAH DISETUJUI:** Stage 3 telah selesai (249/249 lulus) dan disetujui sebagai baseline visual (D-56). Cetak biru teknis Stage 4 telah disahkan di docs/PRE_STAGE_4_FINAL_AUDIT_AND_PREPARATION.md. Jangan mulai menulis kode backend/database produksi sebelum 5 pertanyaan kebijakan produk dikonfirmasi oleh pemilik proyek.
-2. **ZERO DIFF PADA BASELINE & PRD:** File `PROJECT_BASELINE.md` dan `docs/PRD.md` adalah kontrak terkunci. Jangan memodifikasi satu karakter pun pada kedua dokumen tersebut.
+1. **PENYELARASAN SELURUH DOKUMEN PRE-STAGE 4 SELESAI:** Seluruh dokumen repositori (`PRE_STAGE_4_FINAL_AUDIT_AND_PREPARATION.md`, `DATA_MODEL.md`, `PRD.md`, `APP_FLOW.md`, `API_CONTRACT.md`, `ARCHITECTURE.md`, `SECURITY.md`, `DECISION_LOG.md`) telah diselaraskan penuh dengan keputusan pemilik (`D-50` s.d. `D-58`). Jangan memulai implementasi backend/database sebelum owner memeriksa laporan dan memberikan persetujuan eksplisit.
+2. **ZERO DIFF PADA BASELINE:** File `PROJECT_BASELINE.md` (31.455 byte) adalah kontrak terkunci mutlak (0 diff). Tidak ada modifikasi pada file tersebut.
 3. **DILARANG MERESET / MENGHAPUS PERUBAHAN KERJA:** Seluruh perubahan di direktori `prototype/` adalah hasil implementasi teruji (249 pengujian lulus). Dilarang melakukan `git reset --hard`, `git checkout .`, `git clean -fd`, atau membuang modifikasi yang ada di working tree.
 4. **PEMISAHAN IDENTITAS:** `appName` ("EduExam", fallback "EdUji") dan `schoolName` ("SDIT Al-Farih", zona waktu `Asia/Makassar` WITA) wajib dipisahkan di seluruh teks, komponen UI, notifikasi, dan ekspor.
 5. **DOKUMENTASI WAJIB DIPERBARUI:** Setiap unit pekerjaan selesai wajib dicatat di `docs/AI_PROJECT_STATE.md` dan `docs/AI_WORKLOG.md`.

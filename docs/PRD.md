@@ -37,7 +37,7 @@ Sasaran: pengembangan ±2 bulan dan biaya operasional Rp0 jika layak. Keduanya *
 |---|---|
 | Admin | Pengguna berakun individual dengan kewenangan operasional utama |
 | Guru | Pengguna berakun individual; mengelola soal, membuat wadah ujian, memeriksa, memberi remedial; melihat semua kelas |
-| Siswa | Pengguna aplikasi Android tanpa akun individual pada MVP; nama diketik dan dicocokkan ke roster `Student` |
+| Siswa | Pengguna aplikasi Android tanpa akun mandiri; memiliki SATU ID permanen (`student_id`) yang dikelola Admin dan dimasukkan saat verifikasi tuple `(class_id, student_id, full_name)` |
 | Kelas / Kelompok kelas (`ClassGroup`) | Salah satu dari 3A,3B,4A,4B,5A,5B,6A,6B |
 | Ujian (`Exam`) | Entitas penyimpan metadata dan konfigurasi ujian (judul, mata pelajaran, soal) |
 | Akses kelas ujian (`ExamClassAccess`) | Pemegang status operasional utama ujian per kelas (`NOT_OPEN`, `OPEN`, `ACCESS_CLOSED`, `COMPLETED`) |
@@ -46,7 +46,7 @@ Sasaran: pengembangan ±2 bulan dan biaya operasional Rp0 jika layak. Keduanya *
 | Penilaian | Proses skor otomatis/manual, termasuk `NEEDS_REVIEW` dan koreksi |
 | Notifikasi (`Notification`) | Pemberitahuan tersimpan di server dengan ID stabil |
 | Remedial (`RemedialGrant`) | Izin khusus dari guru untuk satu siswa, satu ujian, dan satu percobaan tambahan |
-| Pengecualian percobaan (`AnswerExceptionRequest`) | Pengajuan per `ExamAttempt` oleh guru atas jawaban terlambat untuk diputuskan admin dengan alasan dan audit log |
+| Penanganan jawaban terlambat (`AnswerExceptionRequest`) | Rekam jejak teknis penerimaan jawaban terlambat (`arrival_status = 'LATE'`, `D-33`); wewenang akademik penilaian 100% milik Guru (`D-50`) |
 | Sinkronisasi offline | Penyimpanan jawaban lokal di Android dan pengiriman ke server; status sinkronisasi terpisah dari status ujian |
 | Sesi operasional (`OperationalSession`) | Aturan penguncian operasional global setelah jam sekolah |
 | Status akses kelas ujian | `NOT_OPEN`, `OPEN`, `ACCESS_CLOSED`, `COMPLETED` pada `ExamClassAccess` (kandidat kode; lihat R-04, D-39) |
@@ -61,9 +61,10 @@ Sasaran: pengembangan ±2 bulan dan biaya operasional Rp0 jika layak. Keduanya *
 - Membuat/mengelola data ujian; mengendalikan pembukaan dan penutupan akses operasional ujian per kelas (`ExamClassAccess`) **[DITETAPKAN, OQ-03, OQ-06, OQ-30, OQ-32]**.
 - Membuka, menutup sementara, menyelesaikan ujian secara permanen per kelas; membuka kembali akses sesuai aturan; menutup sesi operasional untuk seluruh kelas.
 - Memantau hasil, aktivitas, peristiwa keamanan; laporan dan ekspor sesuai kewenangan.
-- Menyetujui atau menolak pengajuan pengecualian jawaban terlambat per `ExamAttempt` dari guru dengan alasan dan audit log **[DITETAPKAN, OQ-10/R-12]**.
+- Mengendalikan operasional ujian (buka/tutup akses kelas, jadwal buka/tutup otomatis `auto_open_at`/`auto_close_at`). Admin **DILARANG menyunting nilai akademik siswa** (`D-50`).
 - Melakukan tindakan khusus (diaudit, dengan alasan) untuk mengubah status `COMPLETED` **[DITETAPKAN, OQ-09]**.
-- Mengelola profil sekolah (`schoolName`, zona waktu `Asia/Makassar`) **[DITETAPKAN: `SchoolProfile` disetujui, R-09]**; apakah peran selain admin boleh mengubahnya **[TERBUKA]** (OQ-13).
+- Mengelola profil sekolah: nama sekolah dikunci permanen pada **`SDIT Al-Farih`** (`D-55`), zona waktu dikelola Admin (`Asia/Makassar`), dan slot logo sekolah disediakan.
+- Mengelola siswa & kenaikan kelas sederhana: menambah, menghapus, mengubah penempatan kelas, dan menyalin daftar siswa antar-kelas (misal 5A ke 6A) (`D-51`). Jika siswa dihapus, data dan riwayat ujiannya ikut dihapus berantai (`ON DELETE CASCADE`) (`D-51`).
 
 ### 4.2 Guru **[DITETAPKAN]**
 - Dapat melihat **semua kelas**, bukan hanya yang ditugaskan.
@@ -74,7 +75,10 @@ Sasaran: pengembangan ±2 bulan dan biaya operasional Rp0 jika layak. Keduanya *
 - Mengajukan pengecualian jawaban terlambat per `ExamAttempt` kepada admin disertai alasan **[DITETAPKAN, OQ-10/R-12]**.
 - Memantau notifikasi dan aktivitas relevan.
 
-Pembagian kewenangan **[DITETAPKAN, OQ-06, OQ-30]**: guru dapat membuat wadah ujian dan menyusun soal; admin mengendalikan pembukaan akses operasional dan penguncian global; hak edit pada ujian yang sedang berjalan/selesai mengikuti izin per peran (**[TERBUKA]** rincian batas edit saat ujian sudah berjalan dan kewenangan koreksi nilai pada OQ-12).
+Pembagian kewenangan **[DITETAPKAN, OQ-06, OQ-30, D-50, D-52, D-53]**:
+- **Wewenang Penilaian 100% Milik Guru (`D-50`):** Hanya guru yang berwenang membuat soal, menyiapkan ujian, memeriksa jawaban, mengoreksi nilai, dan menetapkan nilai akhir. Admin tidak berwenang mengoreksi nilai.
+- **Siklus Hidup Ujian (`D-53`):** Guru memiliki opsi untuk **Mengarsipkan** (disembunyikan dari daftar aktif, nilai tetap tersimpan) atau **Menghapus Permanen** ujian yang sudah digunakan.
+- **Guru Dinonaktifkan (`D-52`):** Jika akun guru dinonaktifkan, Admin tetap dapat melihat riwayat ujian dan penilaian guru tersebut, serta memiliki opsi mengarsipkan atau menghapusnya.
 
 ### 4.3 Siswa **[DITETAPKAN]**
 Tanpa akun, kata sandi individual, PIN, QR code, maupun nomor absensi pada MVP (Baseline §7). Alur: pilih tingkat kelas → pilih kelompok A/B → pilih ujian tersedia → masukkan nama → validasi pencocokan ke roster `Student` di server → kerjakan → sinkronkan → kirim → lihat konfirmasi dan skor sementara jika tersedia / hasil setelah dipublikasikan (`OQ-18`).
@@ -113,7 +117,7 @@ Empat variabel dievaluasi bersama secara terpisah oleh backend **[DITETAPKAN, OQ
 
 Aturan **[DITETAPKAN]**:
 - Admin dapat buka/tutup akses kelas ujian secara manual.
-- Penguncian otomatis memakai **satu jam penguncian global** yang dapat dikonfigurasi (OQ-01). Zona waktu sekolah di Bima adalah **`Asia/Makassar` (WITA)** yang disimpan di profil sekolah; timestamp teknis disimpan dalam UTC (OQ-02). Pukul **16.00 WITA** digunakan hanya sebagai contoh visual sementara; **nilai default jam sekolah yang belum dikonfirmasi tetap ditandai `[TERBUKA]` (OQ-01)**. Jangan melakukan hardcode jam ke komponen UI.
+- Akses operasional ujian dikendalikan oleh Admin secara fleksibel per ujian dan per kelas (`ExamClassAccess`) melalui kontrol manual buka/tutup atau melalui opsi penjadwalan otomatis (`auto_open_at` dan `auto_close_at`). Tidak ada penguncian global kaku pukul 16:00 WITA. Zona waktu sekolah adalah **`Asia/Makassar` (WITA)** yang disimpan di profil sekolah (`D-55`); timestamp teknis disimpan dalam UTC (`D-29`).
 - Jam penguncian **mencegah ujian baru dimulai tetapi tidak otomatis memutus percobaan yang sedang berlangsung (`IN_PROGRESS`)**; admin tetap bisa menutup ujian secara manual dan jawaban lokal tidak pernah dihapus **[DITETAPKAN, OQ-05/R-14]**.
 - Membuka aplikasi setelah penguncian (untuk mulai baru) → tampil kondisi tidak ada ujian tersedia / sesi ditutup.
 - **Tidak ada timer durasi pengerjaan per siswa pada MVP.** Penguncian bukan timer durasi.
@@ -136,7 +140,7 @@ Status sinkronisasi (`LOCAL_ONLY`, `SYNCING`, `SYNCED`, `SYNC_FAILED`) **[REKOME
 - **OQ-04:** bila server tidak dapat memvalidasi, akses ujian baru ditolak; jawaban lokal siswa yang sedang mengerjakan dipertahankan dan disinkronkan nanti.
 - **OQ-08:** jawaban terlambat tidak dibuang; disimpan dan ditandai terlambat; kelayakan masuk penilaian mengikuti kebijakan persetujuan.
 - **OQ-09:** jawaban setelah `COMPLETED` disimpan untuk ditinjau; perubahan status `COMPLETED` hanya melalui tindakan khusus admin yang diaudit.
-- **OQ-10 / R-12:** pengecualian jawaban terlambat diajukan **per `ExamAttempt`** oleh guru dan diputuskan admin dengan alasan serta audit log. Jawaban terlambat tetap disimpan apa pun hasil keputusannya; keputusan menentukan apakah percobaan dapat diproses lebih lanjut ke penilaian sesuai kebijakan yang disetujui.
+- **Jawaban Terlambat & Wewenang Guru (`D-33`, `D-50`):** Seluruh jawaban yang diterima server setelah status akses ditutup tetap disimpan dengan waktu terima server dan penanda `arrival_status = 'LATE'` (`D-33`). Wewenang akademik penilaian 100% berada pada Guru (`D-50`). Kebijakan pemrosesan teknis keterlambatan (apakah ditolak otomatis atau diserahkan ke diskresi penilaian guru) disajikan sebagai **`[REKOMENDASI TEKNIS STAGE 4]`**.
 
 ### 5.8 Penilaian dan publikasi hasil **[DITETAPKAN, dengan detail kewenangan/mekanisme publikasi TERBUKA pada OQ-18 & OQ-12]**
 - Pilihan ganda dan benar/salah: dinilai otomatis.
@@ -172,11 +176,12 @@ Lihat [SECURITY.md](SECURITY.md). **[DITETAPKAN]** Android dapat mencoba mendete
 Dua ekspor Excel: (1) ringkasan nilai; (2) detail jawaban, kunci sesuai kewenangan, skor, status pemeriksaan. Ekspor sesuai data server dan hak akses.
 
 ### 5.13 Profil sekolah dan konfigurasi **[DITETAPKAN]**
-`schoolName` dan `appName` terpisah; `schoolName` (nilai awal **SDIT Al-Farih**) dan zona waktu sekolah (`Asia/Makassar` untuk lokasi Bima) disimpan di `SchoolProfile` dan dapat diubah tanpa perubahan kode. Jangan melakukan hardcode nama sekolah atau jam operasional ke komponen UI. Tampil di header web, layar awal Android, dan judul ekspor.
+`schoolName` dan `appName` terpisah; `schoolName` (terkunci permanen pada **`SDIT Al-Farih`**, `D-55`) dan zona waktu sekolah (`Asia/Makassar` untuk lokasi Bima) disimpan di `SchoolProfile` dan dapat diubah tanpa perubahan kode. Jangan melakukan hardcode nama sekolah atau jam operasional ke komponen UI. Tampil di header web, layar awal Android, dan judul ekspor.
 
 ## 6. Nonfungsional **[DITETAPKAN]**
 - **Keandalan:** jawaban terkonfirmasi server tidak hilang; retry aman dan idempoten; gangguan jaringan dan restart ditangani; akses diputuskan backend.
-- **Kinerja:** optimalkan soal/gambar; hindari permintaan berlebih; uji beban bertahap 10, 30, 100, 200, 300 VU. Target respons dan tingkat gagal ditentukan dari pengukuran (OQ-20).
+- **Kinerja & Tolak Ukur Beban 300 VU:** Optimalkan kueri dan aset; uji beban bertahap dengan k6 hingga target tolak ukur 300 pengguna bersamaan (`k6 benchmark`). Target p95 < 250 ms dan error rate < 0.1%.
+- **Infrastruktur & Portabilitas (Zero-Rebuild):** ThinkPad T480 hanyalah komputer kerja pengembangan sementara (development workstation), BUKAN server produksi. Spesifikasi server produksi belum ditentukan. Aplikasi portabel (zero-rebuild kode) dan siap dijalankan di perangkat server sekolah (LAN lokal mandiri Rp0 atau Cloudflare Tunnel). Keamanan produksi: zero hardcoded admin password (inisialisasi via `npm run init-admin`). Backup PostgreSQL presisi: custom `-Fc` dengan `pg_restore`, atau `.sql.gz` dengan `psql`.
 - **Keamanan:** hak akses di backend; tanpa rahasia di frontend; kata sandi di-hash; data/log dilindungi sesuai retensi.
 - **Pemeliharaan:** modul dan kontrak terdokumentasi; ID stabil; migration; tes otomatis aturan bisnis; dokumentasi mengikuti perilaku.
 

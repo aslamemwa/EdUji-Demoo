@@ -1,4 +1,4 @@
-# DATA MODEL — EduExam
+# DATA MODEL â€” EduExam
 
 Legenda: **[DITETAPKAN]**, **[REKOMENDASI]**, **[KONFIRMASI]**, **[TERBUKA]** (lihat [README](../README.md)).
 
@@ -16,9 +16,9 @@ Legenda: **[DITETAPKAN]**, **[REKOMENDASI]**, **[KONFIRMASI]**, **[TERBUKA]** (l
 Baseline: `User`, `ClassGroup`, `Student`, `Subject`, `Question`, `QuestionOption`, `Exam`, `ExamQuestion`, `ExamAttempt`, `Answer`, `RemedialGrant`, `Notification`, `SecurityEvent`, `OperationalSession`, `AuditLog`.
 Tambahan yang disetujui: `SchoolProfile` dan `ExamClassAccess` (`R-09`), serta `AnswerExceptionRequest` (`R-12`, pengajuan pengecualian per `ExamAttempt`). `FileAsset` **ditunda untuk MVP** (`R-09`); referensi berkas tetap disimpan pada `Question` dan kontrol akses didokumentasikan.
 
-### 2.1 `SchoolProfile` **[DITETAPKAN, disetujui R-09, OQ-02, OQ-29]**
-Tujuan: menyimpan `schoolName` dan zona waktu sekolah terpisah dari `appName`.
-Field kandidat: `id`, `school_name` (wajib, dapat diubah; **nilai awal SDIT Al-Farih**; jangan hardcode ke UI), `timezone` (zona waktu IANA; **nilai awal `Asia/Makassar`** untuk lokasi Bima), `updated_by`, `updated_at`. Satu record aktif. `appName` (**EduExam** sebagai nama produk sementara untuk eksplorasi visual; bersyarat pemeriksaan merek DJKI, fallback **EdUji**) adalah konfigurasi produk, bukan data sekolah.
+### 2.1 `SchoolProfile` **[DITETAPKAN, disetujui R-09, OQ-02, OQ-29, D-55]**
+Tujuan: menyimpan profil sekolah terpisah dari identitas aplikasi `appName` (**EduExam**).
+Field kandidat: `id`, `school_name` (terkunci permanen pada **`SDIT Al-Farih`**, `D-55`; tidak perlu diubah admin), `timezone` (zona waktu IANA dikelola Admin; bawaan **`Asia/Makassar`** untuk lokasi Bima), `logo_path` (slot logo sekolah), `updated_by`, `updated_at`. Satu record aktif.
 Audit: perubahan dicatat di `AuditLog`.
 
 ### 2.2 `User` (admin dan guru) **[DITETAPKAN]**
@@ -26,17 +26,17 @@ Tujuan: akun individual admin/guru. Siswa **bukan** `User` pada MVP.
 Field kandidat: `id`, `name`, `login_identifier` (unik; bentuk OQ-07), `password_hash`, `role` (`ADMIN`|`TEACHER`), `is_active`, `must_change_password`, `last_login_at`, timestamp.
 Aturan: kata sandi di-hash aman; nonaktif/reset mencabut sesi (REKOMENDASI). Hapus: nonaktifkan, jangan hapus fisik bila ada referensi (OQ-24).
 
-### 2.3 `ClassGroup` **[DITETAPKAN]**
-Delapan nilai: 3A,3B,4A,4B,5A,5B,6A,6B. Field kandidat: `id`, `grade_level` (3–6), `group_code` (A|B), `label`. Unik (`grade_level`,`group_code`).
+### 2.3 `ClassGroup` **[DITETAPKAN, D-51]**
+Daftar kelas dikelola fleksibel oleh Admin melalui web Admin (contoh bawaan: 3A, 3B, 4A, 4B, 5A, 5B, 6A, 6B; admin dapat menambah kelas baru atau mengubahnya). Field kandidat: `id`, `name` (unik, misal `3A`), `grade_level` (1â€“6), timestamp. Admin juga dapat menyalin daftar siswa antar-kelas (misal 5A ke 6A) untuk kenaikan kelas mudah (`D-51`).
 
-### 2.4 `Student` **[DITETAPKAN, OQ-14, OQ-31; mekanisme penyelesaian nama ganda TERBUKA pada OQ-31]**
-Tujuan: roster identitas siswa untuk kelas, percobaan, dan remedial yang dikelola admin. Tanpa akun, kata sandi, PIN, QR code, maupun nomor absensi (Baseline §7).
-Field kandidat: `id`, `class_group_id`, `full_name`, `normalized_name` (untuk pencocokan ketikan), `is_active` (serta opsi field pembeda bila diperlukan, **[TERBUKA]** `OQ-31`).
-Aturan **[DITETAPKAN, OQ-31]**:
-- Siswa mengetik nama di Android dan backend **mencocokkannya dengan roster `Student` yang dikelola admin**.
-- **Jangan membuat record `Student` otomatis dari ketikan bebas.**
-- **Jangan memilih identitas secara diam-diam** ketika ketikan siswa cocok dengan lebih dari satu `Student` pada kelas yang sama; tampilkan kondisi nama ganda, salah ketik, dan nama tidak ditemukan secara eksplisit. Nama bukan primary key dan **bukan autentikasi yang kuat**.
-- **Catatan Keputusan Terbuka (`[TERBUKA, OQ-31]`):** Sistem tidak langsung mewajibkan `full_name` unik sebagai keputusan final; mekanisme spesifik penyelesaian nama ganda pada roster kelas (tanpa nomor absensi, QR code, PIN, atau metode autentikasi lain di luar baseline) masih berstatus **[TERBUKA]**.
+### 2.4 `Student` **[DITETAPKAN, D-51, D-58]**
+Tujuan: roster identitas siswa untuk kelas, pengerjaan ujian, dan remedial yang dikelola 100% oleh Admin via website Admin. Siswa tidak memiliki akun mandiri (tanpa username dan kata sandi).
+Field kandidat: `id` (UUID, primary key teknis internal database), `student_id` (VARCHAR(50), **SATU ID permanen siswa**, unik global, dikelola Admin dan dimasukkan siswa saat verifikasi), `class_group_id`, `full_name`, `normalized_name` (huruf kecil, spasi tunggal untuk pencarian), `created_at`.
+Aturan **[DITETAPKAN, D-51, D-58]**:
+- Siswa **memiliki SATU ID permanen** (`student_id`). Siswa tidak membuat ID sendiri, dan tidak ada pembagian ID ganda (`student_code` vs ID lain).
+- Alur verifikasi Android: Siswa memilih Kelas $\rightarrow$ Siswa memilih Nama dari daftar $\rightarrow$ Siswa memasukkan SATU ID permanen miliknya untuk verifikasi. Backend mencocokkan tuple `(class_group_id, student_id, full_name)`.
+- Dua siswa bernama sama di kelas yang sama dibedakan semata-mata oleh `student_id`. **Tidak ada constraint UNIQUE(class_id, normalized_name)**.
+- Jika siswa dihapus oleh Admin, data dan riwayat ujiannya **ikut dihapus secara konsisten (`ON DELETE CASCADE`)** (`D-51`).
 
 ### 2.5 `Subject` **[DITETAPKAN]**
 `id`, `name`, `is_active`. Satu sistem mata pelajaran saja (tidak ada duplikat).
@@ -55,10 +55,14 @@ Aturan **[DITETAPKAN, OQ-30, OQ-32]**:
 - Tidak ada kolom durasi pengerjaan per siswa (di luar cakupan MVP).
 `ExamQuestion`: `id`, `exam_id`, `question_id`, `position` (urutan; bukan PK), `weight_override`?.
 
-### 2.8 `ExamClassAccess` **[DITETAPKAN, disetujui R-09, OQ-03, OQ-32]**
+### 2.8 `ExamClassAccess` **[DITETAPKAN, disetujui R-09, OQ-03, OQ-32, D-52, D-59]**
 Tujuan: pemegang **status operasional utama ujian per kelas** (satu record per pasangan `exam_id` + `class_group_id`).
-Field kandidat: `id`, `exam_id`, `class_group_id`, `access_status` (`NOT_OPEN`|`OPEN`|`ACCESS_CLOSED`|`COMPLETED`, R-04; label UI awal Tahap 3: *Belum Dibuka*, *Sedang Dibuka*, *Akses Ditutup*, *Selesai*, `D-48`), `opened_at`/`closed_at`/`completed_at` (UTC), `updated_by`. Unik (`exam_id`,`class_group_id`).
-Aturan: dievaluasi bersama aturan penguncian operasional global (`OperationalSession`), izin remedial (`RemedialGrant`), dan status percobaan (`ExamAttempt`). Status `OPEN` saja tidak cukup untuk mengizinkan mulai ujian baru. Perubahan dari `COMPLETED` hanya melalui tindakan khusus admin yang diaudit (`OQ-09`).
+Field kandidat: `id`, `exam_id`, `class_group_id`, `access_status` (`NOT_OPEN`|`OPEN`|`ACCESS_CLOSED`|`COMPLETED`), `auto_open_at` (jadwal buka otomatis opsional oleh Admin), `auto_close_at` (jadwal tutup otomatis opsional oleh Admin), `is_manual_override` (BOOLEAN NOT NULL DEFAULT FALSE; menandakan status dikunci secara manual oleh Admin), `manual_override_status` (VARCHAR(20) nullable; `LOCKED_CLOSED`|`FORCE_OPEN`), `opened_at`/`closed_at`/`completed_at` (UTC), `updated_by`. Unik (`exam_id`,`class_group_id`).
+Aturan & Mekanisme Prioritas:
+- **Prioritas Override Manual Admin:** Tindakan manual Admin (Buka/Tutup Akses) memiliki preseden lebih tinggi daripada jadwal otomatis. Saat Admin menutup akses secara manual, sistem menetapkan `is_manual_override = TRUE` dan `manual_override_status = 'LOCKED_CLOSED'`. Saat Admin membuka secara manual di luar jadwal, sistem menetapkan `is_manual_override = TRUE` dan `manual_override_status = 'FORCE_OPEN'`.
+- **Perilaku Scheduler:** Kueri background job / scheduler untuk `auto_open_at` dan `auto_close_at` **secara ketat mengecualikan** record dengan `is_manual_override = TRUE` (`WHERE is_manual_override = FALSE AND access_status != 'COMPLETED'`). Dengan demikian, scheduler **tidak dapat membuka kembali ujian yang sengaja ditutup Admin** atau membatalkan keputusan manual lainnya.
+- **Aksi Reset Override oleh Admin:** Admin dapat membatalkan status override manual kapan saja melalui opsi *"Reset Override / Ikuti Jadwal Otomatis"*. Aksi ini mengembalikan `is_manual_override = FALSE` dan `manual_override_status = NULL`, lalu sistem mengevaluasi ulang `access_status` berdasarkan waktu saat ini terhadap rentang `auto_open_at` dan `auto_close_at`.
+- **Perlindungan Mutlak Status `COMPLETED`:** Status `COMPLETED` adalah status terminal operasional. Scheduler **dilarang keras** mengubah atau membuka kembali record berstatus `COMPLETED`. Perubahan atau pembukaan kembali dari `COMPLETED` hanya melalui tindakan khusus darurat Admin yang diaudit forensik (`OQ-09`).
 
 ### 2.9 `OperationalSession` **[DITETAPKAN, OQ-01, OQ-02, OQ-05/R-14, OQ-32]**
 Tujuan: konfigurasi penguncian operasional global setelah jam sekolah.
@@ -103,14 +107,9 @@ Mencatat perubahan penting: status akses kelas ujian (`ExamClassAccess`), tindak
 ### 2.16 `FileAsset` **[DITUNDA untuk MVP, R-09]**
 Ditunda. Untuk MVP referensi berkas gambar soal disimpan pada `Question.attachment_ref`; database tidak menyimpan biner **[DITETAPKAN]**. Kontrol akses berkas tetap didokumentasikan (ARCHITECTURE bagian 9, SECURITY bagian 10). Entitas terpisah dapat ditambahkan nanti melalui keputusan baru dan migration.
 
-### 2.17 `AnswerExceptionRequest` **[DITETAPKAN, OQ-10/R-12]**
-Tujuan: mencatat pengajuan pengecualian jawaban terlambat **per `ExamAttempt`** oleh guru dan keputusan persetujuan/penolakan oleh admin disertai alasan serta jejak `AuditLog`.
-Field kandidat: `id`, `exam_attempt_id` (FK ke `ExamAttempt`), `proposed_by` (guru), `proposed_reason` (wajib), `proposed_at` (UTC), `decision` (`PENDING`|`APPROVED`|`REJECTED`), `decided_by` (admin, nullable sampai diputuskan), `decided_at` (UTC, nullable), `decision_reason` (wajib saat diputuskan).
-Aturan **[DITETAPKAN, OQ-10/R-12]**:
-- Diajukan per `ExamAttempt` oleh guru dan diputuskan oleh admin.
-- Jawaban terlambat pada `Answer` tetap disimpan apa pun hasil keputusannya.
-- Keputusan (`APPROVED` vs `REJECTED`) menentukan apakah `ExamAttempt` tersebut dapat diproses lebih lanjut ke penilaian sesuai kebijakan yang disetujui.
-- Setiap pengajuan dan keputusan wajib mencatat entri di `AuditLog`.
+### 2.17 `AnswerExceptionRequest` / Catatan Penanganan Keterlambatan **[DISESUAIKAN D-50, D-33]**
+Tujuan: mencatat rekam jejak teknis penerimaan lembar ujian atau butir jawaban yang sampai terlambat setelah status akses ditutup (`ACCESS_CLOSED`).
+Catatan Penyelarasan Otoritas: Sesuai `D-50`, kewenangan akademik penilaian 100% milik Guru; Admin tidak berwenang mengoreksi atau memutuskan nilai akademik. Seluruh jawaban terlambat tetap disimpan dengan waktu server dan penanda `arrival_status = 'LATE'` (`D-33`). Kebijakan pemrosesan teknis jawaban terlambat (apakah otomatis ditolak sistem atau diserahkan ke diskresi penilaian guru) disajikan sebagai **`[REKOMENDASI TEKNIS STAGE 4]`**, bukan keputusan mutlak pemilik proyek.
 
 ## 3. Relasi utama
 
@@ -149,10 +148,11 @@ erDiagram
 | Tipe soal | pilihan ganda, benar/salah, jawaban singkat, esai | ditetapkan (kode enum rekomendasi) |
 | Peran | admin, guru (siswa bukan akun) | ditetapkan |
 
-## 5. Aturan penghapusan **[REKOMENDASI; OQ-24]**
-- Jawaban, percobaan, audit, security event: tidak dihapus oleh operasi biasa; penutupan akses tidak menghapus apa pun.
-- Entitas master (guru, siswa, mata pelajaran, soal) cenderung dinonaktifkan/diarsipkan jika sudah punya referensi.
-- Retensi data dan log sesuai kebijakan retensi (OQ-22).
+## 5. Aturan penghapusan & Siklus Hidup Data **[DITETAPKAN: D-51, D-52, D-53]**
+- **Penghapusan Siswa (Admin):** Jika siswa dihapus oleh Admin, data dan riwayat ujian siswa tersebut ikut dihapus secara konsisten (`ON DELETE CASCADE`) tanpa menyisakan data yatim (`D-51`).
+- **Siklus Hidup Ujian (Guru):** Guru memiliki opsi untuk **Mengarsipkan** (disembunyikan dari daftar aktif, nilai tetap tersimpan) atau **Menghapus Permanen** ujian yang sudah digunakan (`D-53`).
+- **Penonaktifan Guru (Admin):** Jika akun guru dinonaktifkan, Admin tetap dapat melihat riwayat ujian dan penilaian guru tersebut, serta memiliki opsi mengarsipkan atau menghapusnya (`D-52`).
+- **Jawaban & Percobaan:** Tidak pernah dihapus oleh penutupan akses operasional atau jam penguncian; jawaban terlambat tetap disimpan (`D-33`).
 
 ## 6. Perubahan skema
 Hanya lewat migration berurutan; data lama tetap konsisten; seed dev terpisah dari produksi **[DITETAPKAN]**. Tidak ada migration pada tahap dokumentasi ini.

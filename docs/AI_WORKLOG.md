@@ -1,6 +1,48 @@
-﻿# AI WORKLOG — CATATAN KRONOLOGIS PEKERJAAN PROYEK EDUEXAM
+# AI WORKLOG — CATATAN KRONOLOGIS PEKERJAAN PROYEK EDUEXAM
 
 Dokumen ini mencatat riwayat pekerjaan proyek **EduExam** secara kronologis dan faktual sebagai pendamping [`docs/AI_PROJECT_STATE.md`](AI_PROJECT_STATE.md). Setiap unit pekerjaan yang selesai wajib dicatat di bagian paling atas (urutan terbaru di atas) beserta bukti file, pengujian yang benar-benar dilakukan, masalah terbuka, dan referensi commit.
+
+---
+### Sesi 2026-10-31 (Klarifikasi & Penyempurnaan Final Pre-Stage 4)
+- Menambahkan mekanisme prioritas override manual Admin persisten (`is_manual_override`, `manual_override_status`) dan proteksi mutlak status `COMPLETED` dari scheduler pada DDL, arsitektur, dan model data (`D-59`).
+- Menambahkan kebijakan keamanan protokol API Android (HTTP dev/LAN vs HTTPS produksi internet) dan mitigasi keamanan jaringan LAN sekolah (`D-60`).
+- Memverifikasi integritas dokumen dan suite pengujian prototipe (249/249 pass, git diff --check 0 errors, BASELINE 0 diff).
+
+
+## [2026-10-31 16:35 WITA] â€” Eksekusi Penyelarasan Menyeluruh Dokumen Repositori Pre-Stage 4 & Penyesuaian Copy Residual Prototipe (`249/249 LULUS`, 0 Diff Baseline)
+
+- **Tujuan Pekerjaan:**
+  - Menuntaskan seluruh perbaikan dan penyelarasan silang dokumen repositori sesuai arahan pemilik proyek dan 3 penyempurnaan teknis yang disetujui:
+    1. **Identitas Siswa (`D-58`):** Memastikan hanya SATU ID permanen (`student_id VARCHAR(50) UNIQUE NOT NULL`) yang dikelola Admin dan diinput oleh siswa. Primary key internal database adalah UUID. Alur Android: Siswa pilih Kelas -> Pilih Nama -> Masukkan 1 ID Permanen -> Server verifikasi `(class_id, student_id, full_name)`. Siswa bernama sama di kelas yang sama dibedakan semata-mata oleh 1 ID permanen ini. Menghapus batasan `UNIQUE (class_id, normalized_name)`.
+    2. **Wewenang Penilaian & Jawaban Terlambat (`D-50`, `D-33`):** Wewenang penilaian, koreksi, dan penetapan nilai akhir 100% milik Guru (`D-50`), Admin tidak mengoreksi nilai akademik. Seluruh jawaban terlambat tidak pernah dihapus dan disimpan dengan *timestamp* serta penanda `arrival_status = 'LATE'` (`D-33`). Kebijakan pemrosesan teknis keterlambatan ditandai sebagai `[REKOMENDASI TEKNIS STAGE 4]`.
+    3. **Visibilitas Nilai Sementara (`D-54`):** Hak siswa melihat nilai sementara + info butir belum diperiksa + disclaimer adalah FINAL. Mekanisme penayangan (langsung post-submit vs toggle guru) adalah opsi rancangan modular Stage 4.
+    4. **Akses Operasional Ujian:** Tidak ada penguncian global kaku 16:00 WITA. Admin mengendalikan status per ujian & kelas pada `ExamClassAccess` (`auto_open_at`/`auto_close_at` atau kontrol manual).
+    5. **Pemisahan Komputer Pengembangan vs Server Produksi (`D-57`):** Laptop ThinkPad T480 hanyalah development workstation sementara untuk penulisan kode, prototype, dan pengujian. ThinkPad BUKAN server produksi. Spesifikasi server produksi BELUM DITENTUKAN. Target 300 VU adalah tolak ukur pengujian beban (*k6 benchmark*).
+    6. **Portabilitas Deployment (Zero-Rebuild):** Zero-rebuild berarti tidak ada penulisan ulang kode saat memindahkan aplikasi ke server produksi. Namun, instalasi runtime, konfigurasi `.env`, migrasi DDL, `BASE_URL` Android, dan penyimpanan berkas tetap diperlukan.
+    7. **Keamanan Akun Produksi:** Tidak ada password bawaan Admin produksi di repositori/seed. Inisialisasi akun Admin pertama via CLI aman: `npm run init-admin`.
+    8. **Backup PostgreSQL Presisi:**
+       - Format Custom (`-Fc`): `pg_dump -U postgres -F c -b -v -f <path>.dump eduexam_db` <-> `pg_restore -U postgres -d eduexam_db -v <path>.dump`
+       - Plain SQL Gzip (`.sql.gz`): `pg_dump -U postgres eduexam_db | gzip > <path>.sql.gz` <-> `gunzip -c <path>.sql.gz | psql -U postgres -d eduexam_db`
+    9. **Pembersihan Copy Residual Prototipe Stage 3:** Memperbaiki teks pengecualian Admin di dashboard, mengunci input profil sekolah SDIT Al-Farih (disabled), dan memakai `H.esc(S.appName)` pada header login W01.
+    10. **Integritas Kontrak & Pengujian:** Baseline `PROJECT_BASELINE.md` (31.455 byte) 100% utuh (0 diff). Tidak ada file rahasia seperti `.env` yang masuk. Test suite dijalankan ulang via Edge Headless: **249/249 LULUS (100%)**. Sesuai instruksi pemilik, TIDAK melakukan commit/push ke GitHub sebelum laporan diperiksa dan disetujui.
+- **File yang Dimodifikasi (`TERVERIFIKASI`):**
+  - `docs/PRE_STAGE_4_FINAL_AUDIT_AND_PREPARATION.md` (dan sinkronisasi artifact)
+  - `docs/DATA_MODEL.md`
+  - `docs/PRD.md`
+  - `docs/APP_FLOW.md`
+  - `docs/API_CONTRACT.md`
+  - `docs/ARCHITECTURE.md`
+  - `docs/SECURITY.md`
+  - `docs/DECISION_LOG.md`
+  - `docs/AI_PROJECT_STATE.md`
+  - `docs/AI_HANDOFF_CURRENT_STATE.md`
+  - `docs/AI_WORKLOG.md`
+  - `prototype/web/pages-1.js`
+  - `prototype/web/pages-2.js`
+  - `prototype/web/pages-3.js`
+  - `prototype/web/web-core.js`
+- **Pengujian yang Dilakukan (`TERVERIFIKASI`):**
+  - Edge Headless (`prototype/tests/run-tests.ps1`): **249 pengujian | LULUS 249 | GAGAL 0 | TIDAK DAPAT DIUJI 0**.
 
 ---
 

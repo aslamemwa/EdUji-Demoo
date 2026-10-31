@@ -345,7 +345,7 @@
     S.exams.forEach(function (e) { if (e.prep === "READY") Object.keys(e.acc).forEach(function (c) { if (e.acc[c].st === "NOT_OPEN") { readyNotOpen++; firstCls = firstCls || c; } }); });
     var items = [];
     if (readyNotOpen) items.push(["lockOpen", num(readyNotOpen) + " ujian sudah disiapkan Guru dan menunggu dibuka aksesnya", "A.go('/exams/access')", "Atur akses"]);
-    if (pend) items.push(["clock", num(pend) + " pengajuan pengecualian jawaban terlambat menunggu keputusanmu", "A.go('/exceptions')", "Tinjau"]);
+    if (pend) items.push(["clock", num(pend) + " pengajuan pengecualian jawaban terlambat tercatat (diputuskan Guru)", "A.go('/exceptions')", "Lihat"]);
     items.push(["shieldAlert", "1 indikasi keamanan ujian tercatat (indikasi perpindahan aplikasi, bukan bukti pasti kecurangan)", "A.go('/audit')", "Lihat catatan"]);
     var sumAdmin = items.length ? items.length + " butir operasional menunggu tindak lanjut" : "Tidak ada tindakan yang menunggu";
     var bodyAdmin = items.length
@@ -377,7 +377,7 @@
       });
     });
     var late = S.exceptions.filter(function (x) { return x.st === "LATE_NEEDS_EXCEPTION"; }).length;
-    if (late) items.push({ ic: "clock", kind: "late", text: num(late) + " jawaban terlambat perlu diajukan pengecualiannya ke Admin", act: "Ajukan", go: "A.go('/exceptions')" });
+    if (late) items.push({ ic: "clock", kind: "late", text: num(late) + " jawaban terlambat perlu diputuskan statusnya", act: "Putuskan", go: "A.go('/exceptions')" });
     var acc = H.myNotifs().filter(function (n) { return !n.read && n.kind === "Akses ujian"; }).length;
     if (acc) items.push({ ic: "lockOpen", kind: "acc", text: num(acc) + " perubahan akses ujian oleh Admin belum dibaca", act: "Buka", go: "A.go('/notifications')" });
     items.sumRev = sumRev; return items;

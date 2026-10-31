@@ -1,5 +1,5 @@
 # PRE-STAGE 4 — FINAL AUDIT, DECISION ALIGNMENT & STAGE 4 PREPARATION
-**Platform Ujian Digital SDIT Al-Farih (`EduExam`)**  
+**Platform Ujian Digital SDIT Al-Farih (`EduExam`)**
 *Tanggal Audit: 31 Oktober 2026 | Status Branch: `main` (`2ad5d9b`) | Test Suite: 249/249 Lulus (100%)*
 
 ---
@@ -231,11 +231,9 @@ erDiagram
 -- Profil Sekolah & Pengaturan Aplikasi
 CREATE TABLE school_profile (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    school_name VARCHAR(120) NOT NULL DEFAULT 'SDIT Al-Farih',
-    timezone VARCHAR(50) NOT NULL DEFAULT 'Asia/Makassar',
-    logo_path VARCHAR(255),
-    is_operational_open BOOLEAN NOT NULL DEFAULT TRUE,
-    operational_lock_time TIME NOT NULL DEFAULT '16:00:00',
+    school_name VARCHAR(120) NOT NULL DEFAULT 'SDIT Al-Farih', -- Terkunci permanen (D-55)
+    timezone VARCHAR(50) NOT NULL DEFAULT 'Asia/Makassar', -- Dikelola Admin
+    logo_path VARCHAR(255), -- Slot logo sekolah
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
@@ -260,12 +258,13 @@ CREATE TABLE class_groups (
 );
 
 CREATE TABLE students (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(), -- 1 ID Permanen Siswa
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(), -- Primary Key teknis internal relasi database
+    student_id VARCHAR(50) UNIQUE NOT NULL, -- SATU ID permanen siswa (dikelola Admin & dimasukkan siswa)
     class_id UUID NOT NULL REFERENCES class_groups(id) ON DELETE RESTRICT,
     full_name VARCHAR(120) NOT NULL,
     normalized_name VARCHAR(120) NOT NULL, -- Huruf kecil, spasi tunggal untuk pencarian
-    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    CONSTRAINT uq_class_student_name UNIQUE (class_id, normalized_name)
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    -- Catatan: TIDAK ADA UNIQUE(class_id, normalized_name); dua siswa bernama sama di satu kelas dibedakan oleh student_id
 );
 
 -- Ujian & Komposisi Butir Soal
@@ -293,6 +292,24 @@ CREATE TABLE exam_questions (
     question_snapshot JSONB NOT NULL, -- Teks soal, opsi, kunci, rubrik tersimpan mandiri
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+-- Akses Ujian per Kelas (Status Operasional Utama & Penjadwalan Otomatis Opsional)
+CREATE TABLE exam_class_access (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    exam_id UUID NOT NULL REFERENCES exams(id) ON DELETE CASCADE,
+    class_id UUID NOT NULL REFERENCES class_groups(id) ON DELETE CASCADE,
+    access_status VARCHAR(20) NOT NULL DEFAULT 'NOT_OPEN'
+        CHECK (access_status IN ('NOT_OPEN', 'OPEN', 'ACCESS_CLOSED', 'COMPLETED')),
+    auto_open_at TIMESTAMPTZ, -- Jadwal buka otomatis opsional oleh Admin
+    auto_close_at TIMESTAMPTZ, -- Jadwal tutup otomatis opsional oleh Admin
+    is_manual_override BOOLEAN NOT NULL DEFAULT FALSE, -- Flag override manual Admin
+    manual_override_status VARCHAR(20) DEFAULT NULL
+        CHECK (manual_override_status IN ('LOCKED_CLOSED', 'FORCE_OPEN')), -- Status override manual
+    opened_at TIMESTAMPTZ,
+    closed_at TIMESTAMPTZ,
+    completed_at TIMESTAMPTZ,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    CONSTRAINT uq_exam_class UNIQUE (exam_id, class_id)
+);
 
 -- Lembar Percobaan Siswa
 CREATE TABLE exam_attempts (
@@ -300,7 +317,7 @@ CREATE TABLE exam_attempts (
     exam_id UUID NOT NULL REFERENCES exams(id) ON DELETE CASCADE,
     student_id UUID NOT NULL REFERENCES students(id) ON DELETE CASCADE, -- Ikut terhapus jika siswa dihapus
     class_id UUID NOT NULL REFERENCES class_groups(id) ON DELETE CASCADE,
-    attempt_status VARCHAR(20) NOT NULL DEFAULT 'IN_PROGRESS' 
+    attempt_status VARCHAR(20) NOT NULL DEFAULT 'IN_PROGRESS'
         CHECK (attempt_status IN ('IN_PROGRESS', 'SUBMITTED', 'GRADED', 'LATE_SUBMITTED')),
     session_token_hash VARCHAR(64) NOT NULL,
     started_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
@@ -324,7 +341,7 @@ CREATE TABLE answers (
     idempotency_key VARCHAR(64) NOT NULL,
     is_auto_graded BOOLEAN NOT NULL DEFAULT FALSE,
     awarded_points NUMERIC(5,2) DEFAULT 0,
-    grading_status VARCHAR(20) NOT NULL DEFAULT 'UNGRADED' 
+    grading_status VARCHAR(20) NOT NULL DEFAULT 'UNGRADED'
         CHECK (grading_status IN ('UNGRADED', 'AUTO_GRADED', 'MANUAL_GRADED')),
     teacher_notes TEXT,
     server_received_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
@@ -334,11 +351,52 @@ CREATE TABLE answers (
 
 #### C. Rencana File Migrasi Bernomor
 1. `0001_init_school_and_auth.sql`: Profil sekolah, pengguna (Admin & Guru), tabel sesi token.
-2. `0002_init_classes_and_students.sql`: Kelas, siswa, indeks pencarian nama, constraint unik nama per kelas.
+2. `0002_init_classes_and_students.sql`: Kelas, siswa, indeks pencarian nama, constraint unik satu ID permanen (student_id).
 3. `0003_init_questions_and_exams.sql`: Mata pelajaran, bank soal, ujian, tabel akses kelas per ujian.
 4. `0004_init_exam_attempts_and_answers.sql`: Percobaan ujian siswa, lembar jawaban, indeks `attempt_id`.
 5. `0005_init_remedials_and_security.sql`: Izin remedial, log kejadian keamanan fokus layar (*security events*), audit log.
 6. `0006_indexes_and_triggers.sql`: Indeks komposit performa 300 VU, trigger pembaruan nilai sementara dan *timestamp*.
+
+---
+
+#### D. Mekanisme Prioritas Akses Manual vs Otomatis & Proteksi Status COMPLETED
+1. **Preseden Mutlak Override Manual Admin:**
+   - Keputusan manual Admin memiliki hierarki kontrol tertinggi atas status akses ujian kelas.
+   - Saat Admin menekan tombol tutup akses secara manual, sistem menetapkan:
+     `access_status = 'ACCESS_CLOSED'`, `is_manual_override = TRUE`, `manual_override_status = 'LOCKED_CLOSED'`, `closed_at = NOW()`.
+   - Saat Admin menekan tombol buka akses secara manual di luar jadwal, sistem menetapkan:
+     `access_status = 'OPEN'`, `is_manual_override = TRUE`, `manual_override_status = 'FORCE_OPEN'`, `opened_at = NOW()`.
+2. **Kekebalan Record Override dari Scheduler (Background Job):**
+   - Background worker / scheduler yang mengevaluasi `auto_open_at` dan `auto_close_at` **secara ketat mengecualikan** record dengan override manual (`is_manual_override = TRUE`) serta record berstatus selesai (`COMPLETED`).
+   - Contoh kueri scheduler di backend:
+     ```sql
+     -- Kueri buka otomatis berkala:
+     UPDATE exam_class_access
+     SET access_status = 'OPEN', opened_at = NOW(), updated_at = NOW()
+     WHERE is_manual_override = FALSE
+       AND access_status = 'NOT_OPEN'
+       AND auto_open_at IS NOT NULL
+       AND auto_open_at <= NOW();
+
+     -- Kueri tutup otomatis berkala:
+     UPDATE exam_class_access
+     SET access_status = 'ACCESS_CLOSED', closed_at = NOW(), updated_at = NOW()
+     WHERE is_manual_override = FALSE
+       AND access_status = 'OPEN'
+       AND auto_close_at IS NOT NULL
+       AND auto_close_at <= NOW();
+     ```
+   - Dengan filter `is_manual_override = FALSE`, scheduler **tidak dapat membuka kembali ujian yang sengaja ditutup Admin** atau membatalkan keputusan manual lainnya.
+3. **Mekanisme Reset Override oleh Admin:**
+   - Admin dapat mengembalikan status ujian agar kembali mematuhi jadwal otomatis kapan saja melalui aksi *"Reset Override / Ikuti Jadwal Otomatis"* pada panel Admin (`POST /api/v1/admin/exam-class-access/{id}/reset-override`).
+   - Saat aksi ini dijalankan:
+     - Sistem mengatur `is_manual_override = FALSE` dan `manual_override_status = NULL`.
+     - Sistem mengevaluasi waktu saat ini (`NOW()`) terhadap rentang `auto_open_at` dan `auto_close_at` untuk memperbarui `access_status` secara deterministik.
+     - Seluruh riwayat override dan reset dicatat secara permanen di `audit_logs`.
+4. **Proteksi Mutlak Status COMPLETED:**
+   - Status `COMPLETED` adalah status terminal pasca-pelaksanaan ujian kelas.
+   - Scheduler **dilarang keras mengubah** record dengan `access_status = 'COMPLETED'` (`WHERE access_status != 'COMPLETED'`).
+   - Perubahan atau pembukaan kembali dari `COMPLETED` ke status lain tidak dapat dilakukan oleh scheduler maupun operasi tombol biasa, dan hanya dapat dilakukan via tindakan khusus darurat Admin yang diaudit forensik (`OQ-09`).
 
 ---
 
@@ -386,21 +444,31 @@ Seluruh endpoint daftar data mendukung parameter standar:
 
 ---
 
-### D.4 Identitas & Keamanan Siswa Tanpa Akun
-1. **Satu ID Permanen Siswa Tanpa Akun Pengguna:**
-   - Siswa tidak diberikan username dan password agar tidak ada kendala lupa kredensial pada anak sekolah dasar.
-   - Database menyimpan satu ID permanen (`students.id` bertipe UUID) yang dikelola oleh Admin melalui daftar kelas.
-2. **Alur Validasi Identitas Siswa:**
-   - Siswa memilih Kelas $\rightarrow$ Siswa mengetik nama lengkap di aplikasi Android.
-   - Server mencocokkan nama dengan data kelas (`normalized_name`).
+### D.4 Identitas & Keamanan Siswa (Satu ID Permanen Tanpa Akun Pengguna)
+1. **Satu ID Permanen Siswa Tanpa Akun Mandiri:**
+   - Siswa sekolah dasar tidak diberikan kredensial akun mandiri (username dan kata sandi) guna mencegah risiko lupa sandi saat ujian.
+   - Admin mengelola nama, kelas, dan **SATU ID permanen** (`students.student_id VARCHAR(50) UNIQUE NOT NULL`) melalui antarmuka web Admin.
+   - Siswa **tidak membuat ID sendiri** dan sistem tidak membagi dua identitas yang membingungkan siswa (tidak ada perbedaan antara `student_code` vs ID lain). Kunci teknis relasi database tetap menggunakan UUID internal (`students.id`).
+2. **Alur Validasi Identitas Siswa di Aplikasi Android:**
+   - Siswa memilih Kelas $\rightarrow$ Siswa memilih Nama dari daftar siswa kelas $\rightarrow$ Siswa memasukkan SATU ID permanen miliknya untuk verifikasi.
+   - Server memverifikasi kecocokan data tuple identitas:
+     $$( \text{class\_id}, \text{student\_id}, \text{full\_name} )$$
+   - Siswa dengan nama kembar/sama di kelas yang sama dibedakan secara deterministik semata-mata oleh satu ID permanen tersebut (tanpa batasan unik nama per kelas).
    - Apabila terverifikasi, server menerbitkan **Attempt Session Token** bertanda tangan kriptografis HMAC-SHA256 yang mengikat secara permanen tuple:
      $$\text{Token} \rightarrow (\text{Attempt ID}, \text{Student ID}, \text{Exam ID}, \text{Class ID})$$
 3. **Pencegahan Penyalahgunaan & Keamanan API:**
-   - *Rate Limiting:* Maksimal 5 percobaan pencocokan nama per menit dari alamat IP perangkat yang sama.
+   - *Rate Limiting:* Maksimal 5 percobaan verifikasi identitas per menit dari alamat IP perangkat yang sama guna mencegah penebakan ID (*brute force*).
    - *Token Expiry:* Token sesi kedaluwarsa otomatis sesuai durasi ujian ditambah toleransi sinkronisasi (15 menit).
    - Kunci jawaban soal dan rubrik esai **tidak pernah dikirimkan ke aplikasi Android** (soal dibersihkan melalui `question_snapshot` versi publik).
 
 ---
+4. **Pemisahan Protokol HTTP vs HTTPS & Keamanan Jaringan Android:**
+   - *Lingkungan Development / Pengujian Lokal:* Cleartext HTTP diizinkan secara terbatas hanya untuk alamat loopback/emulator (`10.0.2.2`, `localhost`) atau IP privat pada subnet LAN pengujian yang terisolasi via berkas Android `res/xml/network_security_config.xml` (bukan mengizinkan cleartext secara global).
+   - *Lingkungan Produksi (Internet, Cloudflare Tunnel, Cloud VPS):* **WAJIB MUTLAK MENGGUNAKAN HTTPS (TLS 1.2+).** Konfigurasi rilis produksi Android menegakkan `cleartextTrafficPermitted="false"`. Seluruh pertukaran token sesi (`AttemptToken`), naskah soal, dan payload jawaban terenkripsi penuh untuk menangkal serangan *man-in-the-middle* (MITM).
+   - *Pertimbangan Keamanan Deployment LAN Sekolah (On-Premises):*
+     1. **AP Client Isolation (WLAN Isolation):** Access Point Wi-Fi sekolah WAJIB mengaktifkan isolasi klien agar perangkat tablet/smartphone siswa tidak dapat saling berkomunikasi, menangkal ARP poisoning / sniffing antarsiswa.
+     2. **Dedicated Exam SSID & VLAN:** Disarankan memisahkan lalu lintas ujian ke SSID khusus (misal `EduExam-WIFI`) dan VLAN tersendiri, terisolasi dari jaringan kantor staf dan internet umum.
+     3. **Host Firewall & Port Restriction:** Server lokal di LAN sekolah memblokir akses ke port database PostgreSQL (`5432`), SSH (`22`), dan layanan manajemen dari subnet siswa; hanya port HTTP/HTTPS aplikasi (80/443 atau 3000) yang terbuka.
 
 ### D.5 Sinkronisasi Jawaban Offline-First
 Dirancang untuk mencegah jawaban siswa hilang akibat koneksi Wi-Fi sekolah yang terputus:
@@ -453,61 +521,85 @@ flowchart TD
 
 ---
 
-### D.8 Infrastruktur Server Mandiri di Komputer Pemilik (Target Rp0 / 300 VU)
+### D.8 Infrastruktur Server, Pemisahan Workstation Dev, & Portabilitas Deployment
 
-#### Perbandingan Opsi Infrastruktur
-| Parameter | Opsi 1: LAN Wi-Fi Sekolah (Direkomendasikan) | Opsi 2: PC Pemilik + Cloudflare Tunnel | Opsi 3: Sewa Cloud VPS |
-|---|---|---|---|
-| **Biaya Operasional** | **Rp 0 / bulan** | Rp 0 s.d. Rp 15.000 / tahun (domain opsional) | Rp 150.000 – Rp 350.000 / bulan |
-| **Ketergantungan Kuota Internet** | **Nol (100% Berjalan Tanpa Internet)** | Butuh koneksi internet stabil di PC | Wajib internet stabil |
-| **Latensi Respons Jaringan** | **Sangat Cepat ($< 5\text{ ms}$)** | Bergantung kecepatan unggah ISP ($30–80\text{ ms}$) | Rata-rata ($40–100\text{ ms}$) |
-| **Ketahanan Beban 300 Siswa** | Sangat tangguh karena lalu lintas berada di kabel LAN lokal | Dibatasi oleh kapasitas *upload bandwidth* ISP rumah | Bergantung spesifikasi paket VPS |
-| **Kemudahan Pengaturan** | Cukup hubungkan PC server ke router Wi-Fi sekolah | Perlu instalasi daemon Cloudflare di PC | Perlu konfigurasi server Linux di cloud |
+#### 1. Pemisahan Tegas Komputer Pengembangan vs Server Produksi
+- **Komputer Pengembangan (Development Workstation):** Laptop ThinkPad T480 (Intel Core i5-8350U, RAM 8 GB, NVMe SSD) yang digunakan saat ini hanyalah komputer kerja sementara untuk merancang UI/UX, menulis kode sumber, menjalankan prototipe, dan melakukan pengujian pengembangan. **ThinkPad T480 BUKAN server utama atau server produksi EduExam.**
+- **Server Produksi (Production Server):** Spesifikasi server produksi **BELUM DITENTUKAN**. Pemilihan perangkat keras/server produksi akan dilakukan tersendiri dengan mempertimbangkan kebutuhan riil sekolah, hasil uji beban 300 pengguna bersamaan, efisiensi biaya (target mandiri / Rp0), dan kemudahan pemeliharaan.
+- **Kapasitas Server Bukan Berdasarkan ThinkPad:** Dokumentasi tidak boleh mengasumsikan atau menjamin kapasitas server produksi berdasarkan spesifikasi ThinkPad T480.
 
-#### Spesifikasi Komputer Pemilik untuk Beban 300 Pengguna Bersamaan
-Aplikasi Node.js/Fastify dan PostgreSQL dirancang sangat ringan sehingga spesifikasi minimum berikut sangat mencukupi:
-- **Processor:** Intel Core i3 / AMD Ryzen 3 generasi modern (4 Core / 8 Thread).
-- **RAM:** Minimum 8 GB (alokasi memori runtime: Fastify $\approx 150\text{ MB}$, PostgreSQL $\approx 512\text{ MB} - 1\text{ GB}$).
-- **Penyimpanan:** SSD (Solid State Drive) dengan sisa ruang kosong minimal 10 GB.
-- **Jaringan:** Kabel LAN Gigabit (RJ45 Cat5e/Cat6) yang menghubungkan komputer server langsung ke router/Access Point Wi-Fi kelas.
+#### 2. Portabilitas Deployment (Zero-Rebuild)
+Arsitektur EduExam dirancang portabel sehingga proyek yang dikembangkan di ThinkPad T480 dapat dipindahkan dan dijalankan di perangkat server produksi tanpa perlu menulis ulang (*zero-rebuild*) kode aplikasi.
+- **Definisi Zero-Rebuild:** Zero-Rebuild berarti kode sumber backend, frontend, dan database tidak memerlukan perubahan arsitektur atau penulisan ulang logika ketika berpindah mesin.
+- **Kebutuhan Deployment yang Tetap Wajib Dilakukan:**
+  1. Instalasi dependensi runtime pada host target (Node.js LTS, PostgreSQL).
+  2. Konfigurasi variabel environment (`.env`) untuk kredensial database, JWT secret, port jaringan, dan CORS.
+  3. Eksekusi migrasi skema database bernomor (`0001` s.d. `0006`).
+  4. Penyesuaian alamat API (`BASE_URL`) pada aplikasi Android agar mengarah ke host/IP server baru.
+  5. Konfigurasi penyimpanan berkas lokal dan izin direktori unggahan logo.
+  6. Pengujian fungsionalitas dan *smoke test* deployment awal.
 
-#### Ketahanan Daya & Strategi Backup Terjadwal
-1. **Perlindungan Listrik Mati:** Disarankan menggunakan UPS mini (daya tahan $\ge 15\text{ menit}$) untuk komputer server. PostgreSQL dikonfigurasi dengan `synchronous_commit = ON` dan *Write-Ahead Logging* (WAL) aktif agar data transaksi terakhir tidak rusak jika terjadi mati listrik mendadak.
-2. **Pencadangan Otomatis (*Automated Backup*):**
-   - Skrip terjadwal Windows Task Scheduler yang mengeksekusi `pg_dump` setiap hari pada pukul 17:00 WITA (setelah jam sekolah selesai).
-   - Berkas cadangan dikompresi (`.sql.gz`) dan disimpan secara redundan ke dua lokasi: (1) Partisi disk lokal kedua, (2) Sinkronisasi otomatis ke Google Drive pribadi pemilik proyek tanpa biaya tambahan.
+#### 3. Keamanan Akun Produksi (Zero Default Password)
+- **Larangan Keras Password Bawaan di Repositori:** Dilarang keras menanam kata sandi bawaan Admin produksi (seperti kredensial statis) di dalam repositori Git atau berkas *seed* migrasi database.
+- **Mekanisme Inisialisasi Akun Admin Pertama:** Sistem menyediakan perintah CLI aman yang dijalankan satu kali saat pertama kali aplikasi dipasang di server baru:
+  ```bash
+  npm run init-admin
+  ```
+  Perintah ini meminta Admin memasukkan nama pengguna dan kata sandi baru secara interaktif, atau membaca variabel *bootstrap* satu kali dari environment tertutup yang langsung dibersihkan setelah akun dibuat.
 
-#### Rencana Uji Beban (*Load Testing Plan*) dengan k6
-Sebelum digunakan di hari ujian sesungguhnya, sistem akan diuji beban menggunakan simulasi virtual:
-- **Tahap 1:** 30 Virtual Users (pemanasan koneksi).
+#### 4. Perintah Backup & Restore PostgreSQL yang Benar & Presisi
+Format berkas dan utilitas pemulihan PostgreSQL wajib selaras secara presisi:
+- **Format Custom PostgreSQL (`-Fc`) - Sangat Direkomendasikan:**
+  - *Perintah Pencadangan (Backup):*
+    ```bash
+    pg_dump -U postgres -F c -b -v -f /backup/eduexam_backup.dump eduexam_db
+    ```
+  - *Perintah Pemulihan (Restore):*
+    ```bash
+    pg_restore -U postgres -d eduexam_db -v /backup/eduexam_backup.dump
+    ```
+- **Format Plain SQL Terkompresi Gzip (`.sql.gz`):**
+  - *Perintah Pencadangan (Backup):*
+    ```bash
+    pg_dump -U postgres eduexam_db | gzip > /backup/eduexam_backup.sql.gz
+    ```
+  - *Perintah Pemulihan (Restore):*
+    ```bash
+    gunzip -c /backup/eduexam_backup.sql.gz | psql -U postgres -d eduexam_db
+    ```
+
+#### 5. Ketahanan Daya & Proteksi WAL
+1. **Perlindungan Pemadaman Listrik:** Disarankan menggunakan UPS mini (daya tahan >= 15 menit) untuk perangkat keras server produksi.
+2. **Proteksi Database:** PostgreSQL dikonfigurasi dengan `synchronous_commit = ON` dan *Write-Ahead Logging* (WAL) aktif agar transaksi jawaban siswa tidak mengalami korupsi jika terjadi gangguan listrik mendadak.
+3. **Pencadangan Otomatis Terjadwal:** Skrip terjadwal (Cron Linux atau Windows Task Scheduler) mengeksekusi pencadangan database harian setiap pukul 17:00 WITA ke media penyimpanan terpisah.
+
+#### 6. Tolak Ukur Uji Beban (*Load Testing Benchmark* 300 VU dengan k6)
+Target 300 pengguna bersamaan (*concurrent users*) adalah target pengujian beban perangkat lunak (*load test benchmark*), bukan jaminan kapasitas perangkat keras ThinkPad T480:
+- **Tahap 1:** 30 Virtual Users (pemanasan koneksi & validasi token).
 - **Tahap 2:** 100 Virtual Users (simulasi 3 kelas ujian bersamaan).
 - **Tahap 3:** 200 Virtual Users (simulasi 6 kelas ujian bersamaan).
-- **Tahap 4:** **300 Virtual Users bersamaan** dengan skenario *ramp-up* 5 menit: 300 siswa mengunduh naskah ujian secara serentak, dilanjutkan dengan pengiriman jawaban setiap 15 detik. Ambang batas keberhasilan: *Response time p95* $< 250\text{ ms}$ dan tingkat kesalahan HTTP $< 0.1\%$.
+- **Tahap 4:** **300 Virtual Users bersamaan** dengan skenario *ramp-up* 5 menit: 300 siswa mengunduh naskah ujian secara serentak, dilanjutkan dengan pengiriman jawaban setiap 15 detik. Ambang batas keberhasilan: *Response time p95* < 250 ms dan tingkat kesalahan HTTP < 0.1%.
+
+#### 7. Pilihan Topologi Deployment
+Pilihan topologi jaringan merupakan opsi arsitektur yang disiapkan secara portabel, bukan keputusan bahwa ThinkPad adalah server:
+- **Opsi 1: LAN Wi-Fi Lokal Sekolah (Direkomendasikan - Mandiri Rp0):** Server terhubung langsung ke router/switch Wi-Fi sekolah melalui kabel Gigabit LAN. 100% berjalan tanpa ketergantungan kuota internet, latensi amat rendah (< 5 ms), dan bebas biaya langganan bulanan.
+- **Opsi 2: Server Mandiri + Cloudflare Tunnel:** Server lokal dihubungkan ke internet melalui terowongan gratis Cloudflare Tunnel untuk kebutuhan akses remedial atau koreksi guru dari luar sekolah.
+- **Opsi 3: Cloud VPS:** Disiapkan sebagai cadangan jika sekolah memilih mendanai server berbasis *cloud*.
 
 ---
+## E. Status Keputusan Produk Final vs Rincian Teknis Stage 4
 
-## E. Pertanyaan Kebijakan yang Membutuhkan Persetujuan Pemilik Proyek
+Bagian ini memetakan keputusan produk yang telah **FINAL** ditetapkan oleh pemilik proyek versus rincian teknis implementasi yang akan dirancang pada **Stage 4**:
 
-Berikut adalah **5 pertanyaan kebijakan murni** yang belum tercantum di dokumen manapun dan membutuhkan keputusan dari pemilik proyek:
-
-1. **Jam Default Penguncian Sesi Operasional Harian Sekolah:**
-   - *Konteks:* Pada prototipe, jam penguncian otomatis sesi sekolah tercatat pukul `16:00 WITA` (sebagai contoh).
-   - *Pertanyaan:* Apakah pukul `16:00 WITA` sudah sesuai sebagai nilai bawaan (*default*) penutupan sesi ujian harian di SDIT Al-Farih (yang tetap dapat diubah Admin melalui menu Pengaturan)?
-2. **Format Pembeda Nama Siswa Kembar di Kelas yang Sama:**
-   - *Konteks:* Siswa SD tidak menggunakan username/password dan hanya menggunakan satu ID permanen internal. Jika di kelas yang sama terdapat dua siswa dengan nama yang persis sama (misal ada dua anak bernama *"Ahmad Fauzi"* di kelas 5A).
-   - *Pertanyaan:* Bagaimana Admin membedakannya pada daftar kelas? Apakah Admin menambahkan pembeda pada nama tampilan di roster (contoh: `"Ahmad Fauzi (A)"` dan `"Ahmad Fauzi (B)"` atau mencantumkan nama orang tua), sehingga siswa dapat memilih nama bertanda tersebut saat ujian?
-3. **Skala Nilai Akhir Siswa (Poin Mentah vs Konversi 0–100):**
-   - *Konteks:* Guru bebas menentukan bobot poin per butir soal. Jika total seluruh poin yang dibuat guru tidak berjumlah 100 (misalnya total akumulasi poin adalah 40 atau 75).
-   - *Pertanyaan:* Apakah nilai yang ditampilkan ke siswa dan diekspor ke Excel disajikan dalam nilai mentah perolehan poin (contoh: `32 / 40`), atau dikonversi otomatis ke standar skala nasional 0–100 (contoh: $(32/40) \times 100 = 80$)?
-4. **Waktu Munculnya Nilai Sementara ke Siswa:**
-   - *Konteks:* Sesuai keputusan §2.E, siswa diizinkan melihat nilai sementara sebelum seluruh jawaban esai selesai diperiksa guru.
-   - *Pertanyaan:* Kapan nilai sementara tersebut mulai dapat dilihat oleh siswa pada aplikasi Android? Apakah **seketika setelah siswa selesai mengirimkan lembar ujiannya**, ataukah **baru muncul setelah Guru membuka status hasil/publikasi** untuk kelas tersebut?
-5. **Lingkup Akses Jaringan Komputer Server Pemilik Proyek:**
-   - *Konteks:* Server akan dijalankan di komputer milik Anda sendiri dengan target biaya Rp0.
-   - *Pertanyaan:* Apakah aplikasi ini hanya digunakan di lingkungan sekolah melalui jaringan Wi-Fi lokal sekolah saja (100% Rp0, tanpa internet, sangat aman dan cepat), ataukah sistem juga harus dapat diakses dari rumah siswa/guru melalui jaringan internet luar (memerlukan jalur terowongan seperti Cloudflare Tunnel gratis)?
+| No | Area / Topik | Status Keputusan Produk (FINAL) | Rincian Rancangan Teknis Stage 4 |
+|---|---|---|---|
+| 1 | **Identitas Siswa SD** | **FINAL:** Siswa memiliki **SATU ID permanen** (`student_id`), dikelola oleh Admin, dan dimasukkan oleh siswa saat verifikasi. Siswa tidak membuat ID sendiri dan tidak ada 2 ID siswa. Siswa bernama sama di kelas yang sama dibedakan semata-mata oleh ID permanen ini. | Format string teknis (apakah NIS/NISN atau format alfanumerik khusus) dan mekanisme sanitasi input di aplikasi Android. |
+| 2 | **Wewenang Penilaian & Jawaban Terlambat** | **FINAL:** Wewenang akademik penilaian, koreksi, dan penetapan nilai akhir 100% milik Guru (`D-50`). Admin dilarang menyunting nilai. Seluruh jawaban terlambat tidak pernah dihapus dan disimpan dengan *timestamp* serta penanda `arrival_status = 'LATE'` (`D-33`). | Kebijakan pemrosesan teknis kiriman terlambat (apakah otomatis ditolak sistem atau diserahkan ke diskresi penilaian guru) disajikan sebagai rekomendasi teknis untuk disepakati. |
+| 3 | **Visibilitas Nilai Sementara** | **FINAL:** Siswa berhak melihat nilai sementara otomatis, disertai jumlah butir soal yang belum dinilai guru dan keterangan edukatif bahwa nilai masih dapat berubah (`D-54`). | Mekanisme teknis penayangan (apakah langsung muncul seketika setelah submit atau dikendalikan tombol visibilitas/publikasi guru) diimplementasikan secara modular pada API dan UI. |
+| 4 | **Pengaturan Jam & Akses Ujian** | **FINAL:** Tidak ada penguncian global kaku pukul 16:00 WITA. Admin memiliki kendali operasional membuka/menutup akses kelas, serta opsi mengatur jadwal buka/tutup otomatis per ujian dan per kelas (`ExamClassAccess.auto_open_at` dan `auto_close_at`). | Logika *cron worker* / *scheduler* di backend Fastify untuk memeriksa batas waktu `auto_open_at` dan `auto_close_at`. |
+| 5 | **Infrastruktur & Portabilitas** | **FINAL:** ThinkPad T480 adalah *development workstation* sementara, bukan server produksi. Spesifikasi server produksi belum ditentukan. Target 300 pengguna bersamaan adalah tolak ukur pengujian beban (*benchmark k6*). Akun produksi tidak menanam password bawaan. Perintah backup/restore PostgreSQL presisi (`-Fc` vs `.sql.gz`). | Skrip migrasi DDL, konfigurasi `.env`, skrip CLI `npm run init-admin`, dan berkas skenario pengujian k6 (`load-test.js`). |
 
 ---
-
 ## F. Rencana Kerja Stage 4
 
 ### Urutan Fase Pekerjaan
@@ -529,25 +621,23 @@ Berikut adalah **5 pertanyaan kebijakan murni** yang belum tercantum di dokumen 
    - Menguji skrip pencadangan otomatis `pg_dump` ke disk lokal dan Google Drive.
 
 ### Matriks Risiko & Mitigasi
-- **Risiko 1: Fluktuasi koneksi Wi-Fi saat 300 siswa mengirim jawaban bersamaan.**  
+- **Risiko 1: Fluktuasi koneksi Wi-Fi saat 300 siswa mengirim jawaban bersamaan.**
   *Mitigasi:* Menggunakan arsitektur *local-first* Room dengan antrean WorkManager dan `client_revision`. Tidak ada jawaban yang hilang meski sinyal Wi-Fi terputus.
-- **Risiko 2: Listrik sekolah padam tiba-tiba.**  
+- **Risiko 2: Listrik sekolah padam tiba-tiba.**
   *Mitigasi:* Komputer server menggunakan UPS cadangan daya dan PostgreSQL berjalan dengan mode proteksi WAL. Jawaban yang sudah tersimpan di perangkat Android akan otomatis tersinkronisasi saat server menyala kembali.
-- **Risiko 3: Perubahan data soal di bank soal merusak lembar ujian aktif.**  
+- **Risiko 3: Perubahan data soal di bank soal merusak lembar ujian aktif.**
   *Mitigasi:* Penerapan *Question Snapshot* (JSONB) terkunci saat ujian dinyatakan `READY`.
 
 ---
 
 ## G. Rekomendasi Kesiapan Masuk Stage 4
 
-### Penilaian: **SIAP SETELAH BEBERAPA PERBAIKAN & PENYELARASAN DOKUMEN**
+### Penilaian: **SIAP MASUK STAGE 4 (SETELAH PENYELARASAN DOKUMEN SELESAI)**
 
 **Alasan Evaluasi:**
-1. **Fondasi Desain & Pengujian Sangat Kuat:** Seluruh 249 pengujian otomatis terverifikasi lulus 100%, tata letak prototipe Stage 3 sudah disetujui, dan arsitektur data model ramping khusus ujian sekolah dasar sudah matang.
-2. **Penyelarasan Dokumen Diperlukan Sebelum Menulis Kode:** Dokumen repositori ([`docs/DECISION_LOG.md`](file:///C:/Users/Aslam%20Azlan/OneDrive/Documents/Proyek/Aplikasi/EduExamm/docs/DECISION_LOG.md), [`docs/AI_PROJECT_STATE.md`](file:///C:/Users/Aslam%20Azlan/OneDrive/Documents/Proyek/Aplikasi/EduExamm/docs/AI_PROJECT_STATE.md), dan [`docs/AI_WORKLOG.md`](file:///C:/Users/Aslam%20Azlan/OneDrive/Documents/Proyek/Aplikasi/EduExamm/docs/AI_WORKLOG.md)) perlu diperbarui terlebih dahulu dengan keputusan baru pemilik proyek agar agen AI dan pengembang berikutnya memiliki satu acuan kebenaran yang mutlak.
-3. **Memerlukan Jawaban atas 5 Pertanyaan Kebijakan:** Konfirmasi pemilik proyek atas 5 pertanyaan di [Bagian E](#e-pertanyaan-kebijakan-yang-membutuhkan-persetujuan-pemilik-proyek) akan menjadi parameter tetap bagi pembuatan skema migrasi database dan logika API backend.
+1. **Fondasi Prototipe & Desain Telah Teruji:** Seluruh 249 pengujian otomatis terverifikasi lulus 100% tanpa regresi, antarmuka Stage 3 telah disetujui, dan token desain CSS tetap dipertahankan.
+2. **Penyelarasan Seluruh Dokumen Repositori Selesai:** Seluruh dokumen arsitektur, PRD, App Flow, Data Model, API Contract, Security, dan Decision Log diselaraskan dengan keputusan final pemilik proyek tanpa ada kontradiksi.
+3. **Pemisahan Tegas Komputer Pengembangan dan Server Produksi:** Arsitektur zero-rebuild menjamin fleksibilitas penuh pemindahan aplikasi ke server sekolah mana pun saat siap tanpa menulis ulang kode.
 
-> [!TIP]
-> **Langkah Selanjutnya yang Menunggu Instruksi Pemilik Proyek:**
-> 1. Memberikan jawaban/konfirmasi atas 5 pertanyaan kebijakan pada [Bagian E](#e-pertanyaan-kebijakan-yang-membutuhkan-persetujuan-pemilik-proyek).
-> 2. Memberikan izin untuk memperbarui dokumen repositori (`docs/`) dan melakukan Git push laporan audit ini ke GitHub.
+> [!NOTE]
+> **Tahap Selanjutnya:** Menunggu persetujuan pemilik proyek atas laporan audit dan hasil penyelarasan dokumen ini sebelum melanjutkan ke implementasi backend dan database Stage 4.
