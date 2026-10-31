@@ -6,7 +6,7 @@
  * Komponen UI membaca nilai ini, tidak menulis nama secara tetap.
  */
 window.PROTO_CONFIG = {
-  appName: "EduExam",            // sementara; pemeriksaan merek DJKI belum selesai (OQ-29)
+  appName: "EduJi",
   schoolName: "SDIT Al-Farih",   // nilai awal; dapat diubah Admin
   timezone: "Asia/Makassar",
   tzLabel: "WITA",

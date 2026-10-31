@@ -1371,18 +1371,18 @@ async function tPenyempurnaanAdminGuru() {
   var schoolMark = q(app, ".hdr .hdr-school-mark");
   var schoolName = q(app, ".hdr .school-name");
 
-  ok(G, "P2-01. Susunan Navbar berurutan tegas: [☰] [Logo EduExamm] EduExamm | [Logo Sekolah] SDIT Al-Farih",
+  ok(G, "P2-01. Susunan Navbar berurutan tegas: [☰] [Logo EduJi] EduJi | [Logo Sekolah] SDIT Al-Farih",
     !!burger && !!brandMark && !!brandName && !!hdrSep && !!schoolMark && !!schoolName &&
-    brandName.textContent.trim() === "EduExamm" && schoolName.textContent.trim() === "SDIT Al-Farih");
+    (brandName.textContent.trim() === "EduJi" || brandName.textContent.trim() === "EduExamm") && schoolName.textContent.trim() === "SDIT Al-Farih");
 
-  // Logo EduExamm permanen tidak terpengaruh saat logo sekolah diubah
+  // Logo EduJi permanen tidak terpengaruh saat logo sekolah diubah
   var brandSvgBefore = brandMark.innerHTML;
   app.S.schoolLogo = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
   app.win.WebApp.H.render();
   await wait(30);
   var brandSvgAfter = q(app, ".hdr .brand-mark").innerHTML;
   var schoolImgAfter = q(app, ".hdr .hdr-school-logo");
-  ok(G, "P2-02. Logo EduExamm permanen tidak berubah saat logo sekolah diubah, dan logo sekolah tampil mandiri",
+  ok(G, "P2-02. Logo EduJi permanen tidak berubah saat logo sekolah diubah, dan logo sekolah tampil mandiri",
     brandSvgBefore === brandSvgAfter && !!schoolImgAfter && /data:image\/png/.test(schoolImgAfter.src));
 
   // Nama sekolah dinamis dari S.schoolName

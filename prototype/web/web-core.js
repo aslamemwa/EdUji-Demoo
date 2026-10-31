@@ -14,7 +14,7 @@
     online: true,             // demo
     session: "OPEN",          // OPEN | LOCKED_AUTO | LOCKED_MANUAL (OperationalSession)
     lockTime: C.lockTimeExample,
-    appName: "EduExamm",
+    appName: C.appName || "EduJi",
     schoolName: C.schoolName,
     schoolLogo: C.schoolLogo || "",
     drawer: false,            // drawer mobile/tablet (<1024px)
@@ -339,7 +339,7 @@
       '<header class="hdr">' +
       '<button type="button" class="burger" aria-label="Buka atau tutup menu navigasi" title="Buka atau tutup menu" onclick="A.toggleSidebar()">' + icon("panel") + "</button>" +
       '<div class="hdr-identity">' +
-      '<div class="brand" title="Identitas Aplikasi (EduExamm)"><span class="brand-mark" aria-hidden="true">' + EDUJI_LOGO_SVG + '</span><span id="hdrApp" class="brand-name">' + "EduExamm" + "</span></div>" +
+      '<div class="brand" title="Identitas Aplikasi (EduJi)"><span class="brand-mark" aria-hidden="true">' + EDUJI_LOGO_SVG + '</span><span id="hdrApp" class="brand-name">' + esc(S.appName || "EduJi") + "</span></div>" +
       '<span class="hdr-sep" aria-hidden="true">|</span>' +
       '<div class="school" id="hdrSchool" title="Nama Sekolah">' +
         '<span class="hdr-school-mark">' + schoolLogoHtml + '</span>' +
@@ -382,8 +382,9 @@
   window.S_head = function () {
     var b = document.getElementById("hdrApp") || document.querySelector(".brand-name") || document.querySelector(".brand");
     var s = document.getElementById("hdrSchoolName") || document.getElementById("hdrSchool") || document.querySelector(".school-name") || document.querySelector(".school");
-    if (b) b.textContent = S.appName;
+    if (b) b.textContent = S.appName || "EduJi";
     if (s) s.textContent = S.schoolName;
+    document.title = (S.appName || "EduJi") + " — " + (S.schoolName || "SDIT Al-Farih");
   };
 
   function render() {
@@ -397,6 +398,7 @@
     S.__lr = r;
     var P = PAGES[r];
     if (!P) { r = "/dashboard"; P = PAGES[r]; }
+    document.title = (P && P.title ? P.title + " · " : "") + (S.appName || "EduJi") + " — " + (S.schoolName || "SDIT Al-Farih");
     if (P.bare) { app.innerHTML = demoBar() + P.render(S, H); post(0, 0); return; }
     var body;
     if (P.roles && P.roles.indexOf(S.role) < 0) body = head(P.wf, P.title) + denied(P.deniedMsg);

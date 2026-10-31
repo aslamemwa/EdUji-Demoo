@@ -1,6 +1,6 @@
 # AI PROJECT STATE — MEMORI PROYEK BERKELANJUTAN EDUEXAM
 
-**Pembaruan Terakhir:** 2026-10-31 23:20 WITA (UTC+8)
+**Pembaruan Terakhir:** 2026-10-31 23:35 WITA (UTC+8)
 **Sumber Kebenaran Utama:** [`PROJECT_BASELINE.md`](../PROJECT_BASELINE.md) *(DILARANG DIUBAH)*
 **Repositori GitHub:** `https://github.com/aslamemwa/EduExamm` (branch `main`)
 **Dokumen Pendukung Kronologis:** [`docs/AI_HANDOFF_CURRENT_STATE.md`](AI_HANDOFF_CURRENT_STATE.md) · [`docs/AI_WORKLOG.md`](AI_WORKLOG.md) · [`docs/STAGE_3_REVISION_GRADING_PANEL_REPORT.md`](STAGE_3_REVISION_GRADING_PANEL_REPORT.md) · [`docs/STAGE_3_PROMPT_C_RESPONSIVE_UI_REPORT.md`](STAGE_3_PROMPT_C_RESPONSIVE_UI_REPORT.md) · [`docs/STAGE_3_PROMPT_B_FINAL_AUDIT.md`](STAGE_3_PROMPT_B_FINAL_AUDIT.md) · [`docs/AI_STAGE3_IMPLEMENTATION_REPORT.md`](AI_STAGE3_IMPLEMENTATION_REPORT.md) · [`docs/AI_STAGE3_PREPARATION_REPORT.md`](AI_STAGE3_PREPARATION_REPORT.md) · [`docs/AI_STAGE3_REVISION_REPORT.md`](AI_STAGE3_REVISION_REPORT.md) · [`docs/AI_STAGE3_REVISION_AUDIT.md`](AI_STAGE3_REVISION_AUDIT.md) · [`docs/AI_STAGE2_CJ_AUDIT_REPORT.md`](AI_STAGE2_CJ_AUDIT_REPORT.md) · [`docs/AI_CURRENT_STATE_AUDIT.md`](AI_CURRENT_STATE_AUDIT.md) · [`docs/DECISION_LOG.md`](DECISION_LOG.md) · [`docs/prototype/PROGRESS_REPORT.md`](prototype/PROGRESS_REPORT.md)
@@ -18,7 +18,7 @@ Legenda status verifikasi:
 
 ## 1. Identitas Proyek dan Tujuan Produk (`TERVERIFIKASI`)
 
-- **`appName` (Nama Produk):** **`EduExam`** — nama kerja sementara untuk eksplorasi visual dan dokumentasi (`D-38`, `OQ-29`). Nama cadangan (*fallback*): **`EdUji`** apabila pemeriksaan resmi merek di DJKI/PDKI menemukan konflik relevan. Pemeriksaan merek resmi DJKI masih berstatus pekerjaan terpisah (`BELUM DIKERJAKAN`).
+- **`appName` (Nama Produk):** **`EduJi`** â€” nama aplikasi dan platform ujian resmi sesuai arahan pemilik proyek.
 - **`schoolName` (Nama Sekolah Pengguna Awal):** **`SDIT Al-Farih`** di **Bima**, zona waktu **`Asia/Makassar` (WITA / UTC+8)** (`D-03`, `D-29`, `D-55`). Nilai nama sekolah dikunci permanen `SDIT Al-Farih` dan tidak perlu diubah Admin (`D-55`). Pengaturan zona waktu dikelola Admin dan disediakan wadah logo sekolah (`D-55`).
 - **Aturan Pemisahan Identitas (`D-03`, `D-38`):** `appName` dan `schoolName` wajib dipisahkan di seluruh dokumentasi, komponen UI, notifikasi, dan kop ekspor Excel. Dilarang melakukan *hardcode* nama sekolah atau jam penguncian operasional ke komponen UI.
 - **Kepemilikan Produk & IP:** EduExam adalah produk dan aset intelektual milik pengembang. Pembayaran penggunaan oleh sekolah tidak otomatis memindahkan kepemilikan produk atau *source code*.

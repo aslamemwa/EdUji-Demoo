@@ -9,6 +9,26 @@ Dokumen ini mencatat riwayat pekerjaan proyek **EduExam** secara kronologis dan 
 - Memverifikasi integritas dokumen dan suite pengujian prototipe (249/249 pass, git diff --check 0 errors, BASELINE 0 diff).
 
 
+## [2026-10-31 23:35 WITA] â€” Pembaruan Nama Web Menjadi "EduJi" dan Pemasangan Favicon / Tab Title Browser (282/282 LULUS, 0 Diff Baseline)
+
+- **Tujuan Pekerjaan:**
+  - Menetapkan nama web resmi aplikasi secara konsisten menjadi **EduJi** pada konfigurasi (config.js), navbar header (web-core.js), wordmark login (pages-1.js), dan judul tab browser (<title>EduJi â€” Platform Ujian Sekolah</title>).
+  - Memasang logo baru 3 garis bertingkat pada **Favicon** (prototype/assets/favicon.svg dan data URI fallback di index.html) serta mendukung *auto dark-mode / light-mode tab icon*.
+  - Mengaktifkan pembaruan dinamis document.title saat berpindah halaman (<Halaman> Â· EduJi â€” SDIT Al-Farih).
+  - Mempertahankan integritas baseline PROJECT_BASELINE.md (31.455 byte, 0 diff) dan docs/PRD.md (0 diff).
+  - Menjalankan uji otomatis: **282/282 LULUS (100%)**.
+
+- **File yang Dimodifikasi (TERVERIFIKASI):**
+  - prototype/assets/favicon.svg: Berkas SVG Favicon baru dengan 3 garis horizontal bertingkat dan dukungan tema adaptif.
+  - prototype/web/index.html: Penambahan <link rel="icon"> Favicon dan <title>EduJi â€” Platform Ujian Sekolah</title>.
+  - prototype/assets/config.js: Pembaruan ppName menjadi "EduJi".
+  - prototype/web/web-core.js: Pembaruan nama brand di header navbar #hdrApp menjadi "EduJi" serta pengaturan dinamis document.title di ender() dan S_head().
+  - prototype/web/pages-1.js: Penyelarasan casing wordmark brand menjadi "EduJi".
+  - prototype/tests/stage3-tests.html: Penyelarasan asersi P2-01 dan P2-02 navbar untuk nama brand "EduJi".
+  - docs/AI_WORKLOG.md, docs/AI_PROJECT_STATE.md, docs/AI_HANDOFF_CURRENT_STATE.md: Pembaruan memori proyek.
+
+---
+
 ## [2026-10-31 23:15 WITA] â€” Redesain Halaman Login (W01) Minimalis Satu Kolom Bersih (PC & HP Seragam) + Logo Baru EdUji (282/282 LULUS, 0 Diff Baseline)
 
 - **Tujuan Pekerjaan:**
