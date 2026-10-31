@@ -810,13 +810,15 @@
         var allList = Sim.roster(mc);
         var list = allList.filter(function (s) { var q = mrq.toLowerCase(); return !mrq || s.name.toLowerCase().indexOf(q) >= 0 || s.sid.toLowerCase().indexOf(q) >= 0; });
         var nmList = allList.map(function (s) { return s.name; }), dup = nmList.filter(function (n, i) { return nmList.indexOf(n) !== i; });
-        body = '<div class="filters"><label class="meta" style="font-weight:600;color:var(--slate-700)">Kelas:</label><select aria-label="Pilih Kelas" onchange="A.mCls(this.value)">' + ["3A", "3B", "4A", "4B", "5A", "5B", "6A", "6B"].map(function (c) { return "<option value=\'" + c + "\'" + (c === mc ? " selected" : "") + ">Kelas " + c + "</option>"; }).join("") + '</select><input type="text" class="f-search" placeholder="Cari nama atau ID siswaâ€¦" aria-label="Cari siswa" value="' + H.esc(mrq) + '" oninput="A.mSearch(this.value)">' + (ad ? '<button class="btn right" onclick="A.mvAsk()" data-online>Pindahkan Siswa Terpilih (' + Object.keys(msel).length + ')</button><button class="btn primary" onclick="A.sAdd()" data-online>+ Tambah Siswa ke Roster</button>' : "") + "</div>";
+        var masterClasses = (window.Sim && typeof Sim.classes === "function") ? Sim.classes() : ["3A", "3B", "4A", "4B", "5A", "5B", "6A", "6B"];
+        var selCount = Object.keys(msel).length;
+        body = '<div class="filters"><label class="meta" style="font-weight:600;color:var(--slate-700)">Kelas:</label><select aria-label="Pilih Kelas" onchange="A.mCls(this.value)">' + masterClasses.map(function (c) { return "<option value=\'" + c + "\'" + (c === mc ? " selected" : "") + ">Kelas " + c + "</option>"; }).join("") + '</select><input type="text" class="f-search" placeholder="Cari nama atau ID siswa…" aria-label="Cari siswa" value="' + H.esc(mrq) + '" oninput="A.mSearch(this.value)">' + (ad ? '<button class="btn' + (selCount ? " primary" : "") + ' right" onclick="A.mvAsk()" data-online>Pindahkan Kelas' + (selCount ? " (" + selCount + ")" : "") + '</button><button class="btn primary" onclick="A.sAdd()" data-online>+ Tambah Siswa ke Roster</button>' : "") + "</div>";
         if (!allList.length) body += '<div class="center"><h2>Belum ada siswa terdaftar di Kelas ' + mc + ".</h2><p>" + (ad ? "Tambahkan nama siswa ke roster kelas ini agar dapat divalidasi saat ujian." : "Roster siswa dikelola oleh Admin sekolah.") + "</p></div>";
         else if (!list.length) body += '<div class="center"><h2>Tidak ada siswa yang cocok dengan pencarian.</h2></div>';
         else {
           if (dup.length) body += '<div class="note tone-caution" role="alert"><b>Peringatan Roster Kelas ' + mc + ':</b> Terdapat nama siswa yang sama persis di kelas ini (<b>' + H.esc(dup[0]) + '</b> Ã—2). Sesuai D-58, siswa dibedakan secara deterministik melalui ID Siswa permanen masing-masing saat verifikasi di Android maupun pemberian remedial.</div>';
           body += H.table((ad ? ['<input type="checkbox" aria-label="Pilih semua siswa pada daftar" onchange="A.mSelAll(this.checked)">'] : []).concat(["Nama Siswa", "ID Siswa", "Kelas", "Status", "Aksi"]), list.map(function (s) {
-            var cells = ["<b>" + H.esc(s.name) + "</b>", '<span class="mono">' + H.esc(s.sid) + "</span>", mc, tone("positive", "Aktif"), '<div class="td-acts">' + (ad ? '<button class="btn ghost" onclick="A.sim(\'ubah nama siswa\')">Ubah</button><button class="btn ghost" onclick="A.sDelAsk(\'' + s.uid + '\')">Hapus</button>' : lockText) + "</div>"];
+            var cells = ["<b>" + H.esc(s.name) + "</b>", '<span class="mono">' + H.esc(s.sid) + "</span>", mc, tone("positive", "Aktif"), '<div class="td-acts">' + (ad ? '<button class="btn ghost" onclick="A.mvSingleAsk(\'' + s.uid + '\')">Pindahkan Kelas</button><button class="btn ghost" onclick="A.sim(\'ubah nama siswa\')">Ubah</button><button class="btn ghost" onclick="A.sDelAsk(\'' + s.uid + '\')">Hapus</button>' : lockText) + "</div>"];
             return ad ? ['<input type="checkbox" aria-label="Pilih ' + H.esc(s.name) + " (" + H.esc(s.sid) + ')"' + (msel[s.uid] ? " checked" : "") + ' onchange="A.mSel(\'' + s.uid + '\',this.checked)">'].concat(cells) : cells;
           })) +
             '<div class="count">Menampilkan <span class="num">' + list.length + '</span> dari <span class="num">' + allList.length + "</span> siswa di Kelas " + mc + "</div>";
@@ -844,30 +846,68 @@
   };
 
   /* ---------- T-04/T-05: pindah kelas & hapus siswa (roster Admin) ---------- */
+  function getSysClasses() {
+    return (window.Sim && typeof Sim.classes === "function") ? Sim.classes() : ["3A", "3B", "4A", "4B", "5A", "5B", "6A", "6B"];
+  }
   var ALL_CLS = ["3A", "3B", "4A", "4B", "5A", "5B", "6A", "6B"];
   function mVisible() { var q = mrq.toLowerCase(); return Sim.roster(mc).filter(function (s) { return !mrq || s.name.toLowerCase().indexOf(q) >= 0 || s.sid.toLowerCase().indexOf(q) >= 0; }); }
   A.mSel = function (uid, on) { if (on) msel[uid] = true; else delete msel[uid]; H.render(); };
   A.mSelAll = function (on) { msel = {}; if (on) mVisible().forEach(function (s) { msel[s.uid] = true; }); H.render(); };
+  A.mvSingleAsk = function (uid) {
+    msel = {};
+    msel[uid] = true;
+    A.mvAsk();
+  };
   S.audit = function (action, entity, detail) {
     S.auditExtra = S.auditExtra || [];
     S.auditExtra.unshift(["Baru saja (simulasi)", S.role === "admin" ? "Admin Contoh" : "Guru Contoh", action, entity, detail || ""]);
   };
   A.mvAsk = function () {
     var picked = Sim.roster(mc).filter(function (s) { return msel[s.uid]; });
-    if (!picked.length) { A.toast("Pilih satu atau beberapa siswa yang akan dipindahkan terlebih dahulu."); return; }
-    var opts = ALL_CLS.filter(function (c) { return c !== mc; }).map(function (c) { return '<option value="' + c + '">Kelas ' + c + "</option>"; }).join("");
-    A.modal("Pindahkan " + picked.length + " siswa dari Kelas " + mc,
-      "<p style='margin:0'>Siswa yang dipindahkan:</p><ul style='margin:6px 0 10px;padding-left:20px'>" + picked.map(function (s) { return "<li>" + H.esc(s.name) + ' <span class="meta mono">' + H.esc(s.sid) + "</span></li>"; }).join("") + "</ul>" +
-      '<label class="f" for="mvc" style="margin-top:0">Kelas tujuan</label><select id="mvc" style="width:100%">' + opts + "</select>" +
-      '<p class="meta" style="margin-bottom:0">Siswa dipindahkan, bukan disalin: setiap siswa tetap satu record dengan ID Siswa yang sama dan tidak ada siswa ganda. Riwayat ujian tetap melekat pada siswa. Setelah dipindahkan, siswa tidak lagi terdaftar di Kelas ' + mc + " dan mengikuti ujian Kelas tujuan.</p>",
-      '<button class="btn" onclick="A.close()">Batal</button><button class="btn primary" onclick="A.mvDo()" data-online>Pindahkan</button>');
+    if (!picked.length) { A.toast("Pilih siswa yang ingin dipindahkan terlebih dahulu."); return; }
+    var opts = getSysClasses().filter(function (c) { return c !== mc; }).map(function (c) { return '<option value="' + c + '">Kelas ' + c + "</option>"; }).join("");
+    A.modal("Pindahkan Kelas Siswa",
+      "<p style='margin:0 0 6px'><b>Siswa yang dipilih:</b></p>" +
+      "<ul style='margin:0 0 12px;padding-left:20px'>" + picked.map(function (s) { return "<li><b>" + H.esc(s.name) + '</b> <span class="meta mono">(' + H.esc(s.sid) + ")</span> — Kelas Asal: <b>Kelas " + H.esc(mc) + "</b></li>"; }).join("") + "</ul>" +
+      '<label class="f" for="mvc" style="margin-top:0;font-weight:600">Pilih Kelas Tujuan:</label>' +
+      '<select id="mvc" style="width:100%;padding:8px;border-radius:var(--radius-sm);border:1px solid var(--border)">' + opts + "</select>" +
+      '<p class="meta" style="margin:12px 0 0">Siswa dipindahkan tanpa mengubah ID Siswa maupun riwayat ujian yang telah dikerjakan. Siswa akan terdaftar di kelas tujuan untuk ujian berikutnya.</p>',
+      '<button class="btn" onclick="A.close()">Batal</button><button class="btn primary" onclick="A.mvConfirmStep()">Lanjut ke Konfirmasi →</button>');
   };
-  A.mvDo = function () {
-    var to = document.getElementById("mvc").value, ids = Object.keys(msel).filter(function (k) { return msel[k]; });
+  A.mvConfirmStep = function () {
+    var toEl = document.getElementById("mvc");
+    var to = toEl ? toEl.value : "";
+    if (!to) return;
+    var picked = Sim.roster(mc).filter(function (s) { return msel[s.uid]; });
+    if (!picked.length) { A.close(); return; }
+
+    A.modal("Konfirmasi Pemindahan Kelas",
+      '<div class="box tone-neutral" style="margin:0 0 12px;padding:12px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--slate-50)">' +
+        '<div><b>Nama Siswa:</b> ' + picked.map(function (s) { return H.esc(s.name) + ' <span class="mono">(' + H.esc(s.sid) + ')</span>'; }).join(", ") + '</div>' +
+        '<div style="margin-top:6px"><b>Kelas Asal:</b> <span class="mono" style="font-weight:700">Kelas ' + H.esc(mc) + '</span></div>' +
+        '<div style="margin-top:6px"><b>Kelas Tujuan:</b> <span class="mono" style="font-weight:700;color:var(--primary)">Kelas ' + H.esc(to) + '</span></div>' +
+      '</div>' +
+      '<p style="margin:0 0 10px">Apakah Anda yakin ingin memindahkan siswa tersebut ke kelas tujuan?</p>' +
+      '<p class="meta" style="margin-bottom:0"><b>Perlindungan Data:</b> UUID internal dan Student ID permanen siswa tidak berubah. Riwayat nilai dan percobaan ujian sebelumnya tetap aman dan tidak akan hilang.</p>',
+      '<button class="btn" onclick="A.mvAsk()">← Kembali</button><button class="btn" onclick="A.close()">Batal</button><button class="btn primary" onclick="A.mvDoConfirmed(\'' + H.esc(to) + '\')" data-online>Ya, Konfirmasi Pemindahan</button>');
+  };
+  A.mvDoConfirmed = function (to) {
+    var valid = getSysClasses();
+    if (!to || valid.indexOf(to) < 0 || to === mc) { A.toast("Kelas tujuan tidak valid."); return; }
+    var ids = Object.keys(msel).filter(function (k) { return msel[k]; });
     var picked = Sim.roster(mc).filter(function (s) { return msel[s.uid]; });
     var n = Sim.moveStudents(ids, to);
     S.audit("Pindahkan " + n + " siswa: Kelas " + mc + " ke Kelas " + to, "Student", picked.map(function (s) { return s.name + " (" + s.sid + ")"; }).join(", "));
-    msel = {}; A.close(); A.toast("SIMULASI: " + n + " siswa dipindahkan ke Kelas " + to + " dengan ID Siswa yang sama."); H.render();
+    var names = picked.map(function (s) { return s.name; }).join(", ");
+    msel = {};
+    A.close();
+    A.toast("SIMULASI: " + names + " berhasil dipindahkan dari Kelas " + mc + " ke Kelas " + to + ".");
+    H.render();
+  };
+  A.mvDo = function () {
+    var toEl = document.getElementById("mvc");
+    if (toEl && toEl.value) A.mvDoConfirmed(toEl.value);
+    else A.mvConfirmStep();
   };
   function stuKeys(s) { return Object.keys(S.PART || {}).filter(function (k) { return k.split("|")[1] === s.cls; }); }
   function sameLink(s, g) { return g.uid ? g.uid === s.uid : (g.s === s.name && g.c === s.cls); }

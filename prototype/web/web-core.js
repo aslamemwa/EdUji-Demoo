@@ -14,8 +14,9 @@
     online: true,             // demo
     session: "OPEN",          // OPEN | LOCKED_AUTO | LOCKED_MANUAL (OperationalSession)
     lockTime: C.lockTimeExample,
-    appName: C.appName,
+    appName: "EduExamm",
     schoolName: C.schoolName,
+    schoolLogo: C.schoolLogo || "",
     drawer: false,            // drawer mobile/tablet (<1024px)
     collapsed: true,          // sidebar dimulai ringkas (icon-only) di desktop >=1024px
     bell: false,
@@ -333,13 +334,20 @@
     var off = S.online ? "" : '<div class="banner tone-caution" role="alert"><span aria-hidden="true" style="display:inline-flex">' + ICONS.warn + '</span><span>Koneksi ke server terputus. Tindakan yang mengubah status ujian dinonaktifkan sementara sampai koneksi pulih.</span><button class="btn ghost right" onclick="A.set(\'online\',true)">Coba Lagi (simulasi)</button></div>';
 
     var initial = (S.appName || "E").charAt(0).toUpperCase();
+    var schoolLogoHtml = S.schoolLogo
+      ? '<img src="' + esc(S.schoolLogo) + '" alt="Logo Sekolah" class="hdr-school-logo">'
+      : '<span class="hdr-school-logo-fallback" aria-hidden="true">' + icon("school") + '</span>';
+
     return demoBar() +
       '<header class="hdr">' +
       '<button type="button" class="burger" aria-label="Buka atau tutup menu navigasi" title="Buka atau tutup menu" onclick="A.toggleSidebar()">' + icon("panel") + "</button>" +
       '<div class="hdr-identity">' +
-      '<div class="brand" title="Identitas Produk (appName)"><span class="brand-mark" aria-hidden="true">' + EDUJI_LOGO_SVG + '</span><span id="hdrApp">' + esc(S.appName) + "</span></div>" +
-      '<span class="hdr-sep" aria-hidden="true">/</span>' +
-      '<div class="school" id="hdrSchool" title="Nama Sekolah (schoolName dari SchoolProfile)">' + esc(S.schoolName) + "</div>" +
+      '<div class="brand" title="Identitas Aplikasi (EduExamm)"><span class="brand-mark" aria-hidden="true">' + EDUJI_LOGO_SVG + '</span><span id="hdrApp" class="brand-name">' + "EduExamm" + "</span></div>" +
+      '<span class="hdr-sep" aria-hidden="true">|</span>' +
+      '<div class="school" id="hdrSchool" title="Nama Sekolah">' +
+        '<span class="hdr-school-mark">' + schoolLogoHtml + '</span>' +
+        '<span id="hdrSchoolName" class="school-name">' + esc(S.schoolName) + '</span>' +
+      "</div>" +
       "</div>" +
       '<div class="hdr-right">' +
       (S.role === "admin" ? B.session() : "") +
@@ -361,7 +369,7 @@
       "<label>State " + sel("pstate", [["normal", "Normal"], ["loading", "Loading"], ["empty", "Kosong"], ["error", "Error"]]) + "</label>" +
       "<label>Koneksi " + sel("online", [["true", "Online"], ["false", "Offline"]]) + "</label>" +
       "<label>Sesi " + sel("session", [["OPEN", "Aktif"], ["LOCKED_AUTO", "Terkunci Otomatis"], ["LOCKED_MANUAL", "Ditutup Manual"]]) + "</label>" +
-      '<label>appName <input id="dAn" value="' + esc(S.appName) + '" oninput="S_get().appName=this.value;S_head()"></label>' +
+      '<label>appName <input id="dAn" value="' + "EduExamm" + '" oninput="S_get().appName=this.value;S_head()"></label>' +
       '<label>schoolName <input id="dSn" value="' + esc(S.schoolName) + '" oninput="S_get().schoolName=this.value;S_head()"></label>' +
       '<div class="demo-links"><a href="#" onclick="Sim.clearAttempts();A.toast(\'Percobaan siswa simulasi dihapus.\');A.go(location.hash.slice(1)||\'/dashboard\');return false">Reset percobaan simulasi</a><a href="#/states">Galeri State (W24)</a><a href="#/login">Keluar (W01)</a><a href="../index.html">Hub Prototipe</a></div></div>';
   }
@@ -375,13 +383,18 @@
     if (s) s.classList.remove("show"); if (b) b.classList.remove("show");
   };
   window.S_head = function () {
-    var b = document.getElementById("hdrApp") || document.querySelector(".brand"), s = document.getElementById("hdrSchool") || document.querySelector(".school");
+    var b = document.getElementById("hdrApp") || document.querySelector(".brand-name") || document.querySelector(".brand");
+    var s = document.getElementById("hdrSchoolName") || document.getElementById("hdrSchool") || document.querySelector(".school-name") || document.querySelector(".school");
     if (b) b.textContent = S.appName;
     if (s) s.textContent = S.schoolName;
   };
 
   function render() {
     var r = route(), app = document.getElementById("app");
+    if (r === "/students") {
+      r = "/master";
+      if (typeof A.mTab === "function") A.mTab("kelas");
+    }
     var keepScroll = (S.__lr === r && document.getElementById("main")) ? document.getElementById("main").scrollTop : 0;
     var keepStuScroll = (S.__lr === r && document.querySelector(".stu-detail-body")) ? document.querySelector(".stu-detail-body").scrollTop : 0;
     S.__lr = r;

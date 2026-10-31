@@ -414,8 +414,27 @@
 
   /* ---------- Tabel Ringkas & Filter untuk Halaman "Ujian dan Soal" (/exams, W09) ---------- */
   var exF = { q: "", cls: "Semua", st: "Semua" };
-  A.exFilter = function (k, v) { exF[k] = v; H.render(); };
-  window.exf_reset = function () { exF = { q: "", cls: "Semua", st: "Semua" }; H.render(); };
+  var exSel = {};
+  A.exFilter = function (k, v) { exF[k] = v; exSel = {}; H.render(); };
+  window.exf_reset = function () { exF = { q: "", cls: "Semua", st: "Semua" }; exSel = {}; H.render(); };
+  A.exSel = function (id, on) { if (on) exSel[id] = true; else delete exSel[id]; H.render(); };
+  A.exSelAll = function (on) {
+    exSel = {};
+    if (on && A.__curExIds) {
+      A.__curExIds.forEach(function (id) { exSel[id] = true; });
+    }
+    H.render();
+  };
+  A.exSelClear = function () { exSel = {}; H.render(); };
+
+  function getSelectedExams() {
+    var ids = Object.keys(exSel).filter(function (id) { return !!exSel[id]; });
+    var all = S.exams.concat(S.archived || []);
+    return ids.map(function (id) {
+      for (var i = 0; i < all.length; i++) { if (all[i].id === id) return all[i]; }
+      return null;
+    }).filter(Boolean);
+  }
 
   function examsTable(mine) {
     if (!mine.length) return '<div class="center"><h3>Belum ada ujian.</h3><p>Mulai dengan Buat Ujian Baru.</p></div>';
@@ -436,7 +455,13 @@
       var ka = Object.keys(a.acc).length ? 0 : 1, kb = Object.keys(b.acc).length ? 0 : 1;
       return ka - kb;
     });
-    return H.table(["Ujian", "Mata Pelajaran", "Tanggal", "Kesiapan", "Kelas & Akses", "Aksi"], sorted.map(function (e) {
+    A.__curExIds = sorted.map(function (e) { return e.id; });
+    var allChecked = sorted.length > 0 && sorted.every(function (e) { return !!exSel[e.id]; });
+
+    return H.table([
+      '<input type="checkbox" aria-label="Pilih semua ujian pada daftar" onchange="A.exSelAll(this.checked)"' + (allChecked ? " checked" : "") + ">",
+      "Ujian", "Mata Pelajaran", "Tanggal", "Kesiapan", "Kelas & Akses", "Aksi"
+    ], sorted.map(function (e) {
       var ks = Object.keys(e.acc);
       var prepCol = e.archived ? '<span class="meta">Diarsipkan</span>' : H.B.prep(e.prep);
       var accCol = e.prep === "DRAFT"
@@ -444,13 +469,13 @@
         : (ks.length
             ? '<div class="stack">' + ks.map(function (c) { return '<div class="cls-acc-row"><span class="mono cls-tag">Kelas ' + c + "</span>" + H.B.access(e.acc[c].st) + "</div>"; }).join("") + "</div>"
             : '<span class="meta">Pilih kelas sasaran</span>');
-      var actCol0 = '<div class="td-acts">' + (e.prep === "DRAFT"
-        ? '<button type="button" class="btn ghost" onclick="' + call("exEdit", e.id) + '">Lanjutkan</button><button type="button" class="btn ghost" onclick="' + call("exPreview", e.id) + '">Pratinjau</button>'
-        : (ks.length ? '<button type="button" class="btn ghost" onclick="' + call("monGo", ks[0], e.id, "working") + '">Pantau</button>' : "") + '<button type="button" class="btn ghost" onclick="' + call("exEdit", e.id) + '">Kelola soal</button><button type="button" class="btn ghost" onclick="' + call("exPreview", e.id) + '">Pratinjau</button>') + "</div>";
-      var delB = '<button type="button" class="btn ghost" onclick="' + call("exDelAsk", e.id) + '">Hapus Permanen</button>';
-      var arcB = (e.prep === "READY" && !e.archived) ? '<button type="button" class="btn ghost" onclick="' + call("exArcAsk", e.id) + '">Arsipkan</button>' : "";
-      var actCol = e.archived ? '<div class="td-acts"><button type="button" class="btn ghost" onclick="' + call("exPreview", e.id) + '">Pratinjau</button>' + delB + "</div>" : actCol0.replace(/<\/div>$/, arcB + delB + "</div>");
-      return ["<b>" + esc(e.title) + "</b>", esc(inferSubject(e)), '<span class="meta">' + esc(e.created) + "</span>", prepCol, accCol, actCol];
+      var actCol = '<div class="td-acts">' + (e.archived
+        ? '<button type="button" class="btn ghost" onclick="' + call("exPreview", e.id) + '">Pratinjau</button>'
+        : (e.prep === "DRAFT"
+            ? '<button type="button" class="btn ghost" onclick="' + call("exEdit", e.id) + '">Lanjutkan</button><button type="button" class="btn ghost" onclick="' + call("exPreview", e.id) + '">Pratinjau</button>'
+            : (ks.length ? '<button type="button" class="btn ghost" onclick="' + call("monGo", ks[0], e.id, "working") + '">Pantau</button>' : "") + '<button type="button" class="btn ghost" onclick="' + call("exEdit", e.id) + '">Kelola soal</button><button type="button" class="btn ghost" onclick="' + call("exPreview", e.id) + '">Pratinjau</button>')) + "</div>";
+      var chkCol = '<input type="checkbox" aria-label="Pilih ' + esc(e.title) + '"' + (exSel[e.id] ? " checked" : "") + ' onchange="A.exSel(\'' + e.id + '\',this.checked)">';
+      return [chkCol, "<b>" + esc(e.title) + "</b>", esc(inferSubject(e)), '<span class="meta">' + esc(e.created) + "</span>", prepCol, accCol, actCol];
     }));
   }
 
@@ -472,8 +497,8 @@
   A.accGo = function (c) { S.acc.cls = c; S.acc.sel = {}; A.go("/exams/access"); };
 
   /* =====================================================================
-    * UJIAN DAN SOAL (GURU)
-    * ===================================================================== */
+   * UJIAN DAN SOAL (GURU)
+   * ===================================================================== */
   P("/exams", {
     wf: "W09", title: "Ujian dan Soal", roles: ["teacher"], deniedMsg: "Ujian dan soal dibuat oleh akun Guru. Akun Admin mengatur akses ujian di menu Kontrol Akses Ujian.",
     empty: ["Belum ada ujian.", "Mulai dengan Buat Ujian Baru. Menyimpan ujian tidak membuka akses siswa."],
@@ -482,6 +507,19 @@
       if (exF.st === "ARCHIVED") mine = S.archived.filter(function (e) { return e.by === S.teacherName; });
       var stOpts = [["Semua", "Semua status"], ["OPEN", "Sedang berlangsung"], ["NOT_OPEN", "Belum dimulai"], ["CLOSED", "Akses ditutup atau selesai"], ["DRAFT", "Draf"], ["ARCHIVED", "Diarsipkan"]];
       var clsOpts = [["Semua", "Semua kelas"]].concat(CLASSES.map(function (c) { return [c, "Kelas " + c]; }));
+      var picked = getSelectedExams();
+      var selCount = picked.length;
+      var bulkBar = "";
+      if (selCount > 0) {
+        bulkBar = '<div class="bulkbar box tone-neutral" style="margin:10px 0;padding:10px 14px;background:var(--slate-50);border:1px solid var(--border);border-radius:var(--radius-sm);display:flex;align-items:center;justify-content:space-between;gap:10px 14px;flex-wrap:wrap">' +
+          '<div class="bulk-sel" style="font-weight:600;color:var(--slate-700)"><b>' + selCount + '</b> ujian dipilih</div>' +
+          '<div class="act-group" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">' +
+            '<button type="button" class="btn ghost" onclick="A.exArcMultiAsk()">' + H.icon("file") + ' Arsipkan (' + selCount + ')</button>' +
+            '<button type="button" class="btn danger" onclick="A.exDelMultiAsk()">' + H.icon("trash") + ' Hapus Permanen (' + selCount + ')</button>' +
+            '<button type="button" class="btn ghost" onclick="A.exSelClear()">Batal Pilihan</button>' +
+          '</div>' +
+        '</div>';
+      }
       return H.head("W09", "Ujian dan Soal", "Kelola draf, ujian mendatang, ujian aktif, dan soal pada satu tempat " + H.sample(),
         H.btn("Bank Soal", "", "A.go('/questions')") + H.btn(H.icon("plus") + " Buat Ujian Baru", "primary", "A.exNew()", true)) +
         '<div class="filters">' +
@@ -489,11 +527,13 @@
         '<select aria-label="Filter kelas" onchange="A.exFilter(\'cls\',this.value)">' + clsOpts.map(function (o) { return '<option value="' + o[0] + '"' + (exF.cls === o[0] ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + "</select>" +
         '<select aria-label="Filter status ujian" onchange="A.exFilter(\'st\',this.value)">' + stOpts.map(function (o) { return '<option value="' + o[0] + '"' + (exF.st === o[0] ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + "</select>" +
         "</div>" +
+        bulkBar +
         H.info("neutral", "Menyimpan draf atau menandai ujian <b>siap digunakan</b> tidak membuka akses siswa. Admin yang membuka akses per kelas.") +
         examsTable(mine) +
         '<div class="count">' + num(mine.length) + " ujian terdaftar (contoh)</div>";
     }
   });
+
   /* ---------- T-03: arsip & hapus permanen ujian (Guru) ---------- */
   function openClasses(e) { return Object.keys(e.acc || {}).filter(function (c) { return e.acc[c].st === "OPEN"; }); }
   function examUse(e) {
@@ -509,44 +549,140 @@
   function dropExam(id) {
     [S.exams, S.archived].forEach(function (arr) { var i = arr.findIndex(function (x) { return x.id === id; }); if (i >= 0) arr.splice(i, 1); });
   }
+
+  A.exArcMultiAsk = function () {
+    var picked = getSelectedExams();
+    if (!picked.length) { A.toast("Pilih ujian yang ingin diarsipkan terlebih dahulu."); return; }
+    var blocked = picked.filter(function (e) { return openClasses(e).length > 0; });
+    if (blocked.length > 0) {
+      var ocList = blocked.map(function (e) {
+        return "<li><b>" + esc(e.title) + "</b> (sedang berlangsung di Kelas " + esc(openClasses(e).join(", ")) + ")</li>";
+      }).join("");
+      A.modal("Pengarsipan belum bisa dilakukan",
+        "<p style='margin:0'>Sebagian atau seluruh ujian yang dipilih sedang berlangsung di kelas:</p>" +
+        "<ul style='margin:8px 0;padding-left:20px'>" + ocList + "</ul>" +
+        "<p class='meta' style='margin-bottom:0'>Ujian yang sedang berlangsung tidak boleh diarsipkan. Minta Admin menutup atau menyelesaikan akses ujian terlebih dahulu.</p>",
+        '<button class="btn" onclick="A.close()">Mengerti</button>');
+      return;
+    }
+    var toArchive = picked.filter(function (e) { return !e.archived; });
+    if (!toArchive.length) {
+      A.toast("Seluruh ujian yang dipilih sudah berada pada status diarsipkan.");
+      return;
+    }
+    var listHtml = "<ul style='margin:8px 0 12px;padding-left:20px;max-height:160px;overflow-y:auto'>" +
+      toArchive.map(function (e) { return "<li><b>" + esc(e.title) + "</b> (" + esc(inferSubject(e)) + ")</li>"; }).join("") +
+      "</ul>";
+    var title = toArchive.length === 1 ? "Arsipkan ujian?" : "Arsipkan " + toArchive.length + " ujian?";
+    A.modal(title,
+      "<p style='margin:0'>" + (toArchive.length === 1 ? "<b>" + esc(toArchive[0].title) + "</b>" : "Daftar ujian yang akan diarsipkan (" + toArchive.length + "):") + "</p>" +
+      (toArchive.length > 1 ? listHtml : "") +
+      "<p style='margin:8px 0 0'>Ujian disembunyikan dari daftar aktif Guru dan Admin serta tidak lagi ditawarkan kepada siswa. Nilai, jawaban, dan riwayat <b>tetap tersimpan</b>. Ujian dapat dilihat lewat filter <b>Diarsipkan</b>.</p>" +
+      "<p class='meta' style='margin-bottom:0'>Pengarsipan tidak menghapus data. Untuk menghapus, gunakan Hapus Permanen.</p>",
+      '<button class="btn" onclick="A.close()">Batal</button><button class="btn primary" onclick="A.exArcMultiDo()">' + (toArchive.length === 1 ? "Arsipkan Ujian" : "Konfirmasi Arsipkan (" + toArchive.length + ")") + '</button>');
+  };
+
+  A.exArcMultiDo = function () {
+    var picked = getSelectedExams().filter(function (e) { return !e.archived && !openClasses(e).length; });
+    if (!picked.length) { A.close(); return; }
+    picked.forEach(function (e) {
+      dropExam(e.id);
+      e.archived = true;
+      S.archived.push(e);
+      if (S.mon && S.mon.exam === e.id) { S.mon.exam = null; S.mon.detailStu = null; }
+      if (S.acc && S.acc.sel) delete S.acc.sel[e.id];
+      S.audit("Arsipkan ujian: " + e.title, "Exam", "Nilai dan riwayat tetap tersimpan");
+    });
+    publish();
+    var count = picked.length;
+    exSel = {};
+    A.close();
+    A.toast("SIMULASI: " + count + " ujian diarsipkan. Nilai dan riwayat tetap tersimpan.");
+    H.render();
+  };
+
   A.exArcAsk = function (id) {
-    var e = exById(id); if (!e || blockOpen(e, "Pengarsipan")) return;
-    A.modal("Arsipkan ujian?", "<p style='margin:0'><b>" + esc(e.title) + "</b></p><p style='margin:8px 0 0'>Ujian disembunyikan dari daftar aktif Guru dan Admin serta tidak lagi ditawarkan kepada siswa. Nilai, jawaban, dan riwayat <b>tetap tersimpan</b>. Ujian dapat dilihat lewat filter <b>Diarsipkan</b>.</p><p class='meta' style='margin-bottom:0'>Pengarsipan tidak menghapus data. Untuk menghapus, gunakan Hapus Permanen.</p>",
-      '<button class="btn" onclick="A.close()">Batal</button><button class="btn primary" onclick="' + call("exArc", id) + '">Arsipkan Ujian</button>');
+    exSel = {};
+    exSel[id] = true;
+    A.exArcMultiAsk();
   };
   A.exArc = function (id) {
-    var e = exById(id); if (!e || blockOpen(e, "Pengarsipan")) return;
-    dropExam(id); e.archived = true; S.archived.push(e);
-    if (S.mon && S.mon.exam === id) { S.mon.exam = null; S.mon.detailStu = null; }
-    if (S.acc && S.acc.sel) delete S.acc.sel[id];
-    publish(); S.audit("Arsipkan ujian: " + e.title, "Exam", "Nilai dan riwayat tetap tersimpan");
-    A.close(); A.toast("SIMULASI: ujian diarsipkan. Nilai dan riwayat tetap tersimpan."); H.render();
+    exSel = {};
+    exSel[id] = true;
+    A.exArcMultiDo();
   };
-  A.exDelAsk = function (id) {
-    var e = exById(id); if (!e || blockOpen(e, "Penghapusan permanen")) return;
-    var u = examUse(e);
-    A.modal("Hapus ujian secara permanen?",
-      "<p style='margin:0'><b>" + esc(e.title) + "</b></p><p style='margin:10px 0 4px'>Yang akan ikut terhapus secara permanen:</p><ul style='margin:0 0 10px;padding-left:20px'>" +
-      "<li>Naskah soal, kunci jawaban, dan pengaturan ujian</li><li>Pengaturan akses untuk <b class='num'>" + u.cls + "</b> kelas</li>" +
-      "<li>Percobaan siswa (<b class='num'>" + u.att + "</b> tercatat) beserta jawaban dan nilainya</li><li>Izin remedial untuk ujian ini (<b class='num'>" + u.grants + "</b> tercatat)</li></ul>" +
+
+  A.exDelMultiAsk = function () {
+    var picked = getSelectedExams();
+    if (!picked.length) { A.toast("Pilih ujian yang ingin dihapus permanen terlebih dahulu."); return; }
+    var blocked = picked.filter(function (e) { return openClasses(e).length > 0; });
+    if (blocked.length > 0) {
+      var ocList = blocked.map(function (e) {
+        return "<li><b>" + esc(e.title) + "</b> (sedang berlangsung di Kelas " + esc(openClasses(e).join(", ")) + ")</li>";
+      }).join("");
+      A.modal("Penghapusan permanen belum bisa dilakukan",
+        "<p style='margin:0'>Sebagian atau seluruh ujian yang dipilih sedang berlangsung di kelas:</p>" +
+        "<ul style='margin:8px 0;padding-left:20px'>" + ocList + "</ul>" +
+        "<p class='meta' style='margin-bottom:0'>Ujian yang sedang berlangsung tidak boleh dihapus. Minta Admin menutup atau menyelesaikan akses ujian terlebih dahulu.</p>",
+        '<button class="btn" onclick="A.close()">Mengerti</button>');
+      return;
+    }
+    var totalAtt = 0, totalClasses = 0, totalGrants = 0;
+    picked.forEach(function (e) {
+      var u = examUse(e);
+      totalAtt += u.att;
+      totalClasses += u.cls;
+      totalGrants += u.grants;
+    });
+    var listHtml = "<ul style='margin:8px 0 10px;padding-left:20px;max-height:140px;overflow-y:auto'>" +
+      picked.map(function (e) { return "<li><b>" + esc(e.title) + "</b> (" + esc(inferSubject(e)) + ")</li>"; }).join("") +
+      "</ul>";
+    var title = picked.length === 1 ? "Hapus ujian secara permanen?" : "Hapus " + picked.length + " ujian secara permanen?";
+    A.modal(title,
+      (picked.length === 1 ? "<p style='margin:0'><b>" + esc(picked[0].title) + "</b></p>" : "<p style='margin:0'>Daftar ujian yang akan dihapus permanen (" + picked.length + "):</p>" + listHtml) +
+      "<p style='margin:10px 0 4px'>Yang akan ikut terhapus secara permanen:</p><ul style='margin:0 0 10px;padding-left:20px'>" +
+      "<li>Naskah soal, kunci jawaban, dan pengaturan ujian</li><li>Pengaturan akses untuk <b class='num'>" + totalClasses + "</b> kelas</li>" +
+      "<li>Percobaan siswa (<b class='num'>" + totalAtt + "</b> tercatat) beserta jawaban dan nilainya</li><li>Izin remedial untuk ujian ini (<b class='num'>" + totalGrants + "</b> izin tercatat)</li></ul>" +
       "<p class='meta' style='margin-bottom:0'>Catatan audit tetap disimpan. Tindakan ini tidak dapat dibatalkan. Untuk hanya menyembunyikan ujian dengan nilai tetap tersimpan, gunakan <b>Arsipkan</b>.</p>",
-      '<button class="btn" onclick="A.close()">Batal</button><button class="btn danger" onclick="' + call("exDel", id) + '">Hapus Permanen</button>');
+      '<button class="btn" onclick="A.close()">Batal</button><button class="btn danger" onclick="A.exDelMultiDo()">' + (picked.length === 1 ? "Hapus Permanen" : "Konfirmasi Hapus Permanen (" + picked.length + ")") + '</button>');
+  };
+
+  A.exDelMultiDo = function () {
+    var picked = getSelectedExams().filter(function (e) { return !openClasses(e).length; });
+    if (!picked.length) { A.close(); return; }
+    var count = picked.length;
+    picked.forEach(function (e) {
+      var u = examUse(e);
+      dropExam(e.id);
+      Sim.deleteExamAttempts(e.id);
+      Object.keys(PART).forEach(function (k) { if (k.split("|")[0] === e.id) delete PART[k]; });
+      Object.keys(S.pub || {}).forEach(function (k) { if (k.split("|")[0] === e.id) delete S.pub[k]; });
+      Object.keys(S.stuDetails || {}).forEach(function (k) { if (k.split("|")[0] === e.id) delete S.stuDetails[k]; });
+      S.grants = S.grants.filter(function (g) { return g.e !== e.title; });
+      if (S.grading) S.grading.items = S.grading.items.filter(function (x) { return x.examId !== e.id; });
+      if (S.mon && S.mon.exam === e.id) { S.mon.exam = null; S.mon.detailStu = null; }
+      if (S.acc && S.acc.sel) delete S.acc.sel[e.id];
+      S.audit("Hapus permanen ujian: " + e.title, "Exam", "Ikut terhapus: " + u.att + " percobaan siswa, " + u.grants + " izin remedial");
+    });
+    if (S.fixGrading) S.fixGrading();
+    publish();
+    exSel = {};
+    A.close();
+    A.toast("SIMULASI: " + count + " ujian dan data terkaitnya dihapus permanen.");
+    H.render();
+  };
+
+  A.exDelAsk = function (id) {
+    exSel = {};
+    exSel[id] = true;
+    A.exDelMultiAsk();
   };
   A.exDel = function (id) {
-    var e = exById(id); if (!e || blockOpen(e, "Penghapusan permanen")) return;
-    var u = examUse(e);
-    dropExam(id); Sim.deleteExamAttempts(id);
-    Object.keys(PART).forEach(function (k) { if (k.split("|")[0] === id) delete PART[k]; });
-    Object.keys(S.pub || {}).forEach(function (k) { if (k.split("|")[0] === id) delete S.pub[k]; });
-    Object.keys(S.stuDetails || {}).forEach(function (k) { if (k.split("|")[0] === id) delete S.stuDetails[k]; });
-    S.grants = S.grants.filter(function (g) { return g.e !== e.title; });
-    if (S.grading) S.grading.items = S.grading.items.filter(function (x) { return x.examId !== id; });
-    if (S.fixGrading) S.fixGrading();
-    if (S.mon && S.mon.exam === id) { S.mon.exam = null; S.mon.detailStu = null; }
-    if (S.acc && S.acc.sel) delete S.acc.sel[id];
-    publish(); S.audit("Hapus permanen ujian: " + e.title, "Exam", "Ikut terhapus: " + u.att + " percobaan siswa, " + u.grants + " izin remedial");
-    A.close(); A.toast("SIMULASI: ujian dan data terkaitnya dihapus permanen."); H.render();
+    exSel = {};
+    exSel[id] = true;
+    A.exDelMultiDo();
   };
+
   /* ---------- Pembuat ujian ---------- */
   function blankDraft() { return { id: null, title: "", classes: [], qs: [], settings: { shuffleQ: false, shuffleOpt: false } }; }
   function newQ(t) {

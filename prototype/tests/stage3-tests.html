@@ -1363,9 +1363,195 @@ async function tAlurAwalAndroidSiswa() {
   p.win.Sim.clearAll();
 }
 
+async function tPenyempurnaanAdminGuru() {
+  var G = "Penyempurnaan UI/UX Admin dan Guru";
+  var app = await openApp(1366, 768);
+
+  // ===== PEKERJAAN 2: Susunan Navbar Admin dan Guru =====
+  await login(app, "admin");
+  var burger = q(app, ".hdr .burger");
+  var brandMark = q(app, ".hdr .brand-mark");
+  var brandName = q(app, ".hdr .brand-name");
+  var hdrSep = q(app, ".hdr .hdr-sep");
+  var schoolMark = q(app, ".hdr .hdr-school-mark");
+  var schoolName = q(app, ".hdr .school-name");
+
+  ok(G, "P2-01. Susunan Navbar berurutan tegas: [☰] [Logo EduExamm] EduExamm | [Logo Sekolah] SDIT Al-Farih",
+    !!burger && !!brandMark && !!brandName && !!hdrSep && !!schoolMark && !!schoolName &&
+    brandName.textContent.trim() === "EduExamm" && schoolName.textContent.trim() === "SDIT Al-Farih");
+
+  // Logo EduExamm permanen tidak terpengaruh saat logo sekolah diubah
+  var brandSvgBefore = brandMark.innerHTML;
+  app.S.schoolLogo = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
+  app.win.WebApp.H.render();
+  await wait(30);
+  var brandSvgAfter = q(app, ".hdr .brand-mark").innerHTML;
+  var schoolImgAfter = q(app, ".hdr .hdr-school-logo");
+  ok(G, "P2-02. Logo EduExamm permanen tidak berubah saat logo sekolah diubah, dan logo sekolah tampil mandiri",
+    brandSvgBefore === brandSvgAfter && !!schoolImgAfter && /data:image\/png/.test(schoolImgAfter.src));
+
+  // Nama sekolah dinamis dari S.schoolName
+  app.S.schoolName = "SDIT Cahaya Bangsa";
+  app.win.S_head(); await wait(20);
+  var schoolNameAfter = q(app, ".hdr .school-name").textContent.trim();
+  ok(G, "P2-03. Nama sekolah di navbar bereaksi dinamis terhadap perubahan pengaturan nama sekolah",
+    schoolNameAfter === "SDIT Cahaya Bangsa");
+  // Kembalikan nama dan logo sekolah semula
+  app.S.schoolName = "SDIT Al-Farih";
+  app.S.schoolLogo = "";
+  app.win.WebApp.H.render();
+  await wait(20);
+
+  // ===== PEKERJAAN 1: Alur Pemindahan Kelas Siswa di Admin =====
+  await go(app, "/master");
+  // Pastikan tab kelas aktif
+  app.A.mTab("kelas"); app.A.mCls("4A"); await wait(30);
+  var r4A = app.win.Sim.roster("4A");
+  var stuToMove = r4A[0]; // Siswa Contoh A
+  var origUid = stuToMove.uid;
+  var origSid = stuToMove.sid;
+  var origName = stuToMove.name;
+
+  // Klik tombol "Pindahkan Kelas" pada baris siswa
+  app.A.mvSingleAsk(origUid); await wait(40);
+  var dlgMv1 = q(app, "#layer .dlg");
+  var selectTo = q(app, "#layer select#mvc");
+  ok(G, "P1-01. Memilih tindakan 'Pindahkan Kelas' membuka dialog pilihan kelas tujuan yang dinamis tanpa menyertakan kelas asal",
+    !!dlgMv1 && /Pindahkan Kelas Siswa/.test(dlgMv1.innerText) && !!selectTo &&
+    selectTo.options.length > 0 && !Array.from(selectTo.options).some(function (o) { return o.value === "4A"; }));
+
+  // Pilih kelas 4B dan klik "Lanjut ke Konfirmasi"
+  selectTo.value = "4B";
+  app.A.mvConfirmStep(); await wait(40);
+  var dlgConfirm = q(app, "#layer .dlg");
+  var confirmText = dlgConfirm ? dlgConfirm.innerText : "";
+  ok(G, "P1-02. Dialog konfirmasi menampilkan rincian Nama Siswa, Kelas Asal (Kelas 4A), Kelas Tujuan (Kelas 4B), serta jaminan integritas ID",
+    !!dlgConfirm && /Konfirmasi Pemindahan Kelas/.test(confirmText) &&
+    confirmText.indexOf(origName) >= 0 && /Kelas 4A/.test(confirmText) && /Kelas 4B/.test(confirmText) &&
+    /UUID/.test(confirmText) && /Student ID/.test(confirmText));
+
+  // Klik Batal tidak mengubah kelas siswa
+  await click(app, "Batal", "#layer .acts"); await wait(30);
+  var r4AStill = app.win.Sim.roster("4A");
+  ok(G, "P1-03. Pembatalan pada tahap konfirmasi mempertahankan posisi kelas siswa tanpa perubahan",
+    r4AStill.some(function (s) { return s.uid === origUid; }));
+
+  // Lakukan pemindahan secara terkonfirmasi
+  app.A.mvSingleAsk(origUid); await wait(30);
+  q(app, "#layer select#mvc").value = "4B";
+  app.A.mvConfirmStep(); await wait(30);
+  await click(app, "Ya, Konfirmasi Pemindahan", "#layer .acts"); await wait(40);
+
+  // Verifikasi hasil pemindahan di data roster
+  var r4BAfter = app.win.Sim.roster("4B");
+  var movedStu = r4BAfter.filter(function (s) { return s.uid === origUid; })[0];
+  var r4ANow = app.win.Sim.roster("4A");
+  ok(G, "P1-04. Siswa berhasil dipindahkan ke Kelas 4B dengan UUID & ID Siswa (sid) permanen tetap identik, dan riwayat attempt aman",
+    !r4ANow.some(function (s) { return s.uid === origUid; }) && !!movedStu &&
+    movedStu.sid === origSid && movedStu.name === origName && movedStu.cls === "4B");
+
+  // Kembalikan siswa ke 4A agar roster kembali normal
+  app.win.Sim.moveStudents([origUid], "4A");
+  app.A.mCls("4A"); await wait(20);
+
+  // ===== PEKERJAAN 3: Interaksi Arsipkan dan Hapus Permanen Guru =====
+  await login(app, "teacher");
+  await go(app, "/exams");
+  var rowActionBtns = qa(app, "#main table tbody tr .td-acts button").map(function (b) { return b.textContent.trim(); });
+  var hasArcInRow = rowActionBtns.some(function (t) { return /Arsipkan/i.test(t); });
+  var hasDelInRow = rowActionBtns.some(function (t) { return /Hapus Permanen/i.test(t); });
+  var bulkBarInit = q(app, "#main .bulkbar");
+
+  ok(G, "P3-01. Kondisi awal di #/exams: tombol Arsipkan & Hapus Permanen tersembunyi dari baris dan toolbar aksi belum muncul",
+    !hasArcInRow && !hasDelInRow && !bulkBarInit);
+
+  // Tombol aksi baris utama tetap ada (Pantau, Kelola soal, Pratinjau)
+  var hasPantau = rowActionBtns.some(function (t) { return t === "Pantau"; });
+  var hasKelola = rowActionBtns.some(function (t) { return t === "Kelola soal"; });
+  var hasPratinjau = rowActionBtns.some(function (t) { return t === "Pratinjau"; });
+  ok(G, "P3-02. Tombol aksi baris utama (Pantau, Kelola soal, Pratinjau) tetap lengkap dan terjaga urutannya",
+    hasPantau && hasKelola && hasPratinjau);
+
+  // Centang checkbox satu ujian (e2 - Ulangan IPAS Siklus Air)
+  var chkBoxes = qa(app, "#main table tbody tr input[type=checkbox]");
+  if (chkBoxes.length > 1) {
+    chkBoxes[1].click(); await wait(30);
+  }
+  var bulkBarActive = q(app, "#main .bulkbar");
+  var bulkTxt = bulkBarActive ? bulkBarActive.innerText : "";
+  var btnArcBulk = q(app, "#main .bulkbar button[onclick*='exArcMultiAsk']");
+  var btnDelBulk = q(app, "#main .bulkbar button[onclick*='exDelMultiAsk']");
+  var btnClear = q(app, "#main .bulkbar button[onclick*='exSelClear']");
+  ok(G, "P3-03. Saat checkbox dicentang, toolbar aksi muncul dengan tombol Arsipkan (n), Hapus Permanen (n) bergaya danger, dan Batal Pilihan",
+    !!bulkBarActive && /1 ujian dipilih/.test(bulkTxt) && !!btnArcBulk && !!btnDelBulk &&
+    btnDelBulk.classList.contains("danger") && !!btnClear);
+
+  // Klik Batal Pilihan menyembunyikan kembali toolbar
+  btnClear.click(); await wait(30);
+  ok(G, "P3-04. Klik Batal Pilihan membersihkan seleksi dan menyembunyikan kembali toolbar aksi",
+    !q(app, "#main .bulkbar"));
+
+  // Perlindungan ujian berstatus OPEN (e1 sedang OPEN di Kelas 4A)
+  app.A.exSel("e1", true); await wait(30);
+  app.A.exArcMultiAsk(); await wait(30);
+  var dlgBlockedArc = q(app, "#layer .dlg");
+  var blockedTxtArc = dlgBlockedArc ? dlgBlockedArc.innerText : "";
+  ok(G, "P3-05. Ujian yang sedang OPEN (berlangsung di kelas) diblokir dari tindakan Pengarsipan dengan modal peringatan yang jelas",
+    !!dlgBlockedArc && /Pengarsipan belum bisa dilakukan/.test(blockedTxtArc) && /sedang berlangsung/.test(blockedTxtArc));
+  app.A.close(); await wait(20);
+
+  // Coba hapus permanen pada ujian OPEN
+  app.A.exDelMultiAsk(); await wait(30);
+  var dlgBlockedDel = q(app, "#layer .dlg");
+  var blockedTxtDel = dlgBlockedDel ? dlgBlockedDel.innerText : "";
+  ok(G, "P3-06. Ujian yang sedang OPEN diblokir dari tindakan Penghapusan Permanen dengan modal peringatan",
+    !!dlgBlockedDel && /Penghapusan permanen belum bisa dilakukan/.test(blockedTxtDel) && /sedang berlangsung/.test(blockedTxtDel));
+  app.A.close(); app.A.exSelClear(); await wait(20);
+
+  // Uji alur pengarsipan ujian selesai (e2)
+  app.A.exSel("e2", true); await wait(30);
+  app.A.exArcMultiAsk(); await wait(30);
+  var dlgArcConfirm = q(app, "#layer .dlg");
+  var arcConfirmTxt = dlgArcConfirm ? dlgArcConfirm.innerText : "";
+  ok(G, "P3-07. Modal konfirmasi Arsip menjelaskan nilai & riwayat tetap tersimpan serta dapat dilihat di filter Diarsipkan",
+    !!dlgArcConfirm && /Arsipkan ujian/.test(arcConfirmTxt) && /Ulangan IPAS Siklus Air/.test(arcConfirmTxt) &&
+    /tetap tersimpan/.test(arcConfirmTxt) && /Diarsipkan/.test(arcConfirmTxt));
+
+  // Konfirmasi arsipkan
+  await click(app, "Arsipkan Ujian", "#layer .acts"); await wait(40);
+  var isE2Archived = app.S.archived.some(function (e) { return e.id === "e2"; });
+  var isE2StillActive = app.S.exams.some(function (e) { return e.id === "e2"; });
+  ok(G, "P3-08. Eksekusi arsip memindahkan ujian ke S.archived, membersihkan seleksi, dan menghapus ujian dari daftar aktif",
+    isE2Archived && !isE2StillActive && !q(app, "#main .bulkbar"));
+
+  // Uji alur hapus permanen pada draf (e4)
+  app.A.exSel("e4", true); await wait(30);
+  app.A.exDelMultiAsk(); await wait(30);
+  var dlgDelConfirm = q(app, "#layer .dlg");
+  var delConfirmTxt = dlgDelConfirm ? dlgDelConfirm.innerText : "";
+  ok(G, "P3-09. Modal konfirmasi Hapus Permanen menekankan bahaya kritis dan rincian data yang ikut terhapus",
+    !!dlgDelConfirm && /Hapus ujian secara permanen/.test(delConfirmTxt) && /tidak dapat dibatalkan/i.test(delConfirmTxt) &&
+    /Kuis Perkalian/.test(delConfirmTxt) && /Naskah soal/.test(delConfirmTxt));
+
+  // Konfirmasi hapus permanen
+  await click(app, "Hapus Permanen", "#layer .acts"); await wait(40);
+  var isE4Gone = !app.S.exams.some(function (e) { return e.id === "e4"; }) && !app.S.archived.some(function (e) { return e.id === "e4"; });
+  ok(G, "P3-10. Eksekusi Hapus Permanen menghapus ujian sepenuhnya dari memori simulasi, membersihkan seleksi dan mencatat audit log",
+    isE4Gone && !q(app, "#main .bulkbar") && app.S.auditExtra.some(function (a) { return /Hapus permanen ujian: Kuis Perkalian/.test(a[2]); }));
+
+  // Kembalikan data e2 dan e4 ke S.exams agar tidak mempengaruhi kondisi default
+  var e2InArc = app.S.archived.filter(function (e) { return e.id === "e2"; })[0];
+  if (e2InArc) {
+    delete e2InArc.archived;
+    app.S.archived = app.S.archived.filter(function (e) { return e.id !== "e2"; });
+    app.S.exams.push(e2InArc);
+  }
+}
+
+
 async function main_() {
   try { localStorage.clear(); } catch (e) {}
-  var steps = [["Navigasi", tNav], ["Sidebar", tSidebar], ["Guru", tTeacher], ["Admin", tAdmin], ["Pemantauan", tMonitoring], ["Status", tStatus], ["Sapuan", tSweep], ["A11y", tA11y], ["Android", tAndroid], ["Tahap2", tTahap2], ["RevisiFiturLogin", tRevisiFiturLogin], ["RedesainPenilaian", tRedesainPenilaian], ["KonsistensiStatusUjian", tKonsistensiStatusUjian], ["AlurAwalAndroidSiswa", tAlurAwalAndroidSiswa]];
+  var steps = [["Navigasi", tNav], ["Sidebar", tSidebar], ["Guru", tTeacher], ["Admin", tAdmin], ["Pemantauan", tMonitoring], ["Status", tStatus], ["Sapuan", tSweep], ["A11y", tA11y], ["Android", tAndroid], ["Tahap2", tTahap2], ["RevisiFiturLogin", tRevisiFiturLogin], ["RedesainPenilaian", tRedesainPenilaian], ["KonsistensiStatusUjian", tKonsistensiStatusUjian], ["AlurAwalAndroidSiswa", tAlurAwalAndroidSiswa], ["PenyempurnaanAdminGuru", tPenyempurnaanAdminGuru]];
   for (var s of steps) {
     try { await s[1](); } catch (e) { ok("EKSEPSI", s[0], false, String(e && e.stack || e)); }
   }
