@@ -323,7 +323,7 @@ Aturan tampilan yang tetap: nilai sementara dan nilai akhir tidak pernah memakai
 | Loading hasil | Skeleton. |
 | Error muat hasil | "Hasil belum bisa dimuat. Pengirimanmu tetap aman." `[Coba Lagi]`. |
 | Offline | Konfirmasi tetap tampil bila sudah diterima. Hasil menunggu koneksi. |
-| Pesan terlambat | Jika jawaban diterima setelah akses ditutup: "Jawabanmu diterima setelah akses ditutup. Guru dan Admin akan memeriksanya." Tanpa menjanjikan nilai. |
+| Pesan terlambat | Jika jawaban diterima setelah akses ditutup: "Jawabanmu diterima setelah akses ditutup. Jawaban yang memerlukan pemeriksaan manual akan diperiksa oleh Guru." Tanpa menjanjikan nilai. |
 
 ## A11 — Sesi Ditutup
 

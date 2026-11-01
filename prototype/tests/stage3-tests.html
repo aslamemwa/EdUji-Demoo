@@ -60,7 +60,7 @@ async function click(app, txt, scope) {
 }
 function typeInto(el, v) { if (!el) return; if (el.isContentEditable) { el.innerHTML = v; el.dispatchEvent(new el.ownerDocument.defaultView.Event("input", { bubbles: true })); return; } el.value = v; el.dispatchEvent(new el.ownerDocument.defaultView.Event("input", { bubbles: true })); }
 function deniedShown(app) { return /tidak punya izin/i.test(main(app)); }
-var ROUTES = ["/change-password", "/dashboard", "/questions", "/questions/new", "/questions/preview", "/exams", "/exams/new", "/exams/access", "/monitoring", "/results", "/results/detail", "/grading", "/exceptions", "/publication", "/remedial", "/remedial/new", "/master", "/settings", "/audit", "/notifications", "/account", "/states"];
+var ROUTES = ["/change-password", "/dashboard", "/questions", "/questions/new", "/questions/preview", "/exams", "/exams/new", "/exams/access", "/monitoring", "/results", "/results/detail", "/grading", "/publication", "/remedial", "/remedial/new", "/master", "/settings", "/audit", "/notifications", "/account", "/states"];
 
 /* ---------------- M1: navigasi dan peran ---------------- */
 async function tNav() {
@@ -302,7 +302,7 @@ async function tMonitoring() {
   ok(G, "Judul menu mengikuti peran (Guru: Hasil dan Penilaian)", /Hasil dan Penilaian/.test(q(t, "#main h1").textContent) && /Pemantauan dan Hasil Ujian/.test((function () { return q(a, "#main") ? "Pemantauan dan Hasil Ujian" : ""; })()));
   await click(t, "Nilai dan hasil", ".tabs");
   ok(G, "Hasil kelas 5A: ada baris Belum final untuk jawaban menunggu pemeriksaan", /Belum final/.test(main(t)) && /Menunggu pemeriksaan/.test(main(t)));
-  ok(G, "Guru di #/monitoring: tombol Publikasi hasil & Unduh rekap nilai (Excel) tersedia di area atas tabel hasil, toolbar hanya Izin remedial & Pengecualian terlambat", !!btnByText(t, "Publikasi hasil") && !!btnByText(t, "Unduh rekap nilai (Excel)") && !btnByText(t, "Ekspor Excel") && !btnByText(t, "Unduh Rincian Jawaban") && !!btnByText(t, "Izin remedial") && !!btnByText(t, "Pengecualian terlambat"));
+  ok(G, "Guru di #/monitoring: tombol Publikasi hasil & Unduh rekap nilai (Excel) tersedia di area atas tabel hasil, toolbar hanya Izin remedial & bebas Pengecualian terlambat (D-63)", !!btnByText(t, "Publikasi hasil") && !!btnByText(t, "Unduh rekap nilai (Excel)") && !btnByText(t, "Ekspor Excel") && !btnByText(t, "Unduh Rincian Jawaban") && !!btnByText(t, "Izin remedial") && !btnByText(t, "Pengecualian terlambat"));
   await click(t, "Detail", "#main table");
   ok(G, "Guru di Panel Detail Siswa: tombol Benar & Salah tersedia langsung di bawah jawaban tanpa input angka / tombol Simpan nilai", !!q(t, "#stuDetailOverlay") && !!q(t, "#stuDetailOverlay .stu-btn-correct") && !!q(t, "#stuDetailOverlay .stu-btn-wrong") && !q(t, "#stuDetailOverlay input[type=number]") && !btnByText(t, "Simpan pemeriksaan", "#stuDetailOverlay") && !btnByText(t, "Simpan nilai", "#stuDetailOverlay"));
   await click(t, "Tutup", "#stuDetailOverlay");
@@ -370,7 +370,7 @@ async function tSweep() {
   var tc = await openApp(1366, 768); await login(tc, "teacher"); await go(tc, "/notifications");
   var tAdmin = main(ad), tTeach = main(tc);
   ok("J Notifikasi", "Notifikasi memuat jenis, waktu, konteks, dan tombol detail", /Jawaban dikirim|Pengecualian|Keamanan|Akses ujian/.test(tAdmin + tTeach) && /Hari ini|Kemarin/.test(tAdmin + tTeach) && !!btnByText(tc, "Buka detail"));
-  ok("J Notifikasi", "Isi notifikasi berbeda per peran", tAdmin !== tTeach && /pengecualian/i.test(tAdmin) && /menunggu pemeriksaan/i.test(tTeach));
+  ok("J Notifikasi", "Isi notifikasi berbeda per peran", tAdmin !== tTeach && (/terlambat/i.test(tAdmin) || /keamanan/i.test(tAdmin)) && /menunggu pemeriksaan/i.test(tTeach));
   ok("J Notifikasi", "Ditandai sebagai simulasi/data contoh, tanpa klaim polling server", /simulasi/i.test(tTeach) && /belum melakukan polling/i.test(tTeach));
   var bell = tc.S.notifs.filter(function (x) { return x.roles.indexOf("teacher") >= 0 && !x.read; }).length;
   ok("J Notifikasi", "Lencana notifikasi sesuai jumlah belum dibaca", (q(tc, ".side a[href='#/notifications'] .nav-count") || {}).textContent == bell, "bell=" + bell);
@@ -395,7 +395,7 @@ async function tA11y() {
     var d = await openApp(vp[0], vp[1]);
     for (var role of ["admin", "teacher"]) {
       await login(d, role);
-      for (var r of ["/dashboard", "/exams/access", "/exams", "/exams/new", "/monitoring", "/notifications", "/master", "/settings", "/publication", "/results", "/exceptions", "/remedial", "/audit"]) {
+      for (var r of ["/dashboard", "/exams/access", "/exams", "/exams/new", "/monitoring", "/notifications", "/master", "/settings", "/publication", "/results", "/remedial", "/audit"]) {
         d.A.go(r); await wait(30);
         var mn = q(d, "#main"); if (mn.scrollWidth > mn.clientWidth + 1 || d.doc.documentElement.scrollWidth > vp[0]) o2.push(vp[0] + "px:" + role + r);
         if (r === "/dashboard" && d.A.openAllAcc) {
@@ -731,9 +731,12 @@ async function tRevisiFiturLogin() {
   await click(app, "Kelas 4A", ".chips");
   var taAccBtns = qa(app, "#main button").map(function (b) { return b.textContent.trim(); });
   ok(G, "Admin di #/exams/access: tombol 'Ganti Kelas' tidak ditampilkan", !taAccBtns.some(function (t) { return /Ganti Kelas/i.test(t); }));
+  // D-63: Rute /exceptions tidak lagi merender W16 dan dialihkan ke Dashboard
   await go(app, "/exceptions");
-  var excAdmTxt = main(app);
-  ok(G, "W16 Admin: mode pemantauan saja (tidak ada tombol Putuskan Pengecualian)", !btnByText(app, "Putuskan Pengecualian") && /mode pemantauan/i.test(excAdmTxt));
+  var curR = (app.win.location.hash || "").replace(/^#/, "");
+  ok(G, "Rute /exceptions tidak lagi merender W16 dan dialihkan ke Dashboard (D-63)", curR === "/dashboard" || /Dashboard/i.test(main(app)));
+  var admActs = qa(app, "#main button").map(function (b) { return b.textContent.trim(); });
+  ok(G, "Admin tidak memiliki tombol atau wewenang persetujuan nilai akademik", !admActs.some(function (t) { return /Putuskan Pengecualian|Setujui Jawaban/i.test(t); }));
 
   // Uji Guru:
   await login(app, "teacher");
@@ -742,10 +745,24 @@ async function tRevisiFiturLogin() {
   var tgBtns = qa(app, "#main button").map(function (b) { return b.textContent.trim(); });
   ok(G, "Guru di #/monitoring: tombol 'Ganti Kelas' tidak ditampilkan", !tgBtns.some(function (t) { return /Ganti Kelas/.test(t); }));
 
-  // 3. Kewenangan Pengecualian Terlambat & Izin Remedial penuh pada Guru
-  await go(app, "/exceptions");
-  var excTxt = main(app);
-  ok(G, "W16 Pengecualian: kewenangan penuh Guru tanpa persetujuan Admin", /kewenangan penuh Guru/i.test(excTxt) && !!btnByText(app, "Putuskan Pengecualian"));
+  // D-63: Jawaban terlambat langsung masuk antrean pemeriksaan normal Guru (tanpa alur tiket pengecualian)
+  app.win.A.monGo("5A", "e2", "submitted");
+  await wait(40);
+  var monLateBadge = qa(app, "#main .st").some(function (el) { return /Terlambat/i.test(el.textContent); }) || /Terlambat/i.test(main(app));
+  var hasExceptionsBtn = qa(app, "#main button").some(function (b) { return /Pengecualian/i.test(b.textContent); });
+  ok(G, "Monitoring: Jawaban terlambat ditandai badge LATE dan bebas tombol ke /exceptions", monLateBadge && !hasExceptionsBtn);
+
+  // Guru memeriksa jawaban LATE langsung di #/grading dan menyimpan nilai tanpa approval Admin
+  await go(app, "/grading");
+  app.win.A.openGradeItem("g5");
+  await wait(40);
+  var gradTxt = main(app);
+  var lateBanner = /Jawaban diterima setelah akses ditutup/i.test(gradTxt) || /LATE/i.test(gradTxt);
+  app.win.A.gQuickScore(10, true);
+  await wait(40);
+  var g5Item = (app.win.S_get ? app.win.S_get() : app.win.WebApp.S_get()).grading.items.filter(function (it) { return it.id === "g5"; })[0];
+  var scoreSaved = g5Item && g5Item.status === "DONE" && g5Item.score === 10;
+  ok(G, "Guru memeriksa dan menyimpan nilai jawaban LATE secara langsung tanpa approval Admin (D-63)", lateBanner && scoreSaved);
 
   await go(app, "/remedial");
   var remTxt = main(app);

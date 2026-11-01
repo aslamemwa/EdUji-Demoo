@@ -253,7 +253,7 @@
     wf: "W14", title: "Detail Jawaban",
     render: R(function (S, H) {
       syncGradingToPart();
-      var x = S.exceptions[0], tch = S.role === "teacher";
+      var tch = S.role === "teacher";
       var curStudent = S.grading.detailStudent || "Siswa Contoh D";
       var stuItems = S.grading.items.filter(function (it) { return it.student === curStudent; });
       if (!stuItems.length) {
@@ -267,7 +267,8 @@
       var jsItem = stuItems.filter(function (it) { return it.qType === "js"; })[0];
       var esItem = stuItems.filter(function (it) { return it.qType === "es"; })[0];
 
-      var act = x.st === "LATE_NEEDS_EXCEPTION" ? (tch ? H.btn("Putuskan Pengecualian", "warn", "A.excDecide('x1')", true) : '<span class="meta">Pengecualian terlambat ditangani oleh Guru.</span>') : H.B.exc(x.st);
+      var isLate = curStudent === "Siswa Contoh D" || stuItems.some(function (it) { return it.late; });
+      var act = isLate ? H.B.late() + ' <span class="meta" style="margin-left:8px">Diterima server setelah akses ditutup (14.20 WITA). Diskresi penilaian Guru.</span>' : '<span class="meta">Diterima tepat waktu</span>';
       var stuChips = ["Siswa Contoh D", "Siswa Contoh G", "Siswa Contoh H"].map(function (sn) {
         var p = S.grading.items.filter(function (i) { return i.student === sn && i.status === "NEEDS_REVIEW"; }).length;
         return '<button type="button" class="' + (curStudent === sn ? "on" : "") + '" onclick="A.openDetailStudent(\'' + sn + '\')">' + sn + " (" + (p > 0 ? p + " perlu diperiksa" : "Selesai dinilai") + ")</button>";
@@ -333,7 +334,7 @@
           '<div class="detail-sec-card">' +
             '<div class="detail-sec-head"><div><h2>C. Uraian / Esai — Diperiksa Manual oleh Guru</h2><p class="meta" style="margin:2px 0 0">Jawaban esai dibaca utuh dan dinilai langsung oleh Guru (tidak menggunakan AI). Jawaban yang belum dinilai tidak dihitung sebagai nilai 0.</p></div>' + (esItem.status === "DONE" ? H.B.review("DONE") : H.B.review("NEEDS_REVIEW", "1")) + '</div>' +
             '<div class="essay-detail-box">' +
-              '<div class="row" style="justify-content:space-between;margin-bottom:6px"><b>Soal ' + esItem.qNo + ' · Uraian / Esai (Nilai maksimum: <span class="num">' + esItem.max + '</span> poin)</b>' + (esItem.late ? H.B.exc("LATE_NEEDS_EXCEPTION") : '<span class="meta">Diterima tepat waktu</span>') + '</div>' +
+              '<div class="row" style="justify-content:space-between;margin-bottom:6px"><b>Soal ' + esItem.qNo + ' · Uraian / Esai (Nilai maksimum: <span class="num">' + esItem.max + '</span> poin)</b>' + (esItem.late ? H.B.late() : '<span class="meta">Diterima tepat waktu</span>') + '</div>' +
               '<p style="margin:0 0 10px;font-size:14.5px;color:var(--slate-900)">' + H.esc(esItem.prompt) + '</p>' +
               '<div class="student-answer-box"><div class="ans-lbl">Jawaban Esai Siswa (' + H.esc(curStudent) + '):</div><div class="ans-text">' + H.esc(esItem.answer) + '</div></div>' +
               '<div class="row" style="justify-content:space-between;margin-top:12px;gap:12px;flex-wrap:wrap">' +
@@ -494,13 +495,13 @@
         ? (
           '<div class="compare-grid">' +
             '<div class="compare-box student-side"><div class="ans-lbl">Jawaban Isian Singkat Siswa (' + H.esc(q.student) + ')</div><div class="ans-text is-short">“' + H.esc(q.answer) + '”</div></div>' +
-            '<div class="compare-box key-side"><div class="ans-lbl">Kunci Jawaban Guru</div><div class="ans-text is-short">“' + H.esc(q.key) + '”</div></div>' +
+            '<div class="compare-box key-side"><div class="ans-lbl">Kunci Jawaban Guru (Alternatif D-64)</div><div class="ans-text is-short">“' + H.esc(q.keys && q.keys.length ? q.keys.join(' / ') : q.key) + '”</div></div>' +
           '</div>' +
           '<div class="note tone-neutral" style="margin-top:10px"><b>Mengapa jawaban ini perlu diperiksa?</b> ' + H.esc(q.normNote) + '</div>'
         )
         : (
           '<div class="student-answer-box">' +
-            '<div class="row" style="justify-content:space-between;margin-bottom:6px"><span class="ans-lbl">Jawaban Uraian / Esai Siswa (' + H.esc(q.student) + ')</span>' + (q.late ? H.B.exc("LATE_NEEDS_EXCEPTION") : '<span class="meta">Diterima tepat waktu</span>') + '</div>' +
+            '<div class="row" style="justify-content:space-between;margin-bottom:6px"><span class="ans-lbl">Jawaban Uraian / Esai Siswa (' + H.esc(q.student) + ')</span>' + (q.late ? H.B.late() : '<span class="meta">Diterima tepat waktu</span>') + '</div>' +
             '<div class="ans-text">' + H.esc(q.answer) + '</div>' +
           '</div>' +
           '<div class="guide-box"><div class="ans-lbl">Pedoman Penilaian Guru (Nilai Maksimum: <span class="num">' + q.max + '</span> poin)</div><p style="margin:4px 0 0;font-size:13.5px;color:var(--slate-700)">' + H.esc(q.guide) + '</p></div>'
@@ -548,7 +549,7 @@
             '</div>' +
             '<div class="question-prompt-box"><div class="ans-lbl">Pertanyaan Soal:</div><p style="font-size:15.5px;line-height:24px;margin:4px 0 0;color:var(--slate-900);font-weight:500">' + H.esc(q.prompt) + '</p></div>' +
             comparisonOrGuideHtml +
-            (q.late ? '<div style="margin-top:10px">' + H.info("caution", "Jawaban ini dikirim setelah akses kelas ditutup dan berstatus menunggu keputusan pengecualian terlambat oleh Guru. Nilai pemeriksaan tetap dapat disimpan sekarang.") + '</div>' : "") +
+            (q.late ? '<div style="margin-top:10px">' + H.info("caution", "Jawaban diterima setelah akses ditutup (LATE). Guru menentukan perlakuan penilaiannya sesuai kebijakan ujian.") + '</div>' : "") +
           '</div>' +
 
           /* Kolom Kanan: Panel Pemberian Nilai Guru */
@@ -577,35 +578,6 @@
     })
   });
   window.gi_reset = function () { initGradingState(); H.render(); };
-
-  /* ---------- W16 Pengecualian terlambat ---------- */
-  P("/exceptions", {
-    wf: "W16", title: "Pengecualian Jawaban Terlambat",
-    empty: ["Tidak ada pengajuan pengecualian.", "Pengajuan muncul apabila terdapat jawaban yang tiba setelah akses ditutup pada suatu ExamAttempt."],
-    render: R(function (S, H) {
-      var ad = S.role === "admin";
-      var rows = S.exceptions.map(function (x) {
-        var a = "";
-        if (x.st === "LATE_NEEDS_EXCEPTION") a = ad ? '<span class="meta">Menunggu keputusan Guru</span>' : H.btn("Putuskan Pengecualian", "warn", "A.excDecide('" + x.id + "')", true);
-        else a = H.btn("Lihat Detail", "ghost", "A.excView('" + x.id + "')");
-        return ["<b>" + x.s + "</b>", x.c, '<span class="num">' + x.late + "</span> butir", H.B.exc(x.st), '<div class="td-acts">' + a + "</div>"];
-      });
-      return H.head("W16", "Pengecualian Jawaban Terlambat", (ad ? "Mode pemantauan operasional pengecualian jawaban terlambat (kewenangan penuh Guru)" : "Kewenangan penuh Guru: memutuskan pengecualian jawaban terlambat per percobaan ujian (ExamAttempt) tanpa persetujuan Admin") + " " + H.sample(), H.btn("← Kembali ke " + H.monLabel(), "", "A.go('/monitoring')")) +
-        H.table(["Siswa", "Kelas", "Jawaban Terlambat", "Status Pengecualian", "Aksi"], rows) +
-        '<p class="meta" style="margin-top:10px">Penanganan dan keputusan pengecualian jawaban terlambat merupakan kewenangan penuh Guru tanpa persetujuan Admin. Jawaban terlambat tetap tersimpan di server dan keputusan Guru menentukan apakah percobaan diproses ke Nilai Akhir.</p>';
-    })
-  });
-  function find(id) { return S.exceptions.filter(function (x) { return x.id === id; })[0]; }
-  A.excDecide = function (id) {
-    var x = find(id);
-    A.modal("Putuskan Pengecualian Jawaban Terlambat", "<p style='margin-top:0'>Percobaan: <b>" + x.s + "</b> · Kelas " + x.c + " · Jumlah jawaban terlambat: <b class='num'>" + x.late + '</b> butir</p>' + H.info("neutral", "Sebagai Guru, keputusan Anda menentukan apakah jawaban terlambat siswa diterima atau ditolak, tanpa memerlukan persetujuan Admin.") + '<label class="f" for="xd">Alasan keputusan Guru (wajib)</label><textarea id="xd" rows="3" placeholder="Tuliskan dasar pertimbangan persetujuan atau penolakan…"></textarea><div class="err" id="xe"></div>',
-      '<button class="btn" onclick="A.close()">Batal</button><button class="btn danger" onclick="A.excDo(\'' + id + "','REJECTED')\">Tolak Jawaban Terlambat</button><button class=\"btn primary\" onclick=\"A.excDo('" + id + "','APPROVED')\">Setujui Jawaban Terlambat</button>");
-  };
-  A.excDo = function (id, st) {
-    var r = document.getElementById("xd").value.trim(); if (!r) { document.getElementById("xe").textContent = "Alasan keputusan Guru wajib diisi."; return; }
-    var x = find(id); x.st = st; x.dec = r; x.decBy = "Guru"; A.close(); A.toast("SIMULASI: keputusan pengecualian (" + (st === "APPROVED" ? "Disetujui" : "Ditolak") + ") oleh Guru tercatat."); H.render();
-  };
-  A.excView = function (id) { var x = find(id); A.modal("Detail Pengecualian Jawaban Terlambat", "<dl class='kv'><dt>Siswa</dt><dd>" + x.s + " (Kelas " + x.c + ")</dd><dt>Status</dt><dd>" + H.B.exc(x.st) + "</dd><dt>Alasan Keputusan Guru</dt><dd>" + H.esc(x.dec || "Disetujui oleh Guru") + "</dd></dl>"); };
 
   /* ---------- W17 Publikasi Hasil ---------- */
   var expCls = "4A";
@@ -789,10 +761,11 @@
   window.addEventListener("hashchange", function () { setTimeout(function () { if (document.getElementById("rsum")) A.rSum(); }, 0); });
 
   /* ---------- W19 Data master ---------- */
-  var mt = "guru", mc = "4A", mrq = "", msel = {};
+  var mt = "guru", mc = "4A", mrq = "", mStatus = "active", msel = {};
   A.mTab = function (t) { mt = t; H.render(); };
   A.mCls = function (c) { mc = c; msel = {}; H.render(); };
   A.mSearch = function (v) { mrq = v; H.render(); };
+  A.mStatus = function (st) { mStatus = st; msel = {}; H.render(); };
   // Roster siswa disimpan pada Sim (bersama dengan layar Android). Setiap siswa punya SATU ID permanen (sid).
   P("/master", {
     wf: "W19", title: "Data Sekolah", roles: ["admin"], deniedMsg: "Data sekolah (akun Guru, kelas, siswa) dikelola oleh akun Admin.",
@@ -807,23 +780,46 @@
         ]);
         if (ad) body = '<div class="row act-btns" style="margin-bottom:10px"><span class="meta">Akun baru dibuat dengan kata sandi sementara yang wajib diganti saat login pertama (R-07).</span><button class="btn primary right" onclick="A.tAdd()" data-online>+ Tambah Akun Guru</button></div>' + body;
       } else if (mt === "kelas") {
-        var allList = Sim.roster(mc);
-        var list = allList.filter(function (s) { var q = mrq.toLowerCase(); return !mrq || s.name.toLowerCase().indexOf(q) >= 0 || s.sid.toLowerCase().indexOf(q) >= 0; });
-        var nmList = allList.map(function (s) { return s.name; }), dup = nmList.filter(function (n, i) { return nmList.indexOf(n) !== i; });
+        var fullRoster = Sim.roster(mc, true);
+        var activeCount = fullRoster.filter(function (s) { return s.isActive !== false && s.is_active !== false; }).length;
+        var inactiveCount = fullRoster.filter(function (s) { return s.isActive === false || s.is_active === false; }).length;
+        var list = mVisible();
+        var nmList = fullRoster.filter(function (s) { return s.isActive !== false && s.is_active !== false; }).map(function (s) { return s.name; });
+        var dup = nmList.filter(function (n, i) { return nmList.indexOf(n) !== i; });
         var masterClasses = (window.Sim && typeof Sim.classes === "function") ? Sim.classes() : ["3A", "3B", "4A", "4B", "5A", "5B", "6A", "6B"];
         var selCount = Object.keys(msel).length;
-        body = '<div class="filters"><label class="meta" style="font-weight:600;color:var(--slate-700)">Kelas:</label><select aria-label="Pilih Kelas" onchange="A.mCls(this.value)">' + masterClasses.map(function (c) { return "<option value=\'" + c + "\'" + (c === mc ? " selected" : "") + ">Kelas " + c + "</option>"; }).join("") + '</select><input type="text" class="f-search" placeholder="Cari nama atau ID siswa…" aria-label="Cari siswa" value="' + H.esc(mrq) + '" oninput="A.mSearch(this.value)">' + (ad ? '<button class="btn' + (selCount ? " primary" : "") + ' right" onclick="A.mvAsk()" data-online>Pindahkan Kelas' + (selCount ? " (" + selCount + ")" : "") + '</button><button class="btn primary" onclick="A.sAdd()" data-online>+ Tambah Siswa ke Roster</button>' : "") + "</div>";
-        if (!allList.length) body += '<div class="center"><h2>Belum ada siswa terdaftar di Kelas ' + mc + ".</h2><p>" + (ad ? "Tambahkan nama siswa ke roster kelas ini agar dapat divalidasi saat ujian." : "Roster siswa dikelola oleh Admin sekolah.") + "</p></div>";
-        else if (!list.length) body += '<div class="center"><h2>Tidak ada siswa yang cocok dengan pencarian.</h2></div>';
-        else {
+        var stLabel = mStatus === "active" ? "Aktif" : (mStatus === "inactive" ? "Nonaktif" : "Semua");
+        var totalInStatus = mStatus === "active" ? activeCount : (mStatus === "inactive" ? inactiveCount : fullRoster.length);
+        body = '<div class="filters">' +
+          '<label class="meta" style="font-weight:600;color:var(--slate-700)">Kelas:</label>' +
+          '<select aria-label="Pilih Kelas" onchange="A.mCls(this.value)">' + masterClasses.map(function (c) { return "<option value=\'" + c + "\'" + (c === mc ? " selected" : "") + ">Kelas " + c + "</option>"; }).join("") + '</select>' +
+          '<label class="meta" style="font-weight:600;color:var(--slate-700);margin-left:6px">Status:</label>' +
+          '<select aria-label="Filter Status Siswa" onchange="A.mStatus(this.value)">' +
+            '<option value="active"' + (mStatus === "active" ? " selected" : "") + '>Aktif (' + activeCount + ')</option>' +
+            '<option value="inactive"' + (mStatus === "inactive" ? " selected" : "") + '>Nonaktif (' + inactiveCount + ')</option>' +
+            '<option value="all"' + (mStatus === "all" ? " selected" : "") + '>Semua (' + fullRoster.length + ')</option>' +
+          '</select>' +
+          '<input type="text" class="f-search" placeholder="Cari nama atau ID siswaâ€¦" aria-label="Cari siswa" value="' + H.esc(mrq) + '" oninput="A.mSearch(this.value)">' +
+          (ad ? '<button class="btn' + (selCount ? " primary" : "") + ' right" onclick="A.mvAsk()" data-online>Pindahkan Kelas' + (selCount ? " (" + selCount + ")" : "") + '</button><button class="btn primary" onclick="A.sAdd()" data-online>+ Tambah Siswa ke Roster</button>' : "") +
+          "</div>";
+        if (!fullRoster.length) body += '<div class="center"><h2>Belum ada siswa terdaftar di Kelas ' + mc + ".</h2><p>" + (ad ? "Tambahkan nama siswa ke roster kelas ini agar dapat divalidasi saat ujian." : "Roster siswa dikelola oleh Admin sekolah.") + "</p></div>";
+        else if (!list.length) {
+          if (mStatus === "inactive" && !inactiveCount) body += '<div class="center"><h2>Tidak ada siswa nonaktif di Kelas ' + mc + '.</h2><p>Semua siswa di kelas ini berstatus aktif.</p></div>';
+          else body += '<div class="center"><h2>Tidak ada siswa yang cocok dengan filter atau pencarian.</h2></div>';
+        } else {
           if (dup.length) body += '<div class="note tone-caution" role="alert"><b>Peringatan Roster Kelas ' + mc + ':</b> Terdapat nama siswa yang sama persis di kelas ini (<b>' + H.esc(dup[0]) + '</b> Ã—2). Sesuai D-58, siswa dibedakan secara deterministik melalui ID Siswa permanen masing-masing saat verifikasi di Android maupun pemberian remedial.</div>';
           body += H.table((ad ? ['<input type="checkbox" aria-label="Pilih semua siswa pada daftar" onchange="A.mSelAll(this.checked)">'] : []).concat(["Nama Siswa", "ID Siswa", "Kelas", "Status", "Aksi"]), list.map(function (s) {
-            var cells = ["<b>" + H.esc(s.name) + "</b>", '<span class="mono">' + H.esc(s.sid) + "</span>", mc, tone("positive", "Aktif"), '<div class="td-acts">' + (ad ? '<button class="btn ghost" onclick="A.mvSingleAsk(\'' + s.uid + '\')">Pindahkan Kelas</button><button class="btn ghost" onclick="A.sim(\'ubah nama siswa\')">Ubah</button><button class="btn ghost" onclick="A.sDelAsk(\'' + s.uid + '\')">Hapus</button>' : lockText) + "</div>"];
+            var isAct = s.isActive !== false && s.is_active !== false;
+            var stBadge = isAct ? tone("positive", "Aktif") : tone("neutral", "Nonaktif");
+            var actBtns = isAct
+              ? '<button class="btn ghost" onclick="A.mvSingleAsk(\'' + s.uid + '\')">Pindahkan Kelas</button><button class="btn ghost" onclick="A.sim(\'ubah nama siswa\')">Ubah</button><button class="btn ghost" onclick="A.sDelAsk(\'' + s.uid + '\')">Hapus</button>'
+              : '<button class="btn ghost" onclick="A.sReactivate(\'' + s.uid + '\')">Aktifkan Kembali</button><button class="btn ghost" onclick="A.sDelAsk(\'' + s.uid + '\')">Hapus</button>';
+            var cells = ["<b>" + H.esc(s.name) + "</b>", '<span class="mono">' + H.esc(s.sid) + "</span>", mc, stBadge, '<div class="td-acts">' + (ad ? actBtns : lockText) + "</div>"];
             return ad ? ['<input type="checkbox" aria-label="Pilih ' + H.esc(s.name) + " (" + H.esc(s.sid) + ')"' + (msel[s.uid] ? " checked" : "") + ' onchange="A.mSel(\'' + s.uid + '\',this.checked)">'].concat(cells) : cells;
           })) +
-            '<div class="count">Menampilkan <span class="num">' + list.length + '</span> dari <span class="num">' + allList.length + "</span> siswa di Kelas " + mc + "</div>";
+            '<div class="count">Menampilkan <span class="num">' + list.length + '</span> dari <span class="num">' + totalInStatus + "</span> siswa (" + stLabel + ") di Kelas " + mc + "</div>";
         }
-        body += '<p class="meta" style="margin-top:8px">Sesuai batasan MVP (D-21, D-45): Tidak ada kolom nomor absensi, PIN, kata sandi siswa, atau QR code. Setiap siswa memiliki satu ID permanen untuk verifikasi.</p>';
+        body += '<p class="meta" style="margin-top:8px">Sesuai batasan MVP (D-21, D-45, D-62): Penghapusan siswa dengan riwayat ujian secara otomatis menonaktifkan siswa tanpa merusak lembar jawaban dan nilai rekam akademik.</p>';
       } else {
         body = H.table(["Mata Pelajaran", "Ringkasan", "Status", "Aksi"], [
           ["<b>Matematika</b>", '<span class="num">12</span> soal · <span class="num">2</span> ujian', tone("positive", "Aktif"), '<div class="td-acts">' + (ad ? '<button class="btn ghost" onclick="A.sim(\'ubah mata pelajaran\')">Ubah</button>' : lockText) + "</div>"],
@@ -850,7 +846,15 @@
     return (window.Sim && typeof Sim.classes === "function") ? Sim.classes() : ["3A", "3B", "4A", "4B", "5A", "5B", "6A", "6B"];
   }
   var ALL_CLS = ["3A", "3B", "4A", "4B", "5A", "5B", "6A", "6B"];
-  function mVisible() { var q = mrq.toLowerCase(); return Sim.roster(mc).filter(function (s) { return !mrq || s.name.toLowerCase().indexOf(q) >= 0 || s.sid.toLowerCase().indexOf(q) >= 0; }); }
+  function mVisible() {
+    var q = mrq.toLowerCase();
+    return Sim.roster(mc, true).filter(function (s) {
+      var isAct = s.isActive !== false && s.is_active !== false;
+      if (mStatus === "active" && !isAct) return false;
+      if (mStatus === "inactive" && isAct) return false;
+      return !mrq || s.name.toLowerCase().indexOf(q) >= 0 || s.sid.toLowerCase().indexOf(q) >= 0;
+    });
+  }
   A.mSel = function (uid, on) { if (on) msel[uid] = true; else delete msel[uid]; H.render(); };
   A.mSelAll = function (on) { msel = {}; if (on) mVisible().forEach(function (s) { msel[s.uid] = true; }); H.render(); };
   A.mvSingleAsk = function (uid) {
@@ -863,7 +867,7 @@
     S.auditExtra.unshift(["Baru saja (simulasi)", S.role === "admin" ? "Admin Contoh" : "Guru Contoh", action, entity, detail || ""]);
   };
   A.mvAsk = function () {
-    var picked = Sim.roster(mc).filter(function (s) { return msel[s.uid]; });
+    var picked = Sim.roster(mc, true).filter(function (s) { return msel[s.uid]; });
     if (!picked.length) { A.toast("Pilih siswa yang ingin dipindahkan terlebih dahulu."); return; }
     var opts = getSysClasses().filter(function (c) { return c !== mc; }).map(function (c) { return '<option value="' + c + '">Kelas ' + c + "</option>"; }).join("");
     A.modal("Pindahkan Kelas Siswa",
@@ -878,7 +882,7 @@
     var toEl = document.getElementById("mvc");
     var to = toEl ? toEl.value : "";
     if (!to) return;
-    var picked = Sim.roster(mc).filter(function (s) { return msel[s.uid]; });
+    var picked = Sim.roster(mc, true).filter(function (s) { return msel[s.uid]; });
     if (!picked.length) { A.close(); return; }
 
     A.modal("Konfirmasi Pemindahan Kelas",
@@ -895,7 +899,7 @@
     var valid = getSysClasses();
     if (!to || valid.indexOf(to) < 0 || to === mc) { A.toast("Kelas tujuan tidak valid."); return; }
     var ids = Object.keys(msel).filter(function (k) { return msel[k]; });
-    var picked = Sim.roster(mc).filter(function (s) { return msel[s.uid]; });
+    var picked = Sim.roster(mc, true).filter(function (s) { return msel[s.uid]; });
     var n = Sim.moveStudents(ids, to);
     S.audit("Pindahkan " + n + " siswa: Kelas " + mc + " ke Kelas " + to, "Student", picked.map(function (s) { return s.name + " (" + s.sid + ")"; }).join(", "));
     var names = picked.map(function (s) { return s.name; }).join(", ");
@@ -916,8 +920,7 @@
     stuKeys(s).forEach(function (k) { S.PART[k].forEach(function (row) { if (!row.deleted && row.n === s.name && row.att !== "NONE") att++; }); });
     return {
       att: att,
-      grants: S.grants.filter(function (g) { return sameLink(s, g); }).length,
-      exc: S.exceptions.filter(function (x) { return x.s === s.name && x.c === s.cls; }).length
+      grants: S.grants.filter(function (g) { return sameLink(s, g); }).length
     };
   }
   S.fixGrading = function () {
@@ -930,39 +933,68 @@
   A.sDelAsk = function (uid) {
     var s = Sim.rosterAll().filter(function (x) { return x.uid === uid; })[0]; if (!s) return;
     var r = stuRelated(s);
-    A.modal("Hapus siswa secara permanen?",
-      "<p style='margin:0'><b>" + H.esc(s.name) + '</b> <span class="meta mono">' + H.esc(s.sid) + "</span> - Kelas " + s.cls + "</p>" +
-      "<p style='margin:10px 0 4px'>Yang akan ikut terhapus secara permanen:</p><ul style='margin:0 0 10px;padding-left:20px'>" +
-      "<li>Data pendaftaran siswa dan ID Siswa</li>" +
-      "<li>Percobaan ujian siswa (<b class='num'>" + r.att + "</b> tercatat) beserta seluruh lembar jawaban dan nilainya</li>" +
-      "<li>Catatan peristiwa keamanan pengerjaan dan catatan jawaban terlambat (<b class='num'>" + r.exc + "</b> tercatat)</li>" +
-      "<li>Izin remedial siswa (<b class='num'>" + r.grants + "</b> tercatat)</li></ul>" +
-      "<p class='meta' style='margin-bottom:0'>Catatan audit operasional tetap disimpan. Tindakan ini tidak dapat dibatalkan. Untuk hanya memindahkan siswa ke kelas lain, gunakan <b>Pindahkan Siswa Terpilih</b>.</p>",
-      '<button class="btn" onclick="A.close()">Batal</button><button class="btn danger" onclick="A.sDelDo(\'' + uid + '\')" data-online>Hapus Siswa Permanen</button>');
+    var hasHist = r.att > 0 || (window.Sim && Sim.hasStudentHistory && Sim.hasStudentHistory(s));
+    var isAct = s.isActive !== false && s.is_active !== false;
+
+    if (hasHist) {
+      A.modal("Hapus Siswa dari Roster Aktif? (D-62 Data Protection)",
+        "<p style='margin:0'><b>" + H.esc(s.name) + '</b> <span class="meta mono">' + H.esc(s.sid) + "</span> - Kelas " + s.cls + "</p>" +
+        "<div class='note tone-info' style='margin:12px 0'><b>Perlindungan Data Rekam Akademik (D-62):</b> Siswa ini memiliki rekam riwayat ujian (<b class='num'>" + (r.att || 1) + "</b> percobaan ujian tercatat). Sesuai D-62, penghapusan dari daftar siswa aktif dilakukan dengan cara <b>menonaktifkan</b> siswa agar seluruh lembar jawaban dan nilainya tetap utuh.</div>" +
+        "<p style='margin:10px 0 4px'><b>Dampak bagi siswa:</b></p><ul style='margin:0 0 10px;padding-left:20px'>" +
+        "<li>Siswa dinonaktifkan dari roster aktif Kelas " + s.cls + "</li>" +
+        "<li>Siswa tidak dapat memulai ujian baru di aplikasi ujian</li>" +
+        "<li><b>Seluruh rekam akademik, percobaan ujian (" + (r.att || 1) + "), dan nilai siswa TETAP AMAN dan UTUH</b></li>" +
+        "<li>Admin dan Guru tetap dapat melihat riwayat nilai siswa ini pada rekap hasil ujian dan audit log</li>" +
+        "<li>Admin dapat mengaktifkan kembali siswa kapan saja melalui filter Siswa Nonaktif</li></ul>",
+        '<button class="btn" onclick="A.close()">Batal</button><button class="btn danger" onclick="A.sDelDo(\'' + uid + '\')" data-online>Nonaktifkan Siswa (D-62)</button>');
+    } else {
+      A.modal("Hapus Siswa Secara Permanen? (D-62)",
+        "<p style='margin:0'><b>" + H.esc(s.name) + '</b> <span class="meta mono">' + H.esc(s.sid) + "</span> - Kelas " + s.cls + "</p>" +
+        "<p style='margin:10px 0'>Siswa ini <b>belum memiliki riwayat ujian atau nilai</b>. Sesuai keputusan D-62, siswa tanpa riwayat ujian dapat dihapus secara permanen dari master data.</p>" +
+        "<p class='meta' style='margin-bottom:0'>Tindakan ini akan menghapus data pendaftaran dan ID siswa. Tindakan ini tidak dapat dibatalkan.</p>",
+        '<button class="btn" onclick="A.close()">Batal</button><button class="btn danger" onclick="A.sDelDo(\'' + uid + '\')" data-online>Hapus Siswa Permanen</button>');
+    }
   };
   A.sDelDo = function (uid) {
     var s = Sim.rosterAll().filter(function (x) { return x.uid === uid; })[0];
     if (!s) { A.close(); return; }
     var r = stuRelated(s);
-    Sim.deleteStudent(uid);
-    var twin = Sim.roster(s.cls).some(function (x) { return x.name === s.name; });
-    S.stuDetails = S.stuDetails || {};
-    if (!twin) {
-      S.delStu = S.delStu || {}; S.delStu[s.name + "|" + s.cls] = true;
-      stuKeys(s).forEach(function (k) {
-        S.PART[k].forEach(function (row, i) {
-          if (row.n === s.name && !row.deleted) { row.deleted = true; var ex = k.split("|")[0]; delete S.stuDetails[ex + "|" + s.cls + "|contoh-" + ex + "-" + s.cls + "-" + (i + 1)]; }
-        });
-      });
-      S.exceptions = S.exceptions.filter(function (x) { return !(x.s === s.name && x.c === s.cls); });
-      if (S.grading) S.grading.items = S.grading.items.filter(function (x) { return !(x.student === s.name && x.cls === s.cls); });
-    }
-    S.grants = S.grants.filter(function (g) { return !sameLink(s, g); });
-    S.fixGrading();
-    if (S.mon) S.mon.detailStu = null;
+    var res = Sim.deleteStudent(uid);
     delete msel[uid];
-    S.audit("Hapus siswa: " + s.name + " (" + s.sid + ") - Kelas " + s.cls, "Student", "Ikut terhapus: " + r.att + " percobaan ujian, " + r.grants + " izin remedial");
-    A.close(); A.toast("SIMULASI: " + s.name + " (" + s.sid + ") dan data terkaitnya dihapus."); H.render();
+    if (res.action === "deactivated") {
+      // D-62 Soft delete: preserve ALL academic records (S.PART, S.grading, S.delStu untouched)
+      S.audit("Nonaktifkan siswa (D-62): " + s.name + " (" + s.sid + ") - Kelas " + s.cls, "Student", "Status nonaktif. Riwayat aman: " + (r.att || 1) + " percobaan ujian dipertahankan.");
+      A.close();
+      A.toast("SIMULASI: " + s.name + " dinonaktifkan dari roster aktif. Riwayat " + (r.att || 1) + " ujian tetap tersimpan aman (D-62).");
+      H.render();
+    } else if (res.action === "deleted") {
+      // D-62 Hard delete for student with 0 history:
+      S.grants = (S.grants || []).filter(function (g) { return !sameLink(s, g); });
+      S.audit("Hapus permanen siswa (D-62): " + s.name + " (" + s.sid + ") - Kelas " + s.cls, "Student", "Siswa tanpa riwayat ujian dihapus permanen dari master data.");
+      A.close();
+      A.toast("SIMULASI: " + s.name + " (" + s.sid + ") dihapus permanen dari master data.");
+      H.render();
+    } else {
+      A.close();
+      H.render();
+    }
+  };
+  A.sReactivate = function (uid) {
+    var s = Sim.rosterAll().filter(function (x) { return x.uid === uid; })[0];
+    if (!s) return;
+    A.modal("Aktifkan Kembali Siswa?",
+      "<p style='margin:0'><b>" + H.esc(s.name) + '</b> <span class="meta mono">' + H.esc(s.sid) + "</span> - Kelas " + s.cls + "</p>" +
+      "<p style='margin:10px 0'>Siswa ini akan diaktifkan kembali ke roster aktif Kelas " + s.cls + ". Siswa akan dapat mengikuti ujian baru seperti biasa.</p>",
+      '<button class="btn" onclick="A.close()">Batal</button><button class="btn primary" onclick="A.sReactivateDo(\'' + uid + '\')" data-online>Aktifkan Kembali</button>');
+  };
+  A.sReactivateDo = function (uid) {
+    var s = Sim.rosterAll().filter(function (x) { return x.uid === uid; })[0];
+    if (!s) { A.close(); return; }
+    Sim.reactivateStudent(uid);
+    S.audit("Aktifkan kembali siswa (D-62): " + s.name + " (" + s.sid + ") - Kelas " + s.cls, "Student", "Status diubah menjadi Aktif.");
+    A.close();
+    A.toast("SIMULASI: " + s.name + " (" + s.sid + ") berhasil diaktifkan kembali.");
+    H.render();
   };
   /* ---------- W20 Sesi & profil ---------- */
   P("/settings", {

@@ -1,10 +1,10 @@
-# PRD — EduExam
+# PRD — EdUji (sebelumnya nama sementara EduExam)
 
 Legenda: **[DITETAPKAN]**, **[REKOMENDASI]**, **[KONFIRMASI]**, **[TERBUKA]** (lihat [README](../README.md)). ID `OQ-xx`/`D-xx`/`R-xx` merujuk ke [DECISION_LOG.md](DECISION_LOG.md).
 
 ## 1. Ringkasan
 
-EduExam adalah platform ujian digital sekolah **[DITETAPKAN]** yang terdiri dari:
+EdUji (sebelumnya dieksplorasi dengan nama sementara EduExam, dibakukan resmi pada `D-61`) adalah platform ujian digital sekolah **[DITETAPKAN]** yang terdiri dari:
 1. Website admin.
 2. Website guru.
 3. Aplikasi Android siswa.
@@ -14,7 +14,7 @@ EduExam adalah platform ujian digital sekolah **[DITETAPKAN]** yang terdiri dari
 
 Seluruh keputusan penting ditentukan backend; website dan Android tidak boleh punya aturan bisnis yang bertentangan.
 
-Identitas: `appName` = EduExam (**nama produk sementara** untuk eksplorasi visual, bersyarat pemeriksaan merek resmi DJKI yang menjadi pekerjaan terpisah; jika ada konflik relevan, evaluasi EdUji; lihat OQ-29). `schoolName` terpisah, **nilai awal SDIT Al-Farih**, dapat diubah lewat profil sekolah dan tidak boleh ditulis keras (hardcode) ke komponen UI **[DITETAPKAN]**.
+Identitas: `appName` = **EdUji** (dibakukan resmi pada `D-61` sebagai hak milik pembuat aplikasi/konfigurasi internal sistem, bukan wewenang Admin), terpisah dari identitas sekolah `schoolName` (dapat disunting Admin dengan nilai awal bawaan `SDIT Al-Farih`, `D-61` memperbarui `D-55`).
 
 Produk harus mudah dipakai sekolah, andal pada jaringan tidak stabil, mudah dikembangkan, dan berkualitas visual profesional.
 
@@ -46,7 +46,7 @@ Sasaran: pengembangan ±2 bulan dan biaya operasional Rp0 jika layak. Keduanya *
 | Penilaian | Proses skor otomatis/manual, termasuk `NEEDS_REVIEW` dan koreksi |
 | Notifikasi (`Notification`) | Pemberitahuan tersimpan di server dengan ID stabil |
 | Remedial (`RemedialGrant`) | Izin khusus dari guru untuk satu siswa, satu ujian, dan satu percobaan tambahan |
-| Penanganan jawaban terlambat (`AnswerExceptionRequest`) | Rekam jejak teknis penerimaan jawaban terlambat (`arrival_status = 'LATE'`, `D-33`); wewenang akademik penilaian 100% milik Guru (`D-50`) |
+| Penanganan jawaban terlambat (`arrival_status = 'LATE'`) | Rekam jejak teknis penerimaan jawaban terlambat (`arrival_status = 'LATE'`, `D-33`); wewenang akademik penilaian 100% milik Guru (`D-50`, `D-63`; mekanisme lama `AnswerExceptionRequest` dinyatakan superseded) |
 | Sinkronisasi offline | Penyimpanan jawaban lokal di Android dan pengiriman ke server; status sinkronisasi terpisah dari status ujian |
 | Sesi operasional (`OperationalSession`) | Aturan penguncian operasional global setelah jam sekolah |
 | Status akses kelas ujian | `NOT_OPEN`, `OPEN`, `ACCESS_CLOSED`, `COMPLETED` pada `ExamClassAccess` (kandidat kode; lihat R-04, D-39) |
@@ -63,8 +63,8 @@ Sasaran: pengembangan ±2 bulan dan biaya operasional Rp0 jika layak. Keduanya *
 - Memantau hasil, aktivitas, peristiwa keamanan; laporan dan ekspor sesuai kewenangan.
 - Mengendalikan operasional ujian (buka/tutup akses kelas, jadwal buka/tutup otomatis `auto_open_at`/`auto_close_at`). Admin **DILARANG menyunting nilai akademik siswa** (`D-50`).
 - Melakukan tindakan khusus (diaudit, dengan alasan) untuk mengubah status `COMPLETED` **[DITETAPKAN, OQ-09]**.
-- Mengelola profil sekolah: nama sekolah dikunci permanen pada **`SDIT Al-Farih`** (`D-55`), zona waktu dikelola Admin (`Asia/Makassar`), dan slot logo sekolah disediakan.
-- Mengelola siswa & kenaikan kelas sederhana: menambah, menghapus, mengubah penempatan kelas, dan menyalin daftar siswa antar-kelas (misal 5A ke 6A) (`D-51`). Jika siswa dihapus, data dan riwayat ujiannya ikut dihapus berantai (`ON DELETE CASCADE`) (`D-51`).
+- Mengelola profil sekolah: `schoolName` dapat disunting Admin dengan nilai awal **`SDIT Al-Farih`** (`D-61`, memperbarui `D-55`), zona waktu dikelola Admin (`Asia/Makassar`), dan slot logo sekolah disediakan. `appName` dibakukan menjadi **EdUji** dan dikunci oleh sistem (`D-61`).
+- Mengelola data siswa & kenaikan kelas sederhana: menambah, menonaktifkan, menghapus, mengubah penempatan kelas, dan menyalin daftar siswa antar-kelas (`D-51`). Kebijakan penghapusan bersyarat (`D-62`, merevisi `D-51`): jika siswa belum memiliki riwayat ujian/nilai, dapat dihapus permanen (`hard delete`); jika siswa sudah memiliki riwayat ujian/nilai, tindakan hapus dari daftar aktif wajib menggunakan soft delete/deaktivasi (`is_active = FALSE`) agar seluruh riwayat ujian, jawaban, dan nilai tetap tersimpan aman tanpa merusak laporan terdahulu.
 
 ### 4.2 Guru **[DITETAPKAN]**
 - Dapat melihat **semua kelas**, bukan hanya yang ditugaskan.
@@ -72,7 +72,7 @@ Sasaran: pengembangan ±2 bulan dan biaya operasional Rp0 jika layak. Keduanya *
 - Dapat **membuat wadah ujian** berisi judul, mata pelajaran, kelas target, dan soal; pembuatan wadah **tidak otomatis membuka akses** kepada siswa (admin mengendalikan pembukaan akses operasional) **[DITETAPKAN, OQ-06, OQ-30]**.
 - Melihat hasil dan detail jawaban; memeriksa esai dan jawaban yang butuh pemeriksaan; mengoreksi nilai sesuai kewenangan.
 - Memberi dan mencabut (sebelum digunakan) izin remedial/ujian ulang kepada siswa tertentu **[DITETAPKAN, OQ-11/R-15]**.
-- Mengajukan pengecualian jawaban terlambat per `ExamAttempt` kepada admin disertai alasan **[DITETAPKAN, OQ-10/R-12]**.
+- Memeriksa dan menentukan perlakuan akademik terhadap lembar jawaban yang berstatus terlambat (`arrival_status = 'LATE'`) sesuai kewenangan penilaian murni Guru tanpa memerlukan izin Admin **[DITETAPKAN, D-50, D-63; mekanisme lama permohonan izin ke Admin dinyatakan superseded]**.
 - Memantau notifikasi dan aktivitas relevan.
 
 Pembagian kewenangan **[DITETAPKAN, OQ-06, OQ-30, D-50, D-52, D-53]**:
@@ -80,10 +80,10 @@ Pembagian kewenangan **[DITETAPKAN, OQ-06, OQ-30, D-50, D-52, D-53]**:
 - **Siklus Hidup Ujian (`D-53`):** Guru memiliki opsi untuk **Mengarsipkan** (disembunyikan dari daftar aktif, nilai tetap tersimpan) atau **Menghapus Permanen** ujian yang sudah digunakan.
 - **Guru Dinonaktifkan (`D-52`):** Jika akun guru dinonaktifkan, Admin tetap dapat melihat riwayat ujian dan penilaian guru tersebut, serta memiliki opsi mengarsipkan atau menghapusnya.
 
-### 4.3 Siswa **[DITETAPKAN]**
-Tanpa akun, kata sandi individual, PIN, QR code, maupun nomor absensi pada MVP (Baseline §7). Alur: pilih tingkat kelas → pilih kelompok A/B → pilih ujian tersedia → masukkan nama → validasi pencocokan ke roster `Student` di server → kerjakan → sinkronkan → kirim → lihat konfirmasi dan skor sementara jika tersedia / hasil setelah dipublikasikan (`OQ-18`).
+### 4.3 Siswa **[DITETAPKAN, D-58]**
+Tanpa akun (tanpa username dan kata sandi individual), PIN, QR code, maupun nomor absensi pada MVP (Baseline §7, `D-58`). Alur: pilih kelas (tingkat kelas dan kelompok rombel) → pilih nama dari daftar roster `Student` kelas aktif → masukkan SATU ID permanen (`student_id`) untuk verifikasi server → setelah lolos verifikasi tuple `(class_id, student_id, full_name)`, siswa masuk ke beranda siswa dan memilih ujian yang sedang dibuka/tersedia → kerjakan (jawaban tersimpan instan di penyimpanan lokal) → sinkronkan otomatis ke server → kirim → lihat konfirmasi resmi server dan skor sementara otomatis bila tersedia (`D-54`) disertai penanda butir yang belum diperiksa guru dan keterangan bahwa nilai akhir ditetapkan oleh Guru setelah pemeriksaan selesai.
 
-Siswa mengetik nama sendiri dan backend **mencocokkannya dengan roster `Student` yang dikelola admin (tidak membuat record siswa otomatis dari ketikan bebas)** **[DITETAPKAN, OQ-14, OQ-31]**. Nama **bukan autentikasi yang kuat**. Sistem **dilarang memilih identitas secara diam-diam** ketika ada nama ganda di kelas yang sama, serta wajib menampilkan penanganan eksplisit untuk tiga kondisi: (1) nama tidak ditemukan / salah ketik, (2) nama ganda pada kelas yang sama, dan (3) percobaan sudah pernah digunakan, tanpa membocorkan seluruh daftar siswa sekelas. Mekanisme spesifik penyelesaian nama ganda pada roster (tanpa mewajibkan `full_name` unik sebagai keputusan final dan tanpa menambah metode autentikasi di luar baseline) berstatus **[TERBUKA]** (`OQ-31`).
+Siswa tidak membuat ID sendiri dan tidak ada ID ganda (`student_code` vs ID lain). Siswa bernama sama di kelas yang sama dibedakan secara deterministik semata-mata oleh 1 ID permanen ini (`D-58`, menyelesaikan `OQ-31`). UI aplikasi Android menyediakan penanganan eksplisit ramah anak untuk: (1) ID salah / tidak cocok dengan nama yang dipilih, (2) percobaan ujian sudah pernah digunakan (arahkan ke remedial), dan (3) sesi ujian ditutup / belum dibuka.
 
 ## 5. Kebutuhan fungsional
 
@@ -93,7 +93,7 @@ Siswa mengetik nama sendiri dan backend **mencocokkannya dengan roster `Student`
 
 ### 5.2 Dashboard **[DITETAPKAN]**
 Menampilkan data relevan tugas, bukan kartu statistik dekoratif. Angka berasal dari API atau mock yang ditandai eksplisit sebagai data contoh. Pemantauan pengerjaan ujian menampilkan status percobaan (`ExamAttempt`) siswa pada ujian, **bukan fitur absensi kehadiran sekolah tersendiri**.
-- Admin: status sesi operasional, ujian terbuka per kelas, pemantauan pengerjaan ujian, pengajuan pengecualian tertunda, akses cepat manajemen ujian, notifikasi penting.
+- Admin: status sesi operasional, ujian terbuka per kelas, pemantauan pengerjaan ujian, pengawasan peristiwa keamanan/audit, akses cepat kontrol operasional ujian per kelas, notifikasi penting.
 - Guru: ringkasan bank soal, kelas dan hasil, jawaban perlu diperiksa, notifikasi belum dibaca, akses cepat pembuatan soal/wadah ujian dan penilaian.
 
 ### 5.3 Bank soal **[DITETAPKAN]**
@@ -138,21 +138,19 @@ Status sinkronisasi (`LOCAL_ONLY`, `SYNCING`, `SYNCED`, `SYNC_FAILED`) **[REKOME
 - Jawaban lokal bukan pengiriman resmi sampai server mengonfirmasi.
 - Jam perangkat bukan bukti tepercaya waktu pembuatan jawaban.
 - **OQ-04:** bila server tidak dapat memvalidasi, akses ujian baru ditolak; jawaban lokal siswa yang sedang mengerjakan dipertahankan dan disinkronkan nanti.
-- **OQ-08:** jawaban terlambat tidak dibuang; disimpan dan ditandai terlambat; kelayakan masuk penilaian mengikuti kebijakan persetujuan.
-- **OQ-09:** jawaban setelah `COMPLETED` disimpan untuk ditinjau; perubahan status `COMPLETED` hanya melalui tindakan khusus admin yang diaudit.
-- **Jawaban Terlambat & Wewenang Guru (`D-33`, `D-50`):** Seluruh jawaban yang diterima server setelah status akses ditutup tetap disimpan dengan waktu terima server dan penanda `arrival_status = 'LATE'` (`D-33`). Wewenang akademik penilaian 100% berada pada Guru (`D-50`). Kebijakan pemrosesan teknis keterlambatan (apakah ditolak otomatis atau diserahkan ke diskresi penilaian guru) disajikan sebagai **`[REKOMENDASI TEKNIS STAGE 4]`**.
+- **OQ-08 & OQ-10 (Jawaban Terlambat & Wewenang Guru, `D-33`, `D-50`, `D-63`):** Seluruh jawaban yang diterima server setelah status akses ditutup tetap disimpan secara persisten dengan waktu terima server dan penanda `arrival_status = 'LATE'` (`D-33`). Backend tetap memvalidasi identitas siswa, integritas payload, dan konteks percobaan ujian. Butir soal otomatis tetap dihitung untuk menghasilkan nilai sementara (`provisional_score`), sedangkan butir esai tetap menunggu pemeriksaan manual Guru. Wewenang akademik penilaian 100% berada pada Guru (`D-50`, `D-63`). Mekanisme lama pengajuan izin penilaian jawaban terlambat kepada Admin (`AnswerExceptionRequest`) dinyatakan **superseded** dan ditiadakan dari sistem (`D-63`).
+- **OQ-09:** jawaban setelah `COMPLETED` disimpan untuk ditinjau; perubahan status `COMPLETED` hanya melalui tindakan khusus admin yang diaudit (`D-34`, `D-59`).
 
 ### 5.8 Penilaian dan publikasi hasil **[DITETAPKAN, dengan detail kewenangan/mekanisme publikasi TERBUKA pada OQ-18 & OQ-12]**
 - Pilihan ganda dan benar/salah: dinilai otomatis.
-- Jawaban singkat: normalisasi dan toleransi variasi pengetikan terkontrol (aturan rinci **[TERBUKA]** OQ-15); tanpa AI semantik pada MVP.
+- Jawaban singkat: dinilai otomatis menggunakan perbandingan string setelah normalisasi: menghapus spasi di awal dan di akhir teks (`trim`) serta membandingkan tanpa membedakan huruf besar dan huruf kecil (`case-insensitive`) (`D-64`). Tanda baca tidak dihapus otomatis. Guru dapat mengonfigurasi lebih dari satu alternatif kunci jawaban yang sah (multi-key) (`D-64`). Tanpa AI semantik pada MVP **[DITETAPKAN, D-64, menutup OQ-15]**.
 - Jawaban yang tidak dapat dipastikan → ditandai `NEEDS_REVIEW`.
 - Esai diperiksa manual oleh guru.
 - **Pembedaan Tegas Tiga Komponen (`D-16`, `D-47`):** Sistem tidak boleh menganggap nilai sementara dan nilai akhir sebagai hal yang sama, serta wajib membedakan:
   1. **Nilai Sementara Otomatis (`provisional_score`)**: skor otomatis yang dapat ditampilkan sebagai skor sementara sesuai ketentuan baseline.
-  2. **Jawaban yang Perlu Diperiksa (`NEEDS_REVIEW` & Esai) serta Status Pengecualian Jawaban Terlambat**: indikator atas jawaban yang memerlukan pemeriksaan guru atau menunggu keputusan pengecualian admin per `ExamAttempt` (`OQ-10/R-12`).
+  2. **Jawaban yang Perlu Diperiksa (`NEEDS_REVIEW` & Esai) serta Penanda Jawaban Terlambat (`LATE`)**: indikator atas butir jawaban yang memerlukan pemeriksaan guru atau lembar jawaban berstatus terlambat yang menunggu pertimbangan diskresi akademik guru (`D-50`, `D-63`).
   3. **Nilai Akhir (`final_score`)**: nilai final yang tersedia setelah seluruh pemeriksaan yang diperlukan selesai.
-- **Publikasi dan Ketersediaan Hasil Siswa (`OQ-18`, `OQ-12` — `[TERBUKA]`):** Kebutuhan terkait nilai sementara, pemeriksaan jawaban, dan publikasi hasil dipertahankan penuh. Namun, karena `PROJECT_BASELINE.md` belum menetapkan siapa yang berwenang memublikasikan hasil (Guru, Admin, atau keduanya) dan apakah nilai sementara otomatis boleh dipublikasikan sebelum pemeriksaan esai/`NEEDS_REVIEW` selesai, aturan tersebut ditandai **[TERBUKA]** (`OQ-18`, `OQ-12`).
-- Koreksi nilai tercatat dalam audit (batas kewenangan koreksi **[TERBUKA]** OQ-12).
+- **Publikasi dan Ketersediaan Hasil Siswa (`OQ-18`, `OQ-12` — `[DISETUJUI]`):** Hak siswa melihat nilai sementara otomatis setelah kirim ujian berstatus FINAL (`D-54`). Pemeriksaan manual, koreksi nilai, penetapan nilai akhir, dan publikasi hasil ujian 100% berada di bawah kewenangan Guru (`D-50`). Admin dilarang menyunting nilai. Seluruh koreksi nilai tercatat dalam audit log.
 
 ### 5.9 Remedial dan ujian ulang **[DITETAPKAN, OQ-11/R-15]**
 - Default satu percobaan per identitas siswa (`Student` pada roster) per ujian.
@@ -165,7 +163,7 @@ Status sinkronisasi (`LOCAL_ONLY`, `SYNCING`, `SYNCED`, `SYNC_FAILED`) **[REKOME
 - Pencocokan identitas siswa mengikuti roster `Student` yang dikelola admin (`OQ-31`); nama ketikan bukan verifikasi keamanan yang kuat.
 
 ### 5.10 Notifikasi
-**[DITETAPKAN]** Notifikasi guru/admin: siswa mengirim ujian; jawaban perlu diperiksa; pengajuan dan keputusan pengecualian jawaban terlambat; izin remedial; peristiwa keamanan; perubahan akses ujian relevan. Pusat notifikasi: jumlah belum dibaca, waktu, ringkasan/detail, kelas/ujian terkait, navigasi, tandai dibaca, riwayat di server. Notifikasi siswa dalam aplikasi saja pada MVP (tanpa push).
+**[DITETAPKAN]** Notifikasi guru/admin: siswa mengirim ujian; jawaban perlu diperiksa (esai / ragu); kedatangan jawaban terlambat; pemberian atau penggunaan izin remedial; peristiwa keamanan; serta perubahan status akses operasional ujian per kelas. Pusat notifikasi: jumlah belum dibaca, waktu, ringkasan/detail, kelas/ujian terkait, navigasi, tandai dibaca, riwayat di server. Notifikasi siswa dalam aplikasi saja pada MVP (tanpa push).
 **[REKOMENDASI]** Polling ±20 detik saat website terbuka; refresh saat pusat dibuka; ID stabil; pembuatan idempoten; status baca di server.
 Pesan siswa: “Ujian belum dimulai”, “Akses ujian ditutup”, “Ujian sudah selesai”, “Jawaban belum tersinkron”, “Jawaban berhasil dikirim”.
 
@@ -176,7 +174,7 @@ Lihat [SECURITY.md](SECURITY.md). **[DITETAPKAN]** Android dapat mencoba mendete
 Dua ekspor Excel: (1) ringkasan nilai; (2) detail jawaban, kunci sesuai kewenangan, skor, status pemeriksaan. Ekspor sesuai data server dan hak akses.
 
 ### 5.13 Profil sekolah dan konfigurasi **[DITETAPKAN]**
-`schoolName` dan `appName` terpisah; `schoolName` (terkunci permanen pada **`SDIT Al-Farih`**, `D-55`) dan zona waktu sekolah (`Asia/Makassar` untuk lokasi Bima) disimpan di `SchoolProfile` dan dapat diubah tanpa perubahan kode. Jangan melakukan hardcode nama sekolah atau jam operasional ke komponen UI. Tampil di header web, layar awal Android, dan judul ekspor.
+`appName` dibakukan secara resmi menjadi **`EdUji`** sebagai hak milik pembuat aplikasi (konfigurasi internal sistem, bukan bidang wewenang Admin sekolah, `D-61`). `schoolName` dan `appName` terpisah; `schoolName` dapat disunting oleh Admin melalui halaman Pengaturan W20 dengan nilai awal bawaan **`SDIT Al-Farih`** (`D-61`, memperbarui `D-55`). Pengaturan zona waktu sekolah (`Asia/Makassar` untuk lokasi Bima) dikelola oleh Admin di `SchoolProfile`. Slot logo sekolah disediakan. Tampil di header web, layar awal Android, dan judul ekspor.
 
 ## 6. Nonfungsional **[DITETAPKAN]**
 - **Keandalan:** jawaban terkonfirmasi server tidak hilang; retry aman dan idempoten; gangguan jaringan dan restart ditangani; akses diputuskan backend.

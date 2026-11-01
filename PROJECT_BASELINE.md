@@ -1,4 +1,4 @@
-# SISTEM UJIAN DIGITAL SEKOLAH
+﻿# SISTEM UJIAN DIGITAL SEKOLAH
 ## Product Requirements Document, App Flow, UI/UX & Engineering Standards
 
 **Versi:** 1.0 — Draft Terintegrasi  
@@ -70,19 +70,18 @@ Guru dapat melihat semua kelas, bukan hanya kelas yang ditugaskan kepadanya.
 
 ### 3.3 Siswa
 
-Siswa menggunakan aplikasi Android tanpa akun dan kata sandi individual pada MVP.
+Siswa menggunakan aplikasi Android tanpa akun (tanpa username dan kata sandi), PIN, QR code, maupun nomor absensi pada MVP (`D-58`).
 
-Alur utama:
-1. Pilih tingkat kelas.
-2. Pilih kelompok A atau B.
-3. Pilih ujian yang tersedia.
-4. Masukkan nama.
-5. Kerjakan soal.
-6. Sinkronkan jawaban.
-7. Kirim ujian.
-8. Melihat konfirmasi dan skor sementara jika tersedia.
-
-Nama siswa bukan metode autentikasi yang kuat. Risiko nama ganda dan penyamaran identitas perlu diakui dalam desain sistem.
+Alur utama (`D-58`, `D-54`):
+1. Pilih kelas (tingkat kelas dan kelompok rombel).
+2. Pilih nama dari daftar roster siswa kelas aktif.
+3. Masukkan SATU ID permanen siswa (`student_id`) yang dikelola Admin untuk verifikasi ke server.
+4. Server memverifikasi kecocokan data tuple identitas `(class_id, student_id, full_name)`. Siswa bernama sama di kelas yang sama dibedakan secara deterministik semata-mata oleh 1 ID permanen ini.
+5. Masuk ke beranda siswa dan memilih ujian yang sedang dibuka/tersedia.
+6. Kerjakan soal (tersimpan instan di penyimpanan lokal perangkat).
+7. Sinkronkan jawaban secara otomatis ke server.
+8. Kirim ujian dan terima konfirmasi resmi pengiriman dari server.
+9. Melihat konfirmasi pengiriman resmi dan skor sementara otomatis bila tersedia (`D-54`), disertai penanda butir yang belum diperiksa guru dan keterangan bahwa nilai akhir ditetapkan oleh Guru setelah pemeriksaan selesai.
 
 ## 4. Data Kelas
 
@@ -237,13 +236,15 @@ Status ini adalah status sinkronisasi, bukan status ujian. Jangan mencampur kedu
 ### 5.8 Penilaian
 
 - Pilihan ganda dan benar/salah dinilai otomatis.
-- Jawaban singkat memakai normalisasi dan toleransi variasi pengetikan yang terkontrol.
+- Jawaban singkat dinilai otomatis memakai aturan normalisasi: menghapus spasi awal/akhir (`trim`) dan mengabaikan huruf besar/kecil (`case-insensitive`) (`D-64`). Tanda baca tidak dihapus otomatis. Guru dapat mengonfigurasi lebih dari satu alternatif kunci jawaban yang sah (multi-key) (`D-64`).
 - Tidak menggunakan AI untuk menyimpulkan kesetaraan semantik pada MVP.
 - Jawaban yang tidak dapat dipastikan ditandai `NEEDS_REVIEW`.
-- Esai diperiksa guru.
-- Skor otomatis dapat ditampilkan sebagai skor sementara.
-- Nilai final tersedia setelah pemeriksaan yang diperlukan.
-- Koreksi nilai harus tercatat.
+- Esai diperiksa manual oleh guru.
+- Wewenang penilaian, koreksi nilai, dan penetapan nilai akhir 100% milik Guru; Admin dilarang menyunting nilai akademik (`D-50`).
+- Seluruh jawaban terlambat disimpan persisten (`arrival_status = 'LATE'`, `D-33`); soal otomatis tetap menghasilkan nilai sementara, sedangkan wewenang memperhitungkan atau menyesuaikan nilai jawaban terlambat murni berada pada diskresi akademik Guru (`D-63`). Mekanisme lama permohonan izin ke Admin (`AnswerExceptionRequest`) dinyatakan superseded.
+- Skor otomatis dapat ditampilkan kepada siswa sebagai skor sementara disertai penanda butir yang belum diperiksa guru (`D-54`).
+- Nilai final tersedia setelah pemeriksaan yang diperlukan diselesaikan oleh guru.
+- Seluruh koreksi nilai harus tercatat dalam log audit.
 
 ### 5.9 Remedial dan ujian ulang
 
@@ -407,12 +408,13 @@ Lonceng → pusat notifikasi → detail → halaman terkait → tandai dibaca.
 
 ## 10. Alur Siswa
 
-Pilih kelas → pilih kelompok → daftar ujian → pilih ujian yang tersedia → masukkan nama → validasi server → mulai → jawab soal → sinkronisasi → konfirmasi kirim → konfirmasi server → skor sementara bila tersedia.
+Pilih kelas (tingkat & kelompok) → pilih nama dari daftar roster kelas aktif → masukkan SATU ID permanen (`student_id`) → verifikasi server terhadap tuple identitas `(class_id, student_id, full_name)` (`D-58`) → beranda siswa (melihat daftar ujian tersedia) → pilih ujian → mulai pengerjaan → jawab soal (tersimpan instan di penyimpanan lokal) → sinkronisasi otomatis → konfirmasi kirim → konfirmasi server → melihat nilai sementara otomatis, butir belum diperiksa guru, dan keterangan nilai akhir menunggu pemeriksaan guru (`D-54`).
 
-Jika sesi operasional terkunci:
+Jika sesi operasional terkunci atau akses kelas ditutup:
 - Daftar ujian biasa tidak menawarkan akses baru.
-- Tampilkan penjelasan singkat bahwa sesi telah ditutup.
-- Jika ada izin remedial yang valid, tampilkan hanya ujian yang diizinkan.
+- Tampilkan penjelasan ramah anak bahwa sesi ujian telah ditutup / belum dibuka.
+- Percobaan yang sedang berlangsung (`IN_PROGRESS`) tidak otomatis diputus dan jawaban lokal tidak dihapus (`D-43`).
+- Jika ada izin remedial yang valid, tampilkan hanya ujian remedial yang diizinkan (`D-42`).
 
 ## 11. Alur Gangguan
 
@@ -533,7 +535,7 @@ Setiap entitas harus memiliki:
 - Aturan validasi.
 - Status yang sah.
 - Relasi.
-- Aturan penghapusan.
+- Aturan penghapusan: khusus entitas siswa (`Student`), Admin mengelola penghapusan secara bersyarat: jika siswa belum memiliki riwayat ujian/nilai (`ExamAttempt`), dapat dihapus permanen (`hard delete`); jika siswa sudah memiliki riwayat ujian/nilai, tindakan hapus dari daftar aktif wajib menggunakan soft delete / deaktivasi (`is_active = FALSE`) agar riwayat ujian, jawaban, dan laporan akademik terdahulu tetap terjaga utuh tanpa merusak integritas relasi (`D-62`, merevisi `D-51`).
 - Kebijakan audit jika relevan.
 
 Sebelum frontend dihubungkan ke backend, dokumentasikan kontrak API:

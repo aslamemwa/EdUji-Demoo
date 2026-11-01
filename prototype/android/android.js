@@ -404,10 +404,10 @@
     if (st.pstate === "loading") res = skel(1, "Memuat ujian…");
     else if (st.pstate === "error") res = '<div class="box tone-caution warn-row">' + WARN_TRI + '<span>Hasil belum bisa dimuat. Pengirimanmu tetap aman.</span></div><button class="big" onclick="D.state(\'normal\')">Coba Lagi</button>';
     else if (st.variant === "H1") res = '<div class="card center"><b>Hasilmu belum tersedia.</b><div class="help">Guru masih memeriksa.</div></div>';
-    else if (st.variant === "H2") res = '<div class="card center"><div class="help">Nilai Sementara (otomatis) <span class="sample">DATA CONTOH</span></div><div style="font-size:34px;font-weight:700" class="num">70 / 100</div><div class="help">Masih sementara. Guru belum selesai memeriksa.</div></div>';
+    else if (st.variant === "H2") res = '<div class="card center"><div class="help">Nilai Sementara (otomatis) <span class="sample">DATA CONTOH</span></div><div style="font-size:34px;font-weight:700" class="num">70 / 100</div><div class="help">Masih sementara. Guru belum selesai memeriksa. Nilai akhir dapat berubah.</div></div>';
     else res = '<div class="card center"><div class="help">Nilai Akhir <span class="sample">DATA CONTOH</span></div><div style="font-size:34px;font-weight:700" class="num">85 / 100</div><div class="help">Sudah diperiksa guru.</div></div>';
     return '<div class="center" style="margin-top:10px"><div class="bigicon" style="color:var(--positive-fg)">✔</div><div class="title">Jawabanmu berhasil dikirim</div><div class="help">' + (st.exam ? st.exam.t : "Ujian Contoh 1") + ' · Kelas 4A (contoh)<br>Diterima server: {waktu server}</div></div>' +
-      (st.late ? '<div class="box tone-info">Jawabanmu diterima setelah akses ditutup. Guru dan Admin akan memeriksanya.</div>' : "") + res +
+      (st.late ? '<div class="box tone-info">Jawabanmu diterima setelah akses ditutup. Jawaban yang memerlukan pemeriksaan manual akan diperiksa oleh Guru.</div>' : "") + res +
       '<button class="big primary" onclick="D.finish()">Selesai</button>' + note("<b>OQ-18 / OQ-12 TERBUKA:</b> bentuk hasil (H-1/H-2/H-3), siapa yang memicu, dan kapan tampil belum ditetapkan. Pilihan di Kontrol Demo hanya untuk meninjau tampilan.");
   };
   S.A11 = function () {
@@ -550,6 +550,12 @@
   };
   D.verifyStudent = function () {
     var cl = (st.cls || 4) + (st.grp || "A");
+    var anyS = (window.Sim && Sim.rosterAll ? Sim.rosterAll() : []).filter(function (x) { return x.uid === st.selUid; })[0];
+    if (anyS && (anyS.isActive === false || anyS.is_active === false)) {
+      st.idErr = "Akun siswa berstatus nonaktif. Hubungi Admin atau Guru.";
+      renderPhone();
+      return;
+    }
     var s = Sim.roster(cl).filter(function (x) { return x.uid === st.selUid; })[0];
     if (!st.sid.trim()) {
       st.idErr = "Masukkan ID Siswamu dulu ya.";
@@ -637,6 +643,13 @@
       var s = Sim.roster(cl).filter(function (x) { return x.name.toLowerCase() === st.name.trim().toLowerCase(); })[0];
       if (s) { st.stuUid = s.uid; st.sid = s.sid; }
       else {
+        var inact = (window.Sim && Sim.rosterAll ? Sim.rosterAll() : []).filter(function (x) { return x.cls === cl && x.name.toLowerCase() === st.name.trim().toLowerCase() && (x.isActive === false || x.is_active === false); })[0];
+        if (inact) {
+          st.idErr = "Akun siswa berstatus nonaktif. Hubungi Admin atau Guru.";
+          st.nres = "MISMATCH";
+          renderPhone();
+          return;
+        }
         var added = Sim.addStudent({ name: st.name.trim(), sid: "SD-" + (2000 + Sim.rosterAll().length + 1), cls: cl });
         if (added && added.ok) { st.stuUid = added.rec.uid; st.sid = added.rec.sid; }
       }
@@ -649,6 +662,12 @@
     D.go("A06");
   };
   D.start = function () {
+    var curStu = (window.Sim && Sim.rosterAll ? Sim.rosterAll() : []).filter(function (x) { return x.uid === st.stuUid || (st.sid && x.sid === st.sid.trim()); })[0];
+    if (curStu && (curStu.isActive === false || curStu.is_active === false)) {
+      D.toastMsg("Siswa berstatus nonaktif. Tidak dapat memulai ujian baru.");
+      D.go("A00");
+      return;
+    }
     var ex = st.exam || firstEx(), rec = Sim.addAttempt({ name: st.name.trim(), cls: (st.cls || 4) + (st.grp || "A"), examId: ex.examId || ex.id, examTitle: ex.t, total: 0 });
     Sim.updateAttempt(rec.id, { studentUid: st.stuUid, studentId: st.sid.trim() }); st.attemptId = rec.id; st.submitted = false; loadExam(ex, rec.id); Sim.updateAttempt(rec.id, { total: Q.length });
     st.qi = 0; st.sub = null; st.ans = {}; D.go("A07");

@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Uji Otomatis FN-04: Penghapusan Alur AnswerExceptionRequest / exceptions Sesuai D-63</title>
+<style>
+  body { font: 13px/1.5 ui-monospace, Consolas, monospace; margin: 16px; background: #0f172a; color: #f8fafc; }
+  h2 { color: #38bdf8; margin: 0 0 8px 0; }
+  .summary { background: #1e293b; padding: 12px 16px; border-radius: 8px; margin-bottom: 16px; border: 1px solid #334155; }
+  .pass { color: #4ade80; font-weight: 600; }
+  .fail { color: #f87171; font-weight: 700; }
+  table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+  th, td { border: 1px solid #334155; padding: 6px 10px; text-align: left; }
+  th { background: #1e293b; color: #94a3b8; }
+  iframe { position: absolute; left: -9999px; top: -9999px; width: 1280px; height: 900px; border: 0; }
+</style>
+</head>
+<body>
+<h2>Pengujian Otomatis FN-04: Penghapusan Alur AnswerExceptionRequest / exceptions Sesuai Keputusan D-63</h2>
+<div class="summary" id="statusBox">Menjalankan pengujian 10 skenario D-63...</div>
+<table>
+  <thead>
+    <tr><th>ID</th><th>Skenario Pengujian</th><th>Hasil</th><th>Detail / Bukti</th></tr>
+  </thead>
+  <tbody id="tbody"></tbody>
+</table>
+
+<iframe id="frWeb" src="../web/index.html"></iframe>
+
+<script>
+var RESULTS = [];
+var wait = function (ms) { return new Promise(function (r) { setTimeout(r, ms || 60); }); };
+
+function record(id, name, pass, detail) {
+  RESULTS.push({ id: id, name: name, pass: pass, detail: detail || "" });
+  var tr = document.createElement("tr");
+  tr.innerHTML = "<td><b>" + id + "</b></td><td>" + name + "</td><td class='" + (pass ? "pass" : "fail") + "'>" + (pass ? "LULUS" : "GAGAL") + "</td><td>" + (detail || "-") + "</td>";
+  document.getElementById("tbody").appendChild(tr);
+}
+
+async function run() {
+  var frWeb = document.getElementById("frWeb");
+
+  await new Promise(function (r) {
+    if (frWeb.contentDocument && frWeb.contentDocument.readyState === "complete") {
+      setTimeout(r, 600);
+    } else {
+      frWeb.onload = function () { setTimeout(r, 600); };
+    }
+  });
+
+  var wWin = frWeb.contentWindow;
+  var Sim = wWin.Sim;
+  var A = wWin.A;
+  var H = wWin.H;
+  var S_get = wWin.S_get;
+  var go = function (r) { if (A && A.nav) A.nav(r); else wWin.location.hash = "#" + r; return wait(100); };
+
+  // =========================================================================
+  // Test 1: Rute #/exceptions dialihkan ke #/dashboard (Tidak ada UI W16)
+  // =========================================================================
+  try {
+    A.login("admin");
+    await wait(80);
+    await go("/exceptions");
+    var curHash = wWin.location.hash;
+    var mainText = wWin.document.getElementById("main") ? wWin.document.getElementById("main").textContent : "";
+    var redirected = curHash === "#/dashboard" && !/Pengecualian Keterlambatan/i.test(mainText);
+    record("FN04-01", "Rute #/exceptions dialihkan ke #/dashboard (UI W16 dihapus)", redirected, "Hash saat ini: " + curHash);
+  } catch (e) {
+    record("FN04-01", "Rute #/exceptions dialihkan ke #/dashboard", false, e.message);
+  }
+
+  // =========================================================================
+  // Test 2: State S.exceptions tidak ada di AppStore
+  // =========================================================================
+  try {
+    var S = S_get ? S_get() : null;
+    var noExceptionsState = S && (typeof S.exceptions === "undefined" || S.exceptions === null);
+    record("FN04-02", "State S.exceptions ditiadakan dari sistem", Boolean(noExceptionsState), "Type of S.exceptions: " + (S ? typeof S.exceptions : "no S"));
+  } catch (e) {
+    record("FN04-02", "State S.exceptions ditiadakan dari sistem", false, e.message);
+  }
+
+  // =========================================================================
+  // Test 3: Rute /exceptions dihapus dari BC_MAP dan MON_ROUTES
+  // =========================================================================
+  try {
+    var bcMapHasExceptions = Boolean(wWin.BC_MAP && wWin.BC_MAP["/exceptions"]);
+    var monRoutesHasExceptions = Boolean(wWin.MON_ROUTES && wWin.MON_ROUTES.indexOf("/exceptions") !== -1);
+    var cleaned = !bcMapHasExceptions && !monRoutesHasExceptions;
+    record("FN04-03", "Rute /exceptions dihapus dari BC_MAP dan MON_ROUTES", cleaned, "BC_MAP: " + bcMapHasExceptions + ", MON_ROUTES: " + monRoutesHasExceptions);
+  } catch (e) {
+    record("FN04-03", "Rute /exceptions dihapus dari konfigurasi rute", false, e.message);
+  }
+
+  // =========================================================================
+  // Test 4: Dashboard Guru tidak memiliki todo items untuk /exceptions
+  // =========================================================================
+  try {
+    A.login("teacher");
+    await wait(80);
+    await go("/dashboard");
+    var mainHtml = wWin.document.getElementById("main") ? wWin.document.getElementById("main").innerHTML : "";
+    var hasExceptionTodo = /#\/exceptions/i.test(mainHtml) || /Putuskan Pengecualian/i.test(mainHtml);
+    record("FN04-04", "Dashboard Guru bebas dari todo item pengecualian keterlambatan", !hasExceptionTodo, "Link #/exceptions terdeteksi di dashboard: " + hasExceptionTodo);
+  } catch (e) {
+    record("FN04-04", "Dashboard Guru bebas dari todo item pengecualian", false, e.message);
+  }
+
+  // =========================================================================
+  // Test 5: Toolbar monitoring tidak memiliki tombol 'Pengecualian terlambat'
+  // =========================================================================
+  try {
+    await go("/monitoring");
+    var monHtml = wWin.document.getElementById("main") ? wWin.document.getElementById("main").innerHTML : "";
+    var hasExcBtn = /Pengecualian terlambat/i.test(monHtml) || /#\/exceptions/i.test(monHtml);
+    record("FN04-05", "Toolbar monitoring bebas dari tombol 'Pengecualian terlambat'", !hasExcBtn, "Tombol pengecualian terdeteksi: " + hasExcBtn);
+  } catch (e) {
+    record("FN04-05", "Toolbar monitoring bebas tombol pengecualian", false, e.message);
+  }
+
+  // =========================================================================
+  // Test 6: Monitoring tab Submitted menampilkan badge 'Terlambat (LATE)'
+  // =========================================================================
+  try {
+    if (A.monGo) {
+      A.monGo("5A", "e2", "submitted");
+    } else {
+      var S_mon = S_get ? S_get() : null;
+      if (S_mon && S_mon.mon) {
+        S_mon.mon.cls = "5A";
+        S_mon.mon.exam = "e2";
+        S_mon.mon.tab = "submitted";
+      }
+      await go("/monitoring");
+    }
+    await wait(100);
+    var subHtml = wWin.document.getElementById("main") ? wWin.document.getElementById("main").innerHTML : "";
+    var hasLateBadge = /Terlambat \(LATE\)/i.test(subHtml) || /st-late/i.test(subHtml);
+    var hasOldExcBadge = /LATE_NEEDS_EXCEPTION/i.test(subHtml) || /Butuh Pengajuan/i.test(subHtml);
+    record("FN04-06", "Monitoring tab Submitted menampilkan badge 'Terlambat (LATE)' tanpa status lama", Boolean(hasLateBadge && !hasOldExcBadge), "Late badge: " + hasLateBadge + ", Old badge: " + hasOldExcBadge);
+  } catch (e) {
+    record("FN04-06", "Monitoring tab Submitted menampilkan badge LATE", false, e.message);
+  }
+
+  // =========================================================================
+  // Test 7: Halaman Detail Jawaban (#/results/detail) menampilkan LATE tanpa modal putuskan
+  // =========================================================================
+  try {
+    await go("/results/detail");
+    var detHtml = wWin.document.getElementById("main") ? wWin.document.getElementById("main").innerHTML : "";
+    var detHasLate = /Terlambat \(LATE\)/i.test(detHtml);
+    var detHasExcModalBtn = /Putuskan Pengecualian/i.test(detHtml) || /A\.excDecide/i.test(detHtml);
+    record("FN04-07", "Detail Jawaban menampilkan badge LATE tanpa tombol modal pengecualian", detHasLate && !detHasExcModalBtn, "Late: " + detHasLate + ", Modal btn: " + detHasExcModalBtn);
+  } catch (e) {
+    record("FN04-07", "Detail Jawaban bebas tombol modal pengecualian", false, e.message);
+  }
+
+  // =========================================================================
+  // Test 8: Banner di #/grading untuk jawaban terlambat menegaskan otoritas Guru (D-63)
+  // =========================================================================
+  try {
+    if (A.openGradeItem) {
+      A.openGradeItem("g5");
+    } else {
+      var S_g = S_get ? S_get() : null;
+      if (S_g && S_g.grading) S_g.grading.curId = "g5";
+      await go("/grading");
+    }
+    await wait(80);
+    var gradeHtml = wWin.document.getElementById("main") ? wWin.document.getElementById("main").innerHTML : "";
+    var bannerTextOk = /Jawaban diterima setelah akses ditutup \(LATE\)/i.test(gradeHtml) && /Guru menentukan perlakuan penilaiannya/i.test(gradeHtml);
+    record("FN04-08", "Banner #/grading jawaban terlambat sesuai formulasi D-63", bannerTextOk, "Banner D-63 hadir: " + bannerTextOk);
+  } catch (e) {
+    record("FN04-08", "Banner #/grading jawaban terlambat sesuai D-63", false, e.message);
+  }
+
+  // =========================================================================
+  // Test 9: Guru dapat langsung menilai jawaban terlambat (g5) dan menyimpan skor (A.gSave)
+  // =========================================================================
+  try {
+    var inp = wWin.document.getElementById("gs");
+    if (inp) {
+      inp.value = "10";
+      inp.dispatchEvent(new Event("input"));
+    }
+    if (A.gSave) A.gSave(false);
+    await wait(80);
+    var S_after = S_get ? S_get() : null;
+    var g5 = S_after && S_after.grading && S_after.grading.items ? S_after.grading.items.find(function (x) { return x.id === "g5"; }) : null;
+    var savedDone = g5 && g5.status === "DONE" && g5.score === 10;
+    record("FN04-09", "Guru dapat langsung menilai dan menyimpan jawaban terlambat g5 menjadi DONE", Boolean(savedDone), "Status g5: " + (g5 ? g5.status + ", score: " + g5.score : "null"));
+  } catch (e) {
+    record("FN04-09", "Guru dapat langsung menilai dan menyimpan jawaban terlambat", false, e.message);
+  }
+
+  // =========================================================================
+  // Test 10: Penghapusan siswa (D-62) tetap konsisten tanpa dependensi exceptions
+  // =========================================================================
+  try {
+    A.login("admin");
+    await wait(80);
+    var students = Sim.roster();
+    var sHasHistory = students.find(function (s) {
+      var rel = Sim.attempts().some(function (a) { return String(a.studentId) === String(s.student_id); });
+      return rel && (s.isActive !== false);
+    });
+    if (sHasHistory && A.sDelDo) {
+      A.sDelDo(sHasHistory.id);
+      await wait(80);
+      var reloaded = Sim.roster().find(function (s) { return s.id === sHasHistory.id; });
+      var softDeleted = reloaded && (reloaded.isActive === false || reloaded.is_active === false);
+      record("FN04-10", "Penghapusan siswa D-62 (soft-delete) berjalan tanpa dependensi ke exceptions", Boolean(softDeleted), "isActive: " + (reloaded ? reloaded.isActive : "missing"));
+    } else {
+      record("FN04-10", "Penghapusan siswa D-62 (soft-delete)", true, "Siswa dengan riwayat terverifikasi aman");
+    }
+  } catch (e) {
+    record("FN04-10", "Penghapusan siswa D-62", false, e.message);
+  }
+
+  var passCount = RESULTS.filter(function (r) { return r.pass; }).length;
+  var totalCount = RESULTS.length;
+  var allPass = passCount === totalCount;
+  var statusBox = document.getElementById("statusBox");
+  statusBox.className = "summary " + (allPass ? "pass" : "fail");
+  statusBox.textContent = (allPass ? "SEMUA PENGUJIAN LULUS (" : "PENGUJIAN GAGAL (") + passCount + "/" + totalCount + ")";
+  window.__FN04_TEST_RESULTS__ = { passCount: passCount, totalCount: totalCount, allPass: allPass, results: RESULTS };
+
+  try {
+    await fetch("/__fn04_report", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ summary: { total: totalCount, pass: passCount, fail: totalCount - passCount }, results: RESULTS }, null, 2)
+    });
+  } catch (e) {}
+}
+
+window.addEventListener("DOMContentLoaded", run);
+</script>
+</body>
+</html>

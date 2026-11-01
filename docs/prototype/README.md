@@ -32,7 +32,7 @@ Lima sumbu ini tidak pernah dijadikan satu badge atau satu variabel, meski warna
 | Status penilaian | Nilai Sementara Otomatis · Perlu Diperiksa · Nilai Akhir · (Hasil Dipublikasikan `[TERBUKA]`) | `AUTO_GRADED` `NEEDS_REVIEW` `FINALIZED` `PUBLISHED` | Tiga kolom nilai terpisah. |
 | Status sinkronisasi jawaban | Tersimpan di Perangkat · Menyinkronkan… · Tersinkron ke Server · Belum Terkirim | `LOCAL_ONLY` `SYNCING` `SYNCED` `SYNC_FAILED` | **Pill sinkronisasi** di bar atas layar pengerjaan Android. Pada web hanya sebagai informasi, bukan status ujian. |
 
-Tambahan di luar lima sumbu: status pengecualian terlambat (`LATE_NEEDS_EXCEPTION` `PENDING` `APPROVED` `REJECTED`) dan status izin remedial (`ACTIVE` `USED` `REVOKED` `EXPIRED`). Keduanya punya badge tersendiri.
+Tambahan di luar lima sumbu: status jawaban terlambat (`LATE`, D-63) dan status izin remedial (`ACTIVE` `USED` `REVOKED` `EXPIRED`). Keduanya punya badge tersendiri.
 
 Aturan bentuk: setiap badge memakai **ikon + label teks**. Warna tidak pernah menjadi satu-satunya penanda.
 

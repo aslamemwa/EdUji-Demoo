@@ -76,8 +76,36 @@
     return rd(K_RO);
   }
 
+  // D-64: Normalisasi jawaban singkat trim + case-insensitive dengan preservasi tanda baca
+  function normJsText(s) {
+    return String(s == null ? "" : s).trim().toLowerCase();
+  }
+
+  // D-64: Mengambil daftar alternatif kunci jawaban singkat
+  function getJsKeys(q) {
+    if (!q) return [];
+    var raw = (Array.isArray(q.keys) && q.keys.length) ? q.keys
+      : (Array.isArray(q.ans) && q.ans.length) ? q.ans
+      : (typeof q.ans === "string" && q.ans.trim()) ? [q.ans]
+      : [];
+    return raw.map(function (k) { return String(k == null ? "" : k); });
+  }
+
+  // D-64: Pencocokan jawaban siswa dengan alternatif kunci guru
+  function matchShortAnswer(stuAns, q) {
+    var stuNorm = normJsText(stuAns);
+    if (!stuNorm) return false;
+    var keys = getJsKeys(q);
+    for (var i = 0; i < keys.length; i++) {
+      var kNorm = normJsText(keys[i]);
+      if (kNorm && kNorm === stuNorm) return true;
+    }
+    return false;
+  }
+
   window.Sim = {
     KEY: K_ATT, KEY_EX: K_EX, KEY_CLS: K_CLS, uid: uid, hash: hash, shuffleStable: shuffleStable, arrange: arrange, stripKeys: stripKeys,
+    normJsText: normJsText, getJsKeys: getJsKeys, matchShortAnswer: matchShortAnswer,
     classes: function () { return masterClasses(); },
     setClasses: function (list) { wr(K_CLS, list); wr(K_CLSI, [1]); },
     resetClasses: function () { wr(K_CLS, defaultClasses()); wr(K_CLSI, [1]); },
@@ -97,15 +125,55 @@
     clearAttempts: function () { wr(K_ATT, []); },
     setExams: function (exams) { wr(K_EX, exams.map(stripKeys)); },
     exams: function () { return rd(K_EX); },
-    roster: function (cls) { return rosterAll().filter(function (s) { return s.cls === cls; }); },
-    rosterAll: function () { return rosterAll(); },
+    roster: function (cls, includeInactive) {
+      return rosterAll().filter(function (s) {
+        if (s.cls !== cls) return false;
+        if (includeInactive) return true;
+        return s.isActive !== false && s.is_active !== false;
+      });
+    },
+    rosterAll: function (includeInactive) {
+      var all = rosterAll();
+      if (includeInactive === false) {
+        return all.filter(function (s) { return s.isActive !== false && s.is_active !== false; });
+      }
+      return all;
+    },
+    hasStudentHistory: function (sOrUid) {
+      if (!sOrUid) return false;
+      var s = typeof sOrUid === "object" ? sOrUid : rosterAll().filter(function (x) { return x.uid === sOrUid; })[0];
+      if (!s) return false;
+      var at = rd(K_ATT);
+      var hasAtt = at.some(function (a) {
+        if (a.studentUid && a.studentUid === s.uid) return true;
+        if (a.studentId && s.sid && a.studentId.toLowerCase() === s.sid.toLowerCase()) return true;
+        if (a.name === s.name && a.cls === s.cls && a.status && a.status !== "NONE") return true;
+        return false;
+      });
+      if (hasAtt) return true;
+      if (typeof window !== "undefined" && typeof window.S_get === "function") {
+        try {
+          var S = window.S_get();
+          if (S && S.PART) {
+            var keys = Object.keys(S.PART).filter(function (k) { return k.split("|")[1] === s.cls; });
+            var hasPart = keys.some(function (k) {
+              return S.PART[k].some(function (row) {
+                return !row.deleted && row.n === s.name && row.att !== "NONE";
+              });
+            });
+            if (hasPart) return true;
+          }
+        } catch (e) {}
+      }
+      return false;
+    },
     addStudent: function (o) {
       var name = String(o.name || "").trim(), sid = String(o.sid || "").trim();
       if (!name) return { ok: false, err: "Nama siswa wajib diisi." };
       if (!sid) return { ok: false, err: "ID Siswa wajib diisi." };
       var all = rosterAll();
       if (all.some(function (s) { return s.sid.toLowerCase() === sid.toLowerCase(); })) return { ok: false, err: "ID Siswa sudah dipakai siswa lain. Setiap siswa hanya memiliki satu ID permanen yang unik." };
-      var rec = { uid: uid("stu"), sid: sid, name: name, cls: o.cls };
+      var rec = { uid: uid("stu"), sid: sid, name: name, cls: o.cls, isActive: true, is_active: true };
       all.push(rec); wr(K_RO, all); return { ok: true, rec: rec };
     },
     moveStudents: function (uids, cls) {
@@ -113,12 +181,40 @@
       all.forEach(function (s) { if (uids.indexOf(s.uid) >= 0 && s.cls !== cls) { s.cls = cls; n++; } });
       wr(K_RO, all); return n;
     },
-    deleteStudent: function (uid) {
-      var all = rosterAll(), keep = all.filter(function (s) { return s.uid !== uid; });
-      if (keep.length === all.length) return 0;
-      wr(K_RO, keep);
-      var at = rd(K_ATT), keepAt = at.filter(function (a) { return a.studentUid !== uid; });
-      wr(K_ATT, keepAt); return at.length - keepAt.length;
+    deleteStudent: function (uid, forceHard) {
+      var all = rosterAll();
+      var idx = -1;
+      for (var i = 0; i < all.length; i++) {
+        if (all[i].uid === uid) { idx = i; break; }
+      }
+      if (idx < 0) return { ok: false, action: "not_found", count: 0 };
+      var s = all[idx];
+      var hasHist = window.Sim.hasStudentHistory(s);
+      if (hasHist && !forceHard) {
+        // D-62: Siswa DENGAN riwayat ujian/nilai -> SOFT DELETE / DEAKTIVASI
+        s.isActive = false;
+        s.is_active = false;
+        s.deactivatedAt = new Date().toISOString();
+        wr(K_RO, all);
+        return { ok: true, action: "deactivated", student: s, count: 0 };
+      } else {
+        // D-62: Siswa TANPA riwayat ujian/nilai -> HARD DELETE
+        all.splice(idx, 1);
+        wr(K_RO, all);
+        var at = rd(K_ATT), keepAt = at.filter(function (a) { return a.studentUid !== uid; });
+        if (at.length !== keepAt.length) wr(K_ATT, keepAt);
+        return { ok: true, action: "deleted", student: s, count: at.length - keepAt.length };
+      }
+    },
+    reactivateStudent: function (uid) {
+      var all = rosterAll();
+      var s = all.filter(function (x) { return x.uid === uid; })[0];
+      if (!s) return { ok: false, err: "Siswa tidak ditemukan." };
+      s.isActive = true;
+      s.is_active = true;
+      delete s.deactivatedAt;
+      wr(K_RO, all);
+      return { ok: true, student: s };
     },
     deleteExamAttempts: function (examId) {
       var at = rd(K_ATT), keepAt = at.filter(function (a) { return a.examId !== examId; });

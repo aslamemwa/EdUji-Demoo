@@ -14,7 +14,7 @@ Legenda: **[DITETAPKAN]**, **[REKOMENDASI]**, **[KONFIRMASI]**, **[TERBUKA]** (l
 ## 2. Entitas inti dari baseline **[DITETAPKAN]** + tambahan yang disetujui
 
 Baseline: `User`, `ClassGroup`, `Student`, `Subject`, `Question`, `QuestionOption`, `Exam`, `ExamQuestion`, `ExamAttempt`, `Answer`, `RemedialGrant`, `Notification`, `SecurityEvent`, `OperationalSession`, `AuditLog`.
-Tambahan yang disetujui: `SchoolProfile` dan `ExamClassAccess` (`R-09`), serta `AnswerExceptionRequest` (`R-12`, pengajuan pengecualian per `ExamAttempt`). `FileAsset` **ditunda untuk MVP** (`R-09`); referensi berkas tetap disimpan pada `Question` dan kontrol akses didokumentasikan.
+Tambahan yang disetujui: `SchoolProfile` dan `ExamClassAccess` (`R-09`). `FileAsset` **ditunda untuk MVP** (`R-09`); referensi berkas tetap disimpan pada `Question` dan kontrol akses didokumentasikan. (Catatan: `AnswerExceptionRequest` / `R-12` telah superseded oleh penanda teknis `arrival_status = 'LATE'` dan penilaian langsung oleh Guru sesuai `D-63` dan `D-50`).
 
 ### 2.1 `SchoolProfile` **[DITETAPKAN, disetujui R-09, OQ-02, OQ-29, D-55]**
 Tujuan: menyimpan profil sekolah terpisah dari identitas aplikasi `appName` (**EduExam**).
@@ -75,14 +75,14 @@ Aturan **[DITETAPKAN]**:
 
 ### 2.10 `ExamAttempt` **[DITETAPKAN, OQ-10/R-12; detail kewenangan/mekanisme publikasi TERBUKA pada OQ-18 & OQ-12]**
 Satu percobaan siswa pada suatu ujian.
-Field kandidat: `id`, `exam_id`, `class_group_id`, `student_id`, `attempt_number`, `remedial_grant_id` (nullable; terisi jika percobaan dibuat via izin remedial), `started_at` (server), `submitted_at` (server, setelah konfirmasi), `state` (mis. `IN_PROGRESS`|`SUBMITTED`; nama final R-06), `has_late_answers` (boolean), `late_processing_status` (mis. `NORMAL`|`LATE_NEEDS_EXCEPTION`|`EXCEPTION_PENDING`|`EXCEPTION_APPROVED`|`EXCEPTION_REJECTED`; nama final R-06), `provisional_score` (skor otomatis sementara), `grading_state` (membedakan apakah masih ada jawaban `NEEDS_REVIEW`/Esai yang perlu diperiksa vs sudah selesai diperiksa), `final_score` (nilai akhir setelah pemeriksaan yang diperlukan selesai).
-Aturan: record terpisah per percobaan; tidak ditimpa. Unik (`exam_id`,`student_id`,`attempt_number`). Batas default 1 percobaan. State percobaan terpisah dari status akses kelas ujian dan status sinkronisasi. Nilai sementara otomatis (`provisional_score`) dan nilai akhir (`final_score`) adalah dua konsep berbeda dan tidak boleh disamakan. Siapa yang berwenang memublikasikan hasil serta apakah nilai sementara otomatis boleh dipublikasikan berstatus **[TERBUKA]** (`OQ-18`, `OQ-12`). Pengecualian jawaban terlambat diajukan dan diputuskan pada tingkat `ExamAttempt` (`OQ-10/R-12`).
+Field kandidat: `id`, `exam_id`, `class_group_id`, `student_id`, `attempt_number`, `remedial_grant_id` (nullable; terisi jika percobaan dibuat via izin remedial), `started_at` (server), `submitted_at` (server, setelah konfirmasi), `state` (mis. `IN_PROGRESS`|`SUBMITTED`; nama final R-06), `has_late_answers` (boolean), `provisional_score` (skor otomatis sementara), `grading_state` (membedakan apakah masih ada jawaban `NEEDS_REVIEW`/Esai yang perlu diperiksa vs sudah selesai diperiksa), `final_score` (nilai akhir setelah pemeriksaan yang diperlukan selesai).
+Aturan: record terpisah per percobaan; tidak ditimpa. Unik (`exam_id`,`student_id`,`attempt_number`). Batas default 1 percobaan. State percobaan terpisah dari status akses kelas ujian dan status sinkronisasi. Nilai sementara otomatis (`provisional_score`) dan nilai akhir (`final_score`) adalah dua konsep berbeda dan tidak boleh disamakan. Siapa yang berwenang memublikasikan hasil serta apakah nilai sementara otomatis boleh dipublikasikan berstatus **[TERBUKA]** (`OQ-18`, `OQ-12`). Sesuai `D-63` dan `D-50`, jawaban terlambat (`has_late_answers = true`) langsung diproses ke penilaian dengan skor sementara objektif, dan perlakuan akademik ditentukan sepenuhnya oleh Guru tanpa alur permohonan atau persetujuan Admin.
 
 ### 2.11 `Answer` **[DITETAPKAN, OQ-08, OQ-09, OQ-10]**
-Field kandidat: `id` (atau kunci idempotensi dari klien), `exam_attempt_id`, `question_id`, `answer_value`/`selected_option_id`, `received_at` (waktu server), `client_created_at` (informasi saja, tidak tepercaya), `arrival_flag` (tepat waktu / terlambat setelah `ACCESS_CLOSED` / setelah `COMPLETED`; nama final R-06), `auto_score`, `review_state` (`NEEDS_REVIEW`|`AUTO_GRADED`|`REVIEWED`; R-06), `final_score`, `graded_by`.
+Field kandidat: `id` (atau kunci idempotensi dari klien), `exam_attempt_id`, `question_id`, `answer_value`/`selected_option_id`, `received_at` (waktu server), `client_created_at` (informasi saja, tidak tepercaya), `arrival_status` (tepat waktu / terlambat setelah `ACCESS_CLOSED` / setelah `COMPLETED`; nama final R-06, 'LATE' sesuai D-63), `auto_score`, `review_state` (`NEEDS_REVIEW`|`AUTO_GRADED`|`REVIEWED`; R-06), `final_score`, `graded_by`.
 Aturan:
 - Unik (`exam_attempt_id`,`question_id`) atau memakai kunci idempotensi sehingga retry tidak menggandakan; **tidak pernah dihapus karena penutupan akses atau jam penguncian**.
-- Jawaban terlambat dan jawaban setelah `COMPLETED` tetap disimpan dan ditandai; apakah percobaan dapat diproses lebih lanjut ke penilaian ditentukan oleh keputusan `AnswerExceptionRequest` pada `ExamAttempt` (`OQ-10/R-12`).
+- Jawaban terlambat dan jawaban setelah `COMPLETED` tetap disimpan dan ditandai (`arrival_status = 'LATE'`); percobaan diproses langsung ke penilaian, dan perlakuan akademik ditentukan sepenuhnya oleh Guru sesuai `D-63` dan `D-50` tanpa alur persetujuan Admin.
 - Perubahan jawaban oleh siswa sebelum kirim (versi terakhir menang vs riwayat): **OQ-25**.
 - Status sinkronisasi (`LOCAL_ONLY` dst.) adalah status klien; **tidak** menjadi kolom status ujian.
 
@@ -96,20 +96,20 @@ Aturan **[DITETAPKAN, OQ-11/R-15]**:
 - Percobaan baru dibuat sebagai record `ExamAttempt` terpisah tanpa menimpa percobaan lama.
 
 ### 2.13 `Notification` **[DITETAPKAN]**
-Field kandidat: `id`, `recipient_user_id` (atau peran), `type`, `title`/`summary`, `detail`, `related_class_group_id`, `related_exam_id`, `link_target`, `event_key` (kunci idempotensi pembuatan), `created_at`, `read_at`. Status baca di server. Tipe: pengiriman ujian, jawaban perlu diperiksa, pengajuan/keputusan pengecualian jawaban terlambat, remedial, peristiwa keamanan, perubahan akses ujian. Notifikasi siswa hanya dalam aplikasi.
+Field kandidat: `id`, `recipient_user_id` (atau peran), `type`, `title`/`summary`, `detail`, `related_class_group_id`, `related_exam_id`, `link_target`, `event_key` (kunci idempotensi pembuatan), `created_at`, `read_at`. Status baca di server. Tipe: pengiriman ujian, jawaban perlu diperiksa (termasuk jawaban terlambat), remedial, peristiwa keamanan, perubahan akses ujian. Notifikasi siswa hanya dalam aplikasi.
 
 ### 2.14 `SecurityEvent` **[DITETAPKAN]**
 Field kandidat: `id`, `exam_attempt_id`, `student_id`, `event_type` (mis. perpindahan aplikasi terdeteksi; mekanisme OQ-17), `occurred_at` (server terima), `client_reported_at` (tidak tepercaya), `detail`. Bukan bukti pasti kecurangan.
 
 ### 2.15 `AuditLog` **[DITETAPKAN]**
-Mencatat perubahan penting: status akses kelas ujian (`ExamClassAccess`), tindakan khusus pada `COMPLETED`, konfigurasi sesi operasional, pemberian/pencabutan remedial, koreksi nilai, akun, profil sekolah, serta pengajuan dan keputusan pengecualian jawaban terlambat (`AnswerExceptionRequest`). Field kandidat: `id`, `actor_user_id`, `action`, `entity_type`, `entity_id`, `reason`?, `before`/`after`, `occurred_at`. Append-only.
+Mencatat perubahan penting: status akses kelas ujian (`ExamClassAccess`), tindakan khusus pada `COMPLETED`, konfigurasi sesi operasional, pemberian/pencabutan remedial, koreksi nilai, akun, dan profil sekolah. Field kandidat: `id`, `actor_user_id`, `action`, `entity_type`, `entity_id`, `reason`?, `before`/`after`, `occurred_at`. Append-only.
 
 ### 2.16 `FileAsset` **[DITUNDA untuk MVP, R-09]**
 Ditunda. Untuk MVP referensi berkas gambar soal disimpan pada `Question.attachment_ref`; database tidak menyimpan biner **[DITETAPKAN]**. Kontrol akses berkas tetap didokumentasikan (ARCHITECTURE bagian 9, SECURITY bagian 10). Entitas terpisah dapat ditambahkan nanti melalui keputusan baru dan migration.
 
-### 2.17 `AnswerExceptionRequest` / Catatan Penanganan Keterlambatan **[DISESUAIKAN D-50, D-33]**
-Tujuan: mencatat rekam jejak teknis penerimaan lembar ujian atau butir jawaban yang sampai terlambat setelah status akses ditutup (`ACCESS_CLOSED`).
-Catatan Penyelarasan Otoritas: Sesuai `D-50`, kewenangan akademik penilaian 100% milik Guru; Admin tidak berwenang mengoreksi atau memutuskan nilai akademik. Seluruh jawaban terlambat tetap disimpan dengan waktu server dan penanda `arrival_status = 'LATE'` (`D-33`). Kebijakan pemrosesan teknis jawaban terlambat (apakah otomatis ditolak sistem atau diserahkan ke diskresi penilaian guru) disajikan sebagai **`[REKOMENDASI TEKNIS STAGE 4]`**, bukan keputusan mutlak pemilik proyek.
+### 2.17 Penanganan Jawaban Terlambat (LATE) **[DITETAPKAN D-63, D-50, D-33]**
+Tujuan: mencatat penanda teknis lembar ujian atau butir jawaban yang sampai di server setelah status akses ditutup (`ACCESS_CLOSED`).
+Aturan: Sesuai `D-63` dan `D-50`, entitas terpisah `AnswerExceptionRequest` dengan mekanisme permohonan ke Admin tidak lagi digunakan (*superseded*). Jawaban yang sampai terlambat tetap disimpan di `Answer` dengan `arrival_status = 'LATE'` (dan `ExamAttempt.has_late_answers = true`). Soal objektif dinilai otomatis untuk menghasilkan nilai sementara (`provisional_score`), sedangkan soal esai mengantre untuk diperiksa Guru. Guru menentukan perlakuan akademiknya tanpa memerlukan persetujuan Admin.
 
 ## 3. Relasi utama
 
@@ -125,7 +125,7 @@ erDiagram
     Exam ||--o{ ExamAttempt : dikerjakan
     Student ||--o{ ExamAttempt : melakukan
     ExamAttempt ||--o{ Answer : berisi
-    ExamAttempt ||--o{ AnswerExceptionRequest : diajukan_pengecualian
+
     Question ||--o{ Answer : dijawab
     Student ||--o{ RemedialGrant : menerima
     Exam ||--o{ RemedialGrant : untuk
@@ -143,7 +143,7 @@ erDiagram
 | Status akses kelas ujian (`ExamClassAccess`) | `NOT_OPEN`, `OPEN`, `ACCESS_CLOSED`, `COMPLETED` | ditetapkan pada `ExamClassAccess` (OQ-32); kode final di kontrak (R-04) |
 | Status sinkronisasi (klien) | `LOCAL_ONLY`, `SYNCING`, `SYNCED`, `SYNC_FAILED` | rekomendasi (R-05) |
 | Status review jawaban | `NEEDS_REVIEW` (dari baseline) + nilai lain | `NEEDS_REVIEW` ditetapkan; sisanya rekomendasi |
-| Status keputusan pengecualian (`AnswerExceptionRequest`) | `PENDING`, `APPROVED`, `REJECTED` | ditetapkan konsepnya (OQ-10/R-12); kode enum di kontrak (R-06) |
+| Status penanganan keterlambatan (`Answer`) | ditandai `arrival_status = 'LATE'`, dinilai murni oleh Guru (`D-63`, `D-50`) | mekanisme pengajuan pengecualian ke Admin disupersede (`D-63`) |
 | Opsi kedaluwarsa remedial (`RemedialGrant`) | sampai akhir hari sekolah / tanggal-jam dipilih | ditetapkan konsepnya (OQ-11/R-15); kode enum di kontrak (R-06) |
 | Tipe soal | pilihan ganda, benar/salah, jawaban singkat, esai | ditetapkan (kode enum rekomendasi) |
 | Peran | admin, guru (siswa bukan akun) | ditetapkan |

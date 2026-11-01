@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Uji Otomatis FN-03: Teks A10 Sesuai D-50 & D-54</title>
+</head>
+<body>
+<h2>Uji Otomatis FN-03: Teks A10 Sesuai D-50</h2>
+<iframe id="fr" src="../android/index.html" style="width:500px;height:800px"></iframe>
+<script>
+var wait = function (ms) { return new Promise(function (r) { setTimeout(r, ms || 50); }); };
+
+async function run() {
+  var fr = document.getElementById("fr");
+  await new Promise(function (r) {
+    if (fr.contentDocument && fr.contentDocument.readyState === "complete") r();
+    else fr.onload = r;
+  });
+  await wait(300);
+
+  var win = fr.contentWindow;
+  var D = win.D;
+  
+  // 1. Jump to A10
+  D.jump("A10");
+  await wait(100);
+
+  // 2. Set late = true
+  D.set("late", true);
+  await wait(100);
+
+  // 3. Set variant = H2 (Nilai Sementara)
+  D.setVar("H2");
+  await wait(100);
+
+  var bodyText = win.document.getElementById("screen").innerText;
+  
+  // Check conditions
+  var hasAdmin = /admin/i.test(bodyText);
+  var hasGuruReview = /Jawaban yang memerlukan pemeriksaan manual akan diperiksa oleh Guru/i.test(bodyText);
+  var hasLateAck = /Jawabanmu diterima setelah akses ditutup/i.test(bodyText);
+  var hasProvScore = /Nilai Sementara \(otomatis\)/i.test(bodyText);
+  var hasScoreMayChange = /Nilai akhir dapat berubah/i.test(bodyText);
+
+  var results = {
+    screenA10_NoAdmin: !hasAdmin,
+    screenA10_HasGuruManualReviewText: hasGuruReview,
+    screenA10_HasLateReceiptText: hasLateAck,
+    screenA10_HasProvScore: hasProvScore,
+    screenA10_HasScoreMayChange: hasScoreMayChange,
+    bodyTextSnippet: bodyText.substring(0, 300)
+  };
+
+  var allPass = !hasAdmin && hasGuruReview && hasLateAck && hasProvScore && hasScoreMayChange;
+
+  var urlParams = new URLSearchParams(window.location.search);
+  var port = urlParams.get("port");
+  if (port) {
+    fetch("http://localhost:" + port + "/__report", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ allPass: allPass, details: results }, null, 2)
+    }).catch(function () {});
+  }
+}
+
+window.onload = function () { setTimeout(run, 400); };
+</script>
+</body>
+</html>

@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Uji Otomatis FN-01: Conditional Student Deletion (D-62)</title>
+<style>
+  body { font: 13px/1.5 ui-monospace, Consolas, monospace; margin: 16px; background: #0f172a; color: #f8fafc; }
+  h2 { color: #38bdf8; margin: 0 0 8px 0; }
+  .summary { background: #1e293b; padding: 12px 16px; border-radius: 8px; margin-bottom: 16px; border: 1px solid #334155; }
+  .pass { color: #4ade80; font-weight: 600; }
+  .fail { color: #f87171; font-weight: 700; }
+  table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+  th, td { border: 1px solid #334155; padding: 6px 10px; text-align: left; }
+  th { background: #1e293b; color: #94a3b8; }
+  iframe { position: absolute; left: -9999px; top: -9999px; width: 1280px; height: 900px; border: 0; }
+</style>
+</head>
+<body>
+<h2>Pengujian Otomatis FN-01: Conditional Student Deletion Sesuai Keputusan D-62</h2>
+<div class="summary" id="statusBox">Menjalankan pengujian 10 skenario D-62...</div>
+<table>
+  <thead>
+    <tr><th>ID</th><th>Skenario Pengujian</th><th>Hasil</th><th>Detail / Bukti</th></tr>
+  </thead>
+  <tbody id="tbody"></tbody>
+</table>
+
+<iframe id="frWeb" src="../web/index.html"></iframe>
+<iframe id="frAndroid" src="../android/index.html"></iframe>
+
+<script>
+var RESULTS = [];
+var wait = function (ms) { return new Promise(function (r) { setTimeout(r, ms || 60); }); };
+
+function record(id, name, pass, detail) {
+  RESULTS.push({ id: id, name: name, pass: pass, detail: detail || "" });
+  var tr = document.createElement("tr");
+  tr.innerHTML = "<td><b>" + id + "</b></td><td>" + name + "</td><td class='" + (pass ? "pass" : "fail") + "'>" + (pass ? "LULUS" : "GAGAL") + "</td><td>" + (detail || "-") + "</td>";
+  document.getElementById("tbody").appendChild(tr);
+}
+
+async function run() {
+  var frWeb = document.getElementById("frWeb");
+  var frAndroid = document.getElementById("frAndroid");
+
+  await new Promise(function (r) {
+    var loaded = 0;
+    function check() { loaded++; if (loaded >= 2) r(); }
+    frWeb.onload = check;
+    frAndroid.onload = check;
+    setTimeout(r, 1200);
+  });
+
+  var wWin = frWeb.contentWindow;
+  var aWin = frAndroid.contentWindow;
+  var Sim = wWin.Sim;
+  var A = wWin.A;
+  var S = wWin.S_get ? wWin.S_get() : (wWin.AppStore ? wWin.AppStore.state : null);
+  var D = aWin.D;
+
+  // Login as admin on web
+  if (A && A.login) {
+    A.login("admin");
+    await wait(120);
+  }
+
+  // =========================================================================
+  // Skenario 1: Hapus siswa baru tanpa riwayat ujian (Hard Delete Permanen)
+  // =========================================================================
+  try {
+    var s1 = Sim.addStudent({ name: "Siswa Uji Baru 01", sid: "SD-TST-01", cls: "4A" });
+    var uid1 = s1.rec.uid;
+    var existsBefore = Sim.rosterAll().some(function (x) { return x.uid === uid1; });
+    var delRes1 = Sim.deleteStudent(uid1);
+    var existsAfter = Sim.rosterAll().some(function (x) { return x.uid === uid1; });
+    
+    var s1Pass = existsBefore && delRes1.ok && delRes1.action === "deleted" && !existsAfter;
+    record("SCN-01", "Hapus siswa baru tanpa riwayat ujian dieksekusi sebagai Hard Delete", s1Pass, 
+      "action: " + delRes1.action + ", existsBefore: " + existsBefore + ", existsAfter: " + existsAfter);
+  } catch (e) {
+    record("SCN-01", "Hapus siswa baru tanpa riwayat ujian", false, e.message);
+  }
+
+  // =========================================================================
+  // Skenario 2: Hapus siswa yang sudah memiliki attempt di Sim.attempts() (Soft Delete)
+  // =========================================================================
+  try {
+    var s2 = Sim.addStudent({ name: "Siswa Uji Attempt 02", sid: "SD-TST-02", cls: "4A" });
+    var uid2 = s2.rec.uid;
+    var att2 = Sim.addAttempt({ studentUid: uid2, studentId: "SD-TST-02", name: "Siswa Uji Attempt 02", cls: "4A", examId: "e1", examTitle: "Ujian Tes", total: 10 });
+    Sim.updateAttempt(att2.id, { score: 85, status: "SUBMITTED", answers: { 0: { v: "A", s: "SYNCED" } } });
+
+    var attCountBefore = Sim.attempts().filter(function (a) { return a.studentUid === uid2; }).length;
+    var delRes2 = Sim.deleteStudent(uid2);
+    var attCountAfter = Sim.attempts().filter(function (a) { return a.studentUid === uid2; }).length;
+    var s2Obj = Sim.rosterAll().filter(function (x) { return x.uid === uid2; })[0];
+
+    var s2Pass = delRes2.ok && delRes2.action === "deactivated" && 
+                 s2Obj && (s2Obj.isActive === false || s2Obj.is_active === false) && 
+                 attCountBefore === 1 && attCountAfter === 1;
+    record("SCN-02", "Hapus siswa dengan attempt di Sim.attempts() dieksekusi sebagai Soft Delete", s2Pass,
+      "action: " + delRes2.action + ", isActive: " + (s2Obj ? s2Obj.isActive : null) + ", attempt terjaga: " + attCountAfter);
+  } catch (e) {
+    record("SCN-02", "Hapus siswa dengan attempt di Sim.attempts()", false, e.message);
+  }
+
+  // =========================================================================
+  // Skenario 3: Hapus siswa yang memiliki riwayat di S.PART (Integritas Mock Part & Grading)
+  // =========================================================================
+  try {
+    var targetName = "Siswa Contoh A";
+    var s3 = Sim.rosterAll().filter(function (x) { return x.name === targetName; })[0];
+    if (!s3) {
+      var added = Sim.addStudent({ name: targetName, sid: "SD-1001", cls: "4A" });
+      s3 = added.rec;
+    }
+    var uid3 = s3.uid;
+    var delRes3 = Sim.deleteStudent(uid3);
+    
+    var anyPartDeleted = false;
+    Object.keys(S.PART || {}).forEach(function (k) {
+      (S.PART[k] || []).forEach(function (row) {
+        if (row.n === targetName && row.deleted) anyPartDeleted = true;
+      });
+    });
+    var isDelStuSet = S.delStu && S.delStu[targetName + "|" + s3.cls];
+
+    var s3Pass = delRes3.action === "deactivated" && !anyPartDeleted && !isDelStuSet;
+    record("SCN-03", "Hapus siswa dengan rekam S.PART mempertahankan lembar nilai tanpa tandai deleted", s3Pass,
+      "action: " + delRes3.action + ", anyPartDeleted: " + anyPartDeleted + ", S.delStu: " + isDelStuSet);
+  } catch (e) {
+    record("SCN-03", "Hapus siswa dengan rekam S.PART", false, e.message);
+  }
+
+  // =========================================================================
+  // Skenario 4: Roster aktif vs roster penuh (Sim.roster(cls) vs Sim.roster(cls, true))
+  // =========================================================================
+  try {
+    var activeRoster = Sim.roster("4A");
+    var fullRoster = Sim.roster("4A", true);
+    var hasInactiveInActive = activeRoster.some(function (x) { return x.isActive === false || x.is_active === false; });
+    var hasInactiveInFull = fullRoster.some(function (x) { return x.isActive === false || x.is_active === false; });
+
+    var s4Pass = !hasInactiveInActive && hasInactiveInFull && fullRoster.length > activeRoster.length;
+    record("SCN-04", "Sim.roster(cls) hanya menyaring siswa aktif; roster penuh menyertakan nonaktif", s4Pass,
+      "activeCount: " + activeRoster.length + ", fullCount: " + fullRoster.length);
+  } catch (e) {
+    record("SCN-04", "Roster aktif vs roster penuh", false, e.message);
+  }
+
+  // =========================================================================
+  // Skenario 5: Siswa nonaktif mencoba verifikasi / ujian di Android ditolak
+  // =========================================================================
+  try {
+    var inactiveStu = Sim.rosterAll().filter(function (x) { return (x.isActive === false || x.is_active === false) && x.cls === "4A"; })[0];
+    D.go("A02"); await wait(40);
+    D.pickCls(4); await wait(40);
+    D.selectRombel("A"); await wait(60); // buka A03B
+    var a03bHtml = aWin.document.getElementById("screen").innerHTML;
+    var shownInA03B = a03bHtml.indexOf(inactiveStu.name) >= 0;
+
+    // Uji 2: Jika siswa nonaktif diketik namanya secara manual di A05
+    D.go("A05"); await wait(40);
+    D.typeName(inactiveStu.name);
+    D.typeSid(inactiveStu.sid);
+    D.next(); await wait(60);
+    var postNextHtml = aWin.document.getElementById("screen").innerHTML;
+    var blockedVerify = postNextHtml.indexOf("nonaktif") >= 0 || postNextHtml.indexOf("tidak cocok") >= 0;
+
+    // Uji 3: Jika siswa nonaktif mencoba paksa D.start()
+    D.start(); await wait(60);
+    var postStartHtml = aWin.document.getElementById("screen").innerHTML;
+    var blockedStart = postStartHtml.indexOf("nonaktif") >= 0 || postStartHtml.indexOf("A07") < 0;
+
+    var s5Pass = !shownInA03B && blockedVerify && blockedStart;
+    record("SCN-05", "Siswa nonaktif tidak muncul di daftar Android dan diblokir dari verifikasi & start", s5Pass,
+      "shownInA03B: " + shownInA03B + ", blockedVerify: " + blockedVerify + ", blockedStart: " + blockedStart);
+  } catch (e) {
+    record("SCN-05", "Siswa nonaktif mencoba verifikasi di Android", false, e.message);
+  }
+
+  // =========================================================================
+  // Skenario 6: Tampilan rekap nilai dan hasil ujian (W13) tetap memuat siswa nonaktif
+  // =========================================================================
+  try {
+    A.go("/results");
+    await wait(120);
+    var resHtml = wWin.document.getElementById("app").innerHTML;
+    var hasResults = resHtml.indexOf("Siswa Contoh A") >= 0 || resHtml.indexOf("Siswa Contoh B") >= 0 || resHtml.indexOf("Siswa Contoh C") >= 0;
+    var notZeroed = resHtml.indexOf("Belum Final") >= 0 || resHtml.indexOf("85 / 100") >= 0 || resHtml.indexOf("90 / 100") >= 0;
+
+    var s6Pass = hasResults && notZeroed;
+    record("SCN-06", "Rekap hasil ujian (W13) tetap memuat rekam nilai siswa nonaktif secara utuh", s6Pass,
+      "hasResults: " + hasResults + ", notZeroed: " + notZeroed);
+  } catch (e) {
+    record("SCN-06", "Tampilan rekap nilai dan hasil ujian", false, e.message);
+  }
+
+  // =========================================================================
+  // Skenario 7: Filter status siswa di master data Admin (W19: Aktif, Nonaktif, Semua)
+  // =========================================================================
+  try {
+    A.go("/master");
+    await wait(120);
+    A.mTab("kelas");
+    A.mCls("4A");
+    await wait(120);
+
+    // Default: active
+    A.mStatus("active");
+    await wait(80);
+    var actCount = wWin.document.querySelectorAll("tbody tr").length;
+
+    // Switch to inactive
+    A.mStatus("inactive");
+    await wait(80);
+    var inactCount = wWin.document.querySelectorAll("tbody tr").length;
+    var hasBadgeNonaktif = wWin.document.getElementById("app").innerHTML.indexOf("Nonaktif") >= 0;
+    var hasReactivateBtn = wWin.document.getElementById("app").innerHTML.indexOf("Aktifkan Kembali") >= 0;
+
+    // Switch to all
+    A.mStatus("all");
+    await wait(80);
+    var allCount = wWin.document.querySelectorAll("tbody tr").length;
+
+    var s7Pass = inactCount > 0 && hasBadgeNonaktif && hasReactivateBtn && (allCount === actCount + inactCount);
+    record("SCN-07", "Filter master data W19 (Aktif, Nonaktif, Semua) dan badge status berfungsi", s7Pass,
+      "act: " + actCount + ", inact: " + inactCount + ", all: " + allCount);
+  } catch (e) {
+    record("SCN-07", "Filter status siswa di master data Admin", false, e.message);
+  }
+
+  // =========================================================================
+  // Skenario 8: Reaktivasi siswa nonaktif kembali ke status aktif
+  // =========================================================================
+  try {
+    var targetInact = Sim.rosterAll().filter(function (x) { return (x.isActive === false || x.is_active === false) && x.cls === "4A"; })[0];
+    var uid8 = targetInact.uid;
+
+    A.sReactivateDo(uid8);
+    await wait(80);
+
+    var reactivatedStu = Sim.rosterAll().filter(function (x) { return x.uid === uid8; })[0];
+    var isNowActive = reactivatedStu && reactivatedStu.isActive === true && reactivatedStu.is_active === true;
+    var inActiveRoster = Sim.roster("4A").some(function (x) { return x.uid === uid8; });
+
+    var s8Pass = isNowActive && inActiveRoster;
+    record("SCN-08", "Reaktivasi siswa mengembalikan status aktif dan menampilkan kembali di roster", s8Pass,
+      "isActive: " + (reactivatedStu ? reactivatedStu.isActive : null) + ", inActiveRoster: " + inActiveRoster);
+  } catch (e) {
+    record("SCN-08", "Reaktivasi siswa nonaktif", false, e.message);
+  }
+
+  // =========================================================================
+  // Skenario 9: Dialog konfirmasi modal informatif (Dampak jelas sesuai D-62)
+  // =========================================================================
+  try {
+    var layerEl = wWin.document.getElementById("layer");
+
+    // 9a: Siswa dengan riwayat
+    var stuWithHist = Sim.rosterAll().filter(function (x) { return Sim.hasStudentHistory(x); })[0];
+    A.sDelAsk(stuWithHist.uid);
+    await wait(80);
+    var modalHtmlHist = layerEl ? layerEl.innerHTML : "";
+    var hasHistTitle = modalHtmlHist.indexOf("D-62 Data Protection") >= 0 || modalHtmlHist.indexOf("Nonaktifkan Siswa") >= 0 || modalHtmlHist.indexOf("Roster Aktif") >= 0;
+    var hasHistExplain = modalHtmlHist.indexOf("TETAP AMAN") >= 0 || modalHtmlHist.indexOf("tetap utuh") >= 0 || modalHtmlHist.indexOf("D-62") >= 0;
+    A.close();
+
+    // 9b: Siswa tanpa riwayat
+    var stuFresh = Sim.addStudent({ name: "Siswa Fresh Modal", sid: "SD-TST-M", cls: "4A" }).rec;
+    A.sDelAsk(stuFresh.uid);
+    await wait(80);
+    var modalHtmlFresh = layerEl ? layerEl.innerHTML : "";
+    var hasFreshTitle = modalHtmlFresh.indexOf("Hapus Siswa Secara Permanen") >= 0;
+    var hasFreshExplain = modalHtmlFresh.indexOf("belum memiliki riwayat ujian") >= 0;
+    A.close();
+
+    var s9Pass = hasHistTitle && hasHistExplain && hasFreshTitle && hasFreshExplain;
+    record("SCN-09", "Dialog konfirmasi menampilkan pesan informatif & kondisional sesuai D-62", s9Pass,
+      "histDialog: " + (hasHistTitle && hasHistExplain) + ", freshDialog: " + (hasFreshTitle && hasFreshExplain));
+  } catch (e) {
+    record("SCN-09", "Dialog konfirmasi modal", false, e.message);
+  }
+
+  // =========================================================================
+  // Skenario 10: Audit log mencatat hard delete, soft delete, dan reaktivasi
+  // =========================================================================
+  try {
+    // Jalankan A.sDelDo untuk siswa fresh (hard delete via UI)
+    var stuAuditHard = Sim.addStudent({ name: "Siswa Audit Hard", sid: "SD-AUD-H", cls: "4A" }).rec;
+    A.sDelDo(stuAuditHard.uid);
+    await wait(40);
+
+    // Jalankan A.sDelDo untuk siswa dengan riwayat (soft delete via UI)
+    var stuAuditSoft = Sim.addStudent({ name: "Siswa Audit Soft", sid: "SD-AUD-S", cls: "4A" }).rec;
+    Sim.addAttempt({ studentUid: stuAuditSoft.uid, studentId: "SD-AUD-S", name: stuAuditSoft.name, cls: "4A", examId: "e1", examTitle: "Ujian", total: 5 });
+    A.sDelDo(stuAuditSoft.uid);
+    await wait(40);
+
+    // Jalankan A.sReactivateDo untuk siswa audit soft
+    A.sReactivateDo(stuAuditSoft.uid);
+    await wait(40);
+
+    var audits = S.auditExtra || [];
+    var hasHardLog = audits.some(function (r) { return r[2].indexOf("Hapus permanen") >= 0; });
+    var hasSoftLog = audits.some(function (r) { return r[2].indexOf("Nonaktifkan siswa") >= 0; });
+    var hasReactivateLog = audits.some(function (r) { return r[2].indexOf("Aktifkan kembali siswa") >= 0; });
+
+    var s10Pass = hasHardLog && hasSoftLog && hasReactivateLog;
+    record("SCN-10", "Audit log mencatat riwayat tindakan hard delete, soft delete, dan reaktivasi", s10Pass,
+      "hardLog: " + hasHardLog + ", softLog: " + hasSoftLog + ", reactivateLog: " + hasReactivateLog);
+  } catch (e) {
+    record("SCN-10", "Audit log", false, e.message);
+  }
+
+  // =========================================================================
+  // Summary & Report
+  // =========================================================================
+  var passCount = RESULTS.filter(function (x) { return x.pass; }).length;
+  var failCount = RESULTS.filter(function (x) { return !x.pass; }).length;
+  var sb = document.getElementById("statusBox");
+  sb.innerHTML = "<b>PENGUJIAN FN-01 (D-62) SELESAI:</b> Total " + RESULTS.length + " skenario | <span class='pass'>LULUS " + passCount + "</span> | <span class='fail'>GAGAL " + failCount + "</span>";
+
+  var jsonPayload = {
+    summary: { total: RESULTS.length, pass: passCount, fail: failCount },
+    results: RESULTS
+  };
+
+  try {
+    await fetch("/__fn01_report", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(jsonPayload, null, 2)
+    });
+  } catch (e) {}
+}
+
+window.addEventListener("load", function () {
+  setTimeout(run, 200);
+});
+</script>
+</body>
+</html>

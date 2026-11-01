@@ -25,8 +25,8 @@
     notifs: [
       { id: "n1", roles: ["teacher"], kind: "Jawaban dikirim", read: false, t: "Siswa mengirim jawaban", d: "Siswa Contoh A · Kelas 4A · Latihan Matematika Bab Pecahan", time: "Hari ini 09.12", to: "/monitoring" },
       { id: "n2", roles: ["teacher"], kind: "Perlu diperiksa", read: false, t: "Jawaban menunggu pemeriksaan", d: "Kelas 5A · Ulangan IPAS Siklus Air · 5 jawaban esai", time: "Hari ini 08.47", to: "/grading" },
-      { id: "n3", roles: ["admin"], kind: "Pengecualian", read: false, t: "Pengecualian jawaban terlambat diputuskan oleh Guru", d: "Siswa Contoh D · Kelas 5A · diputuskan Guru tanpa menunggu persetujuan Admin", time: "Kemarin 14.20", to: "/audit" },
-      { id: "n3t", roles: ["teacher"], kind: "Pengecualian", read: false, t: "Jawaban terlambat memerlukan keputusan Guru", d: "Siswa Contoh D · Kelas 5A · 1 butir jawaban terlambat", time: "Kemarin 14.20", to: "/exceptions" },
+      { id: "n3", roles: ["admin"], kind: "Aktivitas ujian", read: true, t: "Jawaban terlambat diterima server (LATE)", d: "Siswa Contoh D · Kelas 5A · dicatat dengan timestamp server", time: "Kemarin 14.20", to: "/audit" },
+      { id: "n3t", roles: ["teacher"], kind: "Jawaban terlambat", read: false, t: "Jawaban terlambat diterima server (LATE)", d: "Siswa Contoh D · Kelas 5A · 1 butir esai perlu diperiksa", time: "Kemarin 14.20", to: "/grading" },
       { id: "n4", roles: ["teacher"], kind: "Remedial", read: true, t: "Izin remedial dibuat", d: "Siswa Contoh C · Latihan Matematika Bab Pecahan", time: "Kemarin 10.05", to: "/remedial" },
       { id: "n5", roles: ["teacher"], kind: "Keamanan", read: true, t: "Indikasi perpindahan aplikasi", d: "Siswa Contoh A · Kelas 4A · bukan bukti pasti kecurangan", time: "Hari ini 09.03", to: "/monitoring" },
       { id: "n8", roles: ["admin"], kind: "Keamanan", read: true, t: "Peristiwa keamanan ujian tercatat", d: "Kelas 4A · Latihan Matematika Bab Pecahan · 1 indikasi", time: "Hari ini 09.03", to: "/audit" },
@@ -37,11 +37,6 @@
       { id: "g1", s: "Siswa Contoh C", c: "4A", e: "Latihan Matematika Bab Pecahan", until: "Akhir hari sekolah", out: false, st: "ACTIVE" },
       { id: "g2", s: "Siswa Contoh E", c: "5A", e: "Ulangan IPAS Siklus Air", until: "21 Okt, 15.00 (contoh)", out: true, st: "ACTIVE" },
       { id: "g3", s: "Siswa Contoh F", c: "4B", e: "Latihan Matematika Bab Pecahan", until: "—", out: false, st: "USED" }
-    ],
-    exceptions: [
-      { id: "x1", s: "Siswa Contoh D", c: "5A", late: 3, st: "LATE_NEEDS_EXCEPTION", reason: "", dec: "" },
-      { id: "x2", s: "Siswa Contoh G", c: "5A", late: 1, st: "PENDING", reason: "Sinyal terputus saat ujian ditutup (contoh).", dec: "" },
-      { id: "x3", s: "Siswa Contoh H", c: "4A", late: 2, st: "APPROVED", reason: "Contoh.", dec: "Contoh alasan keputusan." }
     ],
     pub: { "4A": false, "4B": false, "5A": false },
     isPublished: function (examId, cls) {
@@ -156,14 +151,8 @@
       }[k];
       return st(m[0], m[1], m[2]);
     },
-    exc: function (k) {
-      var m = {
-        LATE_NEEDS_EXCEPTION: ["critical", ICONS.clock, "Terlambat, butuh keputusan"],
-        PENDING: ["caution", ICONS.clock, "Menunggu keputusan Guru"],
-        APPROVED: ["positive", ICONS.circleCheck, "Pengecualian disetujui"],
-        REJECTED: ["critical", ICONS.circleX, "Pengecualian ditolak"]
-      }[k];
-      return st(m[0], m[1], m[2]);
+    late: function () {
+      return st("caution", ICONS.clock, "Terlambat (LATE)");
     },
     grant: function (k, out) {
       var m = {
@@ -197,7 +186,6 @@
     "/results": [["@MON", "/monitoring"], ["Rekap Hasil"]],
     "/results/detail": [["@MON", "/monitoring"], ["Rekap Hasil", "/results"], ["Detail Jawaban"]],
     "/grading": [["@MON", "/monitoring"], ["Pemeriksaan Jawaban"]],
-    "/exceptions": [["@MON", "/monitoring"], ["Pengecualian Jawaban Terlambat"]],
     "/publication": [["Publikasi Hasil"]],
     "/remedial": [["@MON", "/monitoring"], ["Izin Remedial"]],
     "/remedial/new": [["@MON", "/monitoring"], ["Izin Remedial", "/remedial"], ["Beri Izin Remedial"]],
@@ -283,7 +271,7 @@
 
   /* ---------- Struktur Navigasi Sidebar: menu terpisah untuk Admin dan Guru (datar, tanpa submenu) ----------
    * Catatan: pemisahan ini hanya di antarmuka prototipe. Penegakan hak akses sesungguhnya adalah tugas backend (Tahap 4+). */
-  var MON_ROUTES = ["/monitoring", "/results", "/results/detail", "/grading", "/exceptions"];
+  var MON_ROUTES = ["/monitoring", "/results", "/results/detail", "/grading"];
   function navTree() {
     if (S.role === "admin") {
       return [
@@ -393,11 +381,16 @@
       r = "/master";
       if (typeof A.mTab === "function") A.mTab("kelas");
     }
+    if (r === "/exceptions") {
+      r = "/dashboard";
+      location.hash = "#/dashboard";
+    }
     var keepScroll = (S.__lr === r && document.getElementById("main")) ? document.getElementById("main").scrollTop : 0;
     var keepStuScroll = (S.__lr === r && document.querySelector(".stu-detail-body")) ? document.querySelector(".stu-detail-body").scrollTop : 0;
     S.__lr = r;
     var P = PAGES[r];
     if (!P) { r = "/dashboard"; P = PAGES[r]; }
+    if (!P) return;
     document.title = (P && P.title ? P.title + " · " : "") + (S.appName || "EdUji") + " — " + (S.schoolName || "SDIT Al-Farih");
     if (P.bare) { app.innerHTML = demoBar() + P.render(S, H); post(0, 0); return; }
     var body;
@@ -428,6 +421,7 @@
 
   window.WebApp = {
     H: H,
+    S_get: function () { return S; },
     page: function (r, def) { PAGES[r] = def; },
     start: function () {
       window.addEventListener("hashchange", function () { S.pstate = "normal"; S.bell = false; S.drawer = false; render(); });

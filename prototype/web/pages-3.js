@@ -156,7 +156,29 @@
     return p.join(" · ") + " · Total " + totalExamPoints(e) + " poin";
   }
   function hasReview(e) { return e.qs.some(function (q) { return q.t === "es" || q.t === "js"; }); }
-  function normJsText(s) { return String(s == null ? "" : s).trim().replace(/\s+/g, " ").toLowerCase(); }
+  function normJsText(s) {
+    return (window.Sim && typeof window.Sim.normJsText === "function")
+      ? window.Sim.normJsText(s)
+      : String(s == null ? "" : s).trim().toLowerCase();
+  }
+  function getJsKeys(q) {
+    return (window.Sim && typeof window.Sim.getJsKeys === "function")
+      ? window.Sim.getJsKeys(q)
+      : ((q && Array.isArray(q.keys) && q.keys.length) ? q.keys : (q && q.ans ? [q.ans] : []));
+  }
+  function matchShortAnswer(stuAns, q) {
+    return (window.Sim && typeof window.Sim.matchShortAnswer === "function")
+      ? window.Sim.matchShortAnswer(stuAns, q)
+      : (function () {
+          var sn = normJsText(stuAns);
+          if (!sn) return false;
+          var ks = getJsKeys(q);
+          for (var i = 0; i < ks.length; i++) {
+            if (normJsText(ks[i]) === sn) return true;
+          }
+          return false;
+        })();
+  }
   S.exams.forEach(function (e) { e.settings = e.settings || { shuffleQ: false, shuffleOpt: false }; });
   // Daftar peserta = data contoh awal (id sintetis stabil) + percobaan nyata dari simulasi layar siswa (Sim).
   function liveRow(a) {
@@ -173,6 +195,13 @@
         } else if (q.t === "bs") {
           var v = ua && ua.value ? (ua.value === "Benar" ? "T" : ua.value === "Salah" ? "F" : ua.value) : null;
           if (v && v === q.key) autoScore += pts;
+        } else if (q.t === "js") {
+          var ansVal = ua && ua.value ? ua.value : "";
+          if (matchShortAnswer(ansVal, q)) {
+            autoScore += pts;
+          } else {
+            nrev++;
+          }
         } else {
           nrev++;
         }
@@ -193,6 +222,7 @@
     }
     return row;
   }
+  A.liveRow = liveRow;
   function partOf(id, cls) {
     var seed = (PART[id + "|" + cls] || []).map(function (x, i) { var r = {}; Object.keys(x).forEach(function (k) { r[k] = x[k]; }); r.id = "contoh-" + id + "-" + cls + "-" + (i + 1); return r; }).filter(function (r) { return !r.deleted; });
     return seed.concat(Sim.attempts().filter(function (a) { return a.examId === id && a.cls === cls; }).map(liveRow));
@@ -375,8 +405,6 @@
         if (sec) items.push({ ic: "shieldAlert", kind: "sec", text: num(sec) + " indikasi perpindahan aplikasi (bukan bukti pasti kecurangan) · " + t, act: "Periksa", go: call("monGo", c, e.id, "working") });
       });
     });
-    var late = S.exceptions.filter(function (x) { return x.st === "LATE_NEEDS_EXCEPTION"; }).length;
-    if (late) items.push({ ic: "clock", kind: "late", text: num(late) + " jawaban terlambat perlu diputuskan statusnya", act: "Putuskan", go: "A.go('/exceptions')" });
     var acc = H.myNotifs().filter(function (n) { return !n.read && n.kind === "Akses ujian"; }).length;
     if (acc) items.push({ ic: "lockOpen", kind: "acc", text: num(acc) + " perubahan akses ujian oleh Admin belum dibaca", act: "Buka", go: "A.go('/notifications')" });
     items.sumRev = sumRev; return items;
@@ -689,14 +717,23 @@
     var id = Sim.uid("q"), base = { id: id, t: t, text: "", html: "", points: t === "es" ? 10 : 5, required: true };
     if (t === "pg") { base.opts = ["", "", "", ""]; base.optIds = [Sim.uid("o"), Sim.uid("o"), Sim.uid("o"), Sim.uid("o")]; base.optImgs = []; base.key = null; }
     else if (t === "bs") base.key = null;
-    else if (t === "js") base.ans = "";
+    else if (t === "js") { base.ans = ""; base.keys = [""]; }
     else base.guide = "";
     return base;
   }
   A.exNew = function () { S.draft = blankDraft(); A.go("/exams/new"); };
   A.exEdit = function (id) {
     var e = exById(id); if (!e) return;
-    S.draft = { id: e.id, title: e.title, classes: Object.keys(e.acc), qs: JSON.parse(JSON.stringify(e.qs)), settings: { shuffleQ: !!(e.settings && e.settings.shuffleQ), shuffleOpt: !!(e.settings && e.settings.shuffleOpt) } };
+    var clonedQs = JSON.parse(JSON.stringify(e.qs));
+    clonedQs.forEach(function (q) {
+      if (q.t === "js") {
+        if (!Array.isArray(q.keys) || !q.keys.length) {
+          q.keys = (typeof q.ans === "string" && q.ans.length) ? [q.ans] : [""];
+        }
+        if (q.ans === undefined) q.ans = q.keys[0] || "";
+      }
+    });
+    S.draft = { id: e.id, title: e.title, classes: Object.keys(e.acc), qs: clonedQs, settings: { shuffleQ: !!(e.settings && e.settings.shuffleQ), shuffleOpt: !!(e.settings && e.settings.shuffleOpt) } };
     A.go("/exams/new");
   };
   A.dSet = function (f, v) { S.draft[f] = v; };
@@ -704,7 +741,38 @@
   A.dCls = function (c, on) { var a = S.draft.classes, i = a.indexOf(c); if (on && i < 0) a.push(c); if (!on && i >= 0) a.splice(i, 1); };
   // Dipanggil editor rich-text pada setiap perubahan; menyimpan HTML tersanitasi + teks polos ke model soal.
   A.dRich = function (i, ed) { var q = S.draft && S.draft.qs[i]; if (!q) return; q.html = Rich.sanitize(ed.innerHTML); q.text = Rich.text(q.html); liveSummary(); };
-  A.dQ = function (i, f, v) { S.draft.qs[i][f] = v; liveSummary(); };
+  A.dQ = function (i, f, v) {
+    var q = S.draft && S.draft.qs && S.draft.qs[i];
+    if (!q) return;
+    q[f] = v;
+    if (f === "ans" && q.t === "js") {
+      q.keys = q.keys || [""];
+      q.keys[0] = v;
+    }
+    liveSummary();
+  };
+  A.dSetJsKey = function (i, ki, v) {
+    var q = S.draft && S.draft.qs && S.draft.qs[i];
+    if (!q) return;
+    q.keys = q.keys || [""];
+    q.keys[ki] = v;
+    q.ans = q.keys[0] || "";
+    liveSummary();
+  };
+  A.dAddJsKey = function (i) {
+    var q = S.draft && S.draft.qs && S.draft.qs[i];
+    if (!q) return;
+    q.keys = q.keys || [];
+    q.keys.push("");
+    H.render();
+  };
+  A.dDelJsKey = function (i, ki) {
+    var q = S.draft && S.draft.qs && S.draft.qs[i];
+    if (!q || !q.keys || q.keys.length <= 1) return;
+    q.keys.splice(ki, 1);
+    q.ans = q.keys[0] || "";
+    H.render();
+  };
   A.dOpt = function (i, j, v) { S.draft.qs[i].opts[j] = v; };
   A.dKey = function (i, k) { S.draft.qs[i].key = k; };
   A.dPts = function (i, v) {
@@ -797,8 +865,22 @@
         return '<label class="inl"><input type="radio" name="bs' + i + '" ' + (q.key === x[0] ? "checked" : "") + " onchange=\"A.dQ(" + i + ",'key','" + x[0] + "')\"> " + x[1] + "</label>";
       }).join("") + "</div>";
     } else if (q.t === "js") {
-      body = '<div class="f-label">Jawaban singkat yang diterima</div><input type="text" style="width:min(420px,100%)" aria-label="Jawaban singkat soal ' + (i + 1) + '" value="' + esc(q.ans || "") + '" oninput="A.dQ(' + i + ",'ans',this.value)\">" +
-        '<p class="meta" style="margin:6px 0 0">Jawaban yang tidak pasti cocok akan ditandai Perlu diperiksa untuk Guru (aturan toleransi ketikan masih terbuka, OQ-15).</p>';
+      var keysList = (Array.isArray(q.keys) && q.keys.length) ? q.keys : (q.ans ? [q.ans] : [""]);
+      q.keys = keysList;
+      body = '<div class="f-label">Kunci jawaban & alternatif yang diterima (D-64)</div>' +
+        '<div class="js-keys-wrap" style="display:flex;flex-direction:column;gap:8px;margin-bottom:8px">' +
+        keysList.map(function (kVal, ki) {
+          var isPrimary = ki === 0;
+          var keyLbl = isPrimary ? "Kunci Utama" : "Alternatif " + ki;
+          return '<div class="row js-key-row" style="gap:8px;align-items:center">' +
+            '<span class="badge" style="min-width:96px;justify-content:center;font-size:12px;' + (isPrimary ? 'background:var(--sky-100);color:var(--sky-900);border:1px solid var(--sky-300)' : '') + '">' + esc(keyLbl) + '</span>' +
+            '<input type="text" class="js-key-input" style="width:min(360px,100%)" aria-label="' + (isPrimary ? ('Jawaban singkat soal ' + (i + 1)) : ('Alternatif ' + ki + ' soal ' + (i + 1))) + '" value="' + esc(kVal) + '" placeholder="Ketik jawaban yang diterima..." oninput="A.dSetJsKey(' + i + ',' + ki + ',this.value)">' +
+            (!isPrimary ? '<button type="button" class="btn ghost danger js-key-del" aria-label="Hapus ' + esc(keyLbl) + ' soal ' + (i + 1) + '" onclick="A.dDelJsKey(' + i + ',' + ki + ')">' + H.icon("trash") + ' Hapus</button>' : '') +
+          '</div>';
+        }).join("") +
+        '</div>' +
+        '<div style="margin:4px 0 8px"><button type="button" class="btn ghost js-add-key-btn" onclick="A.dAddJsKey(' + i + ')">' + H.icon("plus") + ' Tambah Alternatif Jawaban</button></div>' +
+        '<p class="meta" style="margin:4px 0 0">Sistem membandingkan huruf kecil/besar tanpa spasi awal/akhir (trim). Tanda baca dipertahankan. Jika jawaban siswa cocok dengan salah satu alternatif di atas, otomatis dinilai penuh. Jika tidak cocok, masuk ke antrean pemeriksaan Guru (D-64).</p>';
     } else {
       body = '<div class="f-label">Pedoman penilaian <span class="meta">(opsional, hanya terlihat Guru)</span></div><textarea rows="2" aria-label="Pedoman esai soal ' + (i + 1) + '" oninput="A.dQ(' + i + ",'guide',this.value)\">" + esc(q.guide || "") + "</textarea>" +
         '<p class="meta" style="margin:6px 0 0">Esai diperiksa manual oleh Guru. Prototipe ini tidak menilai esai secara otomatis.</p>';
@@ -861,7 +943,11 @@
           if (q.key === null || !q.opts[q.key] || !q.opts[q.key].trim()) m.push(n + "tentukan kunci jawaban yang pilihannya terisi.");
         }
         if (q.t === "bs" && !q.key) m.push(n + "tentukan kunci Benar atau Salah.");
-        if (q.t === "js" && !(q.ans || "").trim()) m.push(n + "isi jawaban singkat yang diterima.");
+        if (q.t === "js") {
+          var ks = getJsKeys(q);
+          var hasValid = ks.some(function (k) { return String(k).trim().length > 0; });
+          if (!hasValid) m.push(n + "isi jawaban singkat yang diterima.");
+        }
       });
     }
     return m;
@@ -879,6 +965,14 @@
       S.exams.unshift(e);
     }
     e.title = d.title.trim(); e.subject = e.subject || inferSubject(e); e.prep = prep; e.custom = true; e.qs = JSON.parse(JSON.stringify(d.qs)); e.acc = acc;
+    e.qs.forEach(function (q) {
+      if (q.t === "js") {
+        if (!Array.isArray(q.keys) || !q.keys.length) {
+          q.keys = (typeof q.ans === "string" && q.ans.length) ? [q.ans] : [""];
+        }
+        q.ans = q.keys[0] || "";
+      }
+    });
     e.settings = { shuffleQ: !!(d.settings && d.settings.shuffleQ), shuffleOpt: !!(d.settings && d.settings.shuffleOpt) }; publish();
     d.id = e.id;
     return e;
@@ -1222,10 +1316,16 @@
           } else ansTxt = q.ans || "Jawaban singkat siswa";
           var initStatus = "NEEDS_REVIEW";
           var initScore = null;
-          if (!stu.rev && stu.fin != null) {
-            initStatus = "DONE"; initScore = maxPts;
+          var autoGraded = false;
+          if (matchShortAnswer(ansTxt, q)) {
+            initStatus = "DONE";
+            initScore = maxPts;
+            autoGraded = true;
+          } else if (!stu.rev && stu.fin != null) {
+            initStatus = "DONE";
+            initScore = maxPts;
           }
-          return { qId: q.id, t: "js", answer: ansTxt, status: initStatus, score: initScore };
+          return { qId: q.id, t: "js", answer: ansTxt, status: initStatus, score: initScore, autoGraded: autoGraded };
         }
         // Esai / uraian (q.t === "es")
         var esTxt = "";
@@ -1287,6 +1387,15 @@
       } else if (q.t === "bs") {
         var okBs = it.chosenBs && it.chosenBs === q.key;
         if (okBs) autoEarned += maxPts;
+      } else if (q.t === "js") {
+        var isAuto = it.autoGraded || matchShortAnswer(it.answer, q);
+        if (isAuto) {
+          autoEarned += maxPts;
+        } else if (it.status === "DONE" && typeof it.score === "number") {
+          manualEarned += it.score;
+        } else {
+          pending++;
+        }
       } else {
         if (it.status === "DONE" && typeof it.score === "number") {
           manualEarned += it.score;
@@ -1305,6 +1414,7 @@
       fin: pending === 0 ? prov : null
     };
   }
+  A.computeStuSummary = computeStuSummary;
 
   A.quickGradeStuQ = function (qIdOrIdx, isCorrect) {
     var m = S.mon, e = exById(m.exam);
@@ -1425,7 +1535,7 @@
           '<div class="stu-qtext">' + qTitle + '</div>' +
           '<div class="stu-ans-grid">' +
             '<div class="stu-ans-box' + jsBoxCls + '"><div class="stu-ans-lbl">Jawaban siswa</div><div class="stu-ans-val">' + esc(it.answer || "—") + '</div></div>' +
-            '<div class="stu-ans-box is-key"><div class="stu-ans-lbl">Kunci jawaban</div><div class="stu-ans-val">' + esc(q.ans || "—") + '</div></div>' +
+            '<div class="stu-ans-box is-key"><div class="stu-ans-lbl">Kunci jawaban (D-64)</div><div class="stu-ans-val">' + esc(getJsKeys(q).length ? getJsKeys(q).join(" / ") : (q.ans || "—")) + '</div></div>' +
           '</div>' +
           gradeButtons +
         '</div>';
@@ -1546,7 +1656,7 @@
         '<div class="ctx-panel-left"><button type="button" class="btn ghost" onclick="A.monBack()">← Ganti ujian</button></div>' +
         '<div class="act-group">' + (ad
           ? H.btn("Atur akses", "ghost", call("accGo", m.cls))
-          : H.btn("Izin remedial", "ghost", "A.go('/remedial')") + H.btn("Pengecualian terlambat", "ghost", "A.go('/exceptions')")
+          : H.btn("Izin remedial", "ghost", "A.go('/remedial')")
         ) + "</div>" +
         "</div>" +
         '<div class="ctx-subj-row">' +
@@ -1558,7 +1668,7 @@
       var rows;
       if (m.tab === "working") rows = p.filter(function (x) { return x.att === "IN_PROGRESS"; }).map(function (x) { return [nm(x), H.B.attempt(x.att), num(x.ans || "—"), x.sec ? '<span class="st st-caution"><span class="st-ic">' + H.icon("shieldAlert") + '</span><span class="st-tx">' + esc(x.sec) + "</span></span>" : '<span class="meta">—</span>']; });
       else if (m.tab === "submitted") rows = p.filter(function (x) { return x.att === "SUBMITTED"; }).map(function (x) {
-        return [nm(x), H.B.attempt(x.att), num(x.ans), (x.late ? H.B.exc("LATE_NEEDS_EXCEPTION") + " " : "") + (x.rev ? H.B.review("NEEDS_REVIEW", x.rev) : '<span class="meta">Tidak ada yang perlu diperiksa</span>')];
+        return [nm(x), H.B.attempt(x.att), num(x.ans), (x.late ? H.B.late() + " " : "") + (x.rev ? H.B.review("NEEDS_REVIEW", x.rev) : '<span class="meta">Tidak ada yang perlu diperiksa</span>')];
       });
       if (m.tab === "results") {
         var sub = p.filter(function (x) { return x.att === "SUBMITTED"; });

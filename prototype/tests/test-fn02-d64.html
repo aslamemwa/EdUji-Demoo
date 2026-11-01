@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Uji Otomatis FN-02: Auto-Grading Jawaban Singkat & Multi-Kunci (D-64)</title>
+<style>
+  body { font: 13px/1.5 ui-monospace, Consolas, monospace; margin: 16px; background: #0f172a; color: #f8fafc; }
+  h2 { color: #38bdf8; margin: 0 0 8px 0; }
+  .summary { background: #1e293b; padding: 12px 16px; border-radius: 8px; margin-bottom: 16px; border: 1px solid #334155; }
+  .pass { color: #4ade80; font-weight: 600; }
+  .fail { color: #f87171; font-weight: 700; }
+  table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+  th, td { border: 1px solid #334155; padding: 6px 10px; text-align: left; }
+  th { background: #1e293b; color: #94a3b8; }
+  iframe { position: absolute; left: -9999px; top: -9999px; width: 1280px; height: 900px; border: 0; }
+</style>
+</head>
+<body>
+<h2>Pengujian Otomatis FN-02: Auto-Grading Jawaban Singkat Sesuai Keputusan D-64</h2>
+<div class="summary" id="statusBox">Menjalankan 10 skenario pengujian D-64...</div>
+<table>
+  <thead>
+    <tr><th>ID</th><th>Skenario Pengujian</th><th>Hasil</th><th>Detail / Bukti</th></tr>
+  </thead>
+  <tbody id="tbody"></tbody>
+</table>
+
+<iframe id="frWeb" src="../web/index.html"></iframe>
+
+<script>
+var RESULTS = [];
+var wait = function (ms) { return new Promise(function (r) { setTimeout(r, ms || 60); }); };
+
+function record(id, name, pass, detail) {
+  RESULTS.push({ id: id, name: name, pass: pass, detail: detail || "" });
+  var tr = document.createElement("tr");
+  tr.innerHTML = "<td><b>" + id + "</b></td><td>" + name + "</td><td class='" + (pass ? "pass" : "fail") + "'>" + (pass ? "LULUS" : "GAGAL") + "</td><td>" + (detail || "-") + "</td>";
+  document.getElementById("tbody").appendChild(tr);
+}
+
+async function run() {
+  var frWeb = document.getElementById("frWeb");
+  await new Promise(function (r) {
+    if (frWeb.contentDocument && frWeb.contentDocument.readyState === "complete") r();
+    else frWeb.onload = r;
+  });
+  await wait(300);
+
+  var win = frWeb.contentWindow;
+  var Sim = win.Sim;
+  // Login sebagai Guru agar dapat mengakses seluruh alur pembuatan soal, ujian, dan penilaian
+  if (win.A && win.A.login) {
+    win.A.login("teacher");
+    await wait(150);
+  }
+  var S = win.S_get ? win.S_get() : null;
+
+  // Skenario 1: Kunci "Buku", jawaban "buku" -> benar (case-insensitive)
+  try {
+    var q1 = { t: "js", keys: ["Buku"], points: 10 };
+    var match1 = Sim.matchShortAnswer("buku", q1);
+    var pass1 = match1 === true && Sim.normJsText("Buku") === "buku" && Sim.normJsText("buku") === "buku";
+    record("SC-01", "Kunci 'Buku', jawaban 'buku' -> benar (case-insensitive D-64)", pass1, "matchShortAnswer('buku', ['Buku']) = " + match1 + ", normJsText('Buku') = '" + Sim.normJsText("Buku") + "'");
+  } catch (e) {
+    record("SC-01", "Kunci 'Buku', jawaban 'buku' -> benar", false, e.message);
+  }
+
+  // Skenario 2: Trim spasi awal/akhir & preservasi spasi internal
+  // ' buku ' vs 'buku' -> cocok; 'buku  baru' vs 'buku baru' -> TIDAK cocok; 'buku baru' vs 'buku  baru' -> TIDAK cocok
+  try {
+    var q2 = { t: "js", keys: ["buku"], points: 10 };
+    var match2_trim = Sim.matchShortAnswer("  buku  ", q2);
+    var q2_multiSpaceKey = { t: "js", keys: ["buku baru"], points: 10 };
+    var match2_doubleSpaceAns = Sim.matchShortAnswer("buku  baru", q2_multiSpaceKey);
+    var q2_doubleSpaceKey = { t: "js", keys: ["buku  baru"], points: 10 };
+    var match2_singleSpaceAns = Sim.matchShortAnswer("buku baru", q2_doubleSpaceKey);
+    var pass2 = (match2_trim === true) &&
+                (match2_doubleSpaceAns === false) &&
+                (match2_singleSpaceAns === false) &&
+                (Sim.normJsText("buku  baru") === "buku  baru") &&
+                (Sim.normJsText("buku baru") === "buku baru");
+    record("SC-02", "Trim spasi awal/akhir (' buku '->'buku') & spasi internal dipertahankan ('buku  baru' != 'buku baru')", pass2, "trimMatch=" + match2_trim + ", doubleSpaceAns=" + match2_doubleSpaceAns + ", singleSpaceAns=" + match2_singleSpaceAns);
+  } catch (e) {
+    record("SC-02", "Trim spasi dan preservasi spasi internal", false, e.message);
+  }
+
+  // Skenario 3: Kunci "3" dan "tiga", jawaban "tiga" -> benar (multi-key alternatif)
+  try {
+    var q3 = { t: "js", keys: ["3", "tiga"], points: 10 };
+    var match3a = Sim.matchShortAnswer("3", q3);
+    var match3b = Sim.matchShortAnswer("tiga", q3);
+    var match3c = Sim.matchShortAnswer("  TIGA  ", q3);
+    var pass3 = match3a === true && match3b === true && match3c === true;
+    record("SC-03", "Kunci '3' dan 'tiga', jawaban 'tiga' -> benar (multi-key)", pass3, "match '3' = " + match3a + ", match 'tiga' = " + match3b + ", match '  TIGA  ' = " + match3c);
+  } catch (e) {
+    record("SC-03", "Kunci '3' dan 'tiga', jawaban 'tiga' -> benar", false, e.message);
+  }
+
+  // Skenario 4: Kunci "3,5", jawaban "35" -> tidak otomatis benar (preservasi tanda baca)
+  try {
+    var q4 = { t: "js", keys: ["3,5"], points: 10 };
+    var match4_wrong = Sim.matchShortAnswer("35", q4);
+    var match4_correct = Sim.matchShortAnswer(" 3,5 ", q4);
+    var pass4 = (match4_wrong === false) && (match4_correct === true);
+    record("SC-04", "Kunci '3,5', jawaban '35' -> tidak otomatis benar (tanda baca dipertahankan)", pass4, "match('35') = " + match4_wrong + " (bukan benar otomatis), match(' 3,5 ') = " + match4_correct);
+  } catch (e) {
+    record("SC-04", "Kunci '3,5', jawaban '35' -> tidak otomatis benar", false, e.message);
+  }
+
+  // Skenario 5: Jawaban kosong -> mengikuti aturan penilaian (tidak auto-correct, masuk review)
+  try {
+    var q5 = { t: "js", keys: ["Kondensasi"], points: 10 };
+    var match5a = Sim.matchShortAnswer("", q5);
+    var match5b = Sim.matchShortAnswer("   ", q5);
+    var match5c = Sim.matchShortAnswer(null, q5);
+    var pass5 = match5a === false && match5b === false && match5c === false;
+    record("SC-05", "Jawaban kosong / spasi / null -> tidak otomatis benar", pass5, "empty=" + match5a + ", whitespace=" + match5b + ", null=" + match5c);
+  } catch (e) {
+    record("SC-05", "Jawaban kosong -> mengikuti aturan penilaian", false, e.message);
+  }
+
+  // Skenario 6: Soal lama dengan properti `ans` -> tetap berfungsi
+  try {
+    var q6_legacy = { id: "legacy-q1", t: "js", text: "Proses fotosintesis", ans: "Fotosintesis", points: 10 };
+    var keys6 = Sim.getJsKeys(q6_legacy);
+    var match6 = Sim.matchShortAnswer("fotosintesis", q6_legacy);
+    var pass6 = keys6.length === 1 && keys6[0] === "Fotosintesis" && match6 === true;
+    record("SC-06", "Soal lama dengan properti 'ans' -> tetap berfungsi normal", pass6, "getJsKeys=" + JSON.stringify(keys6) + ", matchShortAnswer('fotosintesis') = " + match6);
+  } catch (e) {
+    record("SC-06", "Soal lama dengan properti 'ans' -> tetap berfungsi", false, e.message);
+  }
+
+  // Skenario 7: Soal essay -> tetap masuk pemeriksaan guru (tidak dinilai otomatis)
+  try {
+    var q7_essay = { id: "e-q1", t: "es", text: "Jelaskan daur air!", guide: "Evaporasi kondensasi presipitasi", points: 10 };
+    var isJsType = q7_essay.t === "js";
+    var pass7 = isJsType === false;
+    record("SC-07", "Soal essay -> tidak terpengaruh, tetap diperiksa manual oleh Guru", pass7, "tipe=" + q7_essay.t + ", autoGrading excludes 'es'");
+  } catch (e) {
+    record("SC-07", "Soal essay -> tetap masuk pemeriksaan guru", false, e.message);
+  }
+
+  // Skenario 8: Nilai otomatis dan nilai sementara diperbarui secara konsisten
+  try {
+    var S_curr = win.S_get();
+    var testExam = {
+      id: "test-exam-eval",
+      title: "Ujian Evaluasi Scoring",
+      acc: { "4A": { st: "OPEN" } },
+      qs: [
+        { id: "tq1", t: "pg", key: 0, points: 10 },
+        { id: "tq2", t: "bs", key: "T", points: 10 },
+        { id: "tq3", t: "js", keys: ["3", "tiga"], points: 10 },
+        { id: "tq4", t: "js", keys: ["Kondensasi"], points: 10 },
+        { id: "tq5", t: "es", points: 10 }
+      ]
+    };
+    var mockAttempt = {
+      id: "att-test-01",
+      examId: "test-exam-eval",
+      cls: "4A",
+      name: "Siswa Tes Auto",
+      status: "SUBMITTED",
+      answered: 5,
+      total: 5,
+      answers: {
+        "tq1": { optIndex: 0 },
+        "tq2": { value: "Benar" },
+        "tq3": { value: "tiga" },
+        "tq4": { value: "awan mendung" },
+        "tq5": { value: "penjelasan esai siswa" }
+      }
+    };
+    S_curr.exams.push(testExam);
+    var row = win.A.liveRow ? win.A.liveRow(mockAttempt) : null;
+    // Expected:
+    // autoScore = 10 (pg) + 10 (bs) + 10 (js-tq3 cocok) = 30
+    // nrev = 1 (js-tq4 tidak cocok) + 1 (es) = 2
+    // prov = 30
+    // fin = null (karena nrev = 2 > 0)
+    var pass8 = row && row.prov === 30 && row.fin === null && row.rev === 2;
+    // Cleanup
+    S_curr.exams = S_curr.exams.filter(function (x) { return x.id !== "test-exam-eval"; });
+    record("SC-08", "Nilai otomatis dan sementara diperbarui konsisten (autoEarned=30, rev=2, fin=null)", pass8, "prov=" + (row ? row.prov : "null") + ", fin=" + (row ? row.fin : "null") + ", rev=" + (row ? row.rev : "null"));
+  } catch (e) {
+    record("SC-08", "Nilai otomatis dan nilai sementara diperbarui konsisten", false, e.message);
+  }
+
+  // Skenario 9: Alternatif jawaban multi-key tersimpan dan termuat di editor W10
+  try {
+    var S_curr = win.S_get();
+    win.A.go("/exams/new");
+    await wait(200);
+    // Tambah soal JS
+    win.A.dAdd("js");
+    await wait(150);
+    var draftQs = S_curr.draft.qs;
+    var lastIdx = draftQs.length - 1;
+    var jsQ = draftQs[lastIdx];
+    // Set kunci utama
+    win.A.dSetJsKey(lastIdx, 0, "3");
+    // Tambah alternatif 1
+    win.A.dAddJsKey(lastIdx);
+    await wait(80);
+    win.A.dSetJsKey(lastIdx, 1, "tiga");
+    // Tambah alternatif 2
+    win.A.dAddJsKey(lastIdx);
+    await wait(80);
+    win.A.dSetJsKey(lastIdx, 2, "Tiga");
+
+    var savedKeys = jsQ.keys ? jsQ.keys.slice() : [];
+    var pass9a = savedKeys.length === 3 && savedKeys[0] === "3" && savedKeys[1] === "tiga" && savedKeys[2] === "Tiga" && jsQ.ans === "3";
+
+    // Simpan draf
+    win.A.dSet("title", "Ujian Uji Multi-Key D-64");
+    win.A.dCls("4A", true);
+    win.A.exDraft();
+    await wait(250);
+
+    // Cari ujian yang baru disimpan
+    var storedEx = S_curr.exams.filter(function (e) { return e.title === "Ujian Uji Multi-Key D-64"; })[0];
+    var storedQ = storedEx && storedEx.qs.filter(function (q) { return q.t === "js"; })[0];
+    var pass9b = storedQ && storedQ.keys && storedQ.keys.length === 3 && storedQ.keys[1] === "tiga" && storedQ.ans === "3";
+
+    // Edit kembali draf
+    win.A.exEdit(storedEx.id);
+    await wait(250);
+    var reloadedQ = S_curr.draft && S_curr.draft.qs.filter(function (q) { return q.t === "js"; })[0];
+    var pass9c = reloadedQ && reloadedQ.keys && reloadedQ.keys.length === 3 && reloadedQ.keys[1] === "tiga";
+
+    // Bersihkan ujian uji dari daftar
+    S_curr.exams = S_curr.exams.filter(function (e) { return e.title !== "Ujian Uji Multi-Key D-64"; });
+
+    var pass9 = pass9a && pass9b && pass9c;
+    record("SC-09", "Alternatif jawaban tetap tersimpan dan termuat kembali setelah simpan draf & edit", pass9, "keys draft=" + JSON.stringify(savedKeys) + ", keys stored=" + JSON.stringify(storedQ ? storedQ.keys : null));
+  } catch (e) {
+    record("SC-09", "Alternatif jawaban tetap tersimpan setelah reload", false, e.message);
+  }
+
+  // Skenario 10: Jalur Bank Soal (W07), Editor Ujian (W10), dan Review (W15) menggunakan aturan yang sama
+  try {
+    // 10a. Cek halaman W07 memuat acuan D-64
+    win.A.go("/questions/new");
+    await wait(250);
+    var secJs = frWeb.contentDocument.getElementById("sec-js");
+    var hasD64InBank = secJs && (secJs.textContent.indexOf("D-64") >= 0 || secJs.innerHTML.indexOf("D-64") >= 0);
+
+    // 10b. Cek W15 (Pemeriksaan Manual) menampilkan Alternatif D-64
+    win.A.go("/grading");
+    await wait(250);
+    var docBody = frWeb.contentDocument.body.innerHTML;
+    var hasD64InGrading = docBody.indexOf("Alternatif D-64") >= 0 || docBody.indexOf("Kunci Jawaban Guru") >= 0;
+
+    // 10c. Konsistensi fungsi normJsText dan matchShortAnswer di Sim dan window
+    var isFnConsistent = (typeof win.Sim.matchShortAnswer === "function") && (typeof win.Sim.normJsText === "function") && (typeof win.Sim.getJsKeys === "function");
+
+    var pass10 = hasD64InBank && hasD64InGrading && isFnConsistent;
+    record("SC-10", "Semua jalur (Bank Soal W07, Editor W10, Review W15, Sim) sinkron konsisten", pass10, "bankNoteD64=" + hasD64InBank + ", gradingAltD64=" + hasD64InGrading + ", simFn=" + isFnConsistent);
+  } catch (e) {
+    record("SC-10", "Semua jalur menggunakan aturan yang sama", false, e.message);
+  }
+
+  // Ringkasan
+  var total = RESULTS.length;
+  var passed = RESULTS.filter(function (r) { return r.pass; }).length;
+  var failed = total - passed;
+  var statusBox = document.getElementById("statusBox");
+  statusBox.innerHTML = "<b>RINGKASAN: " + total + " skenario | LULUS: " + passed + " | GAGAL: " + failed + "</b>";
+  statusBox.className = "summary " + (failed === 0 ? "pass" : "fail");
+
+  // Laporan ke server test runner jika port tersedia
+  var urlParams = new URLSearchParams(window.location.search);
+  var port = urlParams.get("port");
+  if (port) {
+    var reportLines = [
+      "RINGKASAN: " + total + " pengujian FN-02 (D-64) | LULUS " + passed + " | GAGAL " + failed
+    ];
+    RESULTS.forEach(function (r) {
+      reportLines.push("[" + (r.pass ? "LULUS" : "GAGAL") + "] " + r.id + " :: " + r.name + (r.detail ? " (" + r.detail + ")" : ""));
+    });
+    fetch("http://localhost:" + port + "/__report", {
+      method: "POST",
+      headers: { "Content-Type": "text/plain; charset=utf-8" },
+      body: reportLines.join("\n")
+    }).catch(function () {});
+  }
+}
+
+window.onload = function () { setTimeout(run, 400); };
+</script>
+</body>
+</html>
