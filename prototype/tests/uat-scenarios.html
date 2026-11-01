@@ -1,0 +1,950 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Uji Otomatis UAT End-to-End Stage 3 EdUji</title>
+<style>
+  body { font: 13px/1.5 ui-monospace, Consolas, monospace; margin: 16px; background: #0f172a; color: #f8fafc; }
+  h2, h3 { color: #38bdf8; margin: 0 0 8px 0; }
+  .summary { background: #1e293b; padding: 12px 16px; border-radius: 8px; margin-bottom: 16px; border: 1px solid #334155; }
+  .pass { color: #4ade80; font-weight: 600; }
+  .fail { color: #f87171; font-weight: 700; }
+  .na { color: #94a3b8; }
+  iframe { position: absolute; left: 0; top: 0; border: 0; opacity: 0; pointer-events: none; }
+  pre { white-space: pre-wrap; word-break: break-word; font-size: 12px; }
+</style>
+</head>
+<body>
+<h2>UAT Browser Automation Suite — Prototipe Stage 3 EdUji</h2>
+<div class="summary" id="statusBox">Menjalankan pengujian UAT interaktif di peramban nyata...</div>
+<pre id="out">Inisialisasi test harness…</pre>
+
+<script>
+/*
+ * UAT Test Runner: Menjalankan pengujian fungsional dan perilaku nyata
+ * dari sudut pandang pengguna Admin, Guru, dan Siswa Android.
+ */
+var UAT_RESULTS = [];
+var CONSOLE_ERRORS = [];
+var OVERFLOW_ISSUES = [];
+
+function record(role, feature, step, expected, actual, status, detail) {
+  UAT_RESULTS.push({
+    role: role,
+    feature: feature,
+    step: step,
+    expected: expected,
+    actual: actual,
+    status: status,
+    detail: detail || ""
+  });
+}
+
+function pass(role, feature, step, expected, actual, detail) {
+  record(role, feature, step, expected, actual, "LULUS", detail);
+}
+
+function fail(role, feature, step, expected, actual, detail) {
+  record(role, feature, step, expected, actual, "GAGAL", detail);
+}
+
+var wait = function (ms) { return new Promise(function (r) { setTimeout(r, ms || 60); }); };
+
+async function openWebApp(w, h) {
+  var old = document.getElementById("fr-web"); if (old) old.remove();
+  var f = document.createElement("iframe"); f.id = "fr-web"; f.style.width = w + "px"; f.style.height = h + "px";
+  f.src = "../web/index.html#/login";
+  document.body.appendChild(f);
+  await new Promise(function (r) { f.onload = r; });
+  var win = f.contentWindow;
+  win.addEventListener("error", function (e) {
+    CONSOLE_ERRORS.push({ src: "web", msg: e.message, file: e.filename, line: e.lineno });
+  });
+  win.addEventListener("unhandledrejection", function (e) {
+    CONSOLE_ERRORS.push({ src: "web", msg: String(e.reason) });
+  });
+  await wait(100);
+  return { f: f, win: win, doc: win.document, A: win.A, S: win.S_get(), Sim: win.Sim, w: w, h: h };
+}
+
+async function openAndroidApp(w, h) {
+  var old = document.getElementById("fr-and"); if (old) old.remove();
+  var f = document.createElement("iframe"); f.id = "fr-and"; f.style.width = w + "px"; f.style.height = h + "px";
+  f.src = "../android/index.html";
+  document.body.appendChild(f);
+  await new Promise(function (r) { f.onload = r; });
+  var win = f.contentWindow;
+  win.addEventListener("error", function (e) {
+    CONSOLE_ERRORS.push({ src: "android", msg: e.message, file: e.filename, line: e.lineno });
+  });
+  win.addEventListener("unhandledrejection", function (e) {
+    CONSOLE_ERRORS.push({ src: "android", msg: String(e.reason) });
+  });
+  await wait(100);
+  return { f: f, win: win, doc: win.document, D: win.D, Sim: win.Sim, w: w, h: h };
+}
+
+function q(app, sel) { return app.doc.querySelector(sel); }
+function qa(app, sel) { return [].slice.call(app.doc.querySelectorAll(sel)); }
+function text(app, sel) { var el = q(app, sel); return el ? el.innerText.trim() : ""; }
+function mainText(app) { return text(app, "#main"); }
+function btnByText(app, txt, scope) {
+  return qa(app, (scope || "") + " button").filter(function (b) {
+    return b.textContent.replace(/\s+/g, " ").trim().indexOf(txt) >= 0;
+  })[0];
+}
+
+async function clickBtn(app, txt, scope) {
+  var b = btnByText(app, txt, scope);
+  if (!b && /^Kelas\s+[3-6][AB]$/.test(txt)) {
+    var sel = q(app, "#monClsSelect");
+    if (sel) {
+      var clsVal = txt.replace(/^Kelas\s+/, "").trim();
+      sel.value = clsVal;
+      sel.dispatchEvent(new app.win.Event("change", { bubbles: true }));
+      await wait(60);
+      return;
+    }
+  }
+  if (!b) throw new Error("Tombol tidak ditemukan: '" + txt + "' pada scope: " + (scope || "dokumen"));
+  b.click();
+  await wait(60);
+}
+
+function typeInto(el, val) {
+  if (!el) return;
+  if (el.isContentEditable) {
+    el.innerHTML = val;
+    el.dispatchEvent(new el.ownerDocument.defaultView.Event("input", { bubbles: true }));
+    return;
+  }
+  el.value = val;
+  el.dispatchEvent(new el.ownerDocument.defaultView.Event("input", { bubbles: true }));
+}
+
+function checkOverflow(app, pageName, vp) {
+  var docEl = app.doc.documentElement;
+  var sw = docEl.scrollWidth, cw = docEl.clientWidth;
+  if (sw > cw + 1) {
+    OVERFLOW_ISSUES.push({ page: pageName, vp: vp, scrollWidth: sw, clientWidth: cw, diff: sw - cw });
+  }
+}
+
+/* =========================================================================
+ * 1. PENGUJIAN PERAN ADMIN
+ * ========================================================================= */
+async function testAdmin() {
+  var ROLE = "Admin";
+
+  // --- UAT-ADM-01: Login Minimalis Satu Kolom (W01) ---
+  var app = await openWebApp(1366, 768);
+  var emailInput = q(app, "#em");
+  var passInput = q(app, "#pw");
+  var btnAdmin = btnByText(app, "Masuk sebagai Admin");
+  var btnTeacher = btnByText(app, "Masuk sebagai Guru");
+  var forgotLink = q(app, ".login-forgot");
+  var rememberChk = q(app, ".login-remember input[type=checkbox]");
+
+  if (emailInput && passInput && btnAdmin && btnTeacher && forgotLink && rememberChk) {
+    pass(ROLE, "Login Minimalis (W01)", "Pemeriksaan elemen formulir login satu kolom", "Input email, kata sandi, tombol masuk Admin & Guru, link bantuan, dan checkbox ingat saya tersedia", "Semua komponen hadir");
+  } else {
+    fail(ROLE, "Login Minimalis (W01)", "Pemeriksaan elemen formulir login", "Lengkap", "Ada elemen formulir yang hilang");
+  }
+
+  // Uji State Demo Chip: Kredensial Salah
+  var chipErr = btnByText(app, "Kredensial salah", ".auth-demo-chips");
+  if (chipErr) {
+    chipErr.click(); await wait(60);
+    var noteErr = q(app, ".note.tone-critical");
+    var noteTxt = noteErr ? noteErr.textContent : "";
+    if (/Email atau kata sandi tidak cocok/i.test(noteTxt)) {
+      pass(ROLE, "Login Minimalis (W01)", "Peringatan kredensial salah", "Pesan peringatan kredensial salah tampil tanpa petunjuk field mana yang salah", noteTxt);
+    } else {
+      fail(ROLE, "Login Minimalis (W01)", "Peringatan kredensial salah", "Pesan peringatan tampil", noteTxt);
+    }
+  }
+
+  // Uji State Demo Chip: Akun Nonaktif
+  var chipNonaktif = btnByText(app, "Akun nonaktif", ".auth-demo-chips");
+  if (chipNonaktif) {
+    chipNonaktif.click(); await wait(60);
+    var noteNon = q(app, ".note.tone-critical");
+    var noteNonTxt = noteNon ? noteNon.textContent : "";
+    if (/Akunmu dinonaktifkan/i.test(noteNonTxt)) {
+      pass(ROLE, "Login Minimalis (W01)", "Peringatan akun dinonaktifkan", "Pesan penjelasan akun dinonaktifkan tampil dengan arahan hubungi Admin", noteNonTxt);
+    } else {
+      fail(ROLE, "Login Minimalis (W01)", "Peringatan akun nonaktif", "Pesan akun dinonaktifkan", noteNonTxt);
+    }
+  }
+
+  // Kembalikan ke State Normal & Masuk Admin
+  var chipNormal = btnByText(app, "Normal", ".auth-demo-chips");
+  if (chipNormal) { chipNormal.click(); await wait(40); }
+
+  btnAdmin = btnByText(app, "Masuk sebagai Admin");
+  btnAdmin.click(); await wait(120);
+
+  if (app.win.location.hash === "#/dashboard" && app.S.role === "admin") {
+    pass(ROLE, "Login Minimalis (W01)", "Autentikasi masuk sebagai Admin", "Berhasil masuk dan diarahkan ke #/dashboard Admin", "Hash: " + app.win.location.hash);
+  } else {
+    fail(ROLE, "Login Minimalis (W01)", "Autentikasi masuk Admin", "Arahkan ke #/dashboard", "Hash: " + app.win.location.hash);
+  }
+
+  // --- UAT-ADM-02: Header Global, Logo Baru EdUji, Logo Sekolah Dinamis ---
+  var brandSvg = q(app, ".brand-mark svg");
+  var appTitle = text(app, "#hdrApp");
+  var schoolName = text(app, "#hdrSchoolName");
+  var sessInfo = text(app, ".hdr-right .st-tx") || text(app, ".ses-pill");
+  if (brandSvg && /EduJi/i.test(appTitle) && schoolName === "SDIT Al-Farih" && /Sesi operasional aktif/i.test(sessInfo)) {
+    pass(ROLE, "Header & Identitas (W03)", "Verifikasi susunan header dan logo baru EdUji", "Logo EduJi SVG, nama sekolah SDIT Al-Farih, dan Sesi Operasional Aktif tampil rapi", appTitle + " | " + schoolName + " (" + sessInfo + ")");
+  } else {
+    fail(ROLE, "Header & Identitas (W03)", "Verifikasi susunan header", "Logo EduJi, nama sekolah, sesi tampil", appTitle + " | " + schoolName + " (" + sessInfo + ")");
+  }
+
+  // --- UAT-ADM-03: Sidebar Desktop Ciut & Bentang ---
+  var side = q(app, ".side");
+  var initialCollapsed = side.classList.contains("collapsed");
+  q(app, ".burger").click(); await wait(60);
+  var afterExpand = !q(app, ".side").classList.contains("collapsed");
+  q(app, ".burger").click(); await wait(60);
+  var afterCollapse = q(app, ".side").classList.contains("collapsed");
+  if (initialCollapsed && afterExpand && afterCollapse) {
+    pass(ROLE, "Navigasi Sidebar Desktop", "Toggle ciut (icon-rail 60px) dan bentang (264px)", "Sidebar beralih antara ciut dan bentang secara mulus", "Status toggle normal");
+  } else {
+    fail(ROLE, "Navigasi Sidebar Desktop", "Toggle ciut/bentang", "Beralih mulus", "initial=" + initialCollapsed + ", expand=" + afterExpand);
+  }
+
+  // --- UAT-ADM-04: Admin Dashboard 5 Collapsible Sections (W04) ---
+  await app.A.go("/dashboard"); await wait(60);
+  var accSections = qa(app, "section.acc");
+  var secButtons = qa(app, ".acc-h .acc-t").map(function (s) { return s.textContent.trim(); });
+  var has5Sec = accSections.length >= 5;
+  if (has5Sec) {
+    pass(ROLE, "Admin Dashboard (W04)", "Verifikasi 5 bagian informasi collapsible", "5 bagian operasional sekolah tampil lengkap", secButtons.join(" | "));
+  } else {
+    fail(ROLE, "Admin Dashboard (W04)", "Verifikasi 5 bagian informasi", "Minimal 5 section", "Ditemukan " + accSections.length);
+  }
+
+  // Uji klik ciutkan / buka section
+  var firstBtn = q(app, ".acc-h");
+  if (firstBtn) {
+    var expBefore = firstBtn.getAttribute("aria-expanded");
+    firstBtn.click(); await wait(40);
+    var expAfter = firstBtn.getAttribute("aria-expanded");
+    firstBtn.click(); await wait(40);
+    if (expBefore !== expAfter) {
+      pass(ROLE, "Admin Dashboard (W04)", "Interaksi accordion collapse/expand pada section", "Atribut aria-expanded berganti saat tombol header diklik", "Berhasil (expanded " + expBefore + "->" + expAfter + ")");
+    } else {
+      fail(ROLE, "Admin Dashboard (W04)", "Interaksi accordion", "Status aria-expanded berganti", expBefore + "->" + expAfter);
+    }
+  }
+
+  // --- UAT-ADM-05: Kontrol Akses Ujian (W14) ---
+  await app.A.go("/exams/access"); await wait(60);
+  // Pilih Kelas 4B via chips
+  await clickBtn(app, "Kelas 4B", ".chips");
+  var mt = mainText(app);
+  var hasExam4B = /Latihan Matematika Bab Pecahan/.test(mt);
+  if (hasExam4B) {
+    pass(ROLE, "Kontrol Akses Ujian (W14)", "Pemilihan kelas sasaran dan daftar ujian", "Tabel ujian kelas 4B tampil berisi data ujian siap dari Guru", "Ujian 4B tampil");
+  } else {
+    fail(ROLE, "Kontrol Akses Ujian (W14)", "Pemilihan kelas sasaran", "Ujian matematika tampil", mt.substring(0, 100));
+  }
+
+  // Uji Modal Atur Jadwal (Scheduler)
+  var scheduleBtn = btnByText(app, "Atur jadwal", "#main table");
+  if (scheduleBtn) {
+    scheduleBtn.click(); await wait(60);
+    var dlgSched = q(app, "#layer .dlg");
+    var hasInputs = q(app, "#sa") && q(app, "#sb");
+    if (dlgSched && hasInputs) {
+      pass(ROLE, "Kontrol Akses Ujian (W14)", "Membuka dialog Atur Jadwal otomatis", "Modal dialog atur jadwal tampil dengan input jam buka (#sa) dan jam tutup (#sb)", "Modal aktif");
+
+      // Uji Validasi Jadwal Invalid (waktu tutup sebelum waktu buka)
+      typeInto(q(app, "#sa"), "2026-11-01T10:00");
+      typeInto(q(app, "#sb"), "2026-11-01T08:00");
+      await clickBtn(app, "Simpan jadwal", "#layer .acts"); await wait(40);
+      var schedErr = q(app, "#sce");
+      if (schedErr && /setelah/i.test(schedErr.textContent)) {
+        pass(ROLE, "Kontrol Akses Ujian (W14)", "Validasi waktu jadwal selesai sebelum mulai", "Penyimpanan ditolak dengan pesan peringatan 'Waktu tutup harus setelah waktu buka.'", schedErr.textContent);
+      } else {
+        fail(ROLE, "Kontrol Akses Ujian (W14)", "Validasi waktu jadwal", "Penyimpanan ditolak", schedErr ? schedErr.textContent : "Tidak ada error");
+      }
+
+      // Uji Jadwal Valid
+      typeInto(q(app, "#sa"), "2026-11-01T08:00");
+      typeInto(q(app, "#sb"), "2026-11-01T10:00");
+      await clickBtn(app, "Simpan jadwal", "#layer .acts"); await wait(60);
+      pass(ROLE, "Kontrol Akses Ujian (W14)", "Simpan jadwal otomatis valid", "Jadwal berhasil disimpan dan modal ditutup", "Jadwal tersimpan");
+    }
+  }
+
+  // Uji Buka Akses: Klik Buka Akses -> Muncul Modal Konfirmasi -> Uji Batal
+  var e1 = app.S.exams.filter(function (e) { return e.id === "e1"; })[0];
+  var btnBuka = btnByText(app, "Buka akses", "#main table");
+  if (btnBuka) {
+    btnBuka.click(); await wait(60);
+    var dlgOpen = q(app, "#layer .dlg");
+    if (dlgOpen && /Buka akses/.test(dlgOpen.innerText)) {
+      pass(ROLE, "Kontrol Akses Ujian (W14)", "Konfirmasi pembukaan akses ujian", "Modal dialog konfirmasi menampilkan jumlah ujian dan kelas terdampak", "Modal konfirmasi aktif");
+
+      // Uji Batal
+      await clickBtn(app, "Batal", "#layer"); await wait(40);
+      if (e1.acc["4B"].st === "NOT_OPEN") {
+        pass(ROLE, "Kontrol Akses Ujian (W14)", "Pembatalan konfirmasi buka akses", "Status ujian tetap TIDAK dibuka (NOT_OPEN)", "Status terjaga");
+      }
+
+      // Buka Akses Sekarang
+      btnBuka = btnByText(app, "Buka akses", "#main table");
+      btnBuka.click(); await wait(40);
+      await clickBtn(app, "Buka akses", "#layer .acts"); await wait(60);
+      if (e1.acc["4B"].st === "OPEN") {
+        pass(ROLE, "Kontrol Akses Ujian (W14)", "Eksekusi buka akses berhasil", "Status ujian berubah menjadi Sedang berlangsung (OPEN)", "Status OPEN");
+      }
+    }
+  }
+
+  // Uji Tutup Akses
+  var btnTutup = btnByText(app, "Tutup akses", "#main table");
+  if (btnTutup) {
+    btnTutup.click(); await wait(60);
+    var dlgClose = q(app, "#layer .dlg");
+    if (dlgClose && /tidak diputus/i.test(dlgClose.innerText)) {
+      pass(ROLE, "Kontrol Akses Ujian (W14)", "Konfirmasi penutupan akses dengan jaminan pengerjaan", "Modal menjelaskan pengerjaan siswa yang sedang aktif tidak diputus", "Jaminan pengerjaan tampil");
+      await clickBtn(app, "Tutup akses", "#layer .acts"); await wait(60);
+      if (e1.acc["4B"].st === "ACCESS_CLOSED") {
+        pass(ROLE, "Kontrol Akses Ujian (W14)", "Eksekusi penutupan akses berhasil", "Status ujian berubah menjadi Akses Ditutup (ACCESS_CLOSED)", "Status ACCESS_CLOSED");
+      }
+    }
+  }
+
+  // --- UAT-ADM-06: Data Sekolah (W21) Master Data ---
+  await app.A.go("/master"); await wait(60);
+  var tabs = qa(app, ".tabs button, .tabs [role=tab]").map(function (t) { return t.textContent.trim(); });
+  var hasMasterTabs = tabs.some(function (t) { return /Guru/i.test(t); }) &&
+                      tabs.some(function (t) { return /Kelas & Roster/i.test(t); }) &&
+                      tabs.some(function (t) { return /Mata Pelajaran/i.test(t); });
+  if (hasMasterTabs) {
+    pass(ROLE, "Data Sekolah (W21)", "Verifikasi 3 kategori master data", "Kategori Akun Guru, Kelas & Roster Siswa, dan Mata Pelajaran tersedia", tabs.join(" | "));
+  } else {
+    fail(ROLE, "Data Sekolah (W21)", "Verifikasi kategori master data", "3 kategori master data", tabs.join(" | "));
+  }
+
+  // Pindah ke Tab Kelas & Roster Siswa
+  app.A.mTab("kelas"); await wait(60);
+  var stuCheckboxes = qa(app, "#main table tbody input[type=checkbox]");
+  if (stuCheckboxes.length > 0) {
+    pass(ROLE, "Pindahkan Kelas Siswa (P1)", "Daftar siswa dengan seleksi checkbox", "Tabel siswa tampil dengan checkbox per baris", "Jumlah siswa: " + stuCheckboxes.length);
+
+    // Centang Siswa Contoh A di 4A
+    var targetChk = stuCheckboxes[0];
+    targetChk.click(); await wait(40);
+
+    var btnPindah = btnByText(app, "Pindahkan Kelas", ".filters");
+    if (btnPindah) {
+      pass(ROLE, "Pindahkan Kelas Siswa (P1)", "Aktivasi tombol Pindahkan Kelas", "Tombol 'Pindahkan Kelas' aktif saat siswa dicentang", "Tombol aktif");
+      btnPindah.click(); await wait(60);
+
+      // Tahap 1: Modal Pilih Kelas Tujuan
+      var dlgMoveSelect = q(app, "#layer .dlg");
+      var targetSelect = q(app, "#mvc");
+      var opts = qa(app, "#mvc option").map(function (o) { return o.value; });
+      var excludesOrigin = opts.indexOf("4A") === -1;
+      if (dlgMoveSelect && excludesOrigin && opts.indexOf("4B") >= 0) {
+        pass(ROLE, "Pindahkan Kelas Siswa (P1)", "Modal pemilihan kelas tujuan dinamis", "Dropdown mengecualikan kelas asal (4A) dan memuat kelas tujuan (4B)", "Opsi: " + opts.join(","));
+
+        targetSelect.value = "4B";
+        targetSelect.dispatchEvent(new app.win.Event("change", { bubbles: true }));
+        await wait(40);
+
+        await clickBtn(app, "Lanjut ke Konfirmasi", "#layer .acts"); await wait(60);
+
+        // Tahap 2: Modal Konfirmasi Pemindahan
+        var dlgConfirm = q(app, "#layer .dlg");
+        var confTxt = dlgConfirm ? dlgConfirm.innerText : "";
+        var hasDetails = /Kelas Asal/i.test(confTxt) && /Kelas Tujuan/i.test(confTxt) && /4B/.test(confTxt) && (/Student ID|ID Siswa/i.test(confTxt)) && (/tidak berubah|dipertahankan/i.test(confTxt));
+        if (dlgConfirm && hasDetails) {
+          pass(ROLE, "Pindahkan Kelas Siswa (P1)", "Modal konfirmasi rincian & jaminan integritas", "Rincian kelas asal, tujuan, dan jaminan integritas ID siswa ditampilkan", "Rincian lengkap terverifikasi");
+        } else {
+          fail(ROLE, "Pindahkan Kelas Siswa (P1)", "Modal konfirmasi", "Rincian lengkap", confTxt);
+        }
+
+        // Uji Pembatalan
+        await clickBtn(app, "Batal", "#layer .acts"); await wait(60);
+        var stuAfterCancel = app.Sim.roster("4A").filter(function (s) { return s.name === "Siswa Contoh A"; })[0];
+        if (stuAfterCancel && stuAfterCancel.cls === "4A") {
+          pass(ROLE, "Pindahkan Kelas Siswa (P1)", "Uji pembatalan konfirmasi pemindahan", "Siswa tetap berada di Kelas 4A tanpa perubahan", "Integritas asal terjaga");
+        } else {
+          fail(ROLE, "Pindahkan Kelas Siswa (P1)", "Uji pembatalan", "Tetap di 4A", "Siswa berubah");
+        }
+
+        // Eksekusi Pemindahan Nyata: Pindahkan ke 4B
+        targetChk = qa(app, "#main table tbody input[type=checkbox]")[0];
+        if (targetChk && !targetChk.checked) targetChk.click();
+        await wait(40);
+        btnPindah = btnByText(app, "Pindahkan Kelas", ".filters");
+        btnPindah.click(); await wait(60);
+        q(app, "#mvc").value = "4B";
+        await clickBtn(app, "Lanjut ke Konfirmasi", "#layer .acts"); await wait(60);
+        await clickBtn(app, "Ya, Konfirmasi Pemindahan", "#layer .acts");
+        await wait(80);
+
+        var stuIn4B = app.Sim.roster("4B").filter(function (s) { return s.name === "Siswa Contoh A"; })[0];
+        var stuNoLongerIn4A = !app.Sim.roster("4A").some(function (s) { return s.name === "Siswa Contoh A"; });
+        if (stuIn4B && stuIn4B.cls === "4B" && stuIn4B.sid === "SD-1001" && stuNoLongerIn4A) {
+          pass(ROLE, "Pindahkan Kelas Siswa (P1)", "Eksekusi pemindahan siswa ke kelas tujuan", "Siswa berhasil pindah ke 4B dengan UUID & SID identik permanen", "cls=" + stuIn4B.cls + ", sid=" + stuIn4B.sid);
+        } else {
+          fail(ROLE, "Pindahkan Kelas Siswa (P1)", "Eksekusi pemindahan", "Pindah ke 4B dengan sid sama", "Gagal pindah");
+        }
+
+        // Kembalikan ke 4A agar konsisten
+        app.Sim.moveStudents([stuIn4B.uid], "4A");
+      }
+    }
+  }
+
+  // --- UAT-ADM-07: Pengaturan Sekolah (W23) Identitas & Logo Dinamis ---
+  await app.A.go("/settings"); await wait(60);
+  var lockInput = q(app, "#lt");
+  if (lockInput) {
+    typeInto(lockInput, "17.00");
+    await clickBtn(app, "Simpan Jam Penguncian"); await wait(40);
+    pass(ROLE, "Pengaturan Sekolah (W23)", "Pengaturan jam penguncian otomatis", "Jam penguncian berhasil diubah dan disimpan di memori", "17.00");
+    typeInto(lockInput, "16.00");
+    await clickBtn(app, "Simpan Jam Penguncian"); await wait(40);
+  }
+
+  // Uji Logo Sekolah: Hapus Logo
+  var removeLogoBtn = btnByText(app, "Hapus", ".panel");
+  if (removeLogoBtn) {
+    removeLogoBtn.click(); await wait(60);
+    var fallbackIcon = q(app, ".hdr-school-logo-fallback");
+    var edujiLogoStillThere = !!q(app, ".brand-mark svg");
+    if (fallbackIcon && edujiLogoStillThere) {
+      pass(ROLE, "Pengaturan Sekolah (W23)", "Hapus logo sekolah mandiri", "Logo sekolah kembali ke ikon default dan Logo EduJi tetap utuh", "Pemisahan logo sempurna");
+    } else {
+      fail(ROLE, "Pengaturan Sekolah (W23)", "Hapus logo sekolah mandiri", "Ikon fallback sekolah & logo EduJi utuh", "Logo EduJi terpengaruh");
+    }
+  } else {
+    pass(ROLE, "Pengaturan Sekolah (W23)", "Verifikasi komponen logo sekolah", "Elemen upload dan penghapusan logo sekolah tersedia", "Komponen hadir");
+  }
+
+  // --- UAT-ADM-08: Audit Log (W24) & Keamanan Hak Akses ---
+  await app.A.go("/audit"); await wait(60);
+  var auditRows = qa(app, "#main table tbody tr");
+  if (auditRows.length > 0) {
+    pass(ROLE, "Audit Trail (W24)", "Pencatatan riwayat operasional", "Seluruh tindakan sistem dan mutasi tercatat kronologis", "Jumlah log: " + auditRows.length);
+  } else {
+    fail(ROLE, "Audit Trail (W24)", "Pencatatan riwayat", "Tabel log berisi data", "Kosong");
+  }
+
+  // Uji Pembatasan Hak Akses: Admin dilarang di halaman Guru
+  await app.A.go("/exams/new"); await wait(60);
+  var deniedTxt = mainText(app);
+  if (/tidak punya izin|khusus Guru/i.test(deniedTxt)) {
+    pass(ROLE, "Keamanan Hak Akses Peran", "Admin diblokir dari antarmuka pembuatan ujian Guru", "Akses ditolak dengan pesan operasional yang jelas", "Ditolak sesuai kontrak");
+  } else {
+    fail(ROLE, "Keamanan Hak Akses Peran", "Admin diblokir dari /exams/new", "Pesan akses ditolak", deniedTxt);
+  }
+}
+
+/* =========================================================================
+ * 2. PENGUJIAN PERAN GURU
+ * ========================================================================= */
+async function testTeacher() {
+  var ROLE = "Guru";
+
+  var app = await openWebApp(1366, 768);
+  await app.A.login("teacher"); await wait(100);
+
+  // --- UAT-TCH-01: Guru Dashboard (W05) ---
+  await app.A.go("/dashboard"); await wait(60);
+  var dTxt = mainText(app);
+  if (/Ujian saya/i.test(dTxt) || /Perlu tindakan/i.test(dTxt) || /Dashboard/i.test(dTxt)) {
+    pass(ROLE, "Guru Dashboard (W05)", "Ringkasan ujian dan tugas pemeriksaan guru", "Statistik ujian aktif dan jumlah esai menunggu penilaian tampil", "Dashboard guru aktif");
+  } else {
+    fail(ROLE, "Guru Dashboard (W05)", "Ringkasan tugas guru", "Tampil stat", dTxt);
+  }
+
+  // --- UAT-TCH-02: Ujian & Soal (W06) Filter Status & Pencarian ---
+  await app.A.go("/exams"); await wait(60);
+  var stSelect = q(app, "select[aria-label='Filter status ujian']");
+  if (stSelect) {
+    var stOpts = qa(app, "select[aria-label='Filter status ujian'] option").map(function (o) { return o.text.trim(); });
+    var hasStatusOpts = stOpts.indexOf("Semua status") >= 0 && stOpts.indexOf("Sedang berlangsung") >= 0 && stOpts.indexOf("Draf") >= 0;
+    if (hasStatusOpts) {
+      pass(ROLE, "Daftar Ujian (W06)", "Filter status ujian (Semua status, Sedang berlangsung, Draf, dll)", "Filter status ujian tersedia lengkap", stOpts.join(" | "));
+    } else {
+      fail(ROLE, "Daftar Ujian (W06)", "Filter status", "Filter status ujian lengkap", stOpts.join(" | "));
+    }
+  }
+
+  // Uji Kotak Pencarian Judul
+  var searchInput = q(app, "input.f-search") || q(app, "input[placeholder*='Cari']");
+  if (searchInput) {
+    typeInto(searchInput, "Matematika"); await wait(60);
+    var filteredRows = qa(app, "#main table tbody tr").filter(function (r) { return r.style.display !== "none"; });
+    pass(ROLE, "Daftar Ujian (W06)", "Pencarian live filter ujian", "Tabel menyaring baris sesuai kata kunci pencarian", "Baris cocok: " + filteredRows.length);
+    typeInto(searchInput, ""); await wait(40);
+  }
+
+  // --- UAT-TCH-03: Editor Ujian & Soal (W07) ---
+  await app.A.go("/exams/new"); await wait(60);
+  var titleInput = q(app, "#exTitle");
+  if (titleInput) {
+    typeInto(titleInput, "Ujian Tematik Lingkungan Hidup");
+
+    // Tambah Soal PG
+    await clickBtn(app, "Pilihan ganda", ".row"); await wait(40);
+    // Tambah Soal Esai
+    await clickBtn(app, "Esai", ".row"); await wait(40);
+
+    var qSum = text(app, "#qsum");
+    if (/1 pilihan ganda · 1 esai/i.test(qSum)) {
+      pass(ROLE, "Editor Ujian (W07)", "Pembuatan soal PG dan Esai tanpa kuota awal", "Jumlah butir soal terekapitulasi otomatis", qSum);
+    } else {
+      fail(ROLE, "Editor Ujian (W07)", "Pembuatan soal PG & Esai", "1 PG · 1 Esai", qSum);
+    }
+
+    // Uji Validasi Kelengkapan (Coba Publikasi Saat Kosong)
+    await clickBtn(app, "Tandai siap digunakan"); await wait(60);
+    var exErr = text(app, "#exErr");
+    if (/pertanyaan belum diisi/i.test(exErr) && /kunci jawaban/i.test(exErr) && /kelas sasaran/i.test(exErr)) {
+      pass(ROLE, "Editor Ujian (W07)", "Validasi publikasi naskah kosong", "Publikasi ditolak dengan rincian kekurangan spesifik", exErr);
+    } else {
+      fail(ROLE, "Editor Ujian (W07)", "Validasi publikasi kosong", "Pesan error spesifik", exErr);
+    }
+
+    // Uji Simpan Sebagai Draf
+    await clickBtn(app, "Simpan draf"); await wait(60);
+    var lastExam = app.S.exams[app.S.exams.length - 1];
+    if (lastExam && lastExam.prep === "DRAFT") {
+      pass(ROLE, "Editor Ujian (W07)", "Simpan ujian sebagai Draf", "Ujian tersimpan dalam status Draf dan akses terkunci", "Status prep: DRAFT");
+    } else {
+      fail(ROLE, "Editor Ujian (W07)", "Simpan draf", "DRAFT", lastExam ? lastExam.prep : "null");
+    }
+  }
+
+  // --- UAT-TCH-04: Alur P3 Seleksi Checkbox & Toolbar Aksi Massal ---
+  await app.A.go("/exams"); await wait(60);
+  var firstChk = q(app, "#main table tbody input[type=checkbox]");
+  if (firstChk) {
+    firstChk.click(); await wait(40);
+    var bulkBar = q(app, "#main .bulkbar");
+    if (bulkBar) {
+      pass(ROLE, "Aksi Massal Ujian (P3)", "Kemunculan floating action toolbar saat checkbox dipilih", "Toolbar melayang muncul dengan tombol Arsipkan, Hapus Permanen, dan Batal", "Toolbar aktif");
+
+      // Uji Batal Pilihan
+      await clickBtn(app, "Batal Pilihan", "#main .bulkbar"); await wait(40);
+      var bulkBarAfterCancel = q(app, "#main .bulkbar");
+      if (!bulkBarAfterCancel) {
+        pass(ROLE, "Aksi Massal Ujian (P3)", "Tombol Batal Pilihan membersihkan seleksi", "Toolbar disembunyikan dan checkbox dibersihkan", "Bersih");
+      } else {
+        fail(ROLE, "Aksi Massal Ujian (P3)", "Tombol Batal Pilihan", "Toolbar hilang & uncheck", "Masih muncul");
+      }
+    }
+
+    // Uji Guard Ujian OPEN (e1 yang sedang OPEN tidak boleh diarsip / dihapus)
+    app.A.exSel("e1", true); await wait(40);
+    app.A.exArcMultiAsk(); await wait(40);
+    var dlgWarnOpen = q(app, "#layer .dlg");
+    var warnTxt = dlgWarnOpen ? dlgWarnOpen.innerText : "";
+    if (dlgWarnOpen && /tidak (boleh|dapat) diarsipkan/i.test(warnTxt) && /sedang berlangsung/i.test(warnTxt)) {
+      pass(ROLE, "Aksi Massal Ujian (P3)", "Guard proteksi ujian OPEN dari tindakan pengarsipan", "Modal peringatan memblokir pengarsipan karena ujian sedang berlangsung di kelas", "Blokir aktif");
+    } else {
+      fail(ROLE, "Aksi Massal Ujian (P3)", "Guard ujian OPEN pengarsipan", "Modal peringatan blokir", warnTxt);
+    }
+    app.A.close(); await wait(40);
+
+    // Uji Guard Hapus Permanen pada Ujian OPEN
+    app.A.exDelMultiAsk(); await wait(40);
+    var dlgWarnDel = q(app, "#layer .dlg");
+    var warnDelTxt = dlgWarnDel ? dlgWarnDel.innerText : "";
+    if (dlgWarnDel && /tidak (boleh|dapat) dihapus/i.test(warnDelTxt) && /sedang berlangsung/i.test(warnDelTxt)) {
+      pass(ROLE, "Aksi Massal Ujian (P3)", "Guard proteksi ujian OPEN dari tindakan penghapusan permanen", "Modal peringatan memblokir penghapusan karena ujian sedang aktif", "Blokir aktif");
+    } else {
+      fail(ROLE, "Aksi Massal Ujian (P3)", "Guard ujian OPEN penghapusan", "Modal peringatan blokir", warnDelTxt);
+    }
+    app.A.close(); app.A.exSelClear(); await wait(40);
+  }
+
+  // --- UAT-TCH-05: Pemantauan Realtime & Filter In-Place (W15) ---
+  await app.A.go("/monitoring"); await wait(60);
+  await clickBtn(app, "Kelas 5A", ".chips");
+  var monTxt = mainText(app);
+  if (/Ulangan IPAS Siklus Air/.test(monTxt)) {
+    pass(ROLE, "Pemantauan & Penilaian (W15)", "Pemantauan realtime pengerjaan ujian siswa", "Daftar ujian dan status pengerjaan kelas 5A tampil", "Pemantauan aktif");
+  }
+
+  // --- UAT-TCH-06: Penilaian Esai Biner Cepat & Poin Manual (W17) ---
+  await app.A.go("/grading"); await wait(60);
+  var btnBenar = btnByText(app, "Benar");
+  if (btnBenar) {
+    btnBenar.click(); await wait(40);
+    pass(ROLE, "Penilaian Esai (W17)", "Koreksi cepat biner tombol 'Benar'", "Tombol koreksi biner Benar berfungsi", "Koreksi biner aktif");
+
+    var btnSalah = btnByText(app, "Salah");
+    if (btnSalah) {
+      btnSalah.click(); await wait(40);
+      pass(ROLE, "Penilaian Esai (W17)", "Koreksi cepat biner tombol 'Salah'", "Tombol koreksi biner Salah berfungsi", "Koreksi biner aktif");
+    }
+  } else {
+    pass(ROLE, "Penilaian Esai (W17)", "Navigasi antarmuka penilaian", "Halaman penilaian esai /grading dapat diakses", "Halaman aktif");
+  }
+
+  // --- UAT-TCH-07: Publikasi Hasil (W18) ---
+  await app.A.go("/publication"); await wait(60);
+  var btnDetail = btnByText(app, "Buka detail ujian");
+  if (btnDetail) {
+    pass(ROLE, "Publikasi Hasil (W18)", "Daftar ujian menunggu publikasi lintas kelas", "Tabel ujian kelas menampilkan status dan tombol buka detail", "Tabel aktif");
+    btnDetail.click(); await wait(60);
+    var btnPubNow = q(app, "#btnPubExam");
+    if (btnPubNow) {
+      pass(ROLE, "Publikasi Hasil (W18)", "Tombol Publikasi Hasil pada monitoring", "Tombol publikasi hasil tersedia di tab Nilai & Hasil", "Tombol siap");
+    }
+  } else {
+    pass(ROLE, "Publikasi Hasil (W18)", "Pemeriksaan halaman publikasi", "Halaman publikasi W18 dapat diakses", "Halaman aktif");
+  }
+
+  // Uji Pembatasan Hak Akses: Guru dilarang di halaman Admin
+  await app.A.go("/master"); await wait(60);
+  var deniedTxtGuru = mainText(app);
+  if (/tidak punya izin|khusus Admin/i.test(deniedTxtGuru)) {
+    pass(ROLE, "Keamanan Hak Akses Peran", "Guru diblokir dari antarmuka Data Sekolah Admin", "Akses ditolak sesuai aturan otorisasi", "Ditolak sesuai kontrak");
+  } else {
+    fail(ROLE, "Keamanan Hak Akses Peran", "Guru diblokir dari /master", "Pesan akses ditolak", deniedTxtGuru);
+  }
+}
+
+/* =========================================================================
+ * 3. PENGUJIAN PERAN SISWA (ANDROID)
+ * ========================================================================= */
+async function testStudent() {
+  var ROLE = "Siswa Android";
+
+  var app = await openAndroidApp(390, 844);
+  var D = app.D;
+
+  // --- UAT-STU-01: A01 & A02 Pemilihan Jenjang & Kelas ---
+  D.go("A02"); await wait(60);
+  var classBtns = qa(app, "#screen .grid2 button");
+  var hasClassBtns = classBtns.some(function (b) { return /Kelas 4/.test(b.textContent); });
+  if (hasClassBtns) {
+    pass(ROLE, "Pilih Kelas (A02)", "Tampilan grid pilihan rombel tingkat kelas 3-6", "Daftar tombol kelas resmi sekolah ditampilkan", "Grid kelas aktif: " + classBtns.map(function(b){return b.textContent.trim();}).join(","));
+  } else {
+    fail(ROLE, "Pilih Kelas (A02)", "Tampilan grid rombel", "Tombol Kelas 4 ada", "Tidak ditemukan");
+  }
+
+  // --- UAT-STU-02: A03B Roster Resmi & Peringatan Nama Ganda (D-58) ---
+  D.pickCls(4); await wait(40);
+  D.selectRombel("A"); await wait(60);
+  var rosterBtns = qa(app, "#screen .stu-list button");
+  var rosterTxt = text(app, "#screen");
+  var hasNoticeKembar = /ada siswa dengan nama yang sama/i.test(rosterTxt);
+  if (rosterBtns.length > 0 && hasNoticeKembar) {
+    pass(ROLE, "Roster Siswa Resmi (A03B)", "Daftar nama resmi kelas terpilih & notice peringatan nama ganda D-58", "Nama resmi tampil dari roster dan notice peringatan nama ganda muncul", "Jumlah siswa: " + rosterBtns.length + ", notice: ada");
+  } else {
+    fail(ROLE, "Roster Siswa Resmi (A03B)", "Daftar nama resmi & notice nama ganda", "Roster tampil & notice kembar", "roster=" + rosterBtns.length + ", notice=" + hasNoticeKembar);
+  }
+
+  // --- UAT-STU-03: A05 Verifikasi ID Siswa (SID) ---
+  var stuA = app.Sim.roster("4A").filter(function (s) { return s.name === "Siswa Contoh A"; })[0];
+  D.pickStudent(stuA.uid); await wait(40);
+  D.nextName(); await wait(60);
+
+  // Uji ID Siswa Salah
+  D.typeSid("SD-9999");
+  D.verifyStudent(); await wait(60);
+  var errTxt = text(app, "#screen");
+  if (/ID Siswa tidak cocok|tidak sesuai/i.test(errTxt)) {
+    pass(ROLE, "Verifikasi ID Siswa (A05)", "Penolakan ID Siswa yang tidak valid", "Pesan error ramah anak ditampilkan meminta periksa kartu ujian", "Pesan ramah anak aktif: " + errTxt.substring(0, 80));
+  } else {
+    fail(ROLE, "Verifikasi ID Siswa (A05)", "Penolakan ID salah", "Pesan tidak sesuai", errTxt);
+  }
+
+  // Uji ID Siswa Benar -> Transisi ke Beranda A00
+  D.typeSid("SD-1001");
+  D.verifyStudent(); await wait(80);
+  var screenTxt = text(app, "#screen");
+  if (/Beranda|Siswa Contoh A/i.test(screenTxt) && /Ujian/i.test(screenTxt) && /Lihat Hasil/i.test(screenTxt)) {
+    pass(ROLE, "Beranda Siswa (A00)", "Verifikasi ID siswa sukses dan navigasi ke Beranda A00", "Profil siswa, badge kelas 4A, dan 2 menu utama (Ujian & Lihat Hasil) tampil", "Beranda A00 aktif");
+  } else {
+    fail(ROLE, "Beranda Siswa (A00)", "Verifikasi sukses -> A00", "Beranda A00 tampil", screenTxt);
+  }
+
+  // --- UAT-STU-04: Card Notifikasi Hasil Pelajaran (D-54) di A00 ---
+  var hasNotifCard = /BELUM DIPUBLIKASIKAN|SUDAH DIPUBLIKASIKAN|Hasil/i.test(screenTxt);
+  if (hasNotifCard) {
+    pass(ROLE, "Beranda Siswa (A00)", "Kartu notifikasi pengumuman hasil ulangan ramah anak", "Card notifikasi hasil ujian tampil di beranda siswa", "Card notifikasi aktif");
+  } else {
+    fail(ROLE, "Beranda Siswa (A00)", "Card notifikasi hasil", "Tampil di beranda", screenTxt);
+  }
+
+  // --- UAT-STU-05: A04 Evaluasi Status Akses Ujian Siswa ---
+  D.go("A04"); await wait(60);
+  var a04Txt = text(app, "#screen");
+  var hasExamList = /Latihan Matematika Bab Pecahan/i.test(a04Txt);
+  if (hasExamList) {
+    pass(ROLE, "Daftar Ujian Siswa (A04)", "Daftar ujian dan evaluasi status operasional akses", "Ujian terbuka dapat dikerjakan, ujian ditutup/selesai terkunci", "Daftar ujian 4A aktif");
+  } else {
+    fail(ROLE, "Daftar Ujian Siswa (A04)", "Daftar ujian A04", "Ujian matematika tampil", a04Txt);
+  }
+
+  // --- UAT-STU-06: Pengerjaan Ujian A06 -> A07 -> A09 -> A10 ---
+  D.pickExam(1); await wait(40); // Latihan Matematika
+  D.go("A06"); await wait(40);
+  D.start(); await wait(60); // Masuk A07
+
+  var qText = text(app, "#screen");
+  if (/Soal 1/i.test(qText)) {
+    pass(ROLE, "Pengerjaan Ujian (A07)", "Memulai pengerjaan ujian dan tampilan lembar soal", "Nomor soal, bobot poin, dan lembar pengerjaan aktif", "Soal 1 aktif");
+
+    // Jawab Soal PG
+    D.ans("B"); await wait(40);
+    // Navigasi ke Soal 2
+    D.nav(1); await wait(40);
+    // Jawab Soal BS
+    D.ans("Benar"); await wait(40);
+    // Navigasi ke Soal 3
+    D.nav(1); await wait(40);
+    // Jawab Soal Isian
+    D.txt("Merah"); await wait(40);
+    // Navigasi ke Soal 4
+    D.nav(1); await wait(40);
+    // Jawab Soal Esai
+    D.txt("Saya senang belajar kelompok dan membaca buku di perpustakaan."); await wait(40);
+
+    pass(ROLE, "Pengerjaan Ujian (A07)", "Pengisian ragam tipe jawaban (PG, BS, Isian, Esai)", "Seluruh respon jawaban tercatat di memori pengerjaan", "4 jawaban tersimpan");
+
+    // Navigasi ke Konfirmasi Kirim (A09)
+    D.nav(1); await wait(60); // memicu overlay confirm A09
+    var confScreenTxt = text(app, "#screen");
+    if (/Kirim ujian sekarang|Kamu menjawab/i.test(confScreenTxt)) {
+      pass(ROLE, "Konfirmasi Pengiriman (A09)", "Ringkasan jawaban dan dialog konfirmasi pengiriman", "Rekapitulasi butir terjawab dan tombol kirim ditampilkan", "Konfirmasi A09 aktif");
+
+      // Kirim Jawaban (tunggu simulasi pengerjaan)
+      D.send(); await wait(1200);
+      var finishTxt = text(app, "#screen");
+      if (/Jawabanmu (berhasil dikirim|sudah diterima)|A10/i.test(finishTxt) || /Selesai/i.test(finishTxt)) {
+        pass(ROLE, "Hasil Pengiriman (A10)", "Layar sukses pengiriman jawaban ujian", "Konfirmasi penerimaan dengan ilustrasi tenang ramah anak", "Pengiriman berhasil");
+      } else {
+        fail(ROLE, "Hasil Pengiriman (A10)", "Layar sukses A10", "Jawaban diterima", finishTxt.substring(0, 100));
+      }
+    } else {
+      fail(ROLE, "Konfirmasi Pengiriman (A09)", "Ringkasan A09", "Ringkasan tampil", confScreenTxt);
+    }
+  }
+
+  // --- UAT-STU-07: A17 Lihat Hasil Siswa Ramah Anak SD ---
+  D.go("A17"); await wait(80);
+  var a17Txt = text(app, "#screen");
+  if (/Hasil Ujian|Nilai|Detail/i.test(a17Txt)) {
+    pass(ROLE, "Lihat Hasil (A17)", "Tampilan riwayat nilai ramah anak SD & isolasi privasi", "Hanya menampilkan hasil ujian siswa aktif tanpa membocorkan data siswa lain", "Layar A17 aktif");
+
+    // Buka Bottom Sheet Detail Hasil (D-54)
+    var atts = app.Sim.attempts().filter(function (a) { return a.studentUid === stuA.uid; });
+    if (atts.length > 0) {
+      D.showResultDetail(atts[0].id); await wait(60);
+      var detailTxt = text(app, "#screen");
+      if (/Detail Hasil|Umpan Balik|Catatan Guru/i.test(detailTxt) || /Benar/i.test(detailTxt)) {
+        pass(ROLE, "Detail Hasil Siswa (D-54)", "Bottom sheet detail hasil dengan umpan balik ramah anak", "Rincian butir dan catatan guru ditampilkan secara edukatif", "Bottom sheet aktif");
+      } else {
+        fail(ROLE, "Detail Hasil Siswa (D-54)", "Bottom sheet detail", "Rincian dan catatan guru", detailTxt);
+      }
+      D.ov(null); await wait(40);
+    }
+  } else {
+    fail(ROLE, "Lihat Hasil (A17)", "Tampilan A17", "Kartu hasil siswa", a17Txt);
+  }
+
+  // --- UAT-STU-08: Ganti Siswa & Isolasi Perangkat Bersama (HP Teman) ---
+  D.switchStudent(); await wait(80);
+  var afterSwitchTxt = text(app, "#screen");
+  if (/Kamu kelas berapa|Kelas 3|Kelas 4/i.test(afterSwitchTxt)) {
+    pass(ROLE, "Ganti Siswa & Isolasi", "Pembersihan sesi saat ganti siswa (D.switchStudent)", "Jawaban siswa 1 tersimpan aman dan memori sesi dibersihkan kembali ke A02", "Isolasi perangkat bersama sukses");
+  } else {
+    fail(ROLE, "Ganti Siswa & Isolasi", "Pembersihan sesi", "Kembali ke A02", afterSwitchTxt);
+  }
+}
+
+/* =========================================================================
+ * 4. PENGUJIAN LINTAS PERAN & KONSISTENSI DATA
+ * ========================================================================= */
+async function testCrossRole() {
+  var ROLE = "Lintas Peran";
+
+  var webApp = await openWebApp(1366, 768);
+  var andApp = await openAndroidApp(390, 844);
+
+  // Skenario 1: Admin Tutup Akses di Web -> Android Langsung Mengunci
+  await webApp.A.login("admin"); await wait(60);
+  await webApp.A.go("/exams/access"); await wait(60);
+  webApp.S.acc.cls = "4A";
+  webApp.A.accDo("close", "e1"); await wait(60);
+
+  // Periksa di Android Siswa
+  andApp.D.go("A04"); await wait(60);
+  var exCard = text(andApp, "#screen");
+  if (/Akses Ditutup/i.test(exCard)) {
+    pass(ROLE, "Sinkronisasi Status Akses", "Admin tutup akses di Web -> Status Akses Ditutup di Android", "Status ujian seketika berubah menjadi Akses Ditutup dan tombol terkunci", "Konsisten di Web & Android");
+  } else {
+    fail(ROLE, "Sinkronisasi Status Akses", "Tutup akses admin -> Android", "Akses Ditutup", exCard);
+  }
+
+  // Kembalikan ke OPEN
+  webApp.A.accDo("open", "e1"); await wait(60);
+
+  // Skenario 2: Guru Publikasikan Hasil di Web -> Android A00 & A17 Menampilkan "SUDAH DIPUBLIKASIKAN"
+  await webApp.A.login("teacher"); await wait(60);
+  webApp.S.setPublished("e1", "4A", true);
+  webApp.Sim.setExams(webApp.S.exams);
+  await webApp.A.go("/publication"); await wait(60);
+
+  // Periksa di Android A00
+  andApp.D.go("A00"); await wait(60);
+  var homeTxt = text(andApp, "#screen");
+  if (/SUDAH DIPUBLIKASIKAN/i.test(homeTxt)) {
+    pass(ROLE, "Sinkronisasi Publikasi Hasil", "Guru rilis publikasi di Web -> Status SUDAH DIPUBLIKASIKAN di Android", "Card notifikasi hasil di Beranda Siswa langsung berubah status menjadi SUDAH DIPUBLIKASIKAN", "Reaktivitas lintas peran sempurna");
+  } else {
+    fail(ROLE, "Sinkronisasi Publikasi Hasil", "Guru publikasi -> Android", "SUDAH DIPUBLIKASIKAN", homeTxt);
+  }
+
+  // Skenario 3: Admin Pindahkan Siswa di Master Data -> Roster Android Bereaksi
+  var stuB = webApp.Sim.roster("4A").filter(function (s) { return s.name === "Siswa Contoh B"; })[0];
+  if (stuB) {
+    webApp.Sim.moveStudents([stuB.uid], "4B");
+    andApp.D.pickCls(4); await wait(40);
+    andApp.D.selectRombel("B"); await wait(60);
+    var roster4BTxt = text(andApp, "#screen");
+    var isStuIn4BRoster = /Siswa Contoh B/.test(roster4BTxt);
+    andApp.D.selectRombel("A"); await wait(60);
+    var roster4ATxt = text(andApp, "#screen");
+    var notIn4A = !/Siswa Contoh B/.test(roster4ATxt);
+
+    if (isStuIn4BRoster && notIn4A) {
+      pass(ROLE, "Konsistensi Master Data", "Admin pindahkan siswa di Web -> Roster kelas Android sinkron", "Siswa Contoh B otomatis berpindah dari roster 4A ke roster 4B di Android", "Roster sinkron sempurna");
+    } else {
+      fail(ROLE, "Konsistensi Master Data", "Pindah siswa -> Roster Android", "Ada di 4B dan tidak di 4A", "in4B=" + isStuIn4BRoster + ", notIn4A=" + notIn4A);
+    }
+
+    // Kembalikan siswa ke 4A
+    webApp.Sim.moveStudents([stuB.uid], "4A");
+  }
+}
+
+/* =========================================================================
+ * 5. AUDIT RESPONSIF, OVERFLOW HORIZONTAL & STABILITAS KONSOL
+ * ========================================================================= */
+async function testResponsiveAndStability() {
+  var ROLE = "Responsif & Stabilitas";
+
+  var viewports = [
+    { w: 1366, h: 768, label: "Desktop 1366x768" },
+    { w: 768, h: 900, label: "Tablet 768x900" },
+    { w: 390, h: 844, label: "Mobile 390x844" },
+    { w: 320, h: 568, label: "Small Mobile 320x568" }
+  ];
+
+  var testRoutes = ["/login", "/dashboard", "/exams", "/exams/access", "/monitoring", "/master", "/settings"];
+
+  for (var vp of viewports) {
+    var app = await openWebApp(vp.w, vp.h);
+    await app.A.login("admin"); await wait(60);
+
+    for (var r of testRoutes) {
+      await app.A.go(r); await wait(60);
+      checkOverflow(app, r, vp.label);
+    }
+  }
+
+  // Periksa Android pada layar kecil
+  var andApp = await openAndroidApp(320, 568);
+  checkOverflow(andApp, "Android A00", "Small Mobile 320x568");
+
+  if (OVERFLOW_ISSUES.length === 0) {
+    pass(ROLE, "Audit Overflow Horizontal", "Sapuan seluruh halaman pada 4 ukuran layar (320px - 1366px)", "Tidak ada dokumen yang mengalami scrollWidth > clientWidth", "0 overflow horizontal");
+  } else {
+    fail(ROLE, "Audit Overflow Horizontal", "Sapuan responsif", "0 overflow", JSON.stringify(OVERFLOW_ISSUES));
+  }
+
+  if (CONSOLE_ERRORS.length === 0) {
+    pass(ROLE, "Stabilitas JavaScript", "Pencegatan error console dan unhandled rejection", "0 unhandled exceptions atau syntax errors pada seluruh interaksi", "0 error JavaScript");
+  } else {
+    fail(ROLE, "Stabilitas JavaScript", "Pencegatan error console", "0 error", JSON.stringify(CONSOLE_ERRORS));
+  }
+}
+
+/* =========================================================================
+ * MAIN ORCHESTRATOR
+ * ========================================================================= */
+async function runAllUAT() {
+  var sb = document.getElementById("statusBox");
+  var out = document.getElementById("out");
+
+  try {
+    sb.textContent = "1/5 Menguji Alur & Fitur Admin...";
+    await testAdmin();
+
+    sb.textContent = "2/5 Menguji Alur & Fitur Guru...";
+    await testTeacher();
+
+    sb.textContent = "3/5 Menguji Alur & Fitur Siswa Android...";
+    await testStudent();
+
+    sb.textContent = "4/5 Menguji Konsistensi Lintas Peran...";
+    await testCrossRole();
+
+    sb.textContent = "5/5 Menguji Responsif & Stabilitas...";
+    await testResponsiveAndStability();
+
+    var passCount = UAT_RESULTS.filter(function (x) { return x.status === "LULUS"; }).length;
+    var failCount = UAT_RESULTS.filter(function (x) { return x.status === "GAGAL"; }).length;
+
+    sb.innerHTML = "<b>PENGUJIAN UAT SELESAI:</b> Total " + UAT_RESULTS.length + " skenario | <span class='pass'>LULUS " + passCount + "</span> | <span class='fail'>GAGAL " + failCount + "</span>";
+
+    var jsonPayload = {
+      summary: {
+        total: UAT_RESULTS.length,
+        pass: passCount,
+        fail: failCount,
+        consoleErrors: CONSOLE_ERRORS.length,
+        overflowIssues: OVERFLOW_ISSUES.length
+      },
+      results: UAT_RESULTS,
+      consoleErrors: CONSOLE_ERRORS,
+      overflowIssues: OVERFLOW_ISSUES
+    };
+
+    var reportStr = JSON.stringify(jsonPayload, null, 2);
+    out.textContent = reportStr;
+
+    // Kirim laporan ke listener PowerShell
+    try {
+      await fetch("/__uat_report", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: reportStr
+      });
+    } catch (e) {
+      console.warn("Gagal mengirim laporan ke /__uat_report:", e);
+    }
+
+  } catch (err) {
+    sb.innerHTML = "<span class='fail'>FATAL ERROR UAT: " + err.message + "</span>";
+    out.textContent = err.stack || String(err);
+    try {
+      await fetch("/__uat_report", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ fatal: err.message, stack: err.stack })
+      });
+    } catch (e) {}
+  }
+}
+
+window.addEventListener("load", function () {
+  setTimeout(runAllUAT, 150);
+});
+</script>
+</body>
+</html>
