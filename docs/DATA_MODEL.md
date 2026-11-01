@@ -1,4 +1,4 @@
-# DATA MODEL â€” EduExam
+# DATA MODEL — EdUji
 
 Legenda: **[DITETAPKAN]**, **[REKOMENDASI]**, **[KONFIRMASI]**, **[TERBUKA]** (lihat [README](../README.md)).
 
@@ -16,9 +16,9 @@ Legenda: **[DITETAPKAN]**, **[REKOMENDASI]**, **[KONFIRMASI]**, **[TERBUKA]** (l
 Baseline: `User`, `ClassGroup`, `Student`, `Subject`, `Question`, `QuestionOption`, `Exam`, `ExamQuestion`, `ExamAttempt`, `Answer`, `RemedialGrant`, `Notification`, `SecurityEvent`, `OperationalSession`, `AuditLog`.
 Tambahan yang disetujui: `SchoolProfile` dan `ExamClassAccess` (`R-09`). `FileAsset` **ditunda untuk MVP** (`R-09`); referensi berkas tetap disimpan pada `Question` dan kontrol akses didokumentasikan. (Catatan: `AnswerExceptionRequest` / `R-12` telah superseded oleh penanda teknis `arrival_status = 'LATE'` dan penilaian langsung oleh Guru sesuai `D-63` dan `D-50`).
 
-### 2.1 `SchoolProfile` **[DITETAPKAN, disetujui R-09, OQ-02, OQ-29, D-55]**
-Tujuan: menyimpan profil sekolah terpisah dari identitas aplikasi `appName` (**EduExam**).
-Field kandidat: `id`, `school_name` (terkunci permanen pada **`SDIT Al-Farih`**, `D-55`; tidak perlu diubah admin), `timezone` (zona waktu IANA dikelola Admin; bawaan **`Asia/Makassar`** untuk lokasi Bima), `logo_path` (slot logo sekolah), `updated_by`, `updated_at`. Satu record aktif.
+### 2.1 `SchoolProfile` **[DITETAPKAN, disetujui R-09, OQ-02, OQ-29, D-55, D-61]**
+Tujuan: menyimpan profil sekolah terpisah dari identitas aplikasi `appName` (**EdUji**, `D-61`).
+Field kandidat: `id`, `school_name` (nama sekolah dikelola Admin, nilai bawaan awal **`SDIT Al-Farih`**, dapat diubah oleh Admin melalui Pengaturan Profil Sekolah di web Admin, `D-61` memperbarui `D-55`), `timezone` (zona waktu IANA dikelola Admin; bawaan **`Asia/Makassar`** untuk lokasi Bima), `logo_path` (slot logo sekolah), `updated_by`, `updated_at`. Satu record aktif.
 Audit: perubahan dicatat di `AuditLog`.
 
 ### 2.2 `User` (admin dan guru) **[DITETAPKAN]**
@@ -31,12 +31,12 @@ Daftar kelas dikelola fleksibel oleh Admin melalui web Admin (contoh bawaan: 3A,
 
 ### 2.4 `Student` **[DITETAPKAN, D-51, D-58]**
 Tujuan: roster identitas siswa untuk kelas, pengerjaan ujian, dan remedial yang dikelola 100% oleh Admin via website Admin. Siswa tidak memiliki akun mandiri (tanpa username dan kata sandi).
-Field kandidat: `id` (UUID, primary key teknis internal database), `student_id` (VARCHAR(50), **SATU ID permanen siswa**, unik global, dikelola Admin dan dimasukkan siswa saat verifikasi), `class_group_id`, `full_name`, `normalized_name` (huruf kecil, spasi tunggal untuk pencarian), `created_at`.
+Field kandidat: `id` (UUID, primary key teknis internal database), `student_id` (VARCHAR(50), **SATU ID permanen siswa**, unik global, dikelola Admin dan dimasukkan siswa saat verifikasi), `class_group_id`, `full_name`, `normalized_name` (huruf kecil, spasi tunggal untuk pencarian), `is_active` (BOOLEAN NOT NULL DEFAULT TRUE), `deactivated_at` (TIMESTAMP NULL), `created_at`.
 Aturan **[DITETAPKAN, D-51, D-58]**:
 - Siswa **memiliki SATU ID permanen** (`student_id`). Siswa tidak membuat ID sendiri, dan tidak ada pembagian ID ganda (`student_code` vs ID lain).
 - Alur verifikasi Android: Siswa memilih Kelas $\rightarrow$ Siswa memilih Nama dari daftar $\rightarrow$ Siswa memasukkan SATU ID permanen miliknya untuk verifikasi. Backend mencocokkan tuple `(class_group_id, student_id, full_name)`.
 - Dua siswa bernama sama di kelas yang sama dibedakan semata-mata oleh `student_id`. **Tidak ada constraint UNIQUE(class_id, normalized_name)**.
-- Jika siswa dihapus oleh Admin, data dan riwayat ujiannya **ikut dihapus secara konsisten (`ON DELETE CASCADE`)** (`D-51`).
+- Jika siswa dihapus oleh Admin, sistem menerapkan kebijakan penghapusan bersyarat `D-62` (merevisi `D-51`): jika siswa belum memiliki riwayat ujian, nilai, maupun relasi `RemedialGrant` (0 riwayat), data dihapus permanen (*hard delete*); jika siswa sudah memiliki riwayat ujian, nilai, atau relasi `RemedialGrant` (aktif, kedaluwarsa, atau riwayat), tindakan penghapusan dari daftar siswa aktif wajib menggunakan *soft delete* / penonaktifan (`is_active = FALSE`, `deactivated_at`) demi menjaga integritas data riwayat ujian, rekap nilai guru, dan jejak pemberian remedial.
 
 ### 2.5 `Subject` **[DITETAPKAN]**
 `id`, `name`, `is_active`. Satu sistem mata pelajaran saja (tidak ada duplikat).
@@ -73,10 +73,10 @@ Aturan **[DITETAPKAN]**:
 - Dievaluasi dengan waktu server dan zona waktu sekolah (`Asia/Makassar`).
 - Mencegah ujian baru dimulai setelah jam penguncian, tetapi **tidak otomatis memutus percobaan yang sedang berlangsung (`IN_PROGRESS`)** (`OQ-05/R-14`); admin tetap dapat menutup ujian secara manual.
 
-### 2.10 `ExamAttempt` **[DITETAPKAN, OQ-10/R-12; detail kewenangan/mekanisme publikasi TERBUKA pada OQ-18 & OQ-12]**
+### 2.10 `ExamAttempt` **[DITETAPKAN, OQ-10/R-12, D-50, D-54]**
 Satu percobaan siswa pada suatu ujian.
 Field kandidat: `id`, `exam_id`, `class_group_id`, `student_id`, `attempt_number`, `remedial_grant_id` (nullable; terisi jika percobaan dibuat via izin remedial), `started_at` (server), `submitted_at` (server, setelah konfirmasi), `state` (mis. `IN_PROGRESS`|`SUBMITTED`; nama final R-06), `has_late_answers` (boolean), `provisional_score` (skor otomatis sementara), `grading_state` (membedakan apakah masih ada jawaban `NEEDS_REVIEW`/Esai yang perlu diperiksa vs sudah selesai diperiksa), `final_score` (nilai akhir setelah pemeriksaan yang diperlukan selesai).
-Aturan: record terpisah per percobaan; tidak ditimpa. Unik (`exam_id`,`student_id`,`attempt_number`). Batas default 1 percobaan. State percobaan terpisah dari status akses kelas ujian dan status sinkronisasi. Nilai sementara otomatis (`provisional_score`) dan nilai akhir (`final_score`) adalah dua konsep berbeda dan tidak boleh disamakan. Siapa yang berwenang memublikasikan hasil serta apakah nilai sementara otomatis boleh dipublikasikan berstatus **[TERBUKA]** (`OQ-18`, `OQ-12`). Sesuai `D-63` dan `D-50`, jawaban terlambat (`has_late_answers = true`) langsung diproses ke penilaian dengan skor sementara objektif, dan perlakuan akademik ditentukan sepenuhnya oleh Guru tanpa alur permohonan atau persetujuan Admin.
+Aturan: record terpisah per percobaan; tidak ditimpa. Unik (`exam_id`,`student_id`,`attempt_number`). Batas default 1 percobaan. State percobaan terpisah dari status akses kelas ujian dan status sinkronisasi. Nilai sementara otomatis (`provisional_score`) dan nilai akhir (`final_score`) adalah dua konsep berbeda dan tidak boleh disamakan. Sesuai `D-50` (menutup `OQ-18`), Guru berwenang penuh memeriksa jawaban manual, menetapkan nilai akhir, dan memublikasikan hasil ujian, sedangkan Admin tidak memeriksa atau menentukan nilai akademik. Sesuai `D-54` (menutup `OQ-12`), siswa dapat langsung melihat nilai sementara otomatis setelah mengumpulkan lembar ujian dengan catatan bahwa nilai belum final jika masih ada soal esai yang menunggu penilaian Guru. Sesuai `D-63` dan `D-50`, jawaban terlambat (`has_late_answers = true`) langsung diproses ke penilaian dengan skor sementara objektif, dan perlakuan akademik ditentukan sepenuhnya oleh Guru tanpa alur permohonan atau persetujuan Admin.
 
 ### 2.11 `Answer` **[DITETAPKAN, OQ-08, OQ-09, OQ-10]**
 Field kandidat: `id` (atau kunci idempotensi dari klien), `exam_attempt_id`, `question_id`, `answer_value`/`selected_option_id`, `received_at` (waktu server), `client_created_at` (informasi saja, tidak tepercaya), `arrival_status` (tepat waktu / terlambat setelah `ACCESS_CLOSED` / setelah `COMPLETED`; nama final R-06, 'LATE' sesuai D-63), `auto_score`, `review_state` (`NEEDS_REVIEW`|`AUTO_GRADED`|`REVIEWED`; R-06), `final_score`, `graded_by`.
@@ -148,8 +148,8 @@ erDiagram
 | Tipe soal | pilihan ganda, benar/salah, jawaban singkat, esai | ditetapkan (kode enum rekomendasi) |
 | Peran | admin, guru (siswa bukan akun) | ditetapkan |
 
-## 5. Aturan penghapusan & Siklus Hidup Data **[DITETAPKAN: D-51, D-52, D-53]**
-- **Penghapusan Siswa (Admin):** Jika siswa dihapus oleh Admin, data dan riwayat ujian siswa tersebut ikut dihapus secara konsisten (`ON DELETE CASCADE`) tanpa menyisakan data yatim (`D-51`).
+## 5. Aturan penghapusan & Siklus Hidup Data **[DITETAPKAN: D-51, D-52, D-53, D-62]**
+- **Penghapusan Siswa (Admin):** Mengikuti aturan kondisional `D-62` (merevisi `D-51`): jika siswa belum memiliki riwayat ujian, nilai, maupun relasi `RemedialGrant`, data dihapus permanen (*hard delete*) secara konsisten tanpa menyisakan data yatim; jika siswa sudah memiliki riwayat ujian, nilai, atau relasi `RemedialGrant` (aktif, kedaluwarsa, atau riwayat), dilakukan penonaktifan (*soft delete*, `is_active = FALSE`, `deactivated_at`) demi menjaga integritas riwayat ujian, rekap nilai guru, dan jejak pemberian remedial.
 - **Siklus Hidup Ujian (Guru):** Guru memiliki opsi untuk **Mengarsipkan** (disembunyikan dari daftar aktif, nilai tetap tersimpan) atau **Menghapus Permanen** ujian yang sudah digunakan (`D-53`).
 - **Penonaktifan Guru (Admin):** Jika akun guru dinonaktifkan, Admin tetap dapat melihat riwayat ujian dan penilaian guru tersebut, serta memiliki opsi mengarsipkan atau menghapusnya (`D-52`).
 - **Jawaban & Percobaan:** Tidak pernah dihapus oleh penutupan akses operasional atau jam penguncian; jawaban terlambat tetap disimpan (`D-33`).

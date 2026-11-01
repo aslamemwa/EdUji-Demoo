@@ -1,4 +1,4 @@
-﻿# SISTEM UJIAN DIGITAL SEKOLAH
+# SISTEM UJIAN DIGITAL SEKOLAH
 ## Product Requirements Document, App Flow, UI/UX & Engineering Standards
 
 **Versi:** 1.0 — Draft Terintegrasi  
@@ -535,7 +535,7 @@ Setiap entitas harus memiliki:
 - Aturan validasi.
 - Status yang sah.
 - Relasi.
-- Aturan penghapusan: khusus entitas siswa (`Student`), Admin mengelola penghapusan secara bersyarat: jika siswa belum memiliki riwayat ujian/nilai (`ExamAttempt`), dapat dihapus permanen (`hard delete`); jika siswa sudah memiliki riwayat ujian/nilai, tindakan hapus dari daftar aktif wajib menggunakan soft delete / deaktivasi (`is_active = FALSE`) agar riwayat ujian, jawaban, dan laporan akademik terdahulu tetap terjaga utuh tanpa merusak integritas relasi (`D-62`, merevisi `D-51`).
+- Aturan penghapusan: khusus entitas siswa (`Student`), Admin mengelola penghapusan secara bersyarat: jika siswa belum memiliki riwayat ujian/nilai maupun relasi `RemedialGrant` (`ExamAttempt`), dapat dihapus permanen (`hard delete`); jika siswa sudah memiliki riwayat ujian, nilai, atau relasi `RemedialGrant` (aktif, kedaluwarsa, atau riwayat), tindakan hapus dari daftar aktif wajib menggunakan soft delete / deaktivasi (`is_active = FALSE`, `deactivated_at`) agar riwayat ujian, jawaban, relasi remedial, dan laporan akademik terdahulu tetap terjaga utuh tanpa merusak integritas relasi (`D-62`, merevisi `D-51`).
 - Kebijakan audit jika relevan.
 
 Sebelum frontend dihubungkan ke backend, dokumentasikan kontrak API:

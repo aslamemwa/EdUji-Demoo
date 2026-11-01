@@ -1,4 +1,4 @@
-# EduExam
+# EdUji
 
 Platform ujian digital sekolah: website admin/guru, aplikasi Android siswa, backend/API bersama, dan database pusat.
 
@@ -8,12 +8,12 @@ Platform ujian digital sekolah: website admin/guru, aplikasi Android siswa, back
 
 | Nilai | Arti | Sifat |
 |---|---|---|
-| `appName` | Nama produk sementara untuk eksplorasi visual: **EduExam** (bersyarat pemeriksaan merek resmi; jika ada konflik relevan, evaluasi **EdUji**) | Identitas produk |
+| `appName` | Nama resmi produk: **EdUji** (`D-61`; nama folder lokal dan eksplorasi awal Tahap 2: EduExam) | Identitas produk |
 | `schoolName` | Nama sekolah pengguna; **nilai awal: SDIT Al-Farih** | **Dapat diubah** lewat profil sekolah; tidak boleh ditulis keras (hardcode) di UI, ekspor, atau notifikasi |
 
 Keduanya dipakai terpisah di seluruh dokumen dan nanti di kode. Detail: [DATA_MODEL.md](docs/DATA_MODEL.md) (`SchoolProfile`) dan [DECISION_LOG.md](docs/DECISION_LOG.md) (D-03, D-38).
 
-**Status nama produk (OQ-29):** *EduExam* ditetapkan sebagai nama produk sementara untuk eksplorasi visual Tahap 2. Pemeriksaan merek resmi (DJKI/PDKI) tetap menjadi **pekerjaan terpisah yang belum selesai**; jika ditemukan konflik relevan, evaluasi *EdUji*. Pencarian web awal **bukan legal clearance**. Dokumen ini tidak menyatakan EduExam atau EdUji sudah terdaftar atas nama pemilik proyek. Nama folder proyek tidak menentukan nama produk.
+**Status nama produk (`D-61`):** Nama resmi produk terkunci pada **EdUji** (`D-61`). Pemeriksaan merek resmi (DJKI/PDKI) tetap menjadi pekerjaan terpisah yang dipantau; jika kelak ada temuan hukum baru, evaluasi dilakukan melalui amandemen keputusan resmi. Dokumen ini tidak menyatakan nama sudah terdaftar secara hukum atas nama pemilik proyek. Nama folder repositori lokal (`EduExamm`) tidak menentukan nama produk.
 
 ## Legenda status keputusan (berlaku di semua dokumen)
 

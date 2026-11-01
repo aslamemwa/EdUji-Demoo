@@ -1,4 +1,4 @@
-# AI PROJECT STATE — MEMORI PROYEK BERKELANJUTAN EDUEXAM
+# AI PROJECT STATE — MEMORI PROYEK BERKELANJUTAN EDUJI
 
 **Pembaruan Terakhir:** 2026-10-31 23:35 WITA (UTC+8)
 **Sumber Kebenaran Utama:** [`PROJECT_BASELINE.md`](../PROJECT_BASELINE.md) *(DILARANG DIUBAH)*
@@ -18,10 +18,10 @@ Legenda status verifikasi:
 
 ## 1. Identitas Proyek dan Tujuan Produk (`TERVERIFIKASI`)
 
-- **`appName` (Nama Produk):** **`EduJi`** â€” nama aplikasi dan platform ujian resmi sesuai arahan pemilik proyek.
-- **`schoolName` (Nama Sekolah Pengguna Awal):** **`SDIT Al-Farih`** di **Bima**, zona waktu **`Asia/Makassar` (WITA / UTC+8)** (`D-03`, `D-29`, `D-55`). Nilai nama sekolah dikunci permanen `SDIT Al-Farih` dan tidak perlu diubah Admin (`D-55`). Pengaturan zona waktu dikelola Admin dan disediakan wadah logo sekolah (`D-55`).
+- **`appName` (Nama Produk):** **`EdUji`** — nama aplikasi dan platform ujian resmi sesuai arahan pemilik proyek (`D-61`).
+- **`schoolName` (Nama Sekolah Pengguna Awal):** **`SDIT Al-Farih`** di **Bima**, zona waktu **`Asia/Makassar` (WITA / UTC+8)** (`D-03`, `D-29`, `D-55`, `D-61`). Nilai nama sekolah memiliki nilai awal **`SDIT Al-Farih`** dan dapat diubah oleh Admin melalui Pengaturan Profil Sekolah di web Admin (`D-61` memperbarui `D-55`). Pengaturan zona waktu dikelola Admin dan disediakan wadah logo sekolah (`D-55`).
 - **Aturan Pemisahan Identitas (`D-03`, `D-38`):** `appName` dan `schoolName` wajib dipisahkan di seluruh dokumentasi, komponen UI, notifikasi, dan kop ekspor Excel. Dilarang melakukan *hardcode* nama sekolah atau jam penguncian operasional ke komponen UI.
-- **Kepemilikan Produk & IP:** EduExam adalah produk dan aset intelektual milik pengembang. Pembayaran penggunaan oleh sekolah tidak otomatis memindahkan kepemilikan produk atau *source code*.
+- **Kepemilikan Produk & IP:** EdUji adalah produk dan aset intelektual milik pengembang. Pembayaran penggunaan oleh sekolah tidak otomatis memindahkan kepemilikan produk atau *source code*.
 - **Tujuan Produk (`PROJECT_BASELINE.md` §1–§2):** Membangun platform ujian digital sekolah tingkat SD yang terdiri dari Website Admin, Website Guru, Aplikasi Android Siswa, Backend/API Bersama, Database Pusat, dan Penyimpanan Berkas Pendukung (gambar soal).
 
 ---
@@ -41,7 +41,7 @@ Legenda status verifikasi:
 ## 3. Ringkasan Fitur dan Batasan MVP (`TERVERIFIKASI`)
 
 ### 3.1 Cakupan MVP per Peran
-- **Admin (Berakun Individual — Wewenang Administratif, Bukan Akademik `D-50`):** Mengelola data guru (tambah, reset, nonaktifkan, serta melihat/mengarsipkan/menghapus riwayat guru nonaktif `D-52`); mengelola kelas dan nama siswa via website (tambah, hapus dengan cascade delete `D-51`, ubah kelas, salin roster antar-kelas misal 5A ke 6A); mengatur akses operasional ujian (buka/tutup akses kelas `ExamClassAccess`); mengatur sesi operasional sekolah & zona waktu (`D-55`); serta melihat AuditLog dan memantau peristiwa keamanan (`SecurityEvent`). Admin dilarang menyunting nilai akademik.
+- **Admin (Berakun Individual — Wewenang Administratif, Bukan Akademik `D-50`):** Mengelola data guru (tambah, reset, nonaktifkan, serta melihat/mengarsipkan/menghapus riwayat guru nonaktif `D-52`); mengelola kelas dan nama siswa via website (tambah, hapus secara kondisional per `D-62` [*hard delete* jika 0 riwayat attempt, *soft delete*/deaktivasi jika ada riwayat ujian], ubah kelas, salin roster antar-kelas misal 5A ke 6A); mengatur akses operasional ujian (buka/tutup akses kelas `ExamClassAccess`); mengatur sesi operasional sekolah & profil sekolah (`D-55`, `D-61`); serta melihat AuditLog dan memantau peristiwa keamanan (`SecurityEvent`). Admin dilarang menyunting nilai akademik.
 - **Guru (Berakun Individual — Wewenang Akademik & Penilaian Penuh `D-50`):** Membuat dan mengunggah soal (PG, B/S, Isian Singkat, Esai); menyiapkan ujian; mengarsipkan atau menghapus ujian milik sendiri (`D-53`); memantau pengerjaan ujian; memeriksa seluruh jawaban siswa; mengoreksi dan mengubah nilai; memutuskan penerimaan jawaban terlambat langsung di modul Guru (`D-50`); menetapkan nilai akhir; mengelola remedial (`RemedialGrant`); mempublikasikan hasil ujian; dan mengunduh berkas ekspor nilai Excel.
 - **Siswa SD Kelas 3â€“6 (Aplikasi Android Tanpa Akun Mandiri `D-04`, `D-58`):** Siswa memiliki SATU ID permanen (`student_id VARCHAR(50) UNIQUE NOT NULL`) yang dibuat/ditetapkan Admin. Siswa memilih Kelas $\rightarrow$ memilih Nama dari daftar kelas $\rightarrow$ memasukkan 1 ID permanen untuk verifikasi tuple `(class_id, student_id, full_name)`. Dua siswa bernama sama dibedakan semata-mata oleh ID permanen ini. Siswa mengerjakan ujian dengan penyimpanan lokal instan (Room/SQLite), sinkronisasi batch idempoten ke server, konfirmasi resmi, serta melihat nilai sementara otomatis disertai jumlah butir belum diperiksa dan keterangan bahwa nilai dapat berubah (`D-54`).
 
@@ -286,7 +286,7 @@ Seluruh item berikut berstatus `[TERBUKA]` di [`docs/DECISION_LOG.md`](DECISION_
 
 ## 13. Instruksi Pemulihan Cepat untuk AI / ChatGPT Berikutnya
 
-Saat memulai sesi baru pada proyek EduExam:
+Saat memulai sesi baru pada proyek EdUji:
 1. Baca **[`docs/AI_HANDOFF_CURRENT_STATE.md`](AI_HANDOFF_CURRENT_STATE.md)** dan **`docs/AI_PROJECT_STATE.md`** ini terlebih dahulu untuk mengetahui posisi terakhir, klasifikasi status terverifikasi, keputusan final, keputusan terbuka, dan preferensi desain pemilik.
 2. Baca **`docs/AI_WORKLOG.md`** untuk melihat riwayat pekerjaan dan commit terakhir.
 3. Baca **`PROJECT_BASELINE.md`** dan **`docs/DECISION_LOG.md`** sebelum menyentuh kode atau dokumen spesifikasi.

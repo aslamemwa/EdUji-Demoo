@@ -1,4 +1,4 @@
-# API CONTRACT — EduExam
+# API CONTRACT — EdUji
 
 Legenda: **[DITETAPKAN]**, **[REKOMENDASI]**, **[KONFIRMASI]**, **[TERBUKA]** (lihat [README](../README.md)).
 
@@ -25,9 +25,9 @@ Kolom peran: A=admin, G=guru, S=siswa (Android), —=tidak diizinkan. Sel yang b
 |---|---|---|---|---|
 | Login/logout/ganti sandi/reset oleh admin | ✔ | ✔ | — | OQ-07 REKOMENDASI (angka 10 jam / 7 hari perlu konfirmasi) |
 | Profil sekolah: baca (`schoolName`, `appName`, `timezone`) | ✔ | ✔ | ✔ | siswa perlu nama sekolah untuk layar awal; zona waktu `Asia/Makassar` |
-| Profil sekolah: ubah zona waktu & logo | ✔ | — | — | `schoolName` dikunci permanen pada `SDIT Al-Farih` (`D-55`); Admin kelola zona waktu & logo |
+| Profil sekolah: ubah nama sekolah, zona waktu & logo | ✔ | — | — | Admin dapat mengubah `schoolName` (bawaan `SDIT Al-Farih`), zona waktu & logo (`D-61` memperbarui `D-55`) |
 | Kelola akun guru | ✔ | — | — | |
-| Kelola kelas, siswa (`Student`), salin roster | ✔ | baca | — | Admin kelola siswa & 1 ID permanen; salin roster antar-kelas (`D-51`); hapus berantai (`CASCADE`) |
+| Kelola kelas, siswa (`Student`), salin roster | ✔ | baca | — | Admin kelola siswa & 1 ID permanen (`D-58`); salin roster antar-kelas (`D-51`); penghapusan bersyarat `D-62` (*hard delete* jika tanpa riwayat ujian/nilai/remedial; *soft delete* jika ada riwayat ujian, nilai, atau relasi `RemedialGrant`) |
 | Daftar kelas/kelompok (publik klien siswa) | ✔ | ✔ | ✔ | |
 | Bank soal (CRUD, pratinjau) | ? | ✔ | — | guru menyusun soal (OQ-06, OQ-30) |
 | Buat wadah ujian (judul, mata pelajaran, kelas target, soal) | ✔ | ✔ | — | OQ-30 DITETAPKAN: membuat wadah tidak otomatis membuka akses (`ExamClassAccess = NOT_OPEN`) |

@@ -1,4 +1,4 @@
-# UI/UX GUIDELINES — EduExam
+# UI/UX GUIDELINES — EdUji
 
 Legenda: **[DITETAPKAN]**, **[REKOMENDASI]**, **[KONFIRMASI]**, **[TERBUKA]** (lihat [README](../README.md)). Dokumen ini hanya pedoman; belum ada desain atau UI.
 
@@ -20,7 +20,7 @@ Warna, tipografi, ukuran komponen, hierarki tombol, dan label status Bahasa Indo
 Token warna; tipografi dan skala; spacing; grid dan breakpoint; border/radius/shadow; tombol dan varian; input/select/textarea dan validasi; tabel, filter, pagination, sorting; badge status; dialog konfirmasi; toast/notifikasi; empty/loading/error state; aksesibilitas dan kontras. Hindari varian baru jika komponen yang ada cukup.
 
 ## 4. Identitas dan Konfigurasi Dinamis di UI **[DITETAPKAN, OQ-01, OQ-02, OQ-29]**
-- `appName` (**EduExam** sebagai nama produk sementara untuk eksplorasi visual; bersyarat pemeriksaan merek DJKI, fallback **EdUji**) dan `schoolName` (nilai awal **SDIT Al-Farih**, dapat diubah) wajib berasal dari konfigurasi yang terpisah (mis. `appName` dari konfigurasi aplikasi/produk, `schoolName` dari `SchoolProfile` di server).
+- `appName` (nama resmi produk terkunci pada **EdUji**, `D-61`) dan `schoolName` (nama sekolah dikelola Admin dengan nilai bawaan awal **`SDIT Al-Farih`**, dapat diubah oleh Admin melalui Pengaturan Profil Sekolah di web Admin, `D-61` memperbarui `D-55`) wajib berasal dari konfigurasi yang terpisah (mis. `appName` dari konfigurasi aplikasi/produk, `schoolName` dari `SchoolProfile` di server).
 - **Larangan Hardcode:** Jangan pernah melakukan hardcode `appName`, `schoolName`, atau jam operasional (`16.00 WITA`) ke dalam komponen UI. `schoolName` dan zona waktu (`Asia/Makassar`) dibaca dari `SchoolProfile`, sedangkan jam penguncian dibaca dari `OperationalSession`.
 - Pukul **`16.00 WITA`** (`Asia/Makassar`, lokasi Bima) digunakan **hanya sebagai contoh visual sementara** pada eksplorasi desain, bukan nilai final; nilai default jam sekolah yang belum dikonfirmasi tetap berstatus `[TERBUKA]` (`OQ-01`).
 - Panjang `schoolName` bervariasi: tata letak header dan kartu harus mendukung pemotongan teks rapi (*ellipsis* atau *wrap* terukur) tanpa merusak tata letak pada layar `1366×768` maupun layar ponsel Android kecil.
@@ -36,7 +36,7 @@ Token warna; tipografi dan skala; spacing; grid dan breakpoint; border/radius/sh
 | **Status Sesi Operasional Global** | `OperationalSession` (Server) | **Sesi Operasional Aktif** / **Sesi Terkunci Otomatis** / **Sesi Ditutup Manual** | `OPEN` / `LOCKED_AUTO` / `LOCKED_MANUAL` | Ditampilkan pada bar konteks global (terpisah dari badge kelas ujian) dengan info jam kunci (contoh visual: `16.00 WITA`). **Bukan timer durasi per siswa** |
 | **Status Koneksi & Sinkronisasi Jawaban** | Klien Android + Konfirmasi Server | **Tersimpan di Perangkat** / **Menyinkronkan...** / **Tersinkron ke Server** / **Belum Terkirim (Akan Dicoba Lagi)** | `LOCAL_ONLY` / `SYNCING` / `SYNCED` / `SYNC_FAILED` | Berbentuk *pill* sinkronisasi tersendiri dengan ikon awan/perangkat. **Terpisah penuh dari status ujian** dan tidak boleh digabung dengan badge status ujian |
 | **Status Pengerjaan Percobaan** | `ExamAttempt` (Server) | **Belum Mulai** / **Sedang Mengerjakan** / **Sudah Dikirim** | `NONE` / `IN_PROGRESS` / `SUBMITTED` | Dipakai untuk pemantauan pengerjaan ujian (bukan fitur absensi kehadiran sekolah tersendiri) |
-| **Status Penilaian & Hasil** | `ExamAttempt` & `Answer` (Server) | **Nilai Sementara Otomatis** / **Perlu Diperiksa (`NEEDS_REVIEW`)** / **Nilai Akhir** / **Hasil Dipublikasikan** | `AUTO_GRADED` / `NEEDS_REVIEW` / `FINALIZED` / `PUBLISHED` | Nilai sementara otomatis dan nilai akhir tidak boleh dianggap sama (`D-16`, `D-47`). Aturan kewenangan publikasi & publikasi nilai sementara berstatus `[TERBUKA]` (`OQ-18`, `OQ-12`) |
+| **Status Penilaian & Hasil** | `ExamAttempt` & `Answer` (Server) | **Nilai Sementara Otomatis** / **Perlu Diperiksa (`NEEDS_REVIEW`)** / **Nilai Akhir** / **Hasil Dipublikasikan** | `AUTO_GRADED` / `NEEDS_REVIEW` / `FINALIZED` / `PUBLISHED` | Nilai sementara otomatis dan nilai akhir tidak boleh dianggap sama (`D-16`, `D-47`). Kewenangan pemeriksaan manual dan publikasi hasil 100% berada pada Guru (`D-50`, menutup `OQ-18`; Admin dilarang menilai/memublikasikan). Siswa dapat langsung melihat nilai sementara otomatis dengan catatan belum final jika ada esai (`D-54`, menutup `OQ-12`) |
 | **Status Jawaban Terlambat** | Flag teknis pada `ExamAttempt` & `Answer` | **Terlambat (LATE)** | `LATE` | Ditandai otomatis saat jawaban tiba setelah akses ditutup (`ACCESS_CLOSED`). Dinilai langsung oleh Guru sesuai `D-63` dan `D-50` tanpa alur persetujuan Admin |
 | **Status Izin Remedial** | `RemedialGrant` (Server) | **Izin Aktif** / **Sudah Digunakan** / **Dicabut** / **Kedaluwarsa** (+ penanda **Termasuk Luar Jam**) | `ACTIVE` / `USED` / `REVOKED` / `EXPIRED` | Berlaku khusus 1 siswa, 1 ujian, 1 percobaan tambahan (`OQ-11/R-15`) |
 
@@ -45,22 +45,21 @@ Tidak boleh ada timer hitung mundur pengerjaan per siswa di bagian mana pun pada
 
 ## 6. Aturan Kritis UI: Identitas Siswa, Evaluasi Akses, Penutupan, dan Penilaian
 
-### 6.1 Alur Identitas Siswa Tanpa Akun & Penanganan Eksplisit 3 Kondisi (`[DITETAPKAN: OQ-14, D-41, D-45]` | `[TERBUKA: Penyelesaian Nama Ganda Roster OQ-31]`)
+### 6.1 Alur Identitas Siswa Tanpa Akun & Verifikasi Roster ID Permanen (`[DITETAPKAN: OQ-14, D-41, D-45, D-58]`)
 - **Tanpa Fitur di Luar Baseline **[DITETAPKAN]**:** Aplikasi Android siswa **dilarang** menambahkan login akun, kata sandi, PIN, pemindaian QR code, maupun input nomor absensi siswa (seluruhnya di luar cakupan MVP sesuai Baseline §7).
-- **Urutan Alur Siswa **[DITETAPKAN]**:** Pilih Tingkat Kelas (`3, 4, 5, 6`) → Pilih Kelompok (`A` atau `B`) → Pilih Ujian yang Tersedia → Masukkan Nama → Server Mencocokkan dengan Roster `Student` yang dikelola Admin pada Kelas Tersebut.
-- **Larangan Buat Siswa Otomatis & Larangan Pilih Diam-Diam **[DITETAPKAN]**:** Server **dilarang** membuat record `Student` baru dari input bebas, dan **dilarang memilih identitas siswa secara diam-diam** (mis. memilih urutan pertama atau acak) ketika terjadi nama ganda/ambiguitas.
-- **Tiga Tampilan UI Pencocokan Nama yang Eksplisit di Android **[DITETAPKAN]**:**
-  1. **Nama Tidak Ditemukan / Salah Ketik (`STUDENT_NOT_FOUND`):**
-     - Ditampilkan ketika setelah normalisasi spasi dan huruf besar/kecil, ketikan siswa tidak cocok dengan satu pun `Student` aktif pada roster kelompok kelas tersebut.
-     - **Tampilan:** Kotak pesan bantuan berwarna amber tenang (bukan merah menyala) di bawah input nama: *"Nama '[ketikan siswa]' belum ditemukan di daftar siswa Kelas [mis. 4A]. Coba periksa kembali ejaan namamu. Jika masih belum bisa, panggil Bapak/Ibu Guru pengawas ya."*
-     - **Aksi:** Tombol **"Perbaiki Ejaan Nama"** yang mengembalikan fokus ke input teks tanpa menghapus teks yang sudah diketik. Sistem **tidak pernah** menampilkan daftar seluruh siswa sekelas.
-  2. **Nama Ganda pada Kelas yang Sama (`STUDENT_NAME_AMBIGUOUS`):**
-     - Ditampilkan ketika ketikan siswa cocok dengan lebih dari satu record `Student` aktif di kelompok kelas yang sama.
-     - **Tampilan **[DITETAPKAN]**:** Sistem menolak memilih salah satu identitas secara diam-diam dan menampilkan pesan eksplisit bahwa terdapat lebih dari satu siswa dengan nama tersebut di kelas itu sehingga memerlukan konfirmasi/penanganan sebelum ujian dapat dimulai.
-     - **Keputusan Terbuka Penyelesaian Nama Ganda (`[TERBUKA, OQ-31]`):** Baseline (§3.3, §5.9) mengakui risiko nama ganda pada input berbasis nama tanpa menetapkan mekanisme penyelesaian tunggal (dan tidak mewajibkan `full_name` unik sebagai aturan final). Oleh karena itu, mekanisme spesifik penyelesaian nama ganda pada roster kelas (apakah melalui pembeda nama pada roster Admin, bantuan pengawas/guru, atau disambiguasi terkendali tanpa nomor absensi/QR/PIN) tetap ditandai **`[TERBUKA]` (`OQ-31`)**.
-  3. **Nama Cocok tetapi Percobaan Sudah Digunakan / Butuh Remedial (`ATTEMPT_ALREADY_USED`):**
-     - Ditampilkan ketika nama cocok tepat pada 1 `Student`, namun siswa tersebut sudah menyelesaikan percobaan (`SUBMITTED`) dan tidak memiliki `RemedialGrant` berstatus `ACTIVE` untuk ujian tersebut.
-     - **Tampilan:** Pesan informatif: *"Kamu sudah pernah mengirimkan ujian ini. Jika kamu akan mengikuti ujian ulang (remedial), silakan minta izin remedial kepada Bapak/Ibu Guru terlebih dahulu."* (Bila percobaan sebelumnya masih `IN_PROGRESS` karena aplikasi sempat tertutup/restart, sistem memulihkan/melanjutkan percobaan sesuai kebijakan pemulihan).
+- **Urutan Alur Siswa **[DITETAPKAN, D-58]**:** Pilih Tingkat Kelas (A02: `3, 4, 5, 6`) → Pilih Kelompok/Rombel (A03: `A` atau `B`) → Pilih Nama dari Daftar Roster Rombel (A03B) → Masukkan SATU ID Permanen Siswa untuk Verifikasi (A05) → Beranda Siswa (A00) / Mulai Ujian. Backend mencocokkan tuple `(class_group_id, student_id, full_name)`.
+- **Penyelesaian Nama Ganda & Perlindungan Identitas **[DITETAPKAN, D-58]**:**
+  - Siswa **memiliki SATU ID permanen** (`student_id`) yang dikelola Admin dan tidak ada pembagian ID ganda.
+  - Dua siswa bernama sama di rombel yang sama dibedakan semata-mata oleh `student_id`. Tidak ada constraint unik pada nama siswa. Masalah disambiguasi nama ganda pada roster (`OQ-31`) telah diselesaikan secara tuntas dan ditutup oleh `D-58`.
+  - Server **dilarang membuat siswa otomatis** dari input bebas, dan **dilarang memilih identitas siswa secara diam-diam**.
+- **Kondisi Penanganan Verifikasi Siswa di Android **[DITETAPKAN, D-58]**:**
+  1. **ID Siswa Tidak Cocok / Salah Masuk (STUDENT_VERIFICATION_FAILED):**
+     - Ditampilkan ketika ID permanen yang dimasukkan siswa tidak cocok dengan data roster atas nama siswa tersebut pada rombel bersangkutan.
+     - **Tampilan:** Kotak pesan bantuan berwarna amber tenang di bawah kolom input ID: *"ID Siswa belum sesuai untuk nama [Nama Siswa]. Periksa kembali kartu pengenal/catatan ID milikmu atau hubungi pengawas ujian."*
+     - **Aksi:** Tombol untuk mencoba kembali memasukkan ID atau kembali ke pemilihan nama.
+  2. **Percobaan Sudah Digunakan / Butuh Remedial (ATTEMPT_ALREADY_USED):**
+     - Ditampilkan ketika identitas terverifikasi valid, namun siswa sudah menyelesaikan percobaan (SUBMITTED) dan tidak memiliki RemedialGrant berstatus ACTIVE untuk ujian tersebut.
+     - **Tampilan:** Pesan informatif: *"Kamu sudah pernah mengirimkan ujian ini. Jika kamu akan mengikuti ujian ulang (remedial), silakan minta izin remedial kepada Bapak/Ibu Guru terlebih dahulu."* (Bila percobaan sebelumnya masih IN_PROGRESS karena aplikasi sempat tertutup/restart, sistem memulihkan/melanjutkan percobaan sesuai kebijakan pemulihan).
 
 ### 6.2 Evaluasi Akses Ujian Empat Variabel **[DITETAPKAN, OQ-03, OQ-04, OQ-05/R-14, OQ-11/R-15, OQ-32, D-46]**
 Status `ExamClassAccess = OPEN` (*Sedang Dibuka*) saja **tidak pernah dianggap cukup** untuk mengizinkan siswa memulai ujian. UI dan server wajib merefleksikan kombinasi 4 variabel berikut:
@@ -77,7 +76,7 @@ Status `ExamClassAccess = OPEN` (*Sedang Dibuka*) saja **tidak pernah dianggap c
 | Berubah ke `ACCESS_CLOSED` / `COMPLETED` (Manual Admin) | Apa pun | Apa pun | **`IN_PROGRESS`** (Sedang Mengerjakan) | **Akses Ditutup Admin (`OQ-08`, `OQ-09`):** Jawaban lokal **tidak dihapus**; disinkronkan ke server dan disimpan sebagai jawaban terlambat (`LATE`) untuk dinilai langsung oleh Guru (`D-63`, `D-50`). Jangan klaim berhasil dikirim sebelum konfirmasi server |
 | Apa pun | Server Gagal Dihubungi / Gagal Validasi (`OQ-04`) | Apa pun | `NONE` vs `IN_PROGRESS` | **Jika `NONE`:** Tolak mulai ujian baru. **Jika `IN_PROGRESS`:** Pertahankan seluruh jawaban lokal di perangkat (`LOCAL_ONLY`/`SYNC_FAILED`) dan antrekan sinkronisasi ulang |
 
-### 6.3 Kejelasan Alur Penilaian, Jawaban Terlambat, dan Publikasi Hasil (`[DITETAPKAN: D-16, D-35, D-47]` | `[TERBUKA: Kewenangan & Aturan Publikasi OQ-18, OQ-12]`)
+### 6.3 Kejelasan Alur Penilaian, Jawaban Terlambat, dan Publikasi Hasil (`[DITETAPKAN: D-16, D-35, D-47, D-50, D-54, D-63]`)
 - **Pembedaan Tegas Tiga Komponen Penilaian **[DITETAPKAN]**:**
   Sistem **tidak boleh menganggap nilai sementara dan nilai akhir sebagai hal yang sama**, serta wajib mempertahankan seluruh kebutuhan baseline ([PROJECT_BASELINE.md §3.3, §5.8, §10](../PROJECT_BASELINE.md)):
   1. **Nilai Sementara Otomatis (`provisional_score`):** Dihitung otomatis dari soal Pilihan Ganda, Benar/Salah, dan Jawaban Singkat yang cocok pasti dengan aturan normalisasi.
@@ -85,9 +84,9 @@ Status `ExamClassAccess = OPEN` (*Sedang Dibuka*) saja **tidak pernah dianggap c
      - Jawaban Esai dan Jawaban Singkat yang tidak dapat dipastikan ditandai **`NEEDS_REVIEW`** (*Perlu Diperiksa*) untuk dinilai manual oleh Guru.
      - Jawaban yang tiba setelah akses ditutup (`has_late_answers = true`) **tetap disimpan** dan ditandai terlambat (`LATE`). Soal objektif dinilai otomatis untuk menghasilkan nilai sementara, sedangkan esai mengantre untuk diperiksa Guru. Guru menentukan perlakuan akademiknya tanpa memerlukan persetujuan Admin (`D-63`, `D-50`).
   3. **Nilai Akhir (`final_score`):** Tersedia hanya setelah seluruh pemeriksaan jawaban yang diperlukan (`NEEDS_REVIEW`/Esai) selesai dinilai oleh Guru.
-- **Tampilan Hasil Siswa & Keputusan Terbuka Publikasi (`[DITETAPKAN: D-47]` & `[TERBUKA: OQ-18, OQ-12]`):**
-  - Setelah pengiriman ujian dikonfirmasi server, layar Android menampilkan konfirmasi pengiriman resmi, dan hasil siswa hanya tampil apabila telah dipublikasikan / tersedia bagi siswa (dengan label yang membedakan secara jelas apakah yang ditampilkan adalah **Nilai Sementara Otomatis** atau **Nilai Akhir**).
-  - **Hal yang Masih Terbuka (`[TERBUKA, OQ-18 & OQ-12]`):** Karena `PROJECT_BASELINE.md` belum menetapkan siapa yang berwenang memublikasikan hasil (Guru, Admin, atau keduanya) maupun apakah nilai sementara otomatis (`provisional_score`) ditampilkan langsung/dapat dipublikasikan sebelum pemeriksaan esai selesai, kedua aturan tersebut **tidak dikunci sepihak** dan ditandai sebagai `[TERBUKA]` pada `DECISION_LOG.md`.
+- **Tampilan Hasil Siswa & Ketetapan Publikasi (`[DITETAPKAN: D-47, D-50, D-54]`):**
+  - Setelah pengiriman ujian dikonfirmasi server, layar Android menampilkan konfirmasi pengiriman resmi. Sesuai `D-54` (menutup `OQ-12`), siswa dapat langsung melihat **Nilai Sementara Otomatis** (`provisional_score`) yang dihitung dari soal objektif, disertai label peringatan yang jelas jika masih terdapat soal esai yang menunggu penilaian Guru.
+  - Sesuai `D-50` (menutup `OQ-18`), Guru berwenang penuh memeriksa jawaban manual (`NEEDS_REVIEW`/Esai), menetapkan nilai akhir, dan memublikasikan hasil ujian. Admin tidak memeriksa lembar jawaban dan tidak menetapkan nilai akademik.
 
 ## 7. Daftar Halaman dan Pemisahan Modul (Tanpa Fitur Absensi di Luar Baseline) **[DITETAPKAN, D-44]**
 
@@ -102,9 +101,9 @@ Status `ExamClassAccess = OPEN` (*Sedang Dibuka*) saja **tidak pernah dianggap c
 | **3. Bank Soal & Wadah Ujian** | Bank Soal, Form Buat/Edit Soal, Pratinjau Soal, Daftar & Pembuatan Wadah Ujian (`Exam`) | Melihat daftar & detail wadah ujian; membuat/mengelola wadah ujian (`OQ-06`) | **Membuat & mengelola Bank Soal**; **membuat wadah ujian** (judul, mapel, kelas target, susunan soal). Pembuatan wadah menginisialisasi `ExamClassAccess = NOT_OPEN` (*Belum Dibuka* — **tidak membuka akses siswa**, `OQ-30`) |
 | **4. Kontrol Akses Kelas Ujian** | Panel Kontrol `ExamClassAccess` per Kelas (`3A–6B`) & Tindakan Khusus Ubah `COMPLETED` | **Eksklusif Admin (`OQ-30`, `OQ-32`):** mengubah `NOT_OPEN` → `OPEN`, `OPEN` → `ACCESS_CLOSED` / `COMPLETED`, membuka kembali `ACCESS_CLOSED` → `OPEN`, serta tindakan khusus mengubah `COMPLETED` dengan alasan wajib & `AuditLog` (`OQ-09`) | Hanya baca (*read-only*): melihat status akses tiap kelas (*Belum Dibuka*, *Sedang Dibuka*, *Akses Ditutup*, *Selesai*) tanpa tombol pembukaan akses operasional |
 | **5. Pemantauan Pengerjaan Ujian** | Pemantauan Status Percobaan (`ExamAttempt`) per Kelas & Ujian | Memantau progres pengerjaan ujian per kelas (`Belum Mulai`, `IN_PROGRESS`, `SUBMITTED`, jawaban terlambat) dan peristiwa perpindahan aplikasi (`SecurityEvent`) | Memantau progres pengerjaan ujian di semua kelas dan melihat peringatan `SecurityEvent` pada percobaan siswa |
-| **6. Penilaian & Hasil** | Daftar `ExamAttempt`, Pemeriksaan Jawaban (`NEEDS_REVIEW`/Esai), Publikasi & Ekspor Excel | Meninjau hasil seluruh kelas; mengunduh 2 jenis ekspor Excel; kewenangan koreksi & publikasi hasil mengikuti `OQ-12`/`OQ-18` (`[TERBUKA]`) | **Memeriksa Esai & `NEEDS_REVIEW`** (termasuk jawaban terlambat), mengoreksi nilai sesuai kewenangan (`OQ-12`), mengekspor nilai; kewenangan publikasi hasil mengikuti `OQ-18` (`[TERBUKA]`) |
+| **6. Penilaian & Hasil** | Daftar `ExamAttempt`, Pemeriksaan Jawaban (`NEEDS_REVIEW`/Esai), Publikasi & Ekspor Excel | Meninjau hasil seluruh kelas (*read-only*); mengunduh 2 jenis ekspor Excel. Admin tidak berwenang mengoreksi atau memublikasikan nilai akademik (`D-50`) | **Memeriksa Esai & `NEEDS_REVIEW`** (termasuk jawaban terlambat), mengoreksi dan menetapkan nilai akhir, memublikasikan hasil ujian (`D-50`, menutup `OQ-18`), serta mengekspor nilai (`D-50`) |
 | **7. Pengelolaan Remedial** | Daftar, Form Pemberian, & Pencabutan Izin Remedial (`RemedialGrant`) | Melihat seluruh status dan riwayat `RemedialGrant` lintas kelas untuk pengawasan operasional & audit | **Memberikan izin remedial** (1 siswa roster, 1 ujian, 1 percobaan tambahan; opsi akhir hari sekolah / tanggal-jam; opsi luar jam default nonaktif) dan **mencabut izin sebelum digunakan** (`OQ-11/R-15`) |
-| **8. Data Master Sekolah** | Manajemen Guru (`User`), Kelas (`ClassGroup` 3A–6B) & Roster Siswa (`Student`), Mata Pelajaran (`Subject`) | **Eksklusif Admin (Kelola/Tulis):** membuat akun guru + sandi sementara, reset sandi guru, menonaktifkan akun; mengelola roster `Student` per kelas (`OQ-31`); mengelola `Subject` | Hanya baca (*read-only*) daftar kelas, roster siswa, dan mata pelajaran saat menyusun ujian, memeriksa hasil, atau memilih siswa remedial |
+| **8. Data Master Sekolah** | Manajemen Guru (`User`), Kelas (`ClassGroup` 3A–6B) & Roster Siswa (`Student`), Mata Pelajaran (`Subject`) | **Eksklusif Admin (Kelola/Tulis):** membuat akun guru + sandi sementara, reset sandi guru, menonaktifkan akun; mengelola roster `Student` per kelas (`D-58`, `OQ-31` ditutup); mengelola `Subject` | Hanya baca (*read-only*) daftar kelas, roster siswa, dan mata pelajaran saat menyusun ujian, memeriksa hasil, atau memilih siswa remedial |
 | **9. Pengaturan Operasional & Profil Sekolah** | Sesi Operasional Global (`OperationalSession`) & Profil Sekolah (`SchoolProfile`) | **Eksklusif Admin:** mengatur satu jam penguncian global (contoh visual `16.00 WITA`), menutup/membuka sesi operasional seluruh kelas, mengubah `schoolName` (**SDIT Al-Farih**) & zona waktu (`Asia/Makassar`) | Hanya melihat indikator status sesi operasional, nama sekolah, dan zona waktu pada header |
 | **10. Audit Log & Keamanan** | Riwayat `AuditLog` & Daftar `SecurityEvent` | **Eksklusif Admin untuk `AuditLog` lengkap:** menelusuri seluruh perubahan status akses, perubahan `COMPLETED`, koreksi nilai, remedial, dan profil sekolah | Tidak mengakses `AuditLog` sistem global; hanya melihat riwayat koreksi/remedial terkait tugasnya dan `SecurityEvent` ujian |
 | **11. Pusat Notifikasi** | Lonceng & Halaman Pusat Notifikasi (`Notification`) | Menerima & mengelola notifikasi operasional dan peristiwa keamanan | Menerima & mengelola notifikasi pengiriman ujian siswa, jawaban `NEEDS_REVIEW` (termasuk jawaban terlambat), remedial, dan perubahan akses ujian |
@@ -113,12 +112,12 @@ Status `ExamClassAccess = OPEN` (*Sedang Dibuka*) saja **tidak pernah dianggap c
 1. **Layar Pilih Tingkat Kelas** (`Kelas 3`, `Kelas 4`, `Kelas 5`, `Kelas 6` — menampilkan `appName` & `schoolName` dari konfigurasi terpisah).
 2. **Layar Pilih Kelompok Kelas** (`Kelompok A`, `Kelompok B`).
 3. **Layar Daftar Ujian Tersedia** (menampilkan ujian yang dapat diakses kelas tersebut beserta badge status dan informasi sesi operasional).
-4. **Layar Identitas Siswa & Validasi Roster** (input ketik nama tanpa login/PIN/QR/nomor absen, dilengkapi tampilan eksplisit untuk 3 kondisi: *Nama Tidak Ditemukan/Salah Ketik*, *Nama Ganda pada Kelas yang Sama* [tanpa pilih diam-diam; mekanisme penyelesaian detail `OQ-31` `[TERBUKA]`], dan *Percobaan Sudah Pernah Dilakukan*).
+4. **Layar Verifikasi Identitas Siswa** (memilih nama dari daftar resmi rombel A03B lalu memasukkan satu ID permanen siswa untuk verifikasi A05 sesuai `D-58`, tanpa login akun/kata sandi/PIN/QR; menangani kondisi ID salah dan percobaan sudah digunakan).
 5. **Layar Petunjuk Sebelum Mulai Ujian** (informasi jumlah soal, mata pelajaran, petunjuk penyimpanan otomatis, tanpa timer durasi per siswa).
 6. **Layar Pengerjaan Soal** (satu soal fokus per tampilan atau navigasi terstruktur, penyimpanan lokal instan, indikator pill sinkronisasi yang terpisah penuh dari status ujian, tetap berjalan bila jam penguncian lewat saat `IN_PROGRESS`).
 7. **Panel / Lembar Status Sinkronisasi & Peta Nomor Soal** (menampilkan daftar soal *Sudah Dijawab* vs *Belum Dijawab* serta status sinkronisasi `LOCAL_ONLY` / `SYNCING` / `SYNCED` / `SYNC_FAILED`).
 8. **Dialog Konfirmasi Pengiriman Ujian** (peringatan jika masih ada soal kosong, tombol konfirmasi kirim).
-9. **Layar Hasil Pengiriman** (menampilkan konfirmasi resmi server; menampilkan skor sementara otomatis / nilai akhir sesuai status publikasi dan ketersediaan [`OQ-18`], dengan pembedaan tegas antara nilai sementara otomatis vs nilai akhir).
+9. **Layar Hasil Pengiriman** (menampilkan konfirmasi resmi server; menampilkan nilai sementara otomatis langsung sesuai `D-54` dengan penanda belum final jika ada esai, dan nilai akhir setelah dipublikasikan oleh Guru sesuai `D-50`, dengan pembedaan tegas antara nilai sementara otomatis vs nilai akhir).
 10. **Layar Status Sesi Operasional Ditutup / Akses Ujian Ditutup** (tampil saat sesi terkunci untuk mulai baru, atau saat akses ditutup manual ketika mengerjakan dengan jaminan tegas bahwa jawaban lokal aman dan tidak dihapus).
 11. **Layar Khusus Akses Remedial yang Diizinkan** (tampil saat siswa memiliki `RemedialGrant` aktif, termasuk di luar jam operasional apabila izin luar jam diaktifkan oleh guru).
 
@@ -158,11 +157,11 @@ flowchart TD
 
     Shell --> M4["4. Pemantauan Pengerjaan Ujian (/monitoring)<br/>(Bukan Fitur Absensi Kehadiran)<br/>- Admin & Guru: Pantau Status ExamAttempt per Kelas (Belum Mulai / Sedang Mengerjakan / Sudah Dikirim / Terlambat)"]
 
-    Shell --> M5["5. Penilaian & Hasil (/grading)<br/>- Guru: Periksa Esai & NEEDS_REVIEW (termasuk LATE), Koreksi Nilai<br/>- Admin: Monitoring & Peninjauan Hasil (Tanpa Koreksi Nilai Akademik, D-50)<br/>- Bedakan Nilai Sementara Otomatis vs Nilai Akhir; Publikasi Hasil (OQ-18/OQ-12 TERBUKA) & Ekspor 2 File Excel"]
+    Shell --> M5["5. Penilaian & Hasil (/grading)<br/>- Guru: Periksa Esai & NEEDS_REVIEW (termasuk LATE), Koreksi Nilai & Publikasi Hasil (D-50, D-54)<br/>- Admin: Monitoring & Peninjauan Hasil (Tanpa Koreksi Nilai Akademik, D-50)<br/>- Bedakan Nilai Sementara Otomatis vs Nilai Akhir & Ekspor 2 File Excel"]
 
     Shell --> M6["6. Pengelolaan Izin Remedial (/remedial)<br/>- Guru: Buat Izin (1 Siswa Roster, 1 Ujian, 1 Percobaan Tambahan; Opsi Akhir Hari / Tanggal-Jam; Luar Jam Default Nonaktif) & Cabut Sebelum Dipakai<br/>- Admin: Pantau Status & Riwayat Remedial"]
 
-    Shell --> M7["7. Data Master Sekolah (/master) — Kelola Khusus Admin<br/>- Akun Guru (Buat Sandi Sementara, Reset, Nonaktifkan)<br/>- Kelas (3A-6B) & Roster Siswa (Student; Penyelesaian Nama Ganda OQ-31 TERBUKA)<br/>- Mata Pelajaran (Subject)"]
+    Shell --> M7["7. Data Master Sekolah (/master) — Kelola Khusus Admin<br/>- Akun Guru (Buat Sandi Sementara, Reset, Nonaktifkan)<br/>- Kelas (3A-6B) & Roster Siswa (Student; Verifikasi ID Permanen D-58)<br/>- Mata Pelajaran (Subject)"]
 
     Shell --> M8["8. Pengaturan Operasional & Profil Sekolah (/settings)<br/>- Khusus Admin: Jam Penguncian Global OperationalSession (Contoh Visual: 16.00 WITA) & SchoolProfile (schoolName, Timezone)<br/>- Admin & Guru: Pengaturan Akun Pribadi"]
 
@@ -182,22 +181,22 @@ flowchart TD
     S3 -->|Sesi Normal & Ada Ujian Kelas| S3A["3A. Layar Daftar Ujian Tersedia<br/>(Menampilkan Status per Ujian)"]
     S3 -->|Sesi Terkunci, Cek Remedial Luar Jam| S3B["3B. Layar Status Sesi Ditutup +<br/>Opsi Masuk Remedial Luar Jam (Jika Ada)"]
 
-    S3A --> S4["4. Layar Identitas Siswa<br/>Masukkan Nama (Tanpa Login/PIN/QR/Nomor Absen)<br/>-> Validasi Server ke Roster Student Kelas"]
+    S3A --> S4["4. Verifikasi Siswa (D-58)<br/>Pilih Nama Roster (A03B) & Masukkan ID Permanen (A05)<br/>-> Validasi Server ke Roster Student"]
     S3B --> S4
 
-    S4 -->|Kasus 1: Tidak Ditemukan / Salah Ketik| ErrNotFound["Kotak Bantuan Ramah Anak:<br/>'Nama belum ditemukan di Kelas ini'<br/>Tombol: Perbaiki Ejaan Nama / Panggil Guru"]
-    S4 -->|Kasus 2: Nama Ganda di Kelas Sama| ErrAmbiguous["Tolak Pilih Diam-Diam:<br/>Tampilan Eksplisit Nama Ganda<br/>(Mekanisme Penyelesaian Spesifik: OQ-31 TERBUKA)"]
-    S4 -->|Kasus 3: Sudah Dikirim & Tanpa Remedial Aktif| ErrUsed["Info Percobaan Selesai:<br/>'Kamu sudah mengirim ujian ini'<br/>Info Minta Izin Remedial ke Guru"]
-    S4 -->|Cocok 1 Student & Kombinasi 4 Variabel Mengizinkan| S5["5. Layar Petunjuk Ujian<br/>(Tanpa Timer Durasi per Siswa)"]
+    S4 -->|Kasus 1: ID Siswa Tidak Cocok (D-58)| ErrNotFound["Kotak Bantuan Ramah Anak:<br/>'ID Siswa belum sesuai untuk nama ini'<br/>Tombol: Coba Lagi / Panggil Pengawas"]
+    S4 -->|Kasus 2: Sudah Dikirim & Tanpa Remedial Aktif| ErrUsed["Info Percobaan Selesai:<br/>'Kamu sudah mengirim ujian ini'<br/>Info Minta Izin Remedial ke Guru"]
+    S4 -->|Identitas Terverifikasi (D-58) & Akses Terbuka| S5["5. Beranda Siswa / Petunjuk Ujian (A00/A06)<br/>(Tanpa Timer Durasi per Siswa)"]
+
 
     ErrNotFound --> S4
-    ErrAmbiguous --> S4
+    ErrUsed --> S4
 
     S5 --> S6["6. Layar Pengerjaan Soal<br/>- Simpan Lokal Otomatis (Room/SQLite)<br/>- Pill Sinkronisasi Terpisah dari Status Ujian: LOCAL_ONLY / SYNCING / SYNCED / SYNC_FAILED<br/>- Jam Penguncian Tiba TIDAK Memutus IN_PROGRESS"]
     S6 <--> S7["7. Lembar Peta Nomor Soal & Detail Sinkronisasi"]
     S6 --> S8["8. Dialog Konfirmasi Pengiriman Ujian"]
 
-    S8 -->|Server Konfirmasi Penerimaan| S9["9. Layar Hasil Pengiriman Resmi Server<br/>- Hasil/Skor Tampil Setelah Dipublikasikan / Tersedia (OQ-18)<br/>- Bedakan Skor Sementara Otomatis vs Nilai Akhir"]
+    S8 -->|Server Konfirmasi Penerimaan| S9["9. Layar Hasil Pengiriman Resmi Server<br/>- Skor Sementara Otomatis Tampil Langsung (D-54)<br/>- Nilai Akhir Setelah Dipublikasikan Guru (D-50)"]
     S8 -->|Offline / Akses Kelas Ditutup Admin Saat Mengerjakan| S10["10. Layar Jaminan Jawaban Lokal Aman<br/>- Jawaban TIDAK Dihapus<br/>- Diantrekan / Disimpan sebagai Jawaban Terlambat (LATE) untuk Penilaian Guru"]
 ```
 
@@ -317,8 +316,8 @@ Setiap tampilan maksimal memiliki **satu tombol `Primary`** untuk mencegah kebin
 2. **Komponen Pemisah Nilai (Grading Breakdown Card & Columns):**
    - Pada tabel dan halaman detail `ExamAttempt`, nilai ditampilkan dalam **3 kolom/elemen terpisah** yang tidak boleh digabung menjadi satu angka ambigu:
      - **Nilai Sementara Otomatis (`provisional_score`)** — mis. `70 / 100 (Otomatis)`
-     - **Status Pemeriksaan (`review_state`)** — mis. badge kuning `2 Jawaban Perlu Diperiksa (NEEDS_REVIEW)` atau badge merah `Terlambat — Menunggu Keputusan Admin`
-     - **Nilai Akhir (`final_score`) & Status Publikasi (`OQ-18` `[TERBUKA]`)** — mis. `Belum Final` (sebelum pemeriksaan selesai) atau `85 / 100 (Nilai Akhir)`.
+     - **Status Pemeriksaan (`review_state`)** — mis. badge kuning `2 Jawaban Perlu Diperiksa (NEEDS_REVIEW)` atau badge `Terlambat (LATE)` untuk diperiksa oleh Guru (`D-63`, `D-50`)
+     - **Nilai Akhir (`final_score`) & Status Publikasi (`D-50`)** — mis. `Belum Final` (sebelum pemeriksaan selesai) atau `85 / 100 (Nilai Akhir)`.
 3. **Standar 5 Keadaan Halaman (Wajib di Setiap Halaman Web & Layar Android):**
    - **Empty State:** Teks penjelasan tenang + alasan mengapa kosong + tombol aksi jika relevan (mis. di Guru: *"Belum ada jawaban yang perlu diperiksa untuk ujian ini"*).
    - **Loading State:** Kerangka baris (*skeleton rows*) yang mengikuti tinggi tabel/kartu sebenarnya tanpa perpindahan tata letak mendadak (*layout shift*).

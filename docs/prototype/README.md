@@ -1,4 +1,4 @@
-# Prototipe UI/UX Tahap 3 — EduExam (Wireframe Bertahap)
+# Prototipe UI/UX Tahap 3 — EdUji (Wireframe Bertahap)
 
 **Status dokumen:** `[RANCANGAN — MENUNGGU TINJAUAN PEMILIK]`. Ini wireframe tingkat struktur, **bukan desain final**. Satu halaman yang selesai tidak berarti desain final (Baseline §26).
 **Acuan:** [PROJECT_BASELINE.md](../../PROJECT_BASELINE.md) → [UI_UX_GUIDELINES.md](../UI_UX_GUIDELINES.md) → [DECISION_LOG.md](../DECISION_LOG.md).
@@ -12,7 +12,7 @@ Berkas:
 
 | Notasi | Arti |
 |---|---|
-| `{appName}` | Nilai dari konfigurasi aplikasi. Wireframe memakai token ini, bukan teks tetap. Nilai eksplorasi: EduExam. |
+| `{appName}` | Nilai dari konfigurasi aplikasi. Wireframe memakai token ini, bukan teks tetap. Nilai resmi produk: EdUji (`D-61`). |
 | `{schoolName}` | Nilai dari `SchoolProfile`. Nilai awal: SDIT Al-Farih. Dapat diubah Admin. |
 | `{lockTime}` `{tz}` | Dari `OperationalSession` dan `SchoolProfile`. Contoh visual `16.00 WITA` **bukan nilai final** (`OQ-01`). |
 | `[DATA CONTOH]` | Semua nama siswa, angka, dan tanggal di wireframe adalah contoh. Mock data wajib diberi tanda ini (Baseline §5.2). |
@@ -29,7 +29,7 @@ Lima sumbu ini tidak pernah dijadikan satu badge atau satu variabel, meski warna
 | Status ujian per kelas (`ExamClassAccess`) | Belum Dibuka · Sedang Dibuka · Akses Ditutup · Selesai | `NOT_OPEN` `OPEN` `ACCESS_CLOSED` `COMPLETED` | Badge berikon di kolom **Akses**. Kartu ujian di Android. |
 | Sesi operasional (`OperationalSession`) | Sesi Operasional Aktif · Sesi Terkunci Otomatis · Sesi Ditutup Manual | `OPEN` `LOCKED_AUTO` `LOCKED_MANUAL` | **Bar konteks global** di header web. Banner di Android. |
 | Status percobaan (`ExamAttempt`) | Belum Mulai · Sedang Mengerjakan · Sudah Dikirim | `NONE` `IN_PROGRESS` `SUBMITTED` | Kolom **Percobaan** pada pemantauan dan hasil. |
-| Status penilaian | Nilai Sementara Otomatis · Perlu Diperiksa · Nilai Akhir · (Hasil Dipublikasikan `[TERBUKA]`) | `AUTO_GRADED` `NEEDS_REVIEW` `FINALIZED` `PUBLISHED` | Tiga kolom nilai terpisah. |
+| Status penilaian | Nilai Sementara Otomatis · Perlu Diperiksa · Nilai Akhir · Hasil Dipublikasikan | `AUTO_GRADED` `NEEDS_REVIEW` `FINALIZED` `PUBLISHED` | Tiga kolom nilai terpisah (`D-50`, `D-54`). |
 | Status sinkronisasi jawaban | Tersimpan di Perangkat · Menyinkronkan… · Tersinkron ke Server · Belum Terkirim | `LOCAL_ONLY` `SYNCING` `SYNCED` `SYNC_FAILED` | **Pill sinkronisasi** di bar atas layar pengerjaan Android. Pada web hanya sebagai informasi, bukan status ujian. |
 
 Tambahan di luar lima sumbu: status jawaban terlambat (`LATE`, D-63) dan status izin remedial (`ACTIVE` `USED` `REVOKED` `EXPIRED`). Keduanya punya badge tersendiri.

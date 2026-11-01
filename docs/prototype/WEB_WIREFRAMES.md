@@ -137,7 +137,7 @@ Ujian per kelas
 
 | State | Tampilan |
 |---|---|
-| Kosong | "Belum ada ujian. Guru atau Admin dapat membuat wadah ujian di Bank Soal & Wadah Ujian." |
+| Kosong | "Belum ada ujian. Guru dapat membuat wadah ujian baru (D-32, D-40)." |
 | Loading | Skeleton bar konteks dan 5 baris. |
 | Error | "Ringkasan gagal dimuat." `[Coba Lagi]`. Bar sesi tetap tampil bila datanya ada. |
 | Offline | Banner global. Angka ditandai "terakhir diperbarui {waktu}". |
@@ -214,9 +214,9 @@ Wadah Ujian                                          (Primary) + Buat Wadah Ujia
  Judul          │ Mapel │ Kelas target │ Soal │ Akses per kelas (ringkas)         │ Aksi
  [Judul contoh] │ Mat   │ 4A, 4B       │ 20   │ 4A ◉Sedang Dibuka · 4B ○Belum Dibuka │ Detail
 ```
-Kosong: "Belum ada wadah ujian." Guru dan Admin: tombol Buat tampil. Akses: lihat W11.
+Kosong: "Belum ada wadah ujian." Tombol Buat Wadah Ujian tampil untuk Guru (`D-32`, `D-40`). Admin dapat melihat daftar wadah dan mengelola status akses di W11.
 
-## W10 — Buat/Edit Wadah Ujian (Guru atau Admin)
+## W10 — Buat/Edit Wadah Ujian (Khusus Guru, D-32, D-40)
 
 ```text
 Buat Wadah Ujian

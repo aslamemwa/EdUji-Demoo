@@ -22,11 +22,13 @@ Bentuk komponen status (tidak boleh saling bertukar)
 ## 1. Peta Alur
 
 ```text
-A01 Memuat → A02 Kelas → A03 Kelompok → (evaluasi server)
+A01 Memuat → A02 Kelas → A03 Kelompok → A03B Pilih Nama Roster → A05 Verifikasi ID Siswa → A00 Beranda Siswa
+                                                                                                │
+   ┌────────────────────────────────────────────────────────────────────────────────────────────┘
+   ↓
+(evaluasi server)
    ├─ ada ujian / sesi aktif → A04 Daftar Ujian ─┐
    └─ sesi terkunci          → A11 Sesi Ditutup ─┴→ (bila ada izin remedial → A12)
-                                                    ↓
-                                           A05 Identitas (3 kondisi + normal)
                                                     ↓
                                              A06 Petunjuk → A07 Pengerjaan ⇄ A08 Peta & Sinkron
                                                     ↓                              
@@ -73,6 +75,36 @@ Kelompokmu yang mana?
 ```
 Hanya A dan B (delapan kelompok: 3A–6B). Tombol `←` mengembalikan pilihan tanpa kehilangan data lokal.
 
+## A03B — Pilih Nama dari Roster Rombel
+
+Siswa memilih namanya dari daftar resmi siswa aktif pada rombel yang dipilih (`D-58`). Tidak ada input ketik bebas di layar ini.
+
+```text
+←  Kelas 4A
+Siapa namamu?
+┌ (banner jika ada nama ganda di rombel) ──────────────────────────────┐
+│ ⚠ Ada siswa dengan nama yang sama di kelas ini. Pilih namamu,        │
+│   lalu gunakan ID Siswa unikmu pada langkah berikutnya (D-58).       │
+└──────────────────────────────────────────────────────────────────────┘
+Pilih namamu dari daftar berikut:
+┌──────────────────────────────────────────┐
+│ Ahmad Fauzi                              │
+└──────────────────────────────────────────┘
+┌──────────────────────────────────────────┐
+│ Ahmad Fauzi                              │
+└──────────────────────────────────────────┘
+┌──────────────────────────────────────────┐
+│ Budi Pratama                             │
+└──────────────────────────────────────────┘
+(Primary) Lanjut
+```
+
+| State | Tampilan |
+|---|---|
+| Normal | Menampilkan daftar nama siswa dari roster resmi kelas. Siswa memilih nama miliknya lalu menekan **Lanjut**. |
+| Nama Ganda di Rombel | Jika ada 2 siswa dengan nama yang sama, banner peringatan ramah anak tampil di atas daftar mengingatkan bahwa ID Siswa permanen akan membedakan mereka di langkah berikutnya (`D-58`). |
+| Kosong | "Belum ada nama siswa untuk Kelas 4A. Tanyakan ke Bapak/Ibu Guru." |
+
 ## A04 — Daftar Ujian
 
 Layar ini memuat status kelas ujian, sesi operasional, dan ketersediaan.
@@ -115,72 +147,92 @@ Pesan statis mengikuti baseline §5.10: "Ujian belum dimulai", "Akses ujian ditu
 | Remedial | Hanya ujian yang diizinkan untuk siswa tersebut (A12). |
 | Pagar | Status `Sedang Dibuka` tidak menjamin bisa mulai. Server tetap memutuskan setelah nama divalidasi. Jika ditolak, pesan ditampilkan di A05/A11. |
 
-## A05 — Identitas Siswa
+## A05 — Verifikasi ID Siswa (D-58)
 
-Siswa mengetik nama. Server mencocokkan dengan roster Admin. Tidak ada daftar nama siswa yang ditampilkan.
+Setelah memilih nama di A03B, siswa memasukkan **SATU ID permanen miliknya** (`student_id`) untuk verifikasi identitas (`D-58`). Tidak ada pembagian ID ganda atau kata sandi.
 
 Kondisi normal:
 
 ```text
-←  [Judul contoh]
-Siapa namamu?
-Ketik namamu seperti di daftar siswa kelas.
+←  Ahmad Fauzi
+Masukkan ID Siswa
+Hai Ahmad Fauzi, masukkan ID Siswamu untuk memastikan ini benar kamu.
 ┌────────────────────────────────┐
-│ Nama lengkap                   │
+│ ID Siswa (Permanen)            │
+│ mis. SD-1001                   │
 └────────────────────────────────┘
-(Primary) Lanjut
-Catatan kecil: Namamu tidak dipakai sebagai kata sandi.
+(Primary) Verifikasi & Masuk
+Catatan: ID Siswa diberikan oleh sekolah dan bukan kata sandi.
+Kamu tetap bisa mengikuti ujian meski menggunakan HP teman.
 ```
 
-**Kondisi 1 — Nama tidak ditemukan atau salah ketik** `[DITETAPKAN]`
+**Kondisi 1 — ID Siswa tidak cocok atau salah ketik (`STUDENT_VERIFICATION_FAILED`)** `[DITETAPKAN, D-58]`
 
 ```text
 ┌ (amber tenang) ──────────────────────────────────────────────┐
-│ Nama "[ketikan siswa]" belum ditemukan di daftar siswa       │
-│ Kelas 4A. Coba periksa ejaan namamu. Jika masih belum bisa,  │
-│ panggil Bapak/Ibu Guru ya.                                   │
+│ ⚠ ID Siswa belum sesuai untuk nama Ahmad Fauzi.               │
+│   Periksa kembali kartu pengenal/catatan ID milikmu atau      │
+│   hubungi pengawas ujian ya.                                 │
 └──────────────────────────────────────────────────────────────┘
-(Primary) Perbaiki Ejaan Nama      ← fokus kembali ke input, teks tidak dihapus
+(Primary) Coba Lagi
 ```
 
-**Kondisi 2 — Nama ganda di kelas yang sama** `[DITETAPKAN: tidak memilih diam-diam | TERBUKA: mekanisme OQ-31]`
-
-```text
-┌ (amber tenang) ──────────────────────────────────────────────┐
-│ Ada lebih dari satu siswa bernama "[ketikan siswa]" di       │
-│ Kelas 4A. Aplikasi tidak memilihkan untukmu.                 │
-│ Kamu belum bisa mulai sampai ini dibereskan.                 │
-└──────────────────────────────────────────────────────────────┘
-(Primary) Kembali, Ubah Nama
-┌ [TERBUKA: OQ-31] Area penyelesaian ─────────────────────────┐
-│ Cara membereskan nama ganda belum ditetapkan.               │
-│ Prototipe tidak menampilkan daftar nama, pilihan acak,      │
-│ nomor absen, PIN, atau QR. Isi area ini menunggu keputusan. │
-└─────────────────────────────────────────────────────────────┘
-```
-(Kotak `TERBUKA` adalah catatan desain, bukan tampil di aplikasi.)
-
-**Kondisi 3 — Percobaan sudah digunakan** `[DITETAPKAN]`
+**Kondisi 2 — Percobaan sudah pernah digunakan (`ATTEMPT_ALREADY_USED`)** `[DITETAPKAN]`
 
 ```text
 ┌ (info) ──────────────────────────────────────────────────────┐
-│ Kamu sudah pernah mengirim ujian ini.                        │
+│ Kamu sudah pernah mengirimkan ujian ini.                     │
 │ Kalau kamu akan ikut ujian ulang (remedial), minta izin      │
 │ dulu kepada Bapak/Ibu Guru.                                  │
 └──────────────────────────────────────────────────────────────┘
-(Primary) Kembali ke Daftar Ujian
+(Primary) Kembali ke Beranda Siswa
 ```
-
-**Kondisi lain**
 
 | State | Tampilan |
 |---|---|
+| Normal | Input ID Siswa dan tombol **Verifikasi & Masuk**. |
+| ID Salah | Pesan bantuan ramah anak berwarna amber tenang; tombol coba lagi tanpa menghapus pilihan nama. |
+| Percobaan Selesai | Informasi bahwa ujian sudah dikirim; arahan meminta izin remedial kepada Guru. |
 | Loading | Tombol `Memeriksa…`. |
-| Sesi terkunci saat divalidasi | Pindah ke A11. |
-| Akses ditutup atau belum dibuka saat divalidasi | "Ujian ini sedang tidak bisa dimulai." Menyebut penyebab sesuai pesan baseline. |
-| Percobaan `Sedang Mengerjakan` sebelumnya (aplikasi sempat tertutup) | Pulihkan atau lanjutkan sesuai kebijakan pemulihan server (lihat A15). |
-| Offline | A16. |
-| Pagar | Siswa tidak pernah membuat atau memilih record `Student` sendiri. |
+| Sesi terkunci | Pindah ke A11. |
+| Offline | A16 (server tak bisa memvalidasi). |
+
+## A00 — Beranda Siswa (D-58)
+
+Layar utama siswa setelah identitas terverifikasi valid. Menampilkan profil siswa aktif, status publikasi hasil ujian, dan akses ke layanan ujian.
+
+```text
+┌──────────────────────────────────────────────────────────────┐
+│ Selamat belajar,                                             │
+│ Ahmad Fauzi                                                  │
+│ [● Kelas 4A]                       [Ganti Siswa ↩]           │
+└──────────────────────────────────────────────────────────────┘
+
+┌ Banner Notifikasi Publikasi Hasil Pelajaran ─────────────────┐
+│ 📢 Status Pengumuman Hasil Pelajaran     [1 dari 1 Diumumkan]│
+│ Matematika · Ujian Sekolah                                   │
+│ ✔ SUDAH DIPUBLIKASIKAN (Bapak/Ibu Guru sudah mengumumkan)    │
+│ [Buka Nilai yang Sudah Diumumkan →]                          │
+└──────────────────────────────────────────────────────────────┘
+
+Pilih Layanan
+┌──────────────────────────────────────────────────────────────┐
+│ 📝 Ujian Sekolah                                             │
+│ Kerjakan ujian yang dibuka untuk kelasmu.                    │
+│ (Primary) Buka Daftar Ujian →                                │
+└──────────────────────────────────────────────────────────────┘
+┌──────────────────────────────────────────────────────────────┐
+│ 📊 Lihat Hasil                                               │
+│ Lihat riwayat ujian dan nilai yang sudah diumumkan.          │
+│ [Lihat Hasil Ujian →]                                        │
+└──────────────────────────────────────────────────────────────┘
+```
+
+| State | Tampilan |
+|---|---|
+| Normal | Kartu profil siswa, banner notifikasi publikasi ujian (`SUDAH DIPUBLIKASIKAN` / `BELUM DIPUBLIKASIKAN`), menu Ujian Sekolah (ke A04), dan menu Lihat Hasil (ke A17). |
+| Belum Ujian | Banner notifikasi memberi tahu bahwa status publikasi akan tampil setelah ujian dikerjakan. |
+| Ganti Siswa | Tombol `Ganti Siswa ↩` menghapus sesi identitas aktif di perangkat dengan aman dan kembali ke A02/A03B. |
 
 ## A06 — Petunjuk Sebelum Mulai
 
