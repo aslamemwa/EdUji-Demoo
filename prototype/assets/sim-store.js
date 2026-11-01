@@ -8,7 +8,7 @@
  *   tidak mengubah urutan asli yang disimpan guru, dan tidak berubah saat render ulang.
  */
 (function () {
-  var K_ATT = "eduexam.sim.attempts.v1", K_EX = "eduexam.sim.exams.v1", K_RO = "eduexam.sim.roster.v1", K_ROI = "eduexam.sim.roster.init.v1", K_CLS = "eduexam.sim.classes.v1", K_CLSI = "eduexam.sim.classes.init.v1";
+  var K_ATT = "eduexam.sim.attempts.v1", K_EX = "eduexam.sim.exams.v1", K_RO = "eduexam.sim.roster.v1", K_ROI = "eduexam.sim.roster.init.v1", K_CLS = "eduexam.sim.classes.v1", K_CLSI = "eduexam.sim.classes.init.v1", K_GR = "eduexam.sim.grants.v1";
   var mem = {};
   function rd(k) { try { var v = window.localStorage.getItem(k); return v ? JSON.parse(v) : []; } catch (e) { return mem[k] ? JSON.parse(mem[k]) : []; } }
   function wr(k, v) { var s = JSON.stringify(v); try { window.localStorage.setItem(k, s); } catch (e) { mem[k] = s; } }
@@ -143,28 +143,83 @@
       if (!sOrUid) return false;
       var s = typeof sOrUid === "object" ? sOrUid : rosterAll().filter(function (x) { return x.uid === sOrUid; })[0];
       if (!s) return false;
+
+      // 1. Periksa riwayat ExamAttempt di localStorage (K_ATT) - Prinsip identitas eksklusif D-58/D-62
       var at = rd(K_ATT);
       var hasAtt = at.some(function (a) {
-        if (a.studentUid && a.studentUid === s.uid) return true;
-        if (a.studentId && s.sid && a.studentId.toLowerCase() === s.sid.toLowerCase()) return true;
-        if (a.name === s.name && a.cls === s.cls && a.status && a.status !== "NONE") return true;
-        return false;
+        var aUid = a.studentUid || a.uid;
+        var aSid = a.studentId || a.sid;
+        if (aUid || aSid) {
+          if (aUid && s.uid) return aUid === s.uid;
+          if (aSid && s.sid) return aSid.toLowerCase() === s.sid.toLowerCase();
+          return false; // Ada ID definitif tetapi berbeda -> jangan fallback ke nama!
+        }
+        // Fallback konservatif hanya untuk attempt legacy tanpa UID/SID
+        return a.name === s.name && a.cls === s.cls && a.status && a.status !== "NONE";
       });
       if (hasAtt) return true;
-      if (typeof window !== "undefined" && typeof window.S_get === "function") {
+
+      // 2. Periksa riwayat partisipasi ujian di memori Web Admin/Guru (S.PART)
+      if (typeof window !== "undefined") {
         try {
-          var S = window.S_get();
+          var S = typeof window.S_get === "function" ? window.S_get() : (window.S || null);
           if (S && S.PART) {
             var keys = Object.keys(S.PART).filter(function (k) { return k.split("|")[1] === s.cls; });
             var hasPart = keys.some(function (k) {
               return S.PART[k].some(function (row) {
-                return !row.deleted && row.n === s.name && row.att !== "NONE";
+                if (row.deleted) return false;
+                var rUid = row.studentUid || row.uid;
+                var rSid = row.studentId || row.sid;
+                if (rUid || rSid) {
+                  if (rUid && s.uid) return rUid === s.uid && row.att !== "NONE";
+                  if (rSid && s.sid) return rSid.toLowerCase() === s.sid.toLowerCase() && row.att !== "NONE";
+                  return false;
+                }
+                return row.n === s.name && row.att !== "NONE";
               });
             });
             if (hasPart) return true;
           }
         } catch (e) {}
       }
+
+      // 3. Periksa relasi RemedialGrant (aktif, kedaluwarsa, atau riwayat) - Prinsip identitas eksklusif D-58/D-62
+      // a) Di storage simulasi K_GR
+      var grList = rd(K_GR);
+      var hasGrStore = grList.some(function (g) {
+        var gUid = g.uid || (g.student ? g.student.uid : null);
+        var gSid = g.sid || (g.student ? g.student.sid : null);
+        if (gUid || gSid) {
+          if (gUid && s.uid) return gUid === s.uid;
+          if (gSid && s.sid) return gSid.toLowerCase() === s.sid.toLowerCase();
+          return false; // Ada ID definitif tetapi berbeda -> jangan fallback ke nama!
+        }
+        // Fallback konservatif hanya untuk grant legacy tanpa UID/SID
+        return (g.s === s.name || g.studentName === s.name) && (g.c === s.cls || g.classGroup === s.cls);
+      });
+      if (hasGrStore) return true;
+
+      // b) Di memori S.grants (Web Guru/Admin)
+      if (typeof window !== "undefined") {
+        try {
+          var S2 = typeof window.S_get === "function" ? window.S_get() : (window.S || null);
+          if (S2 && Array.isArray(S2.grants)) {
+            var hasSGrants = S2.grants.some(function (g) {
+              var gUid = g.uid || (g.student ? g.student.uid : null);
+              var gSid = g.sid || (g.student ? g.student.sid : null);
+              if (gUid || gSid) {
+                if (gUid && s.uid) return gUid === s.uid;
+                if (gSid && s.sid) return gSid.toLowerCase() === s.sid.toLowerCase();
+                return false; // Ada ID definitif tetapi berbeda -> jangan fallback ke nama!
+              }
+              // Fallback konservatif hanya untuk grant legacy tanpa UID/SID
+              return (g.s === s.name || g.studentName === s.name) && (g.c === s.cls || g.classGroup === s.cls);
+            });
+            if (hasSGrants) return true;
+          }
+        } catch (e2) {}
+      }
+
       return false;
     },
     addStudent: function (o) {
@@ -189,23 +244,65 @@
       }
       if (idx < 0) return { ok: false, action: "not_found", count: 0 };
       var s = all[idx];
-      var hasHist = window.Sim.hasStudentHistory(s);
-      if (hasHist && !forceHard) {
-        // D-62: Siswa DENGAN riwayat ujian/nilai -> SOFT DELETE / DEAKTIVASI
+      var hasHist = (typeof window !== "undefined" && window.Sim && window.Sim.hasStudentHistory) ? window.Sim.hasStudentHistory(s) : false;
+      if (hasHist) {
+        // D-62: Siswa DENGAN riwayat ujian/nilai/remedial -> SOFT DELETE / DEAKTIVASI
+        // Perlindungan mutlak: parameter forceHard TIDAK DAPAT memaksa hard delete jika siswa memiliki riwayat
         s.isActive = false;
         s.is_active = false;
         s.deactivatedAt = new Date().toISOString();
         wr(K_RO, all);
         return { ok: true, action: "deactivated", student: s, count: 0 };
       } else {
-        // D-62: Siswa TANPA riwayat ujian/nilai -> HARD DELETE
+        // D-62: Siswa TANPA riwayat ujian/nilai/remedial -> HARD DELETE
         all.splice(idx, 1);
         wr(K_RO, all);
-        var at = rd(K_ATT), keepAt = at.filter(function (a) { return a.studentUid !== uid; });
+        var at = rd(K_ATT), keepAt = at.filter(function (a) {
+          var aUid = a.studentUid || a.uid;
+          var aSid = a.studentId || a.sid;
+          if (aUid || aSid) {
+            if (aUid && s.uid) return aUid !== s.uid;
+            if (aSid && s.sid) return aSid.toLowerCase() !== s.sid.toLowerCase();
+            return true;
+          }
+          return !(a.name === s.name && a.cls === s.cls);
+        });
         if (at.length !== keepAt.length) wr(K_ATT, keepAt);
+        var gr = rd(K_GR), keepGr = gr.filter(function (g) {
+          var gUid = g.uid || (g.student ? g.student.uid : null);
+          var gSid = g.sid || (g.student ? g.student.sid : null);
+          if (gUid || gSid) {
+            if (gUid && s.uid) return gUid !== s.uid;
+            if (gSid && s.sid) return gSid.toLowerCase() !== s.sid.toLowerCase();
+            return true;
+          }
+          return !((g.s === s.name || g.studentName === s.name) && (g.c === s.cls || g.classGroup === s.cls));
+        });
+        if (gr.length !== keepGr.length) wr(K_GR, keepGr);
         return { ok: true, action: "deleted", student: s, count: at.length - keepAt.length };
       }
     },
+    grants: function () { return rd(K_GR); },
+    addGrant: function (g) {
+      var all = rd(K_GR);
+      var rec = {
+        id: g.id || uid("gr"),
+        uid: g.uid || (g.student ? g.student.uid : null),
+        sid: g.sid || (g.student ? g.student.sid : null),
+        s: g.s || g.studentName || (g.student ? g.student.name : ""),
+        c: g.c || g.classGroup || (g.student ? g.student.cls : ""),
+        e: g.e || g.examTitle || "",
+        examId: g.examId || null,
+        st: g.st || g.status || "ACTIVE",
+        until: g.until || "Akhir hari sekolah",
+        out: !!g.out,
+        createdAt: g.createdAt || new Date().toISOString()
+      };
+      all.unshift(rec);
+      wr(K_GR, all);
+      return rec;
+    },
+    clearGrants: function () { wr(K_GR, []); },
     reactivateStudent: function (uid) {
       var all = rosterAll();
       var s = all.filter(function (x) { return x.uid === uid; })[0];
@@ -220,6 +317,6 @@
       var at = rd(K_ATT), keepAt = at.filter(function (a) { return a.examId !== examId; });
       wr(K_ATT, keepAt); return at.length - keepAt.length;
     },
-    clearAll: function () { wr(K_ATT, []); wr(K_EX, []); }
+    clearAll: function () { wr(K_ATT, []); wr(K_EX, []); wr(K_GR, []); }
   };
 })();

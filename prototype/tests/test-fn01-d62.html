@@ -17,7 +17,7 @@
 </head>
 <body>
 <h2>Pengujian Otomatis FN-01: Conditional Student Deletion Sesuai Keputusan D-62</h2>
-<div class="summary" id="statusBox">Menjalankan pengujian 10 skenario D-62...</div>
+<div class="summary" id="statusBox">Menjalankan pengujian 25 skenario D-62...</div>
 <table>
   <thead>
     <tr><th>ID</th><th>Skenario Pengujian</th><th>Hasil</th><th>Detail / Bukti</th></tr>
@@ -311,6 +311,324 @@ async function run() {
       "hardLog: " + hasHardLog + ", softLog: " + hasSoftLog + ", reactivateLog: " + hasReactivateLog);
   } catch (e) {
     record("SCN-10", "Audit log", false, e.message);
+  }
+
+  // =========================================================================
+  // Skenario 11: Siswa memiliki grant remedial aktif tanpa attempt -> soft delete
+  // =========================================================================
+  try {
+    var s11 = Sim.addStudent({ name: "Siswa Remedial Aktif 11", sid: "SD-TST-11", cls: "4A" }).rec;
+    var gr11 = Sim.addGrant({ uid: s11.uid, sid: s11.sid, s: s11.name, c: s11.cls, examTitle: "Ujian MTK Remedial", st: "ACTIVE", until: "Akhir hari sekolah" });
+    
+    var hasAtt11 = Sim.attempts().some(function(a) { return a.studentUid === s11.uid; });
+    var hasHist11 = Sim.hasStudentHistory(s11);
+    var delRes11 = Sim.deleteStudent(s11.uid);
+    var s11Obj = Sim.rosterAll().filter(function(x) { return x.uid === s11.uid; })[0];
+    
+    var s11Pass = !hasAtt11 && hasHist11 && delRes11.ok && delRes11.action === "deactivated" &&
+                  s11Obj && (s11Obj.isActive === false || s11Obj.is_active === false);
+    record("SCN-11", "Siswa memiliki grant remedial aktif tanpa attempt -> soft delete (D-62)", s11Pass,
+      "hasHist: " + hasHist11 + ", action: " + delRes11.action + ", isActive: " + (s11Obj ? s11Obj.isActive : "null"));
+  } catch (e) {
+    record("SCN-11", "Siswa grant remedial aktif -> soft delete", false, e.message);
+  }
+
+  // =========================================================================
+  // Skenario 12: Siswa memiliki grant remedial kedaluwarsa tanpa attempt -> soft delete
+  // =========================================================================
+  try {
+    var s12 = Sim.addStudent({ name: "Siswa Remedial Kedaluwarsa 12", sid: "SD-TST-12", cls: "4A" }).rec;
+    var gr12 = Sim.addGrant({ uid: s12.uid, sid: s12.sid, s: s12.name, c: s12.cls, examTitle: "Ujian IPA Remedial", st: "EXPIRED", until: "2026-10-30 15:00" });
+    
+    var hasAtt12 = Sim.attempts().some(function(a) { return a.studentUid === s12.uid; });
+    var hasHist12 = Sim.hasStudentHistory(s12);
+    var delRes12 = Sim.deleteStudent(s12.uid);
+    var s12Obj = Sim.rosterAll().filter(function(x) { return x.uid === s12.uid; })[0];
+    
+    var s12Pass = !hasAtt12 && hasHist12 && delRes12.ok && delRes12.action === "deactivated" &&
+                  s12Obj && (s12Obj.isActive === false || s12Obj.is_active === false);
+    record("SCN-12", "Siswa memiliki grant remedial kedaluwarsa tanpa attempt -> soft delete (D-62)", s12Pass,
+      "hasHist: " + hasHist12 + ", action: " + delRes12.action + ", isActive: " + (s12Obj ? s12Obj.isActive : "null"));
+  } catch (e) {
+    record("SCN-12", "Siswa grant remedial kedaluwarsa -> soft delete", false, e.message);
+  }
+
+  // =========================================================================
+  // Skenario 13: Data grant remedial tetap dapat diakses setelah siswa di-soft-delete
+  // =========================================================================
+  try {
+    var s13 = Sim.addStudent({ name: "Siswa Remedial Integrity 13", sid: "SD-TST-13", cls: "5A" }).rec;
+    var gr13 = Sim.addGrant({ uid: s13.uid, sid: s13.sid, s: s13.name, c: s13.cls, examTitle: "Ujian PAI Remedial", st: "ACTIVE", until: "Akhir hari sekolah" });
+    
+    if (S && S.grants) {
+      S.grants.unshift({ id: gr13.id, s: s13.name, sid: s13.sid, uid: s13.uid, c: s13.cls, e: "Ujian PAI Remedial", until: "Akhir hari sekolah", out: false, st: "ACTIVE" });
+    }
+    
+    A.sDelDo(s13.uid);
+    await wait(40);
+    
+    var grantsStore13 = Sim.grants().filter(function(g) { return g.uid === s13.uid || g.sid === s13.sid; });
+    var sGrants13 = (S && S.grants) ? S.grants.filter(function(g) { return g.uid === s13.uid || g.sid === s13.sid; }) : [];
+    
+    var s13Pass = grantsStore13.length >= 1 && (!S.grants || sGrants13.length >= 1);
+    record("SCN-13", "Data grant remedial tetap dapat diakses setelah siswa di-soft-delete (D-62)", s13Pass,
+      "grantsStore: " + grantsStore13.length + ", sGrants: " + sGrants13.length);
+  } catch (e) {
+    record("SCN-13", "Akses grant remedial pasca soft-delete", false, e.message);
+  }
+
+  // =========================================================================
+  // Skenario 14: Siswa tanpa attempt, nilai, riwayat partisipasi, dan grant -> hard delete
+  // =========================================================================
+  try {
+    var s14 = Sim.addStudent({ name: "Siswa Zero History 14", sid: "SD-TST-14", cls: "5A" }).rec;
+    
+    var hasHist14 = Sim.hasStudentHistory(s14);
+    var delRes14 = Sim.deleteStudent(s14.uid);
+    var existsAfter14 = Sim.rosterAll().some(function(x) { return x.uid === s14.uid; });
+    
+    var s14Pass = !hasHist14 && delRes14.ok && delRes14.action === "deleted" && !existsAfter14;
+    record("SCN-14", "Siswa tanpa attempt, nilai, partisipasi, dan grant -> hard delete (D-62)", s14Pass,
+      "hasHist: " + hasHist14 + ", action: " + delRes14.action + ", existsAfter: " + existsAfter14);
+  } catch (e) {
+    record("SCN-14", "Siswa tanpa riwayat -> hard delete", false, e.message);
+  }
+
+  // =========================================================================
+  // Skenario 15: Penghapusan langsung melalui store (Sim.deleteStudent) mandiri terlindungi
+  // =========================================================================
+  try {
+    var s15 = Sim.addStudent({ name: "Siswa Direct Store 15", sid: "SD-TST-15", cls: "6A" }).rec;
+    Sim.addGrant({ uid: s15.uid, sid: s15.sid, s: s15.name, c: s15.cls, examTitle: "Ujian Fiqih Remedial", st: "ACTIVE" });
+    
+    var directDelRes = Sim.deleteStudent(s15.uid);
+    var s15Obj = Sim.rosterAll().filter(function(x) { return x.uid === s15.uid; })[0];
+    
+    var s15Pass = directDelRes.ok && directDelRes.action === "deactivated" &&
+                  s15Obj && (s15Obj.isActive === false || s15Obj.is_active === false);
+    record("SCN-15", "Penghapusan langsung via store (Sim.deleteStudent) terlindungi mandiri (D-62)", s15Pass,
+      "action: " + directDelRes.action + ", studentStatus: " + (s15Obj ? s15Obj.isActive : "null"));
+  } catch (e) {
+    record("SCN-15", "Proteksi mandiri Sim.deleteStudent", false, e.message);
+  }
+
+  // =========================================================================
+  // Skenario 16: Pengaktifan kembali siswa tidak menghilangkan riwayat grant remedial
+  // =========================================================================
+  try {
+    var s16 = Sim.addStudent({ name: "Siswa Reactivate Grant 16", sid: "SD-TST-16", cls: "6A" }).rec;
+    var gr16 = Sim.addGrant({ uid: s16.uid, sid: s16.sid, s: s16.name, c: s16.cls, examTitle: "Ujian Sejarah Remedial", st: "ACTIVE" });
+    
+    Sim.deleteStudent(s16.uid);
+    var s16Inactive = Sim.rosterAll().filter(function(x) { return x.uid === s16.uid; })[0];
+    
+    Sim.reactivateStudent(s16.uid);
+    var s16Active = Sim.rosterAll().filter(function(x) { return x.uid === s16.uid; })[0];
+    var grantsAfter16 = Sim.grants().filter(function(g) { return g.uid === s16.uid; });
+    
+    var s16Pass = s16Inactive && (s16Inactive.isActive === false || s16Inactive.is_active === false) &&
+                  s16Active && (s16Active.isActive === true || s16Active.is_active === true) &&
+                  grantsAfter16.length >= 1;
+    record("SCN-16", "Pengaktifan kembali siswa tidak menghilangkan riwayat grant remedial (D-62)", s16Pass,
+      "inactiveState: " + (s16Inactive ? s16Inactive.isActive : "null") + ", activeState: " + (s16Active ? s16Active.isActive : "null") + ", grantsCount: " + grantsAfter16.length);
+  } catch (e) {
+    record("SCN-16", "Reaktivasi siswa dengan grant", false, e.message);
+  }
+
+  // =========================================================================
+  // Skenario 17: forceHard=true tidak dapat menghapus siswa yang memiliki attempt
+  // =========================================================================
+  try {
+    var s17 = Sim.addStudent({ name: "Siswa ForceHard Att 17", sid: "SD-TST-17", cls: "4A" }).rec;
+    Sim.addAttempt({ studentUid: s17.uid, studentId: s17.sid, name: s17.name, cls: s17.cls, examId: "e1", examTitle: "Ujian", total: 10, status: "SUBMITTED" });
+    
+    var res17 = Sim.deleteStudent(s17.uid, true);
+    var s17InRoster = Sim.rosterAll().filter(function (x) { return x.uid === s17.uid; })[0];
+    var atts17 = Sim.attempts().filter(function (a) { return a.studentUid === s17.uid; });
+    
+    var s17Pass = res17.ok && res17.action === "deactivated" &&
+                  s17InRoster && (s17InRoster.isActive === false || s17InRoster.is_active === false) &&
+                  atts17.length === 1;
+    record("SCN-17", "forceHard=true tidak dapat menghapus siswa ber-attempt (tetap soft delete)", s17Pass,
+      "action: " + res17.action + ", attsKept: " + atts17.length);
+  } catch (e) {
+    record("SCN-17", "forceHard attempt protection", false, e.message);
+  }
+
+  // =========================================================================
+  // Skenario 18: forceHard=true tidak dapat menghapus siswa yang memiliki grant
+  // =========================================================================
+  try {
+    var s18 = Sim.addStudent({ name: "Siswa ForceHard Grant 18", sid: "SD-TST-18", cls: "4A" }).rec;
+    Sim.addGrant({ uid: s18.uid, sid: s18.sid, s: s18.name, c: s18.cls, examTitle: "Ujian Remedial", st: "ACTIVE" });
+    
+    var res18 = Sim.deleteStudent(s18.uid, true);
+    var s18InRoster = Sim.rosterAll().filter(function (x) { return x.uid === s18.uid; })[0];
+    var grants18 = Sim.grants().filter(function (g) { return g.uid === s18.uid; });
+    
+    var s18Pass = res18.ok && res18.action === "deactivated" &&
+                  s18InRoster && (s18InRoster.isActive === false || s18InRoster.is_active === false) &&
+                  grants18.length === 1;
+    record("SCN-18", "forceHard=true tidak dapat menghapus siswa ber-grant (tetap soft delete)", s18Pass,
+      "action: " + res18.action + ", grantsKept: " + grants18.length);
+  } catch (e) {
+    record("SCN-18", "forceHard grant protection", false, e.message);
+  }
+
+  // =========================================================================
+  // Skenario 19: Dua siswa bernama sama; grant siswa pertama tidak membuat siswa kedua ber-riwayat
+  // =========================================================================
+  try {
+    var s19a = Sim.addStudent({ name: "Muhammad Farih", sid: "SD-FAR-01", cls: "4B" }).rec;
+    var s19b = Sim.addStudent({ name: "Muhammad Farih", sid: "SD-FAR-02", cls: "4B" }).rec;
+    
+    Sim.addGrant({ uid: s19a.uid, sid: s19a.sid, s: s19a.name, c: s19a.cls, examTitle: "Ujian MTK", st: "ACTIVE" });
+    
+    var hasHistA = Sim.hasStudentHistory(s19a);
+    var hasHistB = Sim.hasStudentHistory(s19b);
+    
+    var s19Pass = hasHistA === true && hasHistB === false;
+    record("SCN-19", "Nama duplikat: grant siswa 1 tidak membuat siswa 2 memiliki riwayat", s19Pass,
+      "hasHistA: " + hasHistA + ", hasHistB: " + hasHistB);
+  } catch (e) {
+    record("SCN-19", "Nama duplikat isolasi grant", false, e.message);
+  }
+
+  // =========================================================================
+  // Skenario 20: Dua siswa bernama sama; attempt siswa pertama tidak membuat siswa kedua ber-riwayat
+  // =========================================================================
+  try {
+    var s20a = Sim.addStudent({ name: "Aisyah Putri", sid: "SD-AIS-01", cls: "4B" }).rec;
+    var s20b = Sim.addStudent({ name: "Aisyah Putri", sid: "SD-AIS-02", cls: "4B" }).rec;
+    
+    Sim.addAttempt({ studentUid: s20a.uid, studentId: s20a.sid, name: s20a.name, cls: s20a.cls, examId: "e1", examTitle: "Ujian", total: 10, status: "SUBMITTED" });
+    
+    var hasHistA20 = Sim.hasStudentHistory(s20a);
+    var hasHistB20 = Sim.hasStudentHistory(s20b);
+    
+    var s20Pass = hasHistA20 === true && hasHistB20 === false;
+    record("SCN-20", "Nama duplikat: attempt siswa 1 tidak membuat siswa 2 memiliki riwayat", s20Pass,
+      "hasHistA: " + hasHistA20 + ", hasHistB: " + hasHistB20);
+  } catch (e) {
+    record("SCN-20", "Nama duplikat isolasi attempt", false, e.message);
+  }
+
+  // =========================================================================
+  // Skenario 21: Siswa kedua tanpa riwayat tetap dapat hard delete
+  // =========================================================================
+  try {
+    var delRes20b = Sim.deleteStudent(s20b.uid);
+    var exists20b = Sim.rosterAll().some(function (x) { return x.uid === s20b.uid; });
+    var exists20a = Sim.rosterAll().some(function (x) { return x.uid === s20a.uid; });
+    
+    var s21Pass = delRes20b.ok && delRes20b.action === "deleted" && !exists20b && exists20a;
+    record("SCN-21", "Siswa kedua tanpa riwayat berhasil hard delete tanpa terhalang nama sama", s21Pass,
+      "action: " + delRes20b.action + ", exists20b: " + exists20b + ", exists20a: " + exists20a);
+  } catch (e) {
+    record("SCN-21", "Hard delete siswa kedua nama sama", false, e.message);
+  }
+
+  // =========================================================================
+  // Skenario 22: Grant legacy tanpa UID/SID tetap ditangani secara konservatif
+  // =========================================================================
+  try {
+    var s22 = Sim.addStudent({ name: "Siswa Legacy Grant 22", sid: "SD-LEG-G", cls: "5A" }).rec;
+    var grLegacy = { id: "gr_leg_22", s: s22.name, c: s22.cls, examTitle: "Ujian Legacy", st: "ACTIVE" };
+    var allGr = Sim.grants();
+    allGr.push(grLegacy);
+    localStorage.setItem("eduexam.sim.grants.v1", JSON.stringify(allGr));
+    
+    var hasHist22 = Sim.hasStudentHistory(s22);
+    var delRes22 = Sim.deleteStudent(s22.uid);
+    
+    var s22Pass = hasHist22 === true && delRes22.action === "deactivated";
+    record("SCN-22", "Grant legacy tanpa UID/SID dilindungi secara konservatif (soft delete)", s22Pass,
+      "hasHist: " + hasHist22 + ", action: " + delRes22.action);
+  } catch (e) {
+    record("SCN-22", "Proteksi konservatif grant legacy", false, e.message);
+  }
+
+  // =========================================================================
+  // Skenario 23: Attempt legacy tanpa UID/SID tetap ditangani secara konservatif
+  // =========================================================================
+  try {
+    var s23 = Sim.addStudent({ name: "Siswa Legacy Att 23", sid: "SD-LEG-A", cls: "5A" }).rec;
+    var attLegacy = { id: "att_leg_23", name: s23.name, cls: s23.cls, examId: "e1", examTitle: "Ujian", status: "SUBMITTED" };
+    var allAtt = Sim.attempts();
+    allAtt.push(attLegacy);
+    localStorage.setItem("eduexam.sim.attempts.v1", JSON.stringify(allAtt));
+    
+    var hasHist23 = Sim.hasStudentHistory(s23);
+    var delRes23 = Sim.deleteStudent(s23.uid);
+    
+    var s23Pass = hasHist23 === true && delRes23.action === "deactivated";
+    record("SCN-23", "Attempt legacy tanpa UID/SID dilindungi secara konservatif (soft delete)", s23Pass,
+      "hasHist: " + hasHist23 + ", action: " + delRes23.action);
+  } catch (e) {
+    record("SCN-23", "Proteksi konservatif attempt legacy", false, e.message);
+  }
+
+  // =========================================================================
+  // Skenario 24: Dua siswa bernama sama dapat menerima remedial grant masing-masing
+  // =========================================================================
+  try {
+    var s24a = Sim.addStudent({ name: "Fathimah Zahra", sid: "SD-FAT-01", cls: "5B" }).rec;
+    var s24b = Sim.addStudent({ name: "Fathimah Zahra", sid: "SD-FAT-02", cls: "5B" }).rec;
+    
+    if (S && S.grants) {
+      S.grants.unshift({ id: "g_fat_01", uid: s24a.uid, sid: s24a.sid, s: s24a.name, c: s24a.cls, e: "Ujian Fiqih", st: "ACTIVE" });
+      
+      var dupCheck24b = S.grants.some(function (g) {
+        if (g.e !== "Ujian Fiqih" || g.st !== "ACTIVE") return false;
+        var gUid = g.uid || (g.student ? g.student.uid : null);
+        var gSid = g.sid || (g.student ? g.student.sid : null);
+        if (gUid || gSid) {
+          if (gUid && s24b.uid) return gUid === s24b.uid;
+          if (gSid && s24b.sid) return gSid.toLowerCase() === s24b.sid.toLowerCase();
+          return false;
+        }
+        return (g.s === s24b.name || g.studentName === s24b.name) && (g.c === s24b.cls || g.classGroup === s24b.cls);
+      });
+      
+      S.grants.unshift({ id: "g_fat_02", uid: s24b.uid, sid: s24b.sid, s: s24b.name, c: s24b.cls, e: "Ujian Fiqih", st: "ACTIVE" });
+      
+      var grantsFat01 = S.grants.filter(function (g) { return g.uid === s24a.uid; });
+      var grantsFat02 = S.grants.filter(function (g) { return g.uid === s24b.uid; });
+      
+      var s24Pass = !dupCheck24b && grantsFat01.length === 1 && grantsFat02.length === 1;
+      record("SCN-24", "Dua siswa bernama sama dapat menerima grant remedial masing-masing", s24Pass,
+        "dupBlocked24b: " + dupCheck24b + ", grantsA: " + grantsFat01.length + ", grantsB: " + grantsFat02.length);
+    } else {
+      record("SCN-24", "Form remedial", true, "S.grants bypassed");
+    }
+  } catch (e) {
+    record("SCN-24", "Pemberian grant siswa nama sama", false, e.message);
+  }
+
+  // =========================================================================
+  // Skenario 25: Penghapusan siswa pertama tidak menghapus riwayat siswa kedua
+  // =========================================================================
+  try {
+    var s25a = Sim.addStudent({ name: "Ibrahim Malik", sid: "SD-IBR-01", cls: "6B" }).rec;
+    var s25b = Sim.addStudent({ name: "Ibrahim Malik", sid: "SD-IBR-02", cls: "6B" }).rec;
+    
+    var att25b = Sim.addAttempt({ studentUid: s25b.uid, studentId: s25b.sid, name: s25b.name, cls: s25b.cls, examId: "e1", examTitle: "Ujian", total: 5, status: "SUBMITTED" });
+    var gr25b = Sim.addGrant({ uid: s25b.uid, sid: s25b.sid, s: s25b.name, c: s25b.cls, examTitle: "Ujian Remedial", st: "ACTIVE" });
+    
+    var delRes25a = Sim.deleteStudent(s25a.uid);
+    
+    var atts25bAfter = Sim.attempts().filter(function (a) { return a.studentUid === s25b.uid; });
+    var grants25bAfter = Sim.grants().filter(function (g) { return g.uid === s25b.uid; });
+    var exists25bAfter = Sim.rosterAll().some(function (x) { return x.uid === s25b.uid; });
+    
+    var s25Pass = delRes25a.action === "deleted" &&
+                  exists25bAfter &&
+                  atts25bAfter.length === 1 &&
+                  grants25bAfter.length === 1;
+    record("SCN-25", "Penghapusan siswa 1 (hard delete) tidak menghapus attempt/grant siswa 2", s25Pass,
+      "delActionA: " + delRes25a.action + ", attsB: " + atts25bAfter.length + ", grantsB: " + grants25bAfter.length);
+  } catch (e) {
+    record("SCN-25", "Isolasi data saat penghapusan siswa", false, e.message);
   }
 
   // =========================================================================

@@ -742,9 +742,20 @@
     var rsEl = document.getElementById("rs");
     var s = rsEl ? rsEl.value : "", selOpt = rsEl && rsEl.options[rsEl.selectedIndex];
     var sid = selOpt ? selOpt.getAttribute("data-sid") : "";
+    var uid = selOpt ? selOpt.getAttribute("data-uid") : "";
     var e = document.getElementById("re").value, c = document.getElementById("rc").value, o = document.getElementById("ro").checked;
     var until = document.querySelectorAll('input[name="rv"]')[0].checked ? "Akhir hari sekolah (" + H.lockLabel() + ")" : (document.getElementById("rt").value || "(isi tanggal/jam)");
-    var dup = S.grants.some(function (g) { return g.s === s && g.e === e && g.st === "ACTIVE"; });
+    var dup = S.grants.some(function (g) {
+      if (g.e !== e || g.st !== "ACTIVE") return false;
+      var gUid = g.uid || (g.student ? g.student.uid : null);
+      var gSid = g.sid || (g.student ? g.student.sid : null);
+      if (gUid || gSid) {
+        if (gUid && uid) return gUid === uid;
+        if (gSid && sid) return gSid.toLowerCase() === sid.toLowerCase();
+        return false;
+      }
+      return (g.s === s || g.studentName === s) && (g.c === c || !g.c);
+    });
     document.getElementById("rsum").innerHTML = '<dl class="kv"><dt>Siswa Target</dt><dd><b>' + H.esc(s) + '</b> ' + (sid ? '<span class="meta mono">(ID: ' + H.esc(sid) + ')</span> ' : '') + '(Kelas ' + c + ')</dd><dt>Ujian</dt><dd>' + e + "</dd><dt>Kuota Percobaan</dt><dd class='num'>+1 percobaan baru (record terpisah)</dd><dt>Masa Berlaku</dt><dd>" + H.esc(until) + "</dd><dt>Akses Luar Jam</dt><dd>" + (o ? "Diizinkan (eksplisit)" : "Tidak diizinkan (mengikuti jam operasional)") + "</dd></dl><p class='meta' style='margin:8px 0 0'>Izin ini hanya membuka akses untuk siswa di atas dan TIDAK membuka ujian bagi siswa lain.</p>" +
       (dup ? H.info("caution", "<b>Pencegahan Izin Ganda:</b> Siswa ini sudah memiliki izin berstatus <b>Izin Aktif</b> untuk ujian tersebut. Cabut izin lama terlebih dahulu atau tinjau riwayatnya.") : "");
     document.getElementById("rok").disabled = dup || !S.online;
@@ -914,13 +925,45 @@
     else A.mvConfirmStep();
   };
   function stuKeys(s) { return Object.keys(S.PART || {}).filter(function (k) { return k.split("|")[1] === s.cls; }); }
-  function sameLink(s, g) { return g.uid ? g.uid === s.uid : (g.s === s.name && g.c === s.cls); }
+  function sameLink(s, g) {
+    var gUid = g.uid || (g.student ? g.student.uid : null);
+    var gSid = g.sid || (g.student ? g.student.sid : null);
+    if (gUid || gSid) {
+      if (gUid && s.uid) return gUid === s.uid;
+      if (gSid && s.sid) return gSid.toLowerCase() === s.sid.toLowerCase();
+      return false;
+    }
+    return (g.s === s.name || g.studentName === s.name) && (g.c === s.cls || g.classGroup === s.cls);
+  }
   function stuRelated(s) {
-    var att = Sim.attempts().filter(function (a) { return a.studentUid === s.uid; }).length;
-    stuKeys(s).forEach(function (k) { S.PART[k].forEach(function (row) { if (!row.deleted && row.n === s.name && row.att !== "NONE") att++; }); });
+    var att = Sim.attempts().filter(function (a) {
+      var aUid = a.studentUid || a.uid;
+      var aSid = a.studentId || a.sid;
+      if (aUid || aSid) {
+        if (aUid && s.uid) return aUid === s.uid;
+        if (aSid && s.sid) return aSid.toLowerCase() === s.sid.toLowerCase();
+        return false;
+      }
+      return a.name === s.name && a.cls === s.cls && a.status && a.status !== "NONE";
+    }).length;
+    stuKeys(s).forEach(function (k) {
+      (S.PART[k] || []).forEach(function (row) {
+        if (row.deleted) return;
+        var rUid = row.studentUid || row.uid;
+        var rSid = row.studentId || row.sid;
+        if (rUid || rSid) {
+          if (rUid && s.uid) { if (rUid === s.uid && row.att !== "NONE") att++; return; }
+          if (rSid && s.sid) { if (rSid.toLowerCase() === s.sid.toLowerCase() && row.att !== "NONE") att++; return; }
+          return;
+        }
+        if (row.n === s.name && row.att !== "NONE") att++;
+      });
+    });
+    var simGrants = (window.Sim && Sim.grants) ? Sim.grants().filter(function (g) { return sameLink(s, g); }).length : 0;
+    var sGrants = (S.grants || []).filter(function (g) { return sameLink(s, g); }).length;
     return {
       att: att,
-      grants: S.grants.filter(function (g) { return sameLink(s, g); }).length
+      grants: simGrants + sGrants
     };
   }
   S.fixGrading = function () {
@@ -933,24 +976,29 @@
   A.sDelAsk = function (uid) {
     var s = Sim.rosterAll().filter(function (x) { return x.uid === uid; })[0]; if (!s) return;
     var r = stuRelated(s);
-    var hasHist = r.att > 0 || (window.Sim && Sim.hasStudentHistory && Sim.hasStudentHistory(s));
+    var hasHist = r.att > 0 || r.grants > 0 || (window.Sim && Sim.hasStudentHistory && Sim.hasStudentHistory(s));
     var isAct = s.isActive !== false && s.is_active !== false;
 
     if (hasHist) {
+      var descPart = [];
+      if (r.att > 0) descPart.push("<b class='num'>" + r.att + "</b> percobaan ujian tercatat");
+      if (r.grants > 0) descPart.push("<b class='num'>" + r.grants + "</b> izin remedial tercatat");
+      var descStr = descPart.length ? descPart.join(" dan ") : "rekam riwayat akademik / ujian";
+
       A.modal("Hapus Siswa dari Roster Aktif? (D-62 Data Protection)",
         "<p style='margin:0'><b>" + H.esc(s.name) + '</b> <span class="meta mono">' + H.esc(s.sid) + "</span> - Kelas " + s.cls + "</p>" +
-        "<div class='note tone-info' style='margin:12px 0'><b>Perlindungan Data Rekam Akademik (D-62):</b> Siswa ini memiliki rekam riwayat ujian (<b class='num'>" + (r.att || 1) + "</b> percobaan ujian tercatat). Sesuai D-62, penghapusan dari daftar siswa aktif dilakukan dengan cara <b>menonaktifkan</b> siswa agar seluruh lembar jawaban dan nilainya tetap utuh.</div>" +
+        "<div class='note tone-info' style='margin:12px 0'><b>Perlindungan Data Rekam Akademik (D-62):</b> Siswa ini memiliki rekam akademik (" + descStr + "). Sesuai D-62, penghapusan dari daftar siswa aktif dilakukan dengan cara <b>menonaktifkan</b> siswa agar seluruh lembar jawaban, nilai, dan relasi remedial tetap utuh.</div>" +
         "<p style='margin:10px 0 4px'><b>Dampak bagi siswa:</b></p><ul style='margin:0 0 10px;padding-left:20px'>" +
         "<li>Siswa dinonaktifkan dari roster aktif Kelas " + s.cls + "</li>" +
         "<li>Siswa tidak dapat memulai ujian baru di aplikasi ujian</li>" +
-        "<li><b>Seluruh rekam akademik, percobaan ujian (" + (r.att || 1) + "), dan nilai siswa TETAP AMAN dan UTUH</b></li>" +
+        "<li><b>Seluruh rekam akademik, riwayat ujian, nilai, dan hak remedial siswa TETAP AMAN dan UTUH</b></li>" +
         "<li>Admin dan Guru tetap dapat melihat riwayat nilai siswa ini pada rekap hasil ujian dan audit log</li>" +
         "<li>Admin dapat mengaktifkan kembali siswa kapan saja melalui filter Siswa Nonaktif</li></ul>",
         '<button class="btn" onclick="A.close()">Batal</button><button class="btn danger" onclick="A.sDelDo(\'' + uid + '\')" data-online>Nonaktifkan Siswa (D-62)</button>');
     } else {
       A.modal("Hapus Siswa Secara Permanen? (D-62)",
         "<p style='margin:0'><b>" + H.esc(s.name) + '</b> <span class="meta mono">' + H.esc(s.sid) + "</span> - Kelas " + s.cls + "</p>" +
-        "<p style='margin:10px 0'>Siswa ini <b>belum memiliki riwayat ujian atau nilai</b>. Sesuai keputusan D-62, siswa tanpa riwayat ujian dapat dihapus secara permanen dari master data.</p>" +
+        "<p style='margin:10px 0'>Siswa ini <b>belum memiliki riwayat ujian, nilai, atau izin remedial</b>. Sesuai keputusan D-62, siswa tanpa riwayat ujian/remedial dapat dihapus secara permanen dari master data.</p>" +
         "<p class='meta' style='margin-bottom:0'>Tindakan ini akan menghapus data pendaftaran dan ID siswa. Tindakan ini tidak dapat dibatalkan.</p>",
         '<button class="btn" onclick="A.close()">Batal</button><button class="btn danger" onclick="A.sDelDo(\'' + uid + '\')" data-online>Hapus Siswa Permanen</button>');
     }
@@ -962,10 +1010,14 @@
     var res = Sim.deleteStudent(uid);
     delete msel[uid];
     if (res.action === "deactivated") {
-      // D-62 Soft delete: preserve ALL academic records (S.PART, S.grading, S.delStu untouched)
-      S.audit("Nonaktifkan siswa (D-62): " + s.name + " (" + s.sid + ") - Kelas " + s.cls, "Student", "Status nonaktif. Riwayat aman: " + (r.att || 1) + " percobaan ujian dipertahankan.");
+      // D-62 Soft delete: preserve ALL academic records (S.PART, S.grading, S.delStu, S.grants untouched)
+      var detailHist = [];
+      if (r.att > 0) detailHist.push(r.att + " percobaan ujian");
+      if (r.grants > 0) detailHist.push(r.grants + " relasi remedial");
+      var detailHistStr = detailHist.length ? detailHist.join(", ") : "riwayat akademik";
+      S.audit("Nonaktifkan siswa (D-62): " + s.name + " (" + s.sid + ") - Kelas " + s.cls, "Student", "Status nonaktif. Riwayat aman: " + detailHistStr + " dipertahankan.");
       A.close();
-      A.toast("SIMULASI: " + s.name + " dinonaktifkan dari roster aktif. Riwayat " + (r.att || 1) + " ujian tetap tersimpan aman (D-62).");
+      A.toast("SIMULASI: " + s.name + " dinonaktifkan dari roster aktif. Riwayat akademik (" + detailHistStr + ") tetap tersimpan aman (D-62).");
       H.render();
     } else if (res.action === "deleted") {
       // D-62 Hard delete for student with 0 history:
