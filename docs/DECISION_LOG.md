@@ -94,7 +94,10 @@ etwork_security_config.xml. Untuk lingkungan produksi yang diakses melalui inter
 ## B. Rekomendasi yang belum dikunci final (`[REKOMENDASI]`)
 
 | ID | Rekomendasi | Status | Sumber / Catatan |
-|---|---|---|---|
+|---|---|---|---|
+| D-61 | **Standarisasi Penulisan Nama Produk EdUji, Pemisahan Hak Milik Aplikasi, dan Redesain Menu Pengaturan W20:** Penulisan resmi identitas produk/aplikasi dibakukan menjadi **EdUji** (huruf E dan U kapital). ppName (EdUji) adalah hak milik pembuat aplikasi (konfigurasi internal sistem), BUKAN bidang wewenang Admin sekolah, sehingga input konfigurasi dan label ppName (#sap) dihapus sepenuhnya dari halaman W20 (/settings). Form Profil Sekolah difokuskan murni pada wewenang Admin: schoolName (input teks yang dapat disunting oleh Admin), 	imezone (pilihan zona waktu), logo sekolah, dan tombol simpan profil. Tata letak kartu Sesi Operasional dipisahkan secara visual dan fungsional antara Pengaturan Jam Penguncian Otomatis (lockTime) dan Tindakan Manual Sesi Operasional (Tutup Sesi untuk Seluruh Kelas / Buka Kembali Sesi). Seluruh tata letak W20 dirapikan responsif tanpa overflow horizontal untuk perangkat HP (<640px), tablet, dan PC. | Keputusan Resmi Pemilik & Standarisasi UI/UX | Selesai sepenuhnya. |
+
+
 | R-01 | Struktur monorepo (`apps/web`, `apps/android`, `services/api`, `packages/contracts`, `database/`, `docs/`) | REKOMENDASI | Baseline §13 |
 | R-03 | UUID untuk ID (`OQ-23`); OpenAPI untuk dokumentasi API | REKOMENDASI | Baseline §15–16 |
 | R-04 | Kode string teknis status akses kelas `NOT_OPEN`, `OPEN`, `ACCESS_CLOSED`, `COMPLETED` di kontrak API (label UI Bahasa Indonesia: *Belum Dibuka*, *Sedang Dibuka*, *Akses Ditutup*, *Selesai* telah ditetapkan di `D-48`) | REKOMENDASI | Baseline §5.4; konsep ditetapkan di `D-39`, label UI di `D-48` |
@@ -212,4 +215,5 @@ Berdasarkan pemeriksaan `PROJECT_BASELINE.md` (§3.3, §5.9, §7), siswa masuk k
 
 
 - 2026-10-31: Penyelarasan Pre-Stage 4 (`D-50` s.d. `D-57`): Penetapan wewenang penilaian 100% Guru tanpa campur tangan Admin (`D-50`); pengelolaan siswa/kelas sederhana via web Admin dengan fitur salin roster dan cascade delete (`D-51`); pengarsipan/penghapusan riwayat guru nonaktif oleh Admin (`D-52`); siklus hidup ujian arsip vs hapus permanen oleh Guru (`D-53`); visibilitas nilai sementara oleh siswa (`D-54`); penguncian nama sekolah permanen SDIT Al-Farih dan zona waktu dikelola Admin (`D-55`); persetujuan baseline visual Stage 3 (`D-56`); penetapan server mandiri komputer pemilik target Rp0 beban 300 VU (`D-57`); dan pengesahan laporan audit komprehensif [docs/PRE_STAGE_4_FINAL_AUDIT_AND_PREPARATION.md](PRE_STAGE_4_FINAL_AUDIT_AND_PREPARATION.md).
-- 2026-10-31: Klarifikasi Final Pre-Stage 4 (D-59 & D-60): Penetapan mekanisme prioritas override manual Admin persisten & proteksi mutlak status COMPLETED dari scheduler (D-59); penetapan kebijakan transport API Android (HTTP hanya untuk dev/LAN, HTTPS wajib produksi internet) dan mitigasi keamanan jaringan LAN sekolah (D-60).
+- 2026-10-31: Klarifikasi Final Pre-Stage 4 (D-59 & D-60): Penetapan mekanisme prioritas override manual Admin persisten & proteksi mutlak status COMPLETED dari scheduler (D-59); penetapan kebijakan transport API Android (HTTP hanya untuk dev/LAN, HTTPS wajib produksi internet) dan mitigasi keamanan jaringan LAN sekolah (D-60).
+- 2026-11-01: Standarisasi Identitas Produk & Redesain W20 (D-61): Pembakuan nama produk EdUji (E dan U kapital), pemisahan hak milik aplikasi dengan menghapus input ppName dari menu Admin W20, pemberian wewenang sunting schoolName kepada Admin, serta pemisahan visual Sesi Operasional otomatis vs manual dengan tata letak responsif HP/Tablet/PC.

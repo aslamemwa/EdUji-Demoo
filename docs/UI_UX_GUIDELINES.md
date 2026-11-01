@@ -238,7 +238,7 @@ Arah visual **Quiet Operational Precision** (Website Admin/Guru) dan **Calm & Fr
 
 | Nama Token Konfigurasi | Sumber Data | Nilai pada Eksplorasi Visual | Aturan Penggunaan di UI |
 |---|---|---|---|
-| `config.appName` | Konfigurasi aplikasi/produk | `"EduExam"` *(sementara, bersyarat DJKI; cadangan `"EdUji"`)* | Ditampilkan sebagai identitas sistem pada halaman login, sudut sidebar web, dan footer kecil di Android |
+| `config.appName` | Konfigurasi aplikasi/produk internal | `"EdUji"` *(resmi dibakukan sesuai D-61; hak milik pengembang/sistem, dihapus dari form Admin W20)* | Ditampilkan sebagai identitas resmi platform pada halaman login, header web, dan layar sambutan aplikasi |
 | `schoolProfile.schoolName` | Tabel `SchoolProfile` (Server API) | `"SDIT Al-Farih"` *(nilai awal, dapat diubah Admin)* | Ditampilkan sebagai judul institusi pada header utama web, layar sambutan Android, dan kop ekspor Excel |
 | `schoolProfile.timezone` | Tabel `SchoolProfile` (Server API) | `"Asia/Makassar"` *(WITA)* | Digunakan untuk memformat seluruh *timestamp* UTC dari server ke waktu lokal sekolah |
 | `operationalSession.lockTime` | Tabel `OperationalSession` (Server API) | Contoh visual: `"16:00"` *(ditampilkan `16.00 WITA`; nilai default final masih `[TERBUKA]` pada `OQ-01`)* | Ditampilkan pada indikator sesi operasional dan opsi masa berlaku remedial *"Sampai akhir hari sekolah"* |

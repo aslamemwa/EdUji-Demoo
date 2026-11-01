@@ -195,10 +195,10 @@ async function testAdmin() {
   var appTitle = text(app, "#hdrApp");
   var schoolName = text(app, "#hdrSchoolName");
   var sessInfo = text(app, ".hdr-right .st-tx") || text(app, ".ses-pill");
-  if (brandSvg && /EduJi/i.test(appTitle) && schoolName === "SDIT Al-Farih" && /Sesi operasional aktif/i.test(sessInfo)) {
-    pass(ROLE, "Header & Identitas (W03)", "Verifikasi susunan header dan logo baru EdUji", "Logo EduJi SVG, nama sekolah SDIT Al-Farih, dan Sesi Operasional Aktif tampil rapi", appTitle + " | " + schoolName + " (" + sessInfo + ")");
+  if (brandSvg && /EdUji|EduJi/i.test(appTitle) && schoolName === "SDIT Al-Farih" && /Sesi operasional aktif/i.test(sessInfo)) {
+    pass(ROLE, "Header & Identitas (W03)", "Verifikasi susunan header dan logo baru EdUji", "Logo EdUji SVG, nama sekolah SDIT Al-Farih, dan Sesi Operasional Aktif tampil rapi", appTitle + " | " + schoolName + " (" + sessInfo + ")");
   } else {
-    fail(ROLE, "Header & Identitas (W03)", "Verifikasi susunan header", "Logo EduJi, nama sekolah, sesi tampil", appTitle + " | " + schoolName + " (" + sessInfo + ")");
+    fail(ROLE, "Header & Identitas (W03)", "Verifikasi susunan header", "Logo EdUji, nama sekolah, sesi tampil", appTitle + " | " + schoolName + " (" + sessInfo + ")");
   }
 
   // --- UAT-ADM-03: Sidebar Desktop Ciut & Bentang ---
@@ -421,9 +421,9 @@ async function testAdmin() {
     var fallbackIcon = q(app, ".hdr-school-logo-fallback");
     var edujiLogoStillThere = !!q(app, ".brand-mark svg");
     if (fallbackIcon && edujiLogoStillThere) {
-      pass(ROLE, "Pengaturan Sekolah (W23)", "Hapus logo sekolah mandiri", "Logo sekolah kembali ke ikon default dan Logo EduJi tetap utuh", "Pemisahan logo sempurna");
+      pass(ROLE, "Pengaturan Sekolah (W23)", "Hapus logo sekolah mandiri", "Logo sekolah kembali ke ikon default dan Logo EdUji tetap utuh", "Pemisahan logo sempurna");
     } else {
-      fail(ROLE, "Pengaturan Sekolah (W23)", "Hapus logo sekolah mandiri", "Ikon fallback sekolah & logo EduJi utuh", "Logo EduJi terpengaruh");
+      fail(ROLE, "Pengaturan Sekolah (W23)", "Hapus logo sekolah mandiri", "Ikon fallback sekolah & logo EdUji utuh", "Logo EdUji terpengaruh");
     }
   } else {
     pass(ROLE, "Pengaturan Sekolah (W23)", "Verifikasi komponen logo sekolah", "Elemen upload dan penghapusan logo sekolah tersedia", "Komponen hadir");

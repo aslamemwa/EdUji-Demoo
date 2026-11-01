@@ -677,3 +677,38 @@ Dokumen ini mencatat riwayat pekerjaan proyek **EduExam** secara kronologis dan 
 - **Integritas Dokumen Acuan:**
   - `PROJECT_BASELINE.md`: 31.455 byte (0 diff).
   - `docs/PRD.md`: 19.190 byte (0 diff).
+
+---
+
+## [2026-11-01 12:50 WITA] — Standarisasi Nama Produk "EdUji", Redesain W20 (Pemisahan Hak Milik Aplikasi & Sesi Operasional), dan Pembaruan Keputusan D-61
+
+- **Tujuan Pekerjaan:**
+  1. Membakukan penulisan resmi nama produk/aplikasi menjadi **EdUji** (huruf E dan U kapital) di seluruh UI web dan konfigurasi (config.appName).
+  2. Menegaskan bahwa ppName adalah hak milik pembuat sistem/aplikasi dan BUKAN wewenang Admin sekolah, sehingga input konfigurasi dan label ppName (#sap) dihapus total dari halaman Admin W20 (/settings).
+  3. Mengembalikan form Profil Sekolah murni pada wewenang Admin: schoolName (input teks dapat diedit), 	imezone (pilihan zona waktu), logo sekolah, dan tombol Simpan Profil Sekolah.
+  4. Merapikan kartu Sesi Operasional pada W20 menjadi dua blok struktural yang tegas:
+     - Blok Pengaturan Jam Penguncian Otomatis (lockTime + tombol Simpan Jam Penguncian).
+     - Blok Tindakan Manual Sesi Operasional (Tutup Sesi untuk Seluruh Kelas varian warn + Buka Kembali Sesi).
+  5. Menambahkan styling responsif .settings-* di prototype/assets/web.css untuk memastikan tampilan proporsional dan bebas overflow horizontal pada HP (<640px), tablet, dan PC.
+  6. Menyinkronkan dokumentasi acuan: docs/DECISION_LOG.md (menambahkan D-61), docs/prototype/WEB_WIREFRAMES.md, docs/UI_UX_GUIDELINES.md, docs/AI_PROJECT_STATE.md, dan docs/AI_WORKLOG.md.
+  7. Mempertahankan integritas PROJECT_BASELINE.md persis 31.455 byte (0 diff).
+  8. Memverifikasi seluruh pengujian regresi dan UAT otomatis tanpa error console atau regresi.
+
+- **File yang Diubah:**
+  - prototype/assets/config.js: ppName: "EdUji".
+  - prototype/web/web-core.js: default fallback ppName: C.appName || "EdUji", document title, demo bar.
+  - prototype/web/pages-1.js: wordmark login <span class="eduji-wordmark">EdUji</span>.
+  - prototype/web/pages-2.js: blok W20 diperbarui bersih dari mojibake, input #sap dihapus, #sn dapat diedit, tata letak Sesi Operasional terbagi 2 blok.
+  - prototype/assets/web.css: penambahan aturan CSS .settings-* beserta media query responsif @media (max-width: 640px).
+  - prototype/web/index.html: <title>EdUji — Platform Ujian Sekolah</title>.
+  - prototype/tests/stage3-tests.html: asersi baris 1376 diselaraskan untuk mendukung EdUji.
+  - prototype/tests/uat-scenarios.html: asersi header dan deskripsi diselaraskan untuk EdUji.
+  - docs/DECISION_LOG.md: pencatatan keputusan resmi D-61 dan pembaruan riwayat.
+  - docs/prototype/WEB_WIREFRAMES.md: pembaruan wireframe W20 sesuai tata letak baru.
+  - docs/UI_UX_GUIDELINES.md: pembakuan nama EdUji dan pemisahan hak konfigurasi.
+  - docs/AI_PROJECT_STATE.md & docs/AI_WORKLOG.md: pembaruan status proyek.
+
+- **Hasil Pengujian Aktual:**
+  - **282 Regression Tests:** LULUS 282 / 282 (0 gagal, 0 tidak dapat diuji, 0 error JS).
+  - **UAT Automation Scenarios:** LULUS 62 / 62 skenario (0 gagal, 0 console error, 0 overflow horizontal pada seluruh breakpoint 320px–1366px).
+  - PROJECT_BASELINE.md: tepat 31.455 byte (git diff 0 diff).

@@ -108,7 +108,7 @@
             '<div class="row" style="justify-content:space-between;align-items:flex-start;margin-bottom:4px">' +
               '<div class="login-brand" style="display:inline-flex;align-items:center;gap:12px">' +
                 '<div class="eduji-mark" style="display:inline-flex;align-items:center">' + EDUJI_LOGO_SVG + '</div>' +
-                '<span class="eduji-wordmark" style="font-size:26px;font-weight:800;color:#0D1526;letter-spacing:-0.03em;line-height:1">EduJi</span>' +
+                '<span class="eduji-wordmark" style="font-size:26px;font-weight:800;color:#0D1526;letter-spacing:-0.03em;line-height:1">EdUji</span>' +
               '</div>' +
               '<div style="display:flex;align-items:center;gap:6px"><span class="wf">W01</span>' + H.sample() + '</div>' +
             '</div>' +

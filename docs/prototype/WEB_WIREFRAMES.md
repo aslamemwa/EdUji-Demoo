@@ -468,34 +468,41 @@ Mata Pelajaran                                         (Primary) + Tambah Mapel
 
 ## W20 — Sesi Operasional & Profil Sekolah (khusus Admin)
 
-```text
-Pengaturan Operasional
-┌ Sesi Operasional (satu jam kunci untuk seluruh kelas) ─────────────────┐
-│ Status sekarang: ● Sesi Operasional Aktif                               │
-│ Jam penguncian otomatis [ {lockTime} ] {tz}     (contoh visual: 16.00)  │
-│ ⓘ Nilai default jam sekolah belum dikonfirmasi `[TERBUKA: OQ-01]`.      │
-│ ⓘ Penguncian hanya mencegah ujian baru dimulai. Siswa yang sedang        │
-│   mengerjakan tidak diputus. Ini bukan timer durasi per siswa.          │
-│ Tindakan manual: [Tutup Sesi untuk Seluruh Kelas]  [Buka Kembali Sesi]  │
-│ Izin remedial yang eksplisit mengizinkan luar jam tetap berlaku.        │
-│                                              (Primary) Simpan           │
+`	ext
+Pengaturan Operasional & Profil Sekolah
+┌ Sesi Operasional Global (Satu Jam Penguncian untuk Seluruh Kelas) ───────┐
+│ Status sesi saat ini: ● Sesi Operasional Aktif                          │
+│                                                                         │
+│ [Pengaturan Jam Penguncian Otomatis]                                    │
+│ Jam penguncian otomatis (WITA): [ {lockTime} ]  [CONTOH VISUAL]         │
+│ (Primary) [ Simpan Jam Penguncian ]                                     │
+│                                                                         │
+│ [Tindakan Manual Sesi Operasional (Darurat)]                            │
+│ [ Tutup Sesi untuk Seluruh Kelas ] (warn)    [ Buka Kembali Sesi ]      │
+│                                                                         │
+│ ⚠ Nilai default final jam sekolah belum dikonfirmasi [TERBUKA: OQ-01].  │
+│ ℹ Jam penguncian hanya mencegah ujian baru dimulai. Siswa yang sedang   │
+│   mengerjakan (IN_PROGRESS) tidak diputus. Bukan timer per siswa (D-07).│
 └─────────────────────────────────────────────────────────────────────────┘
-┌ Profil Sekolah ─────────────────────────────────────────────────────────┐
-│ Nama sekolah (schoolName) [ {schoolName} ]    Zona waktu [Asia/Makassar ▾]│
-│ Nama aplikasi (appName) hanya baca: {appName}  (dari konfigurasi produk)  │
-│ Perubahan tampil di header, aplikasi Android, dan kop ekspor.             │
-│                                              (Primary) Simpan Profil      │
+
+┌ Profil Sekolah (D-61: Fokus wewenang Admin, appName dihapus dari form) ─┐
+│ Nama Sekolah (schoolName) : [ {schoolName}                ]             │
+│ Zona Waktu Sekolah        : [ Asia/Makassar (WITA — UTC+8) ▾ ]          │
+│ Logo Sekolah (logo_url)   : [ [Logo] | [ Unggah Logo ] [ Hapus ] ]      │
+│ ℹ appName ("EdUji") adalah hak milik sistem/pengembang dan dikonfigurasi│
+│   secara internal. Mengubah schoolName memperbarui identitas institusi. │
+│                                                                         │
+│                                           (Primary) [ Simpan Profil ]   │
 └─────────────────────────────────────────────────────────────────────────┘
-Riwayat perubahan: [waktu · aktor · apa yang diubah]
-```
+`
 | State | Tampilan |
 |---|---|
-| Validasi | "Jam penguncian harus berformat jam:menit." `schoolName` tidak boleh kosong. |
-| Konfirmasi | Dialog sebelum "Tutup Sesi untuk Seluruh Kelas" yang menyatakan apa yang terjadi pada siswa yang sedang mengerjakan. |
-| Server gagal | "Pengaturan belum tersimpan. Nilai sebelumnya tetap berlaku." Perilaku saat konfigurasi hilang mengikuti kebijakan keamanan `OQ-04`. |
-| Akses ditolak | Guru melihat panel hanya baca "Dikelola Admin". |
-| Pagar | Tidak ada pembukaan otomatis terjadwal (`OQ-16`). |
-| Siapa boleh ubah | `[TERBUKA: OQ-13]`. Dokumen memakai default hanya Admin. |
+| Validasi | "Jam penguncian harus berformat JJ.MM atau JJ:MM." schoolName tidak boleh kosong. |
+| Konfirmasi | Dialog modal sebelum "Tutup Sesi untuk Seluruh Kelas" yang menegaskan siswa aktif tidak diputus. |
+| Pengaturan appName | Dihapus total dari form W20 sesuai D-61. Identitas produk dikelola internal sebagai EdUji. |
+| Akses ditolak | Guru melihat panel hanya baca "Dikelola Admin" jika mengakses rute langsung. |
+| Pagar | Tidak ada pembukaan otomatis terjadwal (OQ-16). |
+| Tanggung jawab | Sesi operasional dan profil sekolah dikelola eksklusif oleh Admin (D-61). |
 
 ## W21 — Audit Log & Keamanan
 

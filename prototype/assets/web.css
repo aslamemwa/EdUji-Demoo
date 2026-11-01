@@ -3106,3 +3106,153 @@ input:focus, textarea:focus, select:focus, .rt-ed:focus { outline: none; border-
     width: 100%;
   }
 }
+
+/* ---------- W20 Pengaturan Operasional & Profil Sekolah ---------- */
+.settings-card {
+  margin-bottom: 20px;
+}
+
+.settings-ses-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0 16px;
+  font-size: 13.5px;
+}
+
+.settings-label {
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.settings-section {
+  padding: 14px 0;
+  border-top: 1px solid var(--border);
+}
+
+.settings-section-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: 4px;
+}
+
+.settings-section-desc {
+  font-size: 13px;
+  color: var(--text-muted);
+  margin: 0 0 12px 0;
+  line-height: 1.45;
+}
+
+.settings-lock-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.settings-lock-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+  min-width: 220px;
+}
+
+.settings-input-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.settings-time-input {
+  width: 120px !important;
+  text-align: center;
+  font-size: 14.5px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+}
+
+.settings-lock-act {
+  margin-top: 4px;
+}
+
+.settings-manual-sec {
+  background: var(--slate-50);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 14px 16px;
+  margin: 16px 0;
+}
+
+.settings-manual-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.settings-logo-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 6px;
+}
+
+.settings-logo-prev {
+  width: 60px;
+  height: 60px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--slate-50);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.settings-form-footer {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 20px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+
+@media (max-width: 640px) {
+  .settings-lock-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+  .settings-lock-field {
+    min-width: 100%;
+  }
+  .settings-time-input {
+    width: 100% !important;
+    text-align: left;
+  }
+  .settings-input-group {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    width: 100%;
+  }
+  .settings-lock-act,
+  .settings-lock-act button {
+    width: 100%;
+  }
+  .settings-manual-actions {
+    flex-direction: column;
+    width: 100%;
+  }
+  .settings-manual-actions button {
+    width: 100%;
+  }
+  .settings-form-footer button {
+    width: 100%;
+  }
+}
+

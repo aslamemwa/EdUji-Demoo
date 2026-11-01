@@ -234,6 +234,23 @@ Seluruh item berikut berstatus `[TERBUKA]` di [`docs/DECISION_LOG.md`](DECISION_
 
 ## 12. Catatan Perubahan Terakhir
 
+- **Waktu:** 2026-11-01 12:55 WITA (UTC+8)
+- **Pekerjaan:**
+   - **Standarisasi Nama Produk "EdUji", Redesain W20 (Pemisahan Hak Milik Aplikasi & Tata Letak Sesi Operasional), dan Penetapan D-61:**
+     - **Standarisasi Nama Produk:** Pembakuan nama aplikasi secara resmi menjadi **EdUji** (E dan U kapital) pada seluruh UI web, wordmark login, header, judul dokumen HTML, serta konfigurasi produk (prototype/assets/config.js -> ppName: "EdUji").
+     - **Pemisahan Wewenang Hak Milik:** Field dan label ppName (#sap) dihapus total dari halaman Admin **W20 — Pengaturan Operasional & Profil Sekolah (/settings)** karena konfigurasi aplikasi adalah hak milik sistem/pengembang dan bukan wewenang Admin sekolah.
+     - **Redesain Form Profil Sekolah (W20):** Form Profil Sekolah difokuskan murni pada wewenang Admin: schoolName (input teks dapat diedit Admin), 	imezone (pilihan zona waktu), logo sekolah (unggah & hapus), serta tombol simpan profil.
+     - **Penataan Terstruktur Sesi Operasional (W20):** Memisahkan visual secara tegas antara (a) Blok Pengaturan Jam Penguncian Otomatis (lockTime + Simpan Jam Penguncian) dan (b) Blok Tindakan Manual Darurat Sesi Operasional (Tutup Sesi untuk Seluruh Kelas varian warn + Buka Kembali Sesi).
+     - **Pembersihan Mojibake & Polesan Responsif:** Menghilangkan seluruh karakter encoding rusak UTF-8 (â€”) pada teks W20; menambahkan styling CSS .settings-* dengan media query responsif untuk mode HP (<640px), tablet, dan PC tanpa overflow horizontal.
+     - **Integritas Pengujian & Dokumen Acuan:**
+       - 282/282 pengujian otomatis regresi Stage 3 LULUS (0 error, 0 gagal).
+       - 62/62 skenario UAT browser otomatis LULUS (0 console error, 0 overflow horizontal).
+       - PROJECT_BASELINE.md terlindungi mutlak: tepat 31.455 byte, 0 diff.
+       - Dokumentasi diselaraskan: docs/DECISION_LOG.md (D-61), docs/prototype/WEB_WIREFRAMES.md, docs/UI_UX_GUIDELINES.md, docs/AI_WORKLOG.md.
+
+### Perubahan Sebelumnya (2026-10-25)
+
+
 - **Waktu:** `2026-10-25 22:20 WITA (UTC+8)`
 - **Pekerjaan:**
    - **Penyelesaian Prompt B (A–H), Prompt C (Global Polish & Responsive 320px–1440px), Revisi Desain Kartu 4 Baris, & Penyederhanaan Toolbar Konteks Pemantauan (182/182 Pengujian LULUS):**

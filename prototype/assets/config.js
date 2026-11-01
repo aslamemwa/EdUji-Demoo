@@ -6,7 +6,7 @@
  * Komponen UI membaca nilai ini, tidak menulis nama secara tetap.
  */
 window.PROTO_CONFIG = {
-  appName: "EduJi",
+  appName: "EdUji",
   schoolName: "SDIT Al-Farih",   // nilai awal; dapat diubah Admin
   timezone: "Asia/Makassar",
   tzLabel: "WITA",

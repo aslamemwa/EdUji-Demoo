@@ -1371,9 +1371,9 @@ async function tPenyempurnaanAdminGuru() {
   var schoolMark = q(app, ".hdr .hdr-school-mark");
   var schoolName = q(app, ".hdr .school-name");
 
-  ok(G, "P2-01. Susunan Navbar berurutan tegas: [☰] [Logo EduJi] EduJi | [Logo Sekolah] SDIT Al-Farih",
+  ok(G, "P2-01. Susunan Navbar berurutan tegas: [☰] [Logo EdUji] EdUji | [Logo Sekolah] SDIT Al-Farih",
     !!burger && !!brandMark && !!brandName && !!hdrSep && !!schoolMark && !!schoolName &&
-    (brandName.textContent.trim() === "EduJi" || brandName.textContent.trim() === "EduExamm") && schoolName.textContent.trim() === "SDIT Al-Farih");
+    (brandName.textContent.trim() === "EdUji" || brandName.textContent.trim() === "EduJi" || brandName.textContent.trim() === "EduExamm") && schoolName.textContent.trim() === "SDIT Al-Farih");
 
   // Logo EduJi permanen tidak terpengaruh saat logo sekolah diubah
   var brandSvgBefore = brandMark.innerHTML;

@@ -970,24 +970,65 @@
     render: R(function (S, H) {
       var ad = S.role === "admin", d = ad ? "" : "disabled";
       return H.head("W20", "Pengaturan Operasional & Profil Sekolah", ad ? "Konfigurasi jam penguncian global (OperationalSession) dan identitas institusi (SchoolProfile)" : "Mode hanya lihat (Guru) — konfigurasi dikelola Admin", H.btn("Audit Log & Keamanan", "", "A.go('/audit')")) +
-        '<div class="panel"><h2>Sesi Operasional Global (Satu Jam Penguncian untuk Seluruh Kelas)</h2><p style="margin:6px 0 12px">Status sesi saat ini: ' + H.B.session() + "</p>" +
-        '<label class="f" for="lt">Jam penguncian otomatis (' + H.C.tzLabel + ')</label><div class="row"><input id="lt" type="text" class="mono" value="' + H.esc(S.lockTime) + '" style="width:110px" ' + d + '><span class="sample">CONTOH VISUAL</span></div><div class="err" id="lte"></div>' +
+        '<div class="panel settings-card"><h2>Sesi Operasional Global (Satu Jam Penguncian untuk Seluruh Kelas)</h2>' +
+        '<div class="settings-ses-status"><span class="settings-label">Status sesi saat ini:</span>' + H.B.session() + '</div>' +
+        '<div class="settings-section">' +
+          '<div class="settings-section-title">Pengaturan Jam Penguncian Otomatis</div>' +
+          '<p class="settings-section-desc">Jam penguncian mencegah dimulainya ujian baru setelah batas waktu, tanpa memutus siswa yang sedang mengerjakan (D-07, D-43).</p>' +
+          '<div class="settings-lock-row">' +
+            '<div class="settings-lock-field">' +
+              '<label class="f" for="lt" style="margin-top:0">Jam penguncian otomatis (' + H.C.tzLabel + ')</label>' +
+              '<div class="settings-input-group">' +
+                '<input id="lt" type="text" class="mono settings-time-input" value="' + H.esc(S.lockTime) + '" placeholder="16.00" ' + d + '>' +
+                '<span class="sample">CONTOH VISUAL</span>' +
+              '</div>' +
+              '<div class="err" id="lte"></div>' +
+            '</div>' +
+            '<div class="settings-lock-act">' +
+              '<button type="button" class="btn primary" ' + d + ' onclick="A.lockSave()" data-online>Simpan Jam Penguncian</button>' +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="settings-section settings-manual-sec">' +
+          '<div class="settings-section-title">Tindakan Manual Sesi Operasional</div>' +
+          '<p class="settings-section-desc">Gunakan tindakan darurat ini jika perlu membuka atau menutup akses seluruh kelas seketika di luar jadwal penguncian.</p>' +
+          '<div class="settings-manual-actions">' +
+            '<button type="button" class="btn warn" ' + d + ' onclick="A.sesClose()" data-online>Tutup Sesi untuk Seluruh Kelas</button>' +
+            '<button type="button" class="btn" ' + d + ' onclick="A.sesOpen()" data-online>Buka Kembali Sesi</button>' +
+          '</div>' +
+        '</div>' +
         H.openNote("OQ-01", "Nilai default final jam penguncian sekolah belum dikonfirmasi pemilik proyek. Pukul 16.00 WITA hanya contoh visual sementara.") +
         H.info("neutral", "<b>Aturan Penguncian Operasional (D-07, D-43):</b> Jam penguncian mencegah dimulainya ujian baru setelah batas waktu, tetapi <b>tidak otomatis memutus siswa yang sedang mengerjakan (<code>IN_PROGRESS</code>)</b> dan tidak menghapus jawaban lokal. Penguncian ini bukan timer durasi per siswa.") +
-        '<div class="row act-btns" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border)"><div class="act-group"><button class="btn warn" ' + d + ' onclick="A.sesClose()" data-online>Tutup Sesi untuk Seluruh Kelas</button><button class="btn" ' + d + ' onclick="A.sesOpen()" data-online>Buka Kembali Sesi</button></div><button class="btn primary right" ' + d + ' onclick="A.lockSave()" data-online>Simpan Jam Penguncian</button></div></div>' +
-        '<div class="panel"><h2>Profil Sekolah (SchoolProfile â€” Terpisah dari appName)</h2>' +
-        '<div class="grid2"><div><label class="f" for="sn" style="margin-top:0">Nama Sekolah (<code>schoolName</code> â€” Terkunci, D-55)</label><input id="sn" type="text" style="width:100%" value="' + H.esc(S.schoolName) + '" disabled><div class="err" id="sne"></div></div>' +
-        '<div><label class="f" for="stz" style="margin-top:0">Zona Waktu Sekolah (<code>timezone</code>)</label><select id="stz" style="width:100%" ' + d + "><option>Asia/Makassar (WITA â€” UTC+8)</option><option>Asia/Jakarta (WIB â€” UTC+7)</option><option>Asia/Jayapura (WIT â€” UTC+9)</option></select></div></div>" +
-        '<label class="f" for="sap">Nama Produk Aplikasi (<code>appName</code> â€” Konfigurasi Produk, Hanya Baca)</label><input id="sap" type="text" value="' + H.esc(S.appName) + '" disabled style="width:100%;max-width:260px">' +
-        '<label class="f" style="margin-top:14px">Logo Sekolah (<code>logo_url</code>)</label>' +
-        '<div class="row" style="align-items:center;gap:14px;margin-top:4px">' +
-          '<div id="logoPrev" style="width:56px;height:56px;border-radius:var(--radius-sm);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;background:var(--slate-50);overflow:hidden">' +
-            (S.schoolLogo ? '<img src="' + H.esc(S.schoolLogo) + '" alt="Logo Sekolah" style="max-width:100%;max-height:100%;object-fit:contain">' : '<span class="meta" style="font-size:11px;text-align:center">Belum ada logo</span>') +
-          '</div>' +
-          (ad ? '<div class="stack"><input type="file" id="logoFile" accept="image/*" style="display:none" onchange="A.logoUpload(this)"><div class="row" style="gap:8px"><button type="button" class="btn ghost" onclick="document.getElementById(\'logoFile\').click()">Unggah Logo</button>' + (S.schoolLogo ? '<button type="button" class="btn ghost" onclick="A.logoRemove()">Hapus</button>' : "") + '</div><span class="meta">Format PNG, JPG, atau SVG (maks 1 MB). Pratinjau langsung diperbarui di memori.</span></div>' : '<span class="meta">Logo dikelola Admin</span>') +
         '</div>' +
-        '<p class="meta" style="margin:12px 0 0">Sesuai D-03 &amp; D-38: <code>appName</code> dan <code>schoolName</code> wajib dipisahkan. Mengubah <code>schoolName</code> dan logo akan memperbarui tampilan identitas institusi pada antarmuka web, kop rekap, dan layar aplikasi siswa.</p>' +
-        '<div class="row act-btns" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border)"><button class="btn primary right" ' + d + ' onclick="A.profSave()" data-online>Simpan Profil Sekolah</button></div></div>';
+        '<div class="panel settings-card"><h2>Profil Sekolah</h2>' +
+        '<div class="grid2 settings-grid">' +
+          '<div>' +
+            '<label class="f" for="sn" style="margin-top:0">Nama Sekolah (<code>schoolName</code>)</label>' +
+            '<input id="sn" type="text" class="f-input" style="width:100%" value="' + H.esc(S.schoolName) + '" placeholder="Nama sekolah" ' + d + '>' +
+            '<div class="err" id="sne"></div>' +
+          '</div>' +
+          '<div>' +
+            '<label class="f" for="stz" style="margin-top:0">Zona Waktu Sekolah (<code>timezone</code>)</label>' +
+            '<select id="stz" class="f-input" style="width:100%" ' + d + '>' +
+              '<option>Asia/Makassar (WITA — UTC+8)</option>' +
+              '<option>Asia/Jakarta (WIB — UTC+7)</option>' +
+              '<option>Asia/Jayapura (WIT — UTC+9)</option>' +
+            '</select>' +
+          '</div>' +
+        '</div>' +
+        '<div class="settings-logo-section" style="margin-top:16px">' +
+          '<label class="f" style="margin-top:0">Logo Sekolah (<code>logo_url</code>)</label>' +
+          '<div class="settings-logo-row">' +
+            '<div id="logoPrev" class="settings-logo-prev">' +
+              (S.schoolLogo ? '<img src="' + H.esc(S.schoolLogo) + '" alt="Logo Sekolah" style="max-width:100%;max-height:100%;object-fit:contain">' : '<span class="meta" style="font-size:11px;text-align:center">Belum ada logo</span>') +
+            '</div>' +
+            (ad ? '<div class="stack"><input type="file" id="logoFile" accept="image/*" style="display:none" onchange="A.logoUpload(this)"><div class="row" style="gap:8px;flex-wrap:wrap"><button type="button" class="btn ghost" onclick="document.getElementById(\'logoFile\').click()">Unggah Logo</button>' + (S.schoolLogo ? '<button type="button" class="btn ghost" onclick="A.logoRemove()">Hapus</button>' : "") + '</div><span class="meta">Format PNG, JPG, atau SVG (maks 1 MB). Pratinjau langsung diperbarui di memori.</span></div>' : '<span class="meta">Logo dikelola Admin</span>') +
+          '</div>' +
+        '</div>' +
+        '<p class="meta" style="margin:16px 0 0">Mengubah <code>schoolName</code> dan logo akan memperbarui tampilan identitas institusi pada antarmuka web, kop rekapitulasi, dan layar aplikasi siswa secara dinamis.</p>' +
+        '<div class="settings-form-footer">' +
+          '<button type="button" class="btn primary" ' + d + ' onclick="A.profSave()" data-online>Simpan Profil Sekolah</button>' +
+        '</div></div>';
     })
   });
   A.lockSave = function () {

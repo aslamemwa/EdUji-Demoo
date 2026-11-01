@@ -14,7 +14,7 @@
     online: true,             // demo
     session: "OPEN",          // OPEN | LOCKED_AUTO | LOCKED_MANUAL (OperationalSession)
     lockTime: C.lockTimeExample,
-    appName: C.appName || "EduJi",
+    appName: C.appName || "EdUji",
     schoolName: C.schoolName,
     schoolLogo: C.schoolLogo || "",
     drawer: false,            // drawer mobile/tablet (<1024px)
@@ -339,7 +339,7 @@
       '<header class="hdr">' +
       '<button type="button" class="burger" aria-label="Buka atau tutup menu navigasi" title="Buka atau tutup menu" onclick="A.toggleSidebar()">' + icon("panel") + "</button>" +
       '<div class="hdr-identity">' +
-      '<div class="brand" title="Identitas Aplikasi (EduJi)"><span class="brand-mark" aria-hidden="true">' + EDUJI_LOGO_SVG + '</span><span id="hdrApp" class="brand-name">' + esc(S.appName || "EduJi") + "</span></div>" +
+      '<div class="brand" title="Identitas Aplikasi (EdUji)"><span class="brand-mark" aria-hidden="true">' + EDUJI_LOGO_SVG + '</span><span id="hdrApp" class="brand-name">' + esc(S.appName || "EdUji") + "</span></div>" +
       '<span class="hdr-sep" aria-hidden="true">|</span>' +
       '<div class="school" id="hdrSchool" title="Nama Sekolah">' +
         '<span class="hdr-school-mark">' + schoolLogoHtml + '</span>' +
@@ -366,7 +366,7 @@
       "<label>State " + sel("pstate", [["normal", "Normal"], ["loading", "Loading"], ["empty", "Kosong"], ["error", "Error"]]) + "</label>" +
       "<label>Koneksi " + sel("online", [["true", "Online"], ["false", "Offline"]]) + "</label>" +
       "<label>Sesi " + sel("session", [["OPEN", "Aktif"], ["LOCKED_AUTO", "Terkunci Otomatis"], ["LOCKED_MANUAL", "Ditutup Manual"]]) + "</label>" +
-      '<label>appName <input id="dAn" value="' + "EduExamm" + '" oninput="S_get().appName=this.value;S_head()"></label>' +
+      '<label>appName <input id="dAn" value="' + esc(S.appName || "EdUji") + '" oninput="S_get().appName=this.value;S_head()"></label>' +
       '<label>schoolName <input id="dSn" value="' + esc(S.schoolName) + '" oninput="S_get().schoolName=this.value;S_head()"></label>' +
       '<div class="demo-links"><a href="#" onclick="Sim.clearAttempts();A.toast(\'Percobaan siswa simulasi dihapus.\');A.go(location.hash.slice(1)||\'/dashboard\');return false">Reset percobaan simulasi</a><a href="#/states">Galeri State (W24)</a><a href="#/login">Keluar (W01)</a><a href="../index.html">Hub Prototipe</a></div></div>';
   }
@@ -382,9 +382,9 @@
   window.S_head = function () {
     var b = document.getElementById("hdrApp") || document.querySelector(".brand-name") || document.querySelector(".brand");
     var s = document.getElementById("hdrSchoolName") || document.getElementById("hdrSchool") || document.querySelector(".school-name") || document.querySelector(".school");
-    if (b) b.textContent = S.appName || "EduJi";
+    if (b) b.textContent = S.appName || "EdUji";
     if (s) s.textContent = S.schoolName;
-    document.title = (S.appName || "EduJi") + " — " + (S.schoolName || "SDIT Al-Farih");
+    document.title = (S.appName || "EdUji") + " — " + (S.schoolName || "SDIT Al-Farih");
   };
 
   function render() {
@@ -398,7 +398,7 @@
     S.__lr = r;
     var P = PAGES[r];
     if (!P) { r = "/dashboard"; P = PAGES[r]; }
-    document.title = (P && P.title ? P.title + " · " : "") + (S.appName || "EduJi") + " — " + (S.schoolName || "SDIT Al-Farih");
+    document.title = (P && P.title ? P.title + " · " : "") + (S.appName || "EdUji") + " — " + (S.schoolName || "SDIT Al-Farih");
     if (P.bare) { app.innerHTML = demoBar() + P.render(S, H); post(0, 0); return; }
     var body;
     if (P.roles && P.roles.indexOf(S.role) < 0) body = head(P.wf, P.title) + denied(P.deniedMsg);
