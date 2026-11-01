@@ -743,17 +743,38 @@
   A.dAddOpt = function (i) { var q = S.draft.qs[i]; if (q.opts.length < 5) { q.opts.push(""); q.optIds.push(Sim.uid("o")); H.render(); } };
   A.dDelOpt = function (i, j) {
     var q = S.draft.qs[i]; if (q.opts.length <= 2) return;
-    q.opts.splice(j, 1); q.optIds.splice(j, 1); if (q.optImgs) q.optImgs.splice(j, 1);
+    q.opts.splice(j, 1); q.optIds.splice(j, 1);
+    if (q.optImgs) q.optImgs.splice(j, 1);
+    if (q.optImgSizes) q.optImgSizes.splice(j, 1);
     if (q.key === j) q.key = null; else if (q.key !== null && q.key > j) q.key--;
     H.render();
   };
   A.dOptImg = function (i, j) {
     Rich.pickImage(function (u) {
       if (!/^data:image\/(png|jpeg|gif|webp);base64,/.test(u)) { A.toast("Format gambar tidak didukung."); return; }
-      var q = S.draft.qs[i]; q.optImgs = q.optImgs || []; q.optImgs[j] = u; H.render(); A.toast("Gambar ditambahkan pada pilihan.");
+      var q = S.draft.qs[i];
+      q.optImgs = q.optImgs || [];
+      q.optImgs[j] = u;
+      q.optImgSizes = q.optImgSizes || [];
+      q.optImgSizes[j] = 160;
+      H.render();
+      A.toast("Gambar ditambahkan pada pilihan " + "ABCDE"[j] + ". Tarik sudut gambar untuk mengatur ukuran.");
     });
   };
-  A.dOptImgDel = function (i, j) { var q = S.draft.qs[i]; if (q.optImgs) q.optImgs[j] = null; H.render(); A.toast("Gambar pilihan dihapus."); };
+  A.dOptImgDel = function (i, j) {
+    var q = S.draft.qs[i];
+    if (q.optImgs) q.optImgs[j] = null;
+    if (q.optImgSizes) q.optImgSizes[j] = null;
+    H.render();
+    A.toast("Gambar pilihan dihapus.");
+  };
+  A.setOptImgSize = function (qi, oi, w) {
+    if (!S.draft || !S.draft.qs || !S.draft.qs[qi]) return;
+    var q = S.draft.qs[qi];
+    q.optImgSizes = q.optImgSizes || [];
+    q.optImgSizes[oi] = w;
+    liveSummary();
+  };
   function liveSummary() { var el = document.getElementById("qsum"); if (el) el.textContent = countText({ qs: S.draft.qs }); }
 
   function qCard(q, i, total) {
@@ -762,9 +783,11 @@
       body = '<div class="f-label">Pilihan jawaban <span class="meta">(pilih satu sebagai kunci jawaban; kunci tidak tampil di pratinjau siswa)</span></div>' +
         q.opts.map(function (o, j) {
           var img = q.optImgs && q.optImgs[j];
+          var imgW = (q.optImgSizes && q.optImgSizes[j]) ? q.optImgSizes[j] : null;
+          var imgStyle = imgW ? ' style="width:' + imgW + 'px;max-width:100%;height:auto;"' : '';
           return '<div class="row opt-row"><input type="radio" name="key' + i + '" ' + (q.key === j ? "checked" : "") + ' aria-label="Jadikan pilihan ' + L[j] + ' sebagai kunci" onchange="' + call("dKey", i, j) + '">' +
-            '<b class="mono opt-l">' + L[j] + '</b><input type="text" style="flex:1;min-width:140px" aria-label="Teks pilihan ' + L[j] + ' soal ' + (i + 1) + '" value="' + esc(o) + '" placeholder="Teks pilihan ' + L[j] + '" oninput="A.dOpt(' + i + ',' + j + ',this.value)">' +
-            (img ? '<img class="opt-img" src="' + img + '" alt="Gambar pilihan ' + L[j] + '"><button type="button" class="btn ghost" aria-label="Hapus gambar pilihan ' + L[j] + ' soal ' + (i + 1) + '" onclick="' + call("dOptImgDel", i, j) + '">Hapus gambar</button>'
+            '<b class="mono opt-l">' + L[j] + '</b><input type="text" dir="auto" style="flex:1;min-width:140px" aria-label="Teks pilihan ' + L[j] + ' soal ' + (i + 1) + '" value="' + esc(o) + '" placeholder="Teks pilihan ' + L[j] + '" oninput="A.dOpt(' + i + ',' + j + ',this.value)">' +
+            (img ? '<span class="opt-img-wrap"><img class="opt-img" data-qi="' + i + '" data-oi="' + j + '" src="' + img + '"' + imgStyle + ' alt="Gambar pilihan ' + L[j] + '"><button type="button" class="btn ghost" aria-label="Hapus gambar pilihan ' + L[j] + ' soal ' + (i + 1) + '" onclick="' + call("dOptImgDel", i, j) + '">Hapus gambar</button></span>'
               : '<button type="button" class="btn ghost opt-img-btn" aria-label="Tambahkan gambar pada pilihan ' + L[j] + ' soal ' + (i + 1) + '" title="Tambahkan gambar" onclick="' + call("dOptImg", i, j) + '">' + H.icon("image") + '<span class="opt-img-lbl">Tambahkan gambar</span></button>') +
             (q.opts.length > 2 ? '<button type="button" class="btn ghost" aria-label="Hapus pilihan ' + L[j] + '" title="Hapus pilihan" onclick="' + call("dDelOpt", i, j) + '">' + H.icon("trash") + "</button>" : "") + "</div>";
         }).join("") +
@@ -885,7 +908,7 @@
     var arr = Sim.arrange({ qs: d.qs, settings: st }, "pratinjau");
     var body = arr.map(function (a, n) {
       var q = a.q, o = "";
-      if (q.t === "pg") o = a.optOrder.map(function (j, k) { return '<div class="q" style="margin:4px 0">' + L[k] + ". " + esc(q.opts[j] || "…") + (q.optImgs && q.optImgs[j] ? '<img class="opt-img" src="' + q.optImgs[j] + '" alt="Gambar pilihan ' + L[k] + '">' : "") + "</div>"; }).join("");
+      if (q.t === "pg") o = a.optOrder.map(function (j, k) { var optW = (q.optImgSizes && q.optImgSizes[j]) ? q.optImgSizes[j] : null; var optStyle = optW ? ' style="width:' + optW + 'px;max-width:100%;height:auto;"' : ""; return '<div class="q" style="margin:4px 0" dir="auto">' + L[k] + ". " + esc(q.opts[j] || "…") + (q.optImgs && q.optImgs[j] ? '<img class="opt-img" src="' + q.optImgs[j] + '"' + optStyle + ' alt="Gambar pilihan ' + L[k] + '">' : "") + "</div>"; }).join("");
       else if (q.t === "bs") o = '<div class="q" style="margin:4px 0">Benar</div><div class="q" style="margin:4px 0">Salah</div>';
       else o = '<textarea rows="2" disabled placeholder="Siswa mengetik jawaban di sini"></textarea>';
       var qh = Rich.sanitize(q.html) || esc(q.text || "(pertanyaan belum diisi)");

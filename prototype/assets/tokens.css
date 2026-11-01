@@ -64,6 +64,9 @@
   /* Tipografi SaaS Profesional: Geist Sans utama, Inter alternatif langsung, System Fallback aman */
   --font-sans: "Geist", "Geist Sans", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-mono: "Geist Mono", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --font-arabic-sakkal: "Sakkal Majalla", "Amiri", "Noto Naskh Arabic", "Traditional Arabic", Tahoma, sans-serif;
+  --font-arabic-amiri: "Amiri", "Sakkal Majalla", "Noto Naskh Arabic", serif;
+  --font-arabic-noto: "Noto Naskh Arabic", "Amiri", "Sakkal Majalla", sans-serif;
 
   /* Radius & Bayangan Terkendali */
   --radius-xs: 4px;

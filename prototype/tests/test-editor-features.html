@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Pengujian Fitur Editor Guru: Resize Gambar & Bahasa Arab</title>
+<style>
+  body { font: 13px/1.5 ui-monospace, Consolas, monospace; margin: 16px; background: #f8fafc; color: #0f172a; }
+  h2 { margin-top: 0; color: #1e293b; }
+  .box { background: #fff; border: 1px solid #cbd5e1; border-radius: 8px; padding: 12px; margin-bottom: 12px; }
+  .pass { color: #15803d; font-weight: 600; }
+  .fail { color: #b91c1c; font-weight: 700; }
+  table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+  th, td { border: 1px solid #e2e8f0; padding: 6px 10px; text-align: left; }
+  th { background: #f1f5f9; }
+  #appFrame { width: 1280px; height: 900px; border: 1px solid #94a3b8; background: #fff; margin-top: 10px; }
+</style>
+</head>
+<body>
+<h2>Pengujian Otomatis Fitur Editor Guru: Resize Gambar & Font Arab</h2>
+<div class="box">
+  <div id="summary">Menjalankan pengujian...</div>
+  <table id="tbl">
+    <thead>
+      <tr><th>Kategori</th><th>Skenario</th><th>Hasil</th><th>Detail / Nilai</th></tr>
+    </thead>
+    <tbody id="tbody"></tbody>
+  </table>
+</div>
+
+<iframe id="appFrame" src="../web/index.html"></iframe>
+
+<script>
+var RESULTS = [];
+var wait = function (ms) { return new Promise(function (r) { setTimeout(r, ms || 50); }); };
+
+function record(cat, name, pass, detail) {
+  RESULTS.push({ cat: cat, name: name, pass: pass, detail: detail || "" });
+  var tr = document.createElement("tr");
+  tr.innerHTML = "<td><b>" + cat + "</b></td><td>" + name + "</td><td class='" + (pass ? "pass" : "fail") + "'>" + (pass ? "LULUS" : "GAGAL") + "</td><td>" + (detail || "-") + "</td>";
+  document.getElementById("tbody").appendChild(tr);
+}
+
+// Gambar 100x100 PNG sample solid blue & green
+var SAMPLE_PNG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGQAAABkCAYAAABw4pVUAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAAAiSURBVHhe7cEBDQAAAMKg909tDwcUAAAAAAAAAAAAAAAA4G8B3i0AATlUq+4AAAAASUVORK5CYII=";
+var SAMPLE_PNG_GREEN = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGQAAABkCAYAAABw4pVUAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAAAiSURBVHhe7cExAQAAAMKg9U9tCF8gAAAAAAAAAAAAAAAA4GwBFXEAAdGjWzQAAAAASUVORK5CYII=";
+
+// Teks Arab berharakat via Unicode escape sequences (kebal encoding)
+var ARABIC_TEXT = "\u0643\u064E\u064A\u0652\u0641\u064E \u062D\u064E\u0627\u0644\u064F\u0643\u064E\u061F \u0627\u0644\u062D\u064E\u0645\u0652\u062F\u064F \u0644\u0650\u0644\u0651\u064E\u0647\u0650 \u0623\u064E\u0646\u064E\u0627 \u0628\u0650\u062E\u064E\u064A\u0652\u0631\u064 travel;";
+var ARABIC_SHORT = "\u0643\u064E\u064A\u0652\u0641\u064E \u062D\u064E\u0627\u0644\u064F\u0643\u064E\u061F";
+var ARABIC_QUESTION = "\u0645\u064E\u0627 \u0627\u0633\u0652\u0645\u064F\u0643\u064E\u061F";
+var ARABIC_OPT_A = "\u0646\u064E\u0639\u064E\u0645\u0652\u060C \u0623\u064E\u0646\u064E\u0627 \u0628\u0650\u062E\u064E\u064A\u0652\u0631\u064D";
+var ARABIC_OPT_B = "\u0644\u064E\u0627\u060C \u0644\u064E\u0633\u0652\u062A\u064F \u0628\u0650\u062E\u064E\u064A\u0652\u0631\u064D";
+
+async function run() {
+  var fr = document.getElementById("appFrame");
+  if (!fr.contentWindow || !fr.contentWindow.WebApp) {
+    await new Promise(function (r) {
+      fr.onload = r;
+      setTimeout(r, 600);
+    });
+  }
+  var win = fr.contentWindow;
+  await wait(100);
+
+  // 1. Login sebagai Guru
+  win.location.hash = "#/login";
+  await wait(80);
+  var roleSel = win.document.getElementById("role");
+  if (roleSel) { roleSel.value = "teacher"; roleSel.dispatchEvent(new Event("change")); }
+  var btnLogin = win.document.querySelector("button[type=submit]");
+  if (btnLogin) btnLogin.click();
+  await wait(100);
+
+  // 2. Buka Ujian Baru (/exams/new)
+  win.location.hash = "#/exams/new";
+  await wait(100);
+  var S = win.WebApp.S;
+  var A = win.WebApp.A;
+
+  // Set judul & kelas sasaran
+  A.dSet("title", "Ujian Simulasi Bahasa Arab & Multimedia");
+  A.dCls("4A", true);
+  await wait(50);
+
+  // =========================================================================
+  // PENGUJIAN 1: RESIZE GAMBAR DI ISI SOAL
+  // =========================================================================
+  var ed = win.document.querySelector(".rt-ed");
+  record("Resize Gambar Soal", "Editor Soal Terbuka", !!ed, "Elemen .rt-ed ditemukan");
+
+  // Sisipkan gambar ke soal 1
+  win.Rich.insertImage(ed, SAMPLE_PNG);
+  await wait(100);
+
+  var imgSoal = ed.querySelector("img");
+  record("Resize Gambar Soal", "Gambar Berhasil Disisipkan", !!imgSoal, "Tag <img> hadir di editor");
+  record("Resize Gambar Soal", "Ukuran Awal Wajar (280px)", imgSoal && /280px/.test(imgSoal.style.width), imgSoal ? imgSoal.style.width : "null");
+
+  // Klik gambar untuk memicu resizer
+  imgSoal.click();
+  await wait(80);
+  var resizer = win.document.getElementById("rt-img-resizer");
+  var resizerActive = resizer && resizer.style.display !== "none";
+  record("Resize Gambar Soal", "Overlay Resizer Muncul Saat Gambar Dipilih", resizerActive, "Border seleksi & 4 sudut handle aktif");
+
+  var handles = resizer ? resizer.querySelectorAll(".rt-resizer-handle") : [];
+  record("Resize Gambar Soal", "Tersedia 4 Corner Handles", handles.length === 4, "NW, NE, SE, SW handle lengkap");
+
+  // Uji Resize Perkecil ke 150px
+  imgSoal.style.width = "150px";
+  imgSoal.style.height = "auto";
+  ed.dispatchEvent(new Event("input", { bubbles: true }));
+  await wait(80);
+  record("Resize Gambar Soal", "Perkecil Gambar ke 150px", /150px/.test(S.draft.qs[0].html), S.draft.qs[0].html.slice(0, 80));
+
+  // Uji Resize Perbesar ke 360px
+  imgSoal.style.width = "360px";
+  imgSoal.style.height = "auto";
+  ed.dispatchEvent(new Event("input", { bubbles: true }));
+  await wait(80);
+  record("Resize Gambar Soal", "Perbesar Gambar ke 360px", /360px/.test(S.draft.qs[0].html), S.draft.qs[0].html.slice(0, 80));
+
+  // Sembunyikan resizer saat klik di luar
+  win.document.body.click();
+  await wait(60);
+  var resizerHidden = !resizer || resizer.style.display === "none";
+  record("Resize Gambar Soal", "Resizer Sembunyi Saat Klik Di Luar", resizerHidden, "Handle disembunyikan kembali");
+
+  // =========================================================================
+  // PENGUJIAN 2: RESIZE GAMBAR DI PILIHAN JAWABAN (INDEPENDEN)
+  // =========================================================================
+  // Masukkan gambar ke Pilihan A
+  S.draft.qs[0].optImgs = S.draft.qs[0].optImgs || [];
+  S.draft.qs[0].optImgs[0] = SAMPLE_PNG;
+  S.draft.qs[0].optImgSizes = S.draft.qs[0].optImgSizes || [];
+  S.draft.qs[0].optImgSizes[0] = 120; // Pilihan A: 120px
+
+  // Masukkan gambar ke Pilihan B
+  S.draft.qs[0].optImgs[1] = SAMPLE_PNG_GREEN;
+  S.draft.qs[0].optImgSizes[1] = 250; // Pilihan B: 250px
+
+  win.WebApp.H.render();
+  await wait(100);
+
+  var optImgs = win.document.querySelectorAll(".opt-img");
+  record("Resize Gambar Pilihan", "Dua Gambar Pilihan Berhasil Dirender", optImgs.length >= 2, optImgs.length + " gambar ditemukan");
+
+  var imgA = optImgs[0];
+  var imgB = optImgs[1];
+  var sizeA = imgA ? imgA.style.width : "";
+  var sizeB = imgB ? imgB.style.width : "";
+
+  record("Resize Gambar Pilihan", "Pilihan A Berukuran 120px", /120px/.test(sizeA), "Pilihan A: " + sizeA);
+  record("Resize Gambar Pilihan", "Pilihan B Berukuran 250px", /250px/.test(sizeB), "Pilihan B: " + sizeB);
+
+  // Ubah ukuran Pilihan A menjadi 80px tanpa mengubah Pilihan B
+  A.setOptImgSize(0, 0, 80);
+  win.WebApp.H.render();
+  await wait(60);
+
+  var newImgA = win.document.querySelectorAll(".opt-img")[0];
+  var newImgB = win.document.querySelectorAll(".opt-img")[1];
+  var newSizeA = newImgA ? newImgA.style.width : "";
+  var newSizeB = newImgB ? newImgB.style.width : "";
+
+  record("Resize Gambar Pilihan", "Independensi: Ubah A (80px) Tidak Mengubah B (250px)", /80px/.test(newSizeA) && /250px/.test(newSizeB), "A=" + newSizeA + ", B=" + newSizeB);
+
+  // =========================================================================
+  // PENGUJIAN 3: DUKUNGAN BAHASA ARAB & FONT KHUSUS
+  // =========================================================================
+  var ARABIC_HTML = '<span class="ar-font sakkal" dir="rtl" style="font-size:22px;font-family:\'Sakkal Majalla\', Amiri, \'Noto Naskh Arabic\', serif;line-height:1.8;direction:rtl;">' + ARABIC_SHORT + '</span>';
+
+  // Tambahkan soal ke-2 khusus bahasa Arab
+  A.dAdd("pg");
+  await wait(80);
+  var ed2 = win.document.querySelectorAll(".rt-ed")[1];
+  ed2.innerHTML = ARABIC_HTML;
+  ed2.dispatchEvent(new Event("input", { bubbles: true }));
+  await wait(60);
+
+  record("Dukungan Bahasa Arab", "Penulisan Teks Arab Berharakat Disimpan", S.draft.qs[1].html.indexOf(ARABIC_SHORT) >= 0, "Aksara Arab dan harakat utuh");
+  record("Dukungan Bahasa Arab", "Font Sakkal Majalla Diterapkan", /Sakkal Majalla/i.test(S.draft.qs[1].html), "font-family memuat Sakkal Majalla");
+  record("Dukungan Bahasa Arab", "Arah Penulisan RTL Diterapkan", /dir="rtl"/i.test(S.draft.qs[1].html), "Atribut dir=rtl aktif");
+
+  // Tambahkan soal ke-3: Campuran Indonesia dan Arab
+  A.dAdd("pg");
+  await wait(80);
+  var MIXED_HTML = 'Terjemahkan kalimat berikut: <span class="ar-font sakkal" dir="rtl" style="font-size:20px;font-family:\'Sakkal Majalla\', Amiri, \'Noto Naskh Arabic\', serif;direction:rtl;">' + ARABIC_QUESTION + '</span> ke dalam bahasa Indonesia!';
+  var ed3 = win.document.querySelectorAll(".rt-ed")[2];
+  ed3.innerHTML = MIXED_HTML;
+  ed3.dispatchEvent(new Event("input", { bubbles: true }));
+  await wait(60);
+
+  record("Dukungan Bahasa Arab", "Teks Campuran Indonesia & Arab Tersimpan", /Terjemahkan kalimat berikut:/.test(S.draft.qs[2].html) && S.draft.qs[2].html.indexOf(ARABIC_QUESTION) >= 0, "BiDi inline span tersimpan rapi");
+
+  // Pilihan jawaban berbahasa Arab
+  A.dOpt(1, 0, ARABIC_OPT_A);
+  A.dOpt(1, 1, ARABIC_OPT_B);
+  A.dKey(1, 0);
+  win.WebApp.H.render();
+  await wait(60);
+
+  var optInput = win.document.querySelectorAll(".qcard:nth-of-type(2) .opt-row input[type=text]")[0];
+  record("Dukungan Bahasa Arab", "Input Pilihan Jawaban Memiliki dir=auto", optInput && optInput.getAttribute("dir") === "auto", "dir=auto aktif untuk auto-RTL");
+
+  // =========================================================================
+  // PENGUJIAN 4: INTEGRITAS SIMPAN DRAF & MUAT KEMBALI
+  // =========================================================================
+  A.exDraft();
+  await wait(100);
+  record("Integritas Penyimpanan", "Draf Ujian Berhasil Disimpan", S.exams.some(function (x) { return x.id === S.draft.id; }), "ID ujian tersimpan di S.exams");
+
+  var savedExam = S.exams.find(function (x) { return x.id === S.draft.id; });
+  var q0 = savedExam.qs[0];
+  var q1 = savedExam.qs[1];
+
+  record("Integritas Penyimpanan", "Ukuran Gambar Soal Tersimpan Persisten (360px)", /360px/.test(q0.html), q0.html.slice(0, 90));
+  record("Integritas Penyimpanan", "Ukuran Gambar Pilihan A & B Tersimpan Persisten", q0.optImgSizes && q0.optImgSizes[0] === 80 && q0.optImgSizes[1] === 250, "A=80px, B=250px");
+  record("Integritas Penyimpanan", "Format Font Arab & Harakat Tersimpan Persisten", /Sakkal Majalla/.test(q1.html) && q1.html.indexOf(ARABIC_SHORT) >= 0, "Font & teks Arab utuh di memori");
+
+  // =========================================================================
+  // PENGUJIAN 5: PRATINJAU GURU (W12)
+  // =========================================================================
+  A.exPreview();
+  await wait(100);
+  var pvBody = win.document.getElementById("pvBody");
+  record("Pratinjau Guru", "Modal Pratinjau Terbuka", !!pvBody, "pvBody ditemukan di DOM");
+
+  var pvHtml = pvBody ? pvBody.innerHTML : "";
+  record("Pratinjau Guru", "Gambar Soal Menampilkan Ukuran 360px", /360px/.test(pvHtml), "Ukuran gambar soal terjaga");
+  record("Pratinjau Guru", "Gambar Pilihan A Menampilkan 80px", /80px/.test(pvHtml), "Ukuran pilihan A terjaga");
+  record("Pratinjau Guru", "Gambar Pilihan B Menampilkan 250px", /250px/.test(pvHtml), "Ukuran pilihan B terjaga");
+  record("Pratinjau Guru", "Teks Arab & Font Sakkal Tampil di Pratinjau", /Sakkal Majalla/.test(pvHtml) && pvHtml.indexOf(ARABIC_SHORT) >= 0, "Teks Arab dan font utuh di pratinjau");
+
+  A.close();
+  await wait(60);
+
+  // =========================================================================
+  // PENGUJIAN 6: TAMPILAN PROTOTYPE SISWA ANDROID
+  // =========================================================================
+  fr.src = "../android/index.html";
+  await new Promise(function (r) {
+    fr.onload = r;
+    setTimeout(r, 600);
+  });
+  var aWin = fr.contentWindow;
+  await wait(120);
+
+  // Muat data ujian yang baru disimpan ke Android
+  var examId = savedExam.id;
+  aWin.Sim.exams = S.exams;
+  aWin.D.go("A00");
+  await wait(60);
+
+  // Evaluasi fungsi render android
+  var aQ = savedExam.qs[0];
+  var aQ1 = savedExam.qs[1];
+
+  record("Prototype Android Siswa", "Sanitasi Gambar Soal Mempertahankan Ukuran di Android", aWin.Rich.sanitize(aQ.html).indexOf("360px") >= 0, "360px dipertahankan di Android");
+  record("Prototype Android Siswa", "Sanitasi Teks Arab Mempertahankan Sakkal & Harakat di Android", aWin.Rich.sanitize(aQ1.html).indexOf("Sakkal Majalla") >= 0 && aWin.Rich.sanitize(aQ1.html).indexOf(ARABIC_SHORT) >= 0, "Teks Arab utuh di Android");
+
+  // =========================================================================
+  // RINGKASAN AKHIR
+  // =========================================================================
+  var passed = RESULTS.filter(function (x) { return x.pass; }).length;
+  var failed = RESULTS.filter(function (x) { return !x.pass; }).length;
+  var sumEl = document.getElementById("summary");
+  sumEl.innerHTML = "<b>RINGKASAN:</b> Total " + RESULTS.length + " pengujian | <span class='pass'>LULUS " + passed + "</span> | <span class='fail'>GAGAL " + failed + "</span>";
+
+  // Kirim hasil via HTTP report jika ada listener
+  var params = new URLSearchParams(window.location.search);
+  var reportPort = params.get("port");
+  if (reportPort) {
+    try {
+      await fetch("http://localhost:" + reportPort + "/__report", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          total: RESULTS.length,
+          passed: passed,
+          failed: failed,
+          results: RESULTS
+        })
+      });
+    } catch (e) {}
+  }
+}
+
+window.onload = function () {
+  setTimeout(run, 150);
+};
+</script>
+</body>
+</html>

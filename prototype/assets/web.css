@@ -1645,8 +1645,118 @@ input:focus, textarea:focus, select:focus, .rt-ed:focus { outline: none; border-
 }
 .rt-ed { min-height: 84px; padding: 10px 12px; border: 1px solid var(--border-strong); border-radius: 0 0 8px 8px; background: #fff; font-size: 15px; line-height: 1.55; overflow-wrap: anywhere; }
 .rt-ed:empty::before { content: attr(data-placeholder); color: var(--text-muted); pointer-events: none; }
-.rt-ed img, .q-rich img { max-width: 100%; height: auto; border-radius: 6px; display: block; margin: 6px 0; }
-.opt-img { max-width: 120px; max-height: 80px; border-radius: 6px; vertical-align: middle; margin-left: 8px; }
+.rt-ed img, .q-rich img { max-width: 100%; height: auto; border-radius: 6px; display: block; margin: 6px 0; cursor: pointer; transition: outline 0.12s; }
+.rt-ed img:hover, .opt-img:hover { outline: 2px dashed rgba(37, 99, 235, 0.6); outline-offset: 2px; }
+.opt-img { max-width: 100%; max-height: 240px; border-radius: 6px; vertical-align: middle; margin-left: 8px; cursor: pointer; transition: outline 0.12s; object-fit: contain; }
+.opt-img-wrap { display: inline-flex; align-items: center; position: relative; }
+
+/* Resizer Gambar Canva-Style */
+.rt-img-resizer {
+  position: absolute;
+  pointer-events: none;
+  z-index: 1050;
+  box-sizing: border-box;
+}
+.rt-resizer-border {
+  position: absolute;
+  inset: 0;
+  border: 2px solid var(--primary, #2563EB);
+  border-radius: 4px;
+  pointer-events: none;
+  box-shadow: 0 0 0 1px rgba(255,255,255,0.85);
+}
+.rt-resizer-handle {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  background: #ffffff;
+  border: 2px solid var(--primary, #2563EB);
+  border-radius: 3px;
+  pointer-events: auto;
+  cursor: pointer;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.35);
+  touch-action: none;
+  z-index: 1052;
+}
+.rt-resizer-handle.nw { top: -6px; left: -6px; cursor: nwse-resize; }
+.rt-resizer-handle.ne { top: -6px; right: -6px; cursor: nesw-resize; }
+.rt-resizer-handle.se { bottom: -6px; right: -6px; cursor: nwse-resize; }
+.rt-resizer-handle.sw { bottom: -6px; left: -6px; cursor: nesw-resize; }
+
+.rt-resizer-badge {
+  position: absolute;
+  bottom: -28px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(15, 23, 42, 0.92);
+  color: #ffffff;
+  font-size: 11px;
+  font-family: var(--font-mono, monospace);
+  padding: 3px 8px;
+  border-radius: 4px;
+  pointer-events: none;
+  white-space: nowrap;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.25);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  z-index: 1053;
+}
+.rt-resizer-warn {
+  color: #FCD34D;
+  font-weight: 600;
+  font-size: 10.5px;
+}
+
+/* Toolbar Format Arab & RTL */
+.rt-font {
+  height: 32px;
+  padding: 0 6px;
+  font-size: 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  background: #fff;
+  color: var(--text-primary);
+  max-width: 180px;
+}
+.rt-btn-rtl, .rt-btn-ltr {
+  font-size: 12px;
+  font-weight: 600;
+  gap: 3px;
+  min-width: 44px;
+}
+.ar-icon {
+  font-family: 'Sakkal Majalla', 'Amiri', 'Noto Naskh Arabic', serif;
+  font-size: 14px;
+  font-weight: bold;
+}
+
+/* Dukungan Tipografi Arab */
+:root {
+  --font-arabic-sakkal: 'Sakkal Majalla', 'Amiri', 'Noto Naskh Arabic', 'Traditional Arabic', Tahoma, sans-serif;
+  --font-arabic-amiri: 'Amiri', 'Sakkal Majalla', 'Noto Naskh Arabic', serif;
+  --font-arabic-noto: 'Noto Naskh Arabic', 'Amiri', 'Sakkal Majalla', sans-serif;
+}
+
+.ar-font, [dir="rtl"], .font-arabic {
+  font-family: var(--font-arabic-sakkal);
+  line-height: 1.8;
+  letter-spacing: 0;
+}
+.ar-font.sakkal { font-family: var(--font-arabic-sakkal); }
+.ar-font.amiri { font-family: var(--font-arabic-amiri); }
+.ar-font.noto { font-family: var(--font-arabic-noto); }
+
+.rt-ed span[dir="rtl"], .q-rich span[dir="rtl"], .qcard span[dir="rtl"] {
+  display: inline-block;
+  direction: rtl;
+  text-align: right;
+  font-family: var(--font-arabic-sakkal);
+  line-height: 1.8;
+}
+.opt-row input[dir="auto"] {
+  font-family: inherit, var(--font-arabic-sakkal);
+}
 .q-ctl { display: flex; gap: 2px; align-items: center; }
 .q-ctl .btn { height: 32px; padding: 0 8px; }
 

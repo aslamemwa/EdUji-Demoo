@@ -70,11 +70,17 @@
         o.oi = a.optOrder; o.o = a.optOrder.map(function (j) { return q.opts[j] || "…"; });
         o.oid = a.optOrder.map(function (j) { return (q.optIds && q.optIds[j]) || String(j); });
         o.oimg = a.optOrder.map(function (j) { return (q.optImgs && q.optImgs[j]) || null; });
+        o.oimgSize = a.optOrder.map(function (j) { return (q.optImgSizes && q.optImgSizes[j]) || null; });
       }
       return o;
     });
   }
-  function imgHtml(q, i) { var s = q.oimg && q.oimg[i]; return s && /^data:image\/(png|jpeg|gif|webp);base64,/.test(s) ? '<img class="opt-img" src="' + s + '" alt="">' : ""; }
+  function imgHtml(q, i) {
+    var s = q.oimg && q.oimg[i];
+    var w = q.oimgSize && q.oimgSize[i];
+    var st = w ? ' style="width:' + w + 'px;max-width:100%;height:auto;"' : '';
+    return s && /^data:image\/(png|jpeg|gif|webp);base64,/.test(s) ? '<img class="opt-img" src="' + s + '"' + st + ' alt="">' : "";
+  }
   // Mencatat jawaban (diurutkan sesuai susunan siswa) ke penyimpanan simulasi; pilihan dipetakan ke id pilihan asli.
   function recordAns() {
     if (!st.attemptId) return null;
@@ -380,7 +386,7 @@
   S.A07 = function () {
     var q = Q[st.qi], a = st.ans[st.qi], ans = a ? a.v : "", done = Object.keys(st.ans).length, ar = "";
     if (st.pstate === "loading") ar = skel(2, "Memuat ujian…");
-    else if (q.t === "pg") ar = q.o.map(function (o, i) { var L = "ABCDE"[i], sel = ans === L; return '<button class="opt' + (sel ? " sel" : "") + '" aria-pressed="' + sel + '" onclick="D.ans(\'' + L + '\')"><span class="ltr">' + (sel ? "✓" : L) + '</span><span class="otxt">' + esc(o) + imgHtml(q, i) + "</span></button>"; }).join("");
+    else if (q.t === "pg") ar = q.o.map(function (o, i) { var L = "ABCDE"[i], sel = ans === L; return '<button class="opt' + (sel ? " sel" : "") + '" aria-pressed="' + sel + '" onclick="D.ans(\'' + L + '\')"><span class="ltr">' + (sel ? "✓" : L) + '</span><span class="otxt" dir="auto">' + esc(o) + imgHtml(q, i) + "</span></button>"; }).join("");
     else if (q.t === "bs") ar = ["Benar", "Salah"].map(function (o) { var sel = ans === o; return '<button class="opt' + (sel ? " sel" : "") + '" aria-pressed="' + sel + '" onclick="D.ans(\'' + o + '\')"><span class="ltr">' + (sel ? "✓" : "○") + "</span>" + o + "</button>"; }).join("");
     else if (q.t === "js") ar = '<input class="input" aria-label="Jawabanmu" placeholder="Ketik jawabanmu" value="' + esc(ans) + '" oninput="D.txt(this.value)">';
     else ar = '<textarea class="input" aria-label="Jawabanmu" placeholder="Tulis jawabanmu" oninput="D.txt(this.value)">' + esc(ans) + "</textarea>";
