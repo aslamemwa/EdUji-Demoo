@@ -12,6 +12,10 @@ const baseEnv = {
   DB_NAME: 'eduji_db',
   DB_USER: 'eduji_app_user',
   DB_PASSWORD: 'x',
+  JWT_SECRET: 'super_secret_jwt_key_minimum_32_characters_for_eduji_dev',
+  JWT_EXPIRES_IN: '15m',
+  JWT_REFRESH_SECRET: 'super_secret_jwt_refresh_key_min_32_chars_for_dev',
+  JWT_REFRESH_EXPIRES_IN: '7d',
 };
 
 function tempDir(files: string[]): string {

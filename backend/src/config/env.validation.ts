@@ -1,5 +1,5 @@
 /**
- * Environment validation (ST4-02).
+ * Environment validation (ST4-02 & ST4-04).
  *
  * Fail-fast: the application refuses to start when required configuration is
  * missing or invalid. All runtime parameters come from environment variables
@@ -23,6 +23,10 @@ export interface EnvironmentVariables {
   DB_POOL_IDLE_TIMEOUT_MS: number;
   DB_POOL_CONN_TIMEOUT_MS: number;
   DB_SSL: boolean;
+  JWT_SECRET: string;
+  JWT_EXPIRES_IN: string;
+  JWT_REFRESH_SECRET: string;
+  JWT_REFRESH_EXPIRES_IN: string;
 }
 
 const REQUIRED_KEYS = ['PORT', 'DB_HOST', 'DB_PORT', 'DB_NAME', 'DB_USER', 'DB_PASSWORD'] as const;
@@ -76,6 +80,31 @@ export function validateEnv(raw: Record<string, unknown>): EnvironmentVariables 
     );
   }
 
+  // JWT Configuration Validation (ST4-04)
+  const jwtSecret = String(raw.JWT_SECRET ?? '').trim();
+  if (!jwtSecret) {
+    errors.push('JWT_SECRET is required');
+  } else if (jwtSecret.length < 32) {
+    errors.push('JWT_SECRET must be at least 32 characters long');
+  }
+
+  const jwtExpiresIn = String(raw.JWT_EXPIRES_IN ?? '15m').trim();
+  if (!jwtExpiresIn) {
+    errors.push('JWT_EXPIRES_IN is required');
+  }
+
+  const jwtRefreshSecret = String(raw.JWT_REFRESH_SECRET ?? '').trim();
+  if (!jwtRefreshSecret) {
+    errors.push('JWT_REFRESH_SECRET is required');
+  } else if (jwtRefreshSecret.length < 32) {
+    errors.push('JWT_REFRESH_SECRET must be at least 32 characters long');
+  }
+
+  const jwtRefreshExpiresIn = String(raw.JWT_REFRESH_EXPIRES_IN ?? '7d').trim();
+  if (!jwtRefreshExpiresIn) {
+    errors.push('JWT_REFRESH_EXPIRES_IN is required');
+  }
+
   const config: EnvironmentVariables = {
     NODE_ENV: String(raw.NODE_ENV ?? 'development'),
     PORT: readInt(raw, 'PORT', errors, undefined, 1, 65535),
@@ -93,6 +122,10 @@ export function validateEnv(raw: Record<string, unknown>): EnvironmentVariables 
     DB_POOL_IDLE_TIMEOUT_MS: readInt(raw, 'DB_POOL_IDLE_TIMEOUT_MS', errors, 30000, 0),
     DB_POOL_CONN_TIMEOUT_MS: readInt(raw, 'DB_POOL_CONN_TIMEOUT_MS', errors, 5000, 0),
     DB_SSL: readBool(raw, 'DB_SSL', errors, false),
+    JWT_SECRET: jwtSecret,
+    JWT_EXPIRES_IN: jwtExpiresIn,
+    JWT_REFRESH_SECRET: jwtRefreshSecret,
+    JWT_REFRESH_EXPIRES_IN: jwtRefreshExpiresIn,
   };
 
   if (errors.length > 0) {

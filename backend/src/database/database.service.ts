@@ -1,5 +1,5 @@
 import { Inject, Injectable, Logger, OnApplicationShutdown } from '@nestjs/common';
-import { Pool } from 'pg';
+import { Pool, QueryResult, QueryResultRow } from 'pg';
 import { DATABASE_POOL } from './database.constants';
 
 /**
@@ -27,6 +27,11 @@ export class DatabaseService implements OnApplicationShutdown {
 
   getPool(): Pool {
     return this.pool;
+  }
+
+  /** Executes a query directly using the connection pool. */
+  async query<R extends QueryResultRow = any>(text: string, params?: unknown[]): Promise<QueryResult<R>> {
+    return this.pool.query<R>(text, params as any[]);
   }
 
   async onApplicationShutdown(signal?: string): Promise<void> {

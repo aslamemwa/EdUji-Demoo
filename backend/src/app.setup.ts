@@ -1,4 +1,4 @@
-import { INestApplication } from '@nestjs/common';
+import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
@@ -13,6 +13,14 @@ export function configureApp(app: INestApplication): void {
   app.setGlobalPrefix(config.getOrThrow<string>('API_PREFIX'));
   app.use(helmet());
   app.use(cookieParser());
+
+  app.useGlobalPipes(
+    new ValidationPipe({
+      whitelist: true,
+      forbidNonWhitelisted: true,
+      transform: true,
+    }),
+  );
 
   const origins = config.get<string[]>('CORS_ORIGIN') ?? [];
   app.enableCors({
