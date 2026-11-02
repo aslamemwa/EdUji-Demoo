@@ -24,6 +24,8 @@ CREATE TABLE school_profile (
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+CREATE UNIQUE INDEX uq_school_profile_singleton ON school_profile ((TRUE));
+
 CREATE TABLE users (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     username VARCHAR(80) NOT NULL,
@@ -180,6 +182,8 @@ CREATE TABLE operational_sessions (
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+CREATE UNIQUE INDEX uq_operational_sessions_singleton ON operational_sessions ((TRUE));
+
 CREATE TABLE remedial_grants (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     student_id UUID NOT NULL,
@@ -234,6 +238,10 @@ CREATE TABLE exam_attempts (
         REFERENCES remedial_grants(id, student_id, exam_id) ON DELETE RESTRICT,
     CONSTRAINT uq_attempt_student_exam_number UNIQUE (student_id, exam_id, attempt_number),
     CONSTRAINT ck_attempt_number CHECK (attempt_number >= 1),
+    CONSTRAINT ck_attempt_remedial_pair CHECK (
+        (attempt_number = 1 AND remedial_grant_id IS NULL)
+        OR (attempt_number >= 2 AND remedial_grant_id IS NOT NULL)
+    ),
     CONSTRAINT ck_attempt_state CHECK (state IN ('IN_PROGRESS', 'SUBMITTED')),
     CONSTRAINT ck_attempt_arrival CHECK (arrival_status IN ('ON_TIME', 'LATE')),
     CONSTRAINT ck_attempt_scores CHECK (
