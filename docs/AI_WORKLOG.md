@@ -3,6 +3,75 @@
 Dokumen ini mencatat riwayat pekerjaan proyek **EduExam** secara kronologis dan faktual sebagai pendamping [`docs/AI_PROJECT_STATE.md`](AI_PROJECT_STATE.md). Setiap unit pekerjaan yang selesai wajib dicatat di bagian paling atas (urutan terbaru di atas) beserta bukti file, pengujian yang benar-benar dilakukan, masalah terbuka, dan referensi commit.
 
 ---
+## [2026-11-02 10:15 WITA] — Stage 4.0: Finalisasi Desain Teknis (F-01 s.d. F-04) dan Audit Komprehensif Kesiapan ST4-01
+
+- **Tujuan Pekerjaan:**
+  - Melakukan perbaikan, penyelarasan, dan audit menyeluruh atas arsitektur Stage 4.0 EdUji berdasarkan audit independen dan verifikasi kritis F-01 s.d. F-04.
+  - Memutakhirkan 6 dokumen arsitektur dan kesiapan teknis di `docs/architecture/`:
+    1. `docs/architecture/DATA_MODEL.md`: Merevisi model jawaban dengan `revision_number INT`, `device_session_id UUID`, `active_device_session_id UUID`, serta spesifikasi logged table PostgreSQL `idempotency_keys` (ACID crash-resilient) dengan kunci komposit `(attempt_id, scope, key)` dan deteksi payload mismatch SHA-256.
+    2. `docs/architecture/API_DESIGN.md`: Menambahkan kontrak `POST /attempts/{id}/resume`, manifest prefetch `media_assets`, dan autosave berbasis revisi server.
+    3. `docs/architecture/SECURITY_OFFLINE_DESIGN.md`: Menambahkan alur prefetch aset media di layar A06 (validasi SHA-256, storage buffer, tombol Mulai terkunci), resolusi konflik sinkronisasi multi-perangkat (Tablet A ke B), dan skrip backup berpasangan (PostgreSQL dump + media `uploads/` tar.gz + manifes SHA-256 + ekspor eksternal).
+    4. `docs/architecture/SYSTEM_ARCHITECTURE.md`: Menambahkan diagram MediaCache, analisis SPOF multi-perangkat, dan target benchmark SLA pemulihan bencana (RPO $\le$ 1 hari, RTO < 30 menit).
+    5. `docs/architecture/STAGE_4_OPEN_DECISIONS.md`: Rekonsiliasi keputusan terbuka, OQ-20 backup berpasangan, OQ-33 TTL kunci idempotensi, dan rangkuman 6 pertanyaan keputusan pemilik.
+    6. `docs/architecture/STAGE_4_0_READINESS_REPORT.md`: Penyelarasan 10 kategori pengujian kesiapan produksi dengan skenario F-01 s.d. F-04.
+  - Menerbitkan 4 laporan audit dan analisis di `docs/architecture/`:
+    - `STAGE_4_0_DEEP_AUDIT_REPORT.md` (Audit mendalam awal)
+    - `STAGE_4_0_AUDIT_VERIFICATION_REPORT.md` (Verifikasi kritis temuan)
+    - `STAGE_4_0_FINAL_DESIGN_REFINEMENT_REPORT.md` (Laporan finalisasi desain)
+    - `STAGE_4_0_FINAL_COMPREHENSIVE_AUDIT.md` (Audit akhir komprehensif, kesimpulan: SIAP MENUTUP STAGE 4.0 & MEMULAI ST4-01).
+
+- **File yang Dimodifikasi / Dihasilkan:**
+  - `docs/architecture/SYSTEM_ARCHITECTURE.md`
+  - `docs/architecture/DATA_MODEL.md`
+  - `docs/architecture/API_DESIGN.md`
+  - `docs/architecture/SECURITY_OFFLINE_DESIGN.md`
+  - `docs/architecture/STAGE_4_OPEN_DECISIONS.md`
+  - `docs/architecture/STAGE_4_0_READINESS_REPORT.md`
+  - `docs/architecture/STAGE_4_0_DEEP_AUDIT_REPORT.md`
+  - `docs/architecture/STAGE_4_0_AUDIT_VERIFICATION_REPORT.md`
+  - `docs/architecture/STAGE_4_0_FINAL_DESIGN_REFINEMENT_REPORT.md`
+  - `docs/architecture/STAGE_4_0_FINAL_COMPREHENSIVE_AUDIT.md`
+  - `docs/AI_PROJECT_STATE.md`
+  - `docs/AI_WORKLOG.md`
+
+- **Batasan yang Ditaati:**
+  - Dokumen acuan terkunci (`PROJECT_BASELINE.md`, `docs/PRD.md`, `docs/DECISION_LOG.md`) tetap memiliki 0 DIFF.
+  - Tidak ada kode produksi, migration, database, atau kode Android native yang dimodifikasi atau dibuat.
+  - Seluruh pekerjaan dilakukan secara terstruktur dan terverifikasi.
+
+---
+
+## [2026-11-01 21:30 WITA] — Stage 4.0: Audit Kesiapan dan Perancangan Arsitektur Sistem Produksi EdUji
+
+- **Tujuan Pekerjaan:**
+  - Melaksanakan Stage 4.0 murni tahap analisis dan dokumentasi perancangan arsitektur produksi EdUji (tanpa implementasi kode produksi, migration, database, atau native Android).
+  - Menyusun 6 dokumen arsitektur dan kesiapan teknis di `docs/architecture/`:
+    1. `docs/architecture/SYSTEM_ARCHITECTURE.md`: Cetak biru arsitektur multi-platform, komponen, aliran data sequence diagram, trust boundaries, dan mitigasi risiko teknis 300 VU target server Rp0 (`D-57`).
+    2. `docs/architecture/DATA_MODEL.md`: Rancangan model data relasional 15 entitas, foreign key `ON DELETE RESTRICT` untuk siswa bersyarat (`D-62`), indeks komposit performa, SATU ID permanen siswa (`D-58`), kolom keterlambatan LATE (`D-63`), dan multi-kunci jawaban singkat (`D-64`).
+    3. `docs/architecture/API_DESIGN.md`: Spesifikasi REST API, RBAC Admin vs Guru (`D-50`), scoped attempt token siswa, autosave idempoten (`D-13`), dan cuplikan OpenAPI 3.1.
+    4. `docs/architecture/SECURITY_OFFLINE_DESIGN.md`: Arsitektur keamanan kredensial, proteksi kunci jawaban di server, offline storage Room Android, penanganan LATE (`D-63`), dan batasan realistis anti-cheat Android (`D-21`, `D-22`).
+    5. `docs/architecture/STAGE_4_OPEN_DECISIONS.md`: Rekonsiliasi keputusan terbuka (OQ-01 s.d. OQ-32), analisis opsi konsekuensi, dan 4 pertanyaan utama yang wajib diputuskan pemilik proyek.
+    6. `docs/architecture/STAGE_4_0_READINESS_REPORT.md`: Laporan kesiapan menyeluruh Stage 4.0 dan rekomendasi urutan fase implementasi Stage 4.
+  - Memverifikasi status Git working tree, commit `b7835d0`, dan memastikan dokumen acuan terkunci (`PROJECT_BASELINE.md`, `docs/PRD.md`, `docs/DECISION_LOG.md`) tidak berubah.
+
+- **File yang Dihasilkan / Dimodifikasi:**
+  - `docs/architecture/SYSTEM_ARCHITECTURE.md` (Baru)
+  - `docs/architecture/DATA_MODEL.md` (Baru)
+  - `docs/architecture/API_DESIGN.md` (Baru)
+  - `docs/architecture/SECURITY_OFFLINE_DESIGN.md` (Baru)
+  - `docs/architecture/STAGE_4_OPEN_DECISIONS.md` (Baru)
+  - `docs/architecture/STAGE_4_0_READINESS_REPORT.md` (Baru)
+  - `docs/AI_PROJECT_STATE.md` (Diperbarui status fase Stage 4.0)
+  - `docs/AI_WORKLOG.md` (Pencatatan log unit kerja ini)
+
+- **Batasan yang Ditaati:**
+  - Tidak ada migration yang dibuat/dijalankan.
+  - Tidak ada server backend, route produksi, atau database produksi yang dibuat.
+  - Tidak ada kode Android native yang dibuat.
+  - Tidak ada commit atau push yang dilakukan.
+
+---
+
 ### Sesi 2026-10-31 (Klarifikasi & Penyempurnaan Final Pre-Stage 4)
 - Menambahkan mekanisme prioritas override manual Admin persisten (`is_manual_override`, `manual_override_status`) dan proteksi mutlak status `COMPLETED` dari scheduler pada DDL, arsitektur, dan model data (`D-59`).
 - Menambahkan kebijakan keamanan protokol API Android (HTTP dev/LAN vs HTTPS produksi internet) dan mitigasi keamanan jaringan LAN sekolah (`D-60`).
