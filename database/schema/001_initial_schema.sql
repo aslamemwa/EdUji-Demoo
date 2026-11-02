@@ -199,6 +199,7 @@ CREATE TABLE remedial_grants (
         REFERENCES users(id) ON DELETE RESTRICT,
     CONSTRAINT uq_remedial_student_exam_attempt UNIQUE
         (student_id, exam_id, allowed_attempt_number),
+    CONSTRAINT uq_remedial_grant_identity UNIQUE (id, student_id, exam_id),
     CONSTRAINT ck_remedial_attempt_number CHECK (allowed_attempt_number >= 2),
     CONSTRAINT ck_remedial_status CHECK (status IN ('ACTIVE', 'USED', 'REVOKED', 'EXPIRED')),
     CONSTRAINT ck_remedial_expiry_mode CHECK (
@@ -228,8 +229,9 @@ CREATE TABLE exam_attempts (
         REFERENCES exams(id) ON DELETE RESTRICT,
     CONSTRAINT fk_attempt_student_class FOREIGN KEY (student_id, class_group_id)
         REFERENCES students(id, class_group_id) ON DELETE RESTRICT,
-    CONSTRAINT fk_attempt_remedial_grant FOREIGN KEY (remedial_grant_id)
-        REFERENCES remedial_grants(id) ON DELETE RESTRICT,
+    CONSTRAINT fk_attempt_remedial_grant_identity
+        FOREIGN KEY (remedial_grant_id, student_id, exam_id)
+        REFERENCES remedial_grants(id, student_id, exam_id) ON DELETE RESTRICT,
     CONSTRAINT uq_attempt_student_exam_number UNIQUE (student_id, exam_id, attempt_number),
     CONSTRAINT ck_attempt_number CHECK (attempt_number >= 1),
     CONSTRAINT ck_attempt_state CHECK (state IN ('IN_PROGRESS', 'SUBMITTED')),
