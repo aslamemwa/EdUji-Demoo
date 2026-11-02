@@ -4,6 +4,7 @@ import { DatabaseModule } from './database/database.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { ExamAccessModule } from './modules/exam-access/exam-access.module';
 import { ExamsModule } from './modules/exams/exams.module';
+import { GradingModule } from './modules/grading/grading.module';
 import { HealthModule } from './modules/health/health.module';
 import { MasterDataModule } from './modules/master-data/master-data.module';
 import { OperationalSessionModule } from './modules/operational-session/operational-session.module';
@@ -26,6 +27,7 @@ import { StudentsModule } from './modules/students/students.module';
     ExamAccessModule,
     RemedialGrantsModule,
     StudentExamModule,
+    GradingModule,
   ],
 })
 export class AppModule {}

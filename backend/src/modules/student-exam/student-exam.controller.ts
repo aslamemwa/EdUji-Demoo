@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Get,
   Headers,
   HttpCode,
   HttpStatus,
@@ -76,5 +77,17 @@ export class StudentExamController {
     @Headers('idempotency-key') idempotencyKey: string,
   ) {
     return this.studentExamService.submitAttempt(attemptId, dto, idempotencyKey);
+  }
+
+  // ============================================================================
+  // 5. VISIBILITAS HASIL PENGERJAAN SISWA (GET /attempts/:id/result - D-54)
+  // ============================================================================
+  @Get('attempts/:id/result')
+  @UseGuards(StudentAuthGuard)
+  async getAttemptResult(
+    @Param('id') attemptId: string,
+    @CurrentStudent() student: StudentJwtPayload,
+  ) {
+    return this.studentExamService.getAttemptResult(attemptId, student);
   }
 }

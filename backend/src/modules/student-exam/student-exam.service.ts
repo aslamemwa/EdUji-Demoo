@@ -919,4 +919,106 @@ export class StudentExamService {
       media_assets: Array.from(mediaAssetsMap.values()),
     };
   }
+
+  // ============================================================================
+  // 5. VISIBILITAS HASIL PENGERJAAN SISWA (D-54)
+  // ============================================================================
+  async getAttemptResult(attemptId: string, student: StudentJwtPayload) {
+    const { rows: attempts } = await this.db.query(
+      `SELECT ea.id AS attempt_id, ea.exam_id, ea.student_id, ea.state,
+              ea.is_published, ea.published_at, ea.provisional_score, ea.final_score,
+              e.title AS exam_title
+       FROM exam_attempts ea
+       JOIN exams e ON e.id = ea.exam_id
+       WHERE ea.id = $1`,
+      [attemptId],
+    );
+
+    if (attempts.length === 0) {
+      throw new NotFoundException({
+        statusCode: 404,
+        message: 'ATTEMPT_NOT_FOUND',
+        error: 'Not Found',
+        reason: 'Sesi pengerjaan tidak ditemukan.',
+      });
+    }
+
+    const attempt = attempts[0];
+
+    if (attempt.student_id !== student.sub) {
+      throw new ForbiddenException({
+        statusCode: 403,
+        message: 'ATTEMPT_FORBIDDEN',
+        error: 'Forbidden',
+        reason: 'Bukan sesi pengerjaan milik siswa yang bersangkutan.',
+      });
+    }
+
+    // Kasus 1: Belum Dipublikasikan (is_published == false) -> Tampilkan Nilai Sementara
+    if (!attempt.is_published) {
+      const { rows: essayCounts } = await this.db.query(
+        `SELECT COUNT(*)::int AS count
+         FROM answers a
+         JOIN questions q ON q.id = a.question_id
+         WHERE a.exam_attempt_id = $1 AND q.question_type = 'ESSAY' AND a.review_state = 'NEEDS_REVIEW'`,
+        [attemptId],
+      );
+
+      const unreviewedCount = Number(essayCounts[0]?.count) || 0;
+
+      return {
+        success: true,
+        data: {
+          attempt_id: attempt.attempt_id,
+          exam_title: attempt.exam_title,
+          is_published: false,
+          provisional_score:
+            attempt.provisional_score !== null
+              ? Number(attempt.provisional_score)
+              : 0,
+          unreviewed_essay_count: unreviewedCount,
+          status_message: `Nilai Masih Sementara Otomatis. Terdapat ${unreviewedCount} butir soal esai yang menunggu pemeriksaan Guru (D-54).`,
+        },
+      };
+    }
+
+    // Kasus 2: Sudah Dipublikasikan (is_published == true) -> Tampilkan Nilai Akhir Resmi & Rincian
+    const { rows: answers } = await this.db.query(
+      `SELECT eq.question_id,
+              eq.display_order,
+              q.question_type,
+              q.content,
+              a.answer_value AS student_answer,
+              COALESCE(a.final_score, a.auto_score, 0) AS score,
+              a.teacher_notes
+       FROM exam_questions eq
+       JOIN questions q ON q.id = eq.question_id
+       LEFT JOIN answers a ON a.exam_attempt_id = $1 AND a.question_id = eq.question_id
+       WHERE eq.exam_id = $2
+       ORDER BY eq.display_order ASC`,
+      [attemptId, attempt.exam_id],
+    );
+
+    const formattedAnswers = answers.map((r) => ({
+      question_id: r.question_id,
+      display_order: r.display_order,
+      question_type: r.question_type,
+      content: r.content,
+      student_answer: r.student_answer ?? null,
+      score: Number(r.score),
+      teacher_notes: r.teacher_notes || null,
+    }));
+
+    return {
+      success: true,
+      data: {
+        attempt_id: attempt.attempt_id,
+        exam_title: attempt.exam_title,
+        is_published: true,
+        published_at: attempt.published_at,
+        final_score: Number(attempt.final_score),
+        answers: formattedAnswers,
+      },
+    };
+  }
 }
