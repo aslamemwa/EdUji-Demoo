@@ -9,6 +9,7 @@ import { MasterDataModule } from './modules/master-data/master-data.module';
 import { OperationalSessionModule } from './modules/operational-session/operational-session.module';
 import { QuestionsModule } from './modules/questions/questions.module';
 import { RemedialGrantsModule } from './modules/remedial-grants/remedial-grants.module';
+import { StudentExamModule } from './modules/student-exam/student-exam.module';
 import { StudentsModule } from './modules/students/students.module';
 
 @Module({
@@ -24,6 +25,7 @@ import { StudentsModule } from './modules/students/students.module';
     OperationalSessionModule,
     ExamAccessModule,
     RemedialGrantsModule,
+    StudentExamModule,
   ],
 })
 export class AppModule {}
