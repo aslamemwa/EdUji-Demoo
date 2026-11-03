@@ -147,9 +147,9 @@ Audit kepatuhan wewenang peran (Role-Based Access Control) membuktikan penegakan
 
 ### 5.1 Hak Cipta Akademik & Perakitan Soal Eksklusif Guru (D-50)
 - **Inspeksi & Penegakan Backend Controller:**
-  - `QuestionsController`: Mengizinkan kueri daftar/detail soal bagi staf (`@Roles('ADMIN', 'TEACHER')` di tingkat controller untuk kebutuhan inspeksi/audit), namun seluruh aksi mutasi akademik (`@Post()`, `@Patch(':id')`, `@Delete(':id')`) dikunci secara mutlak dengan decorator `@Roles('TEACHER')` pada method handler. Akun dengan peran `ADMIN` yang mencoba memanggil operasi pembuatan, pengubahan, atau penghapusan soal secara langsung melalui API ditolak dengan status **HTTP 403 Forbidden** (terverifikasi via E2E test).
-  - `ExamsController`: Mengizinkan pembacaan daftar wadah ujian bagi staf (`@Roles('ADMIN', 'TEACHER')` untuk dropdown selektor W11 Admin dan pemantauan D-71), namun seluruh aksi perakitan wadah ujian (`@Post()`, `@Patch(':id')`, `@Delete(':id')`, `@Post(':id/questions')`, `@Post(':id/questions/batch')`, `@Delete(':id/questions/:questionId')`, `@Patch(':id/questions/reorder')`) dikunci secara mutlak dengan decorator `@Roles('TEACHER')` pada method handler. Upaya Admin memanipulasi susunan ujian ditolak dengan status **HTTP 403 Forbidden** (terverifikasi via E2E test).
-  - `MediaController`: Pengunggahan ilustrasi fisik gambar soal (`POST /api/v1/media/upload`) dikunci secara mutlak dengan `@Roles('TEACHER')` pada tingkat controller.
+  - `QuestionsController`: Mengizinkan kueri daftar/detail soal bagi staf (`@Roles('ADMIN', 'TEACHER')` di tingkat controller untuk kebutuhan inspeksi/audit), namun seluruh aksi mutasi akademik (`@Post()`, `@Patch(':id')`, `@Delete(':id')`) dikunci secara mutlak dengan decorator `@Roles('TEACHER')` pada method handler. Akun dengan peran `ADMIN` yang mencoba membuat soal ditolak dengan status **HTTP 403 Forbidden** (terverifikasi via E2E HTTP test), serta pembaruan dan penghapusan diverifikasi tertolak via unit test controller guard.
+  - `ExamsController`: Mengizinkan pembacaan daftar wadah ujian bagi staf (`@Roles('ADMIN', 'TEACHER')` untuk dropdown selektor W11 Admin dan pemantauan D-71), namun seluruh aksi perakitan wadah ujian (`@Post()`, `@Patch(':id')`, `@Delete(':id')`, `@Post(':id/questions')`, `@Post(':id/questions/batch')`, `@Delete(':id/questions/:questionId')`, `@Patch(':id/questions/reorder')`) dikunci secara mutlak dengan decorator `@Roles('TEACHER')` pada method handler. Upaya Admin membuat wadah ujian ditolak dengan status **HTTP 403 Forbidden** (terverifikasi via E2E HTTP test), dan seluruh mutasi perakitan lainnya diverifikasi tertolak via unit test controller guard.
+  - `MediaController`: Pengunggahan ilustrasi fisik gambar soal (`POST /api/v1/media/upload`) dikunci secara mutlak dengan `@Roles('TEACHER')` pada tingkat controller (terverifikasi via unit test controller guard).
 - **Inspeksi Frontend Guru:** Hanya staf dengan akun Guru (`role: 'TEACHER'`) yang dapat mengakses editor soal (`/bank-soal/buat`) dan wizard perakitan ujian (`/wadah-ujian/buat`). Jika pengguna login sebagai `ADMIN`, `AdminForbiddenPanel` otomatis menghadang dan menyajikan tombol tautan menuju Portal Admin di port 3001.
 
 ### 5.2 Otoritas Penilaian Esai Mutlak Guru & Nol Penilaian Admin (D-50)
@@ -321,12 +321,24 @@ Sesuai prinsip ketegasan cakupan pengujian (*test scope segregation*), pengujian
 Melengkapi pengujian unit controller di atas, pengujian integrasi E2E menguji *full stack* jaringan NestJS dan koneksi PostgreSQL live:
 - **Perintah E2E Test:** `cmd /c "cd /d backend && npx jest --config ./test/jest-e2e.json test/questions-and-exams.e2e-spec.ts --runInBand"`
 - **Exit Code:** `0` (Sukses Penuh, 24/24 passed)
-- **Bukti Assertion Keamanan:**
+- **Bukti Assertion Keamanan E2E HTTP:**
   - `√ rejects Admin from creating questions with 403 Forbidden (D-50 exclusive teacher authority)`
   - `√ rejects Admin from creating exams with 403 Forbidden (D-50 exclusive teacher authority)`
   - `√ allows both Teacher and Admin to view/list questions and exams (D-40, D-71)`
   - `√ creates MULTIPLE_CHOICE, TRUE_FALSE, SHORT_ANSWER (D-64), ESSAY (TEACHER only)`
   - `√ creates exam container, links question snapshot, batches, and reorders (TEACHER only)`
+
+> [!NOTE]
+> **Batasan Cakupan Bukti Pengujian RBAC (E2E vs Controller Guard):**  
+> Perlu dibedakan secara tegas dua tingkatan bukti pengujian otorisasi pada backend:
+> 1. **Pengujian E2E HTTP Penuh (`questions-and-exams.e2e-spec.ts`):** Menguji penolakan HTTP 403 Forbidden terhadap peran `ADMIN` secara *end-to-end* melalui HTTP stack Express dan database PostgreSQL live pada operasi pembuatan soal (`POST /questions`) dan wadah ujian (`POST /exams`).
+> 2. **Pengujian Unit Controller & Guard (`*.controller.spec.ts`):** Menguji penolakan HTTP 403 Forbidden terhadap peran `ADMIN` pada level handler controller dan `RolesGuard` untuk seluruh operasi mutasi lanjutan:
+>    - Pembaruan dan penghapusan butir soal (`PATCH /questions/:id`, `DELETE /questions/:id`)
+>    - Pembaruan dan penghapusan wadah ujian (`PATCH /exams/:id`, `DELETE /exams/:id`)
+>    - Perakitan butir soal ujian (`POST /exams/:id/questions`, `POST /exams/:id/questions/batch`, `DELETE /exams/:id/questions/:questionId`, `PATCH /exams/:id/questions/reorder`)
+>    - Pengunggahan ilustrasi fisik gambar soal (`POST /media/upload`)
+>
+> Pemisahan ini menjaga efisiensi siklus test E2E tanpa mengurangi ketatnya verifikasi penolakan Admin pada setiap endpoint mutasi akademik.
 
 ---
 
@@ -372,8 +384,14 @@ Berdasarkan asas kejujuran teknik (*technical integrity*), auditor mencatat bata
 | **Browser E2E (Playwright)** | **Belum dijalankan.** | Dialokasikan secara resmi ke **Fase C** sebagai suite pengujian integrasi browser lintas portal (Admin, Guru, Siswa). |
 
 > [!IMPORTANT]
-> **Prinsip Kejujuran Bukti Pengujian:**  
+> **Prinsip Kejujuran Bukti Pengujian Frontend:**  
 > Dilarang mengklaim bahwa kelulusan `npm run build` dan `npm test` telah membuktikan seluruh alur aplikasi di browser berjalan tanpa bug. Interaksi runtime browser penuh baru terbukti sah setelah suite otomatisasi Browser E2E dijalankan pada Fase C sesuai peta jalan proyek yang telah disepakati.
+
+### 10.3 Temuan T-03: Batasan Cakupan Pembuktian RBAC Backend (E2E HTTP vs Controller Guard Unit Test)
+- **Deskripsi:** Berdasarkan audit ketat terhadap suite pengujian otorisasi backend, dibedakan secara tegas dua tingkatan bukti penolakan Admin (D-50):
+  - **Uji E2E HTTP (`test/questions-and-exams.e2e-spec.ts`):** Menguji penolakan HTTP 403 Forbidden secara *live* melalui Express server dan PostgreSQL database untuk *entry-point* utama mutasi akademik: pembuatan butir soal (`POST /questions`) dan wadah ujian (`POST /exams`).
+  - **Uji Unit Controller Guard (`src/modules/*/*.controller.spec.ts`):** Menguji penolakan HTTP 403 Forbidden pada tingkat handler controller dan evaluasi `RolesGuard` via `Reflector.getAllAndOverride` untuk seluruh mutasi lanjutan (`PATCH /questions/:id`, `DELETE /questions/:id`, `PATCH /exams/:id`, `DELETE /exams/:id`, `POST /exams/:id/questions`, `POST /exams/:id/questions/batch`, `DELETE /exams/:id/questions/:questionId`, `PATCH /exams/:id/questions/reorder`, dan `POST /media/upload`).
+- **Klarifikasi Batasan Bukti:** Laporan completion tidak mengklaim bahwa *seluruh* variasi mutasi diuji melalui HTTP E2E live database. Kedua jenis pengujian saling melengkapi: E2E membuktikan integrasi penuh stack HTTP untuk operasi pembuatan kunci, sedangkan unit test controller membuktikan penegakan guard secara menyeluruh pada setiap endpoint mutasi dengan siklus eksekusi cepat.
 
 ---
 
