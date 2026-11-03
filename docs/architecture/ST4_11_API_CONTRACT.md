@@ -5,7 +5,7 @@
 > **Tanggal Rilis:** 3 November 2026  
 > **Target Konsumen:** Frontend Web Portal Admin (`ST4-11`)  
 > **Basis Implementasi Backend:** Stage 4 Fase B (`ST4-04`, `ST4-05`, `ST4-07`, `ST4-10`)  
-> **Total Endpoint Terdaftar:** 33 Endpoint Fungsional Admin + 1 Health Probe System (Total 34 Endpoint)  
+> **Total Endpoint Terdaftar:** 34 Endpoint Fungsional Admin + 1 Health Probe System (Total 35 Endpoint)
 
 ---
 
@@ -15,14 +15,14 @@
 2. [Format Envelope & Penanganan Galat](#2-format-envelope--penanganan-galat)
 3. [Manajemen Sesi, JWT, dan Cookie Refresh](#3-manajemen-sesi-jwt-dan-cookie-refresh)
 4. [Zona Waktu, Formatting Tanggal, dan Lokalisasi](#4-zona-waktu-formatting-tanggal-dan-lokalisasi)
-5. [Spesifikasi Rinci 34 Endpoint Admin](#5-spesifikasi-rinci-34-endpoint-admin)
+5. [Spesifikasi Rinci 35 Endpoint Admin](#5-spesifikasi-rinci-35-endpoint-admin)
    - [5.1 Modul Autentikasi & Sesi Pengguna Staf (`/auth`)](#51-modul-autentikasi--sesi-pengguna-staf-auth)
    - [5.2 Modul Profil Sekolah / Lembaga (`/school-profile`)](#52-modul-profil-sekolah--lembaga-school-profile)
    - [5.3 Modul Manajemen Rombel Kelas (`/classes`)](#53-modul-manajemen-rombel-kelas-classes)
    - [5.4 Modul Manajemen Mata Pelajaran (`/subjects`)](#54-modul-manajemen-mata-pelajaran-subjects)
    - [5.5 Modul Manajemen Pengguna Staf Guru & Admin (`/admin/users`)](#55-modul-manajemen-pengguna-staf-guru--admin-adminusers)
    - [5.6 Modul Manajemen Roster Siswa (`/admin/students`)](#56-modul-manajemen-roster-siswa-adminstudents)
-   - [5.7 Modul Pengaturan Sesi Operasional Sekolah (`/operational-session`)](#57-modul-pengaturan-sesi-operasional-sekolah-operational-session)
+   - [5.7 Modul Pengaturan Sesi Operasional & Scheduler (`/operational-session`, `/scheduler`)](#57-modul-pengaturan-sesi-operasional--scheduler-operational-session-scheduler)
    - [5.8 Modul Log Audit & Keamanan Sistem (`/audit-logs`, `/security-events`)](#58-modul-log-audit--keamanan-sistem-audit-logs-security-events)
    - [5.9 Endpoint Probe Kesehatan Sistem (`/health`)](#59-endpoint-probe-kesehatan-sistem-health)
    - [5.10 Modul Kontrol Akses Ujian Per Kelas (`/exam-access`, `/exams`)](#510-modul-kontrol-akses-ujian-per-kelas-exam-access-exams)
@@ -884,7 +884,7 @@ Request 3 (GET /admin/users) -----> [401 Expired] ---+
 
 ---
 
-### 5.7 Modul Pengaturan Sesi Operasional Sekolah (`/operational-session`)
+### 5.7 Modul Pengaturan Sesi Operasional & Scheduler (`/operational-session`, `/scheduler`)
 
 #### 24. `GET /api/v1/operational-session`
 - **Tujuan:** Mengambil status sesi operasional harian dan batas jam penguncian ujian.
@@ -925,6 +925,28 @@ Request 3 (GET /admin/users) -----> [401 Expired] ---+
       "updated_by": "admin-uuid"
     },
     "message": "Sesi operasional sekolah berhasil diperbarui."
+  }
+  ```
+
+#### 35. `POST /api/v1/scheduler/run-evaluations`
+- **Tujuan:** Admin memicu eksekusi manual evaluasi jadwal operasional ujian (buka/tutup otomatis per rombel kelas) secara instan tanpa menunggu giliran siklus cron worker latar belakang.
+- **Otorisasi:** `@UseGuards(JwtAuthGuard, RolesGuard)` dengan `@Roles('ADMIN')` (Guru ditolak 403 Forbidden).
+- **Header Wajib:** `Authorization: Bearer <access_token>`, `Content-Type: application/json`.
+- **Request Body:** `{}` (Kosong).
+- **Kode Status HTTP:**
+  - `200 OK` — Evaluasi terjadwal berhasil dieksekusi.
+  - `401 Unauthorized` — Token tidak ada atau kedaluwarsa.
+  - `403 Forbidden` — Peran bukan ADMIN.
+- **Respons Sukses (HTTP 200 OK):**
+  ```json
+  {
+    "success": true,
+    "message": "Evaluasi terjadwal berhasil dieksekusi.",
+    "data": {
+      "actions_evaluated": 2,
+      "opened_accesses": 1,
+      "closed_accesses": 1
+    }
   }
   ```
 
