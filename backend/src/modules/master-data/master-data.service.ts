@@ -397,6 +397,14 @@ export class MasterDataService {
   }
 
   async createUser(dto: CreateUserDto) {
+    if ((dto.role as string) === 'ADMIN') {
+      throw new BadRequestException({
+        statusCode: 400,
+        message: 'Pembuatan pengguna dengan peran ADMIN dilarang (D-67). Sekolah hanya memiliki satu Administrator.',
+        error: 'Bad Request',
+      });
+    }
+
     const trimmedUsername = dto.username.trim();
     const trimmedEmail = dto.email.trim().toLowerCase();
 
@@ -449,6 +457,13 @@ export class MasterDataService {
     }
 
     if (dto.role !== undefined) {
+      if ((dto.role as string) === 'ADMIN') {
+        throw new BadRequestException({
+          statusCode: 400,
+          message: 'Pengubahan peran menjadi ADMIN dilarang (D-67).',
+          error: 'Bad Request',
+        });
+      }
       fields.push(`role = $${idx++}`);
       values.push(dto.role);
     }

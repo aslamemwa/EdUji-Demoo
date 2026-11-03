@@ -7,8 +7,8 @@ export class UpdateUserDto {
   full_name?: string;
 
   @IsOptional()
-  @IsIn(['ADMIN', 'TEACHER'])
-  role?: 'ADMIN' | 'TEACHER';
+  @IsIn(['TEACHER'], { message: 'Peran staf hanya dapat disetel ke TEACHER (D-67).' })
+  role?: 'TEACHER';
 
   @IsOptional()
   @IsBoolean()

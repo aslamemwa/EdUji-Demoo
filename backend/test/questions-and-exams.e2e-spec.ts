@@ -111,6 +111,16 @@ describe('Questions & Exams Module (e2e)', () => {
         .get('/api/v1/questions')
         .set('Authorization', `Bearer ${adminToken}`)
         .expect(200);
+
+      await request(app.getHttpServer())
+        .get('/api/v1/exams')
+        .set('Authorization', `Bearer ${teacherToken}`)
+        .expect(200);
+
+      await request(app.getHttpServer())
+        .get('/api/v1/exams')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .expect(200);
     });
   });
 
@@ -447,6 +457,40 @@ describe('Questions & Exams Module (e2e)', () => {
         [examId, question1Id],
       );
       expect(check.rows.length).toBe(0);
+    });
+
+    it('allows Admin to list active exams and filter by subject/archived status for W11 exam selector dropdown (GET /api/v1/exams)', async () => {
+      // 1. List all exams with Admin token
+      const res = await request(app.getHttpServer())
+        .get('/api/v1/exams')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .expect(200);
+
+      expect(res.body.success).toBe(true);
+      expect(Array.isArray(res.body.data)).toBe(true);
+      const found = res.body.data.find((e: any) => e.id === examId);
+      expect(found).toBeDefined();
+      expect(found.title).toBe('E2E Penilaian Harian PAI Semester 1');
+      expect(found.subject_id).toBe(subjectPaiId);
+      expect(found.is_archived).toBe(false);
+
+      // 2. Filter by subject_id with Admin token
+      const resSubject = await request(app.getHttpServer())
+        .get(`/api/v1/exams?subject_id=${subjectPaiId}`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .expect(200);
+
+      expect(resSubject.body.success).toBe(true);
+      expect(resSubject.body.data.every((e: any) => e.subject_id === subjectPaiId)).toBe(true);
+
+      // 3. Filter by is_archived=false with Admin token
+      const resActive = await request(app.getHttpServer())
+        .get('/api/v1/exams?is_archived=false')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .expect(200);
+
+      expect(resActive.body.success).toBe(true);
+      expect(resActive.body.data.some((e: any) => e.id === examId)).toBe(true);
     });
   });
 

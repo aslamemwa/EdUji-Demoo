@@ -11,6 +11,7 @@ describe('Master Data & Conditional Student Rostering Module (e2e)', () => {
   let adminToken: string;
   let teacherToken: string;
   let class3AId: string;
+  let class3BId: string;
   let subjectMathId: string;
   let adminUserId: string;
 
@@ -42,6 +43,12 @@ describe('Master Data & Conditional Student Rostering Module (e2e)', () => {
       `SELECT id FROM class_groups WHERE name = '3A' LIMIT 1`,
     );
     class3AId = classRes.rows[0].id;
+
+    // Fetch seeded class 3B ID
+    const class3BRes = await db.query(
+      `SELECT id FROM class_groups WHERE name = '3B' LIMIT 1`,
+    );
+    class3BId = class3BRes.rows[0].id;
 
     // Fetch seeded subject ID
     const subjectRes = await db.query(
@@ -341,6 +348,34 @@ describe('Master Data & Conditional Student Rostering Module (e2e)', () => {
       expect(loginCheck.body.success).toBe(true);
     });
 
+    it('rejects creating user with role ADMIN by returning 400 Bad Request (D-67 Single Admin Policy)', async () => {
+      const res = await request(app.getHttpServer())
+        .post('/api/v1/admin/users')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          username: 'admin_baru_ilegal',
+          email: 'admin_ilegal@eduji.local',
+          full_name: 'Admin Ilegal E2E',
+          role: 'ADMIN',
+          password: 'PasswordBaru2026!',
+        })
+        .expect(400);
+
+      expect(res.body.statusCode).toBe(400);
+    });
+
+    it('rejects updating user role to ADMIN by returning 400 Bad Request (D-67 Single Admin Policy)', async () => {
+      const res = await request(app.getHttpServer())
+        .patch(`/api/v1/admin/users/${newUserId}`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          role: 'ADMIN',
+        })
+        .expect(400);
+
+      expect(res.body.statusCode).toBe(400);
+    });
+
     it('increments token_version when deactivating user (D-52 Instant Revocation)', async () => {
       const before = await db.query(
         `SELECT token_version FROM users WHERE id = $1`,
@@ -364,6 +399,40 @@ describe('Master Data & Conditional Student Rostering Module (e2e)', () => {
       );
       expect(after.rows[0].is_active).toBe(false);
       expect(after.rows[0].token_version).toBe(initialVersion + 1);
+    });
+
+    it('Admin retrieves staff users list with 200 OK and sensitive password_hash omitted', async () => {
+      const res = await request(app.getHttpServer())
+        .get('/api/v1/admin/users')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .expect(200);
+
+      expect(res.body.success).toBe(true);
+      expect(Array.isArray(res.body.data)).toBe(true);
+      expect(res.body.data.length).toBeGreaterThanOrEqual(2);
+
+      // Verify every user object has id, username, role, and strictly omits password_hash
+      for (const u of res.body.data) {
+        expect(u.id).toBeDefined();
+        expect(u.username).toBeDefined();
+        expect(u.role).toBeDefined();
+        expect(u.password_hash).toBeUndefined();
+        expect(u.password).toBeUndefined();
+      }
+
+      // Verify created user is included
+      const found = res.body.data.find((u: any) => u.id === newUserId);
+      expect(found).toBeDefined();
+      expect(found.username).toBe('guru_baru_e2e');
+      expect(found.role).toBe('TEACHER');
+      expect(found.is_active).toBe(false);
+    });
+
+    it('rejects Teacher attempting to retrieve staff users list with 403 Forbidden', async () => {
+      await request(app.getHttpServer())
+        .get('/api/v1/admin/users')
+        .set('Authorization', `Bearer ${teacherToken}`)
+        .expect(403);
     });
   });
 
@@ -434,6 +503,79 @@ describe('Master Data & Conditional Student Rostering Module (e2e)', () => {
       expect(res.body.success).toBe(true);
       expect(res.body.data.length).toBeGreaterThan(0);
       expect(res.body.data[0].student_id).toBe('STD-E2E-AUTO-01');
+    });
+
+    it('rejects Teacher attempting to update student data with 403 Forbidden', async () => {
+      await request(app.getHttpServer())
+        .patch(`/api/v1/admin/students/${singleStudentId}`)
+        .set('Authorization', `Bearer ${teacherToken}`)
+        .send({ full_name: 'Hacked Student Name' })
+        .expect(403);
+    });
+
+    it('returns 404 Not Found when updating non-existent student ID', async () => {
+      const res = await request(app.getHttpServer())
+        .patch('/api/v1/admin/students/00000000-0000-0000-0000-000000000000')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ full_name: 'Non Existent' })
+        .expect(404);
+
+      expect(res.body.statusCode).toBe(404);
+      expect(res.body.message).toBe('Siswa tidak ditemukan.');
+    });
+
+    it('returns 404 Not Found when moving student to non-existent class group', async () => {
+      const res = await request(app.getHttpServer())
+        .patch(`/api/v1/admin/students/${singleStudentId}`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ class_group_id: '00000000-0000-0000-0000-000000000000' })
+        .expect(404);
+
+      expect(res.body.statusCode).toBe(404);
+      expect(res.body.message).toBe('Kelas baru tidak ditemukan.');
+    });
+
+    it('Admin successfully updates student full_name and re-calculates normalized_name (D-58)', async () => {
+      const res = await request(app.getHttpServer())
+        .patch(`/api/v1/admin/students/${singleStudentId}`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          full_name: '   Muhammad    Husain   Ali   Pratama   ',
+        })
+        .expect(200);
+
+      expect(res.body.success).toBe(true);
+      expect(res.body.data.id).toBe(singleStudentId);
+      expect(res.body.data.full_name).toBe('Muhammad    Husain   Ali   Pratama');
+      expect(res.body.data.normalized_name).toBe('muhammad husain ali pratama');
+
+      // Verify in DB
+      const dbCheck = await db.query(
+        `SELECT full_name, normalized_name FROM students WHERE id = $1`,
+        [singleStudentId],
+      );
+      expect(dbCheck.rows[0].full_name).toBe('Muhammad    Husain   Ali   Pratama');
+      expect(dbCheck.rows[0].normalized_name).toBe('muhammad husain ali pratama');
+    });
+
+    it('Admin successfully moves student to another class group (3A to 3B)', async () => {
+      const res = await request(app.getHttpServer())
+        .patch(`/api/v1/admin/students/${singleStudentId}`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          class_group_id: class3BId,
+        })
+        .expect(200);
+
+      expect(res.body.success).toBe(true);
+      expect(res.body.data.class_group_id).toBe(class3BId);
+
+      // Verify in DB
+      const dbCheck = await db.query(
+        `SELECT class_group_id FROM students WHERE id = $1`,
+        [singleStudentId],
+      );
+      expect(dbCheck.rows[0].class_group_id).toBe(class3BId);
     });
 
     // Cleanup single student
@@ -554,6 +696,66 @@ describe('Master Data & Conditional Student Rostering Module (e2e)', () => {
       await db.query(`DELETE FROM exam_class_accesses WHERE exam_id = $1`, [examId]);
       await db.query(`DELETE FROM exams WHERE id = $1`, [examId]);
       await db.query(`DELETE FROM students WHERE id = $1`, [studentId]);
+    });
+
+    it('updating student details preserves existing exam attempt history and relational integrity (D-62)', async () => {
+      // 0. Clean any residual record from prior aborted run
+      await db.query(`DELETE FROM exam_attempts WHERE student_id IN (SELECT id FROM students WHERE student_id = 'STD-WITH-HIST-UPDATE')`);
+      await db.query(`DELETE FROM students WHERE student_id = 'STD-WITH-HIST-UPDATE'`);
+
+      // 1. Create a student with attempt
+      const sRes = await request(app.getHttpServer())
+        .post('/api/v1/admin/students')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          student_id: 'STD-WITH-HIST-UPDATE',
+          class_group_id: class3AId,
+          full_name: 'Student Before Update',
+        })
+        .expect(201);
+      const testStudentId = sRes.body.data.id;
+
+      // 2. Insert exam, class access & attempt for this student
+      const exRes = await db.query(
+        `INSERT INTO exams (title, subject_id, created_by) VALUES ('Ujian Integrity Preserved', $1, $2) RETURNING id`,
+        [subjectMathId, adminUserId],
+      );
+      const exId = exRes.rows[0].id;
+      await db.query(
+        `INSERT INTO exam_class_accesses (exam_id, class_group_id, access_status) VALUES ($1, $2, 'OPEN')`,
+        [exId, class3AId],
+      );
+      await db.query(
+        `INSERT INTO exam_attempts (exam_id, student_id, class_group_id, attempt_number) VALUES ($1, $2, $3, 1) RETURNING id`,
+        [exId, testStudentId, class3AId],
+      );
+
+      // 3. Admin updates student name (preserving historical attempts)
+      const updateRes = await request(app.getHttpServer())
+        .patch(`/api/v1/admin/students/${testStudentId}`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          full_name: 'Student Name Updated',
+        })
+        .expect(200);
+
+      expect(updateRes.body.success).toBe(true);
+      expect(updateRes.body.data.normalized_name).toBe('student name updated');
+      expect(updateRes.body.data.class_group_id).toBe(class3AId);
+
+      // 4. Verify historical exam_attempts record is completely preserved and linked
+      const attCheck = await db.query(
+        `SELECT id, student_id, class_group_id, attempt_number FROM exam_attempts WHERE student_id = $1`,
+        [testStudentId],
+      );
+      expect(attCheck.rows.length).toBe(1);
+      expect(attCheck.rows[0].student_id).toBe(testStudentId);
+
+      // 5. Cleanup
+      await db.query(`DELETE FROM exam_attempts WHERE student_id = $1`, [testStudentId]);
+      await db.query(`DELETE FROM exam_class_accesses WHERE exam_id = $1`, [exId]);
+      await db.query(`DELETE FROM exams WHERE id = $1`, [exId]);
+      await db.query(`DELETE FROM students WHERE id = $1`, [testStudentId]);
     });
   });
 });

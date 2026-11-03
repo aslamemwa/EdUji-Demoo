@@ -17,8 +17,8 @@ export class CreateUserDto {
   full_name: string;
 
   @IsNotEmpty()
-  @IsIn(['ADMIN', 'TEACHER'])
-  role: 'ADMIN' | 'TEACHER';
+  @IsIn(['TEACHER'], { message: 'Pendaftaran staf hanya diizinkan untuk peran TEACHER (D-67).' })
+  role: 'TEACHER';
 
   @IsNotEmpty()
   @IsString()

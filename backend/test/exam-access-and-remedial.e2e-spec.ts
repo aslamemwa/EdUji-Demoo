@@ -209,6 +209,90 @@ describe('Exam Access & Remedial Grants Module (e2e)', () => {
       expect(res.body.data.is_manual_override).toBe(false);
       expect(res.body.data.manual_override_status).toBeNull();
     });
+
+    it('allows Admin and Teacher to fetch exam class access list with query filters (GET /api/v1/exam-access)', async () => {
+      // Unauthenticated request rejected
+      await request(app.getHttpServer())
+        .get('/api/v1/exam-access')
+        .expect(401);
+
+      // Admin queries access list filtered by exam_id
+      const resAdmin = await request(app.getHttpServer())
+        .get(`/api/v1/exam-access?exam_id=${testExamId}`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .expect(200);
+
+      expect(resAdmin.body.success).toBe(true);
+      expect(Array.isArray(resAdmin.body.data)).toBe(true);
+      expect(resAdmin.body.data.length).toBeGreaterThanOrEqual(1);
+      const found = resAdmin.body.data.find((item: any) => item.id === accessId);
+      expect(found).toBeDefined();
+      expect(found.class_name).toBe('3A');
+      expect(found.exam_title).toBe('E2E Ujian Akses & Remedial PAI');
+      expect(found.access_status).toBe('OPEN');
+
+      // Teacher also has read access to class accesses
+      const resTeacher = await request(app.getHttpServer())
+        .get(`/api/v1/exam-access?class_group_id=${class3AId}`)
+        .set('Authorization', `Bearer ${teacherToken}`)
+        .expect(200);
+
+      expect(resTeacher.body.success).toBe(true);
+      expect(Array.isArray(resTeacher.body.data)).toBe(true);
+    });
+
+    it('allows Admin and Teacher to fetch exam class access detail by id (GET /api/v1/exam-access/:id)', async () => {
+      // Unauthenticated request rejected
+      await request(app.getHttpServer())
+        .get(`/api/v1/exam-access/${accessId}`)
+        .expect(401);
+
+      // Admin queries single access detail
+      const res = await request(app.getHttpServer())
+        .get(`/api/v1/exam-access/${accessId}`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .expect(200);
+
+      expect(res.body.success).toBe(true);
+      expect(res.body.data.id).toBe(accessId);
+      expect(res.body.data.exam_id).toBe(testExamId);
+      expect(res.body.data.class_name).toBe('3A');
+      expect(res.body.data.access_status).toBe('OPEN');
+      expect(res.body.data.class_group_id).toBe(class3AId);
+
+      // Teacher also can read detail
+      const resTeacher = await request(app.getHttpServer())
+        .get(`/api/v1/exam-access/${accessId}`)
+        .set('Authorization', `Bearer ${teacherToken}`)
+        .expect(200);
+
+      expect(resTeacher.body.success).toBe(true);
+      expect(resTeacher.body.data.id).toBe(accessId);
+
+      // 404 Not Found for non-existent UUID
+      await request(app.getHttpServer())
+        .get('/api/v1/exam-access/00000000-0000-0000-0000-000000000000')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .expect(404);
+
+      // 400 Bad Request for invalid UUID format
+      await request(app.getHttpServer())
+        .get('/api/v1/exam-access/not-a-valid-uuid')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .expect(400);
+    });
+
+    it('allows Admin to list active exams for W11 exam selector dropdown (GET /api/v1/exams)', async () => {
+      const res = await request(app.getHttpServer())
+        .get('/api/v1/exams')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .expect(200);
+
+      expect(res.body.success).toBe(true);
+      expect(Array.isArray(res.body.data)).toBe(true);
+      const found = res.body.data.find((e: any) => e.id === testExamId);
+      expect(found).toBeDefined();
+    });
   });
 
   // ============================================================================
