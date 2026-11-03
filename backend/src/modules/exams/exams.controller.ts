@@ -53,6 +53,7 @@ export class ExamsController {
   }
 
   @Post()
+  @Roles('TEACHER')
   async create(
     @Body() dto: CreateExamDto,
     @CurrentUser() user: AuthenticatedUser,
@@ -66,6 +67,7 @@ export class ExamsController {
   }
 
   @Patch(':id')
+  @Roles('TEACHER')
   async update(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdateExamDto,
@@ -79,11 +81,13 @@ export class ExamsController {
   }
 
   @Delete(':id')
+  @Roles('TEACHER')
   async delete(@Param('id', ParseUUIDPipe) id: string) {
     return this.examsService.deleteExam(id);
   }
 
   @Post(':id/questions')
+  @Roles('TEACHER')
   async addQuestion(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: AddExamQuestionDto,
@@ -97,6 +101,7 @@ export class ExamsController {
   }
 
   @Post(':id/questions/batch')
+  @Roles('TEACHER')
   async batchAddQuestions(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: BatchAddExamQuestionsDto,
@@ -111,6 +116,7 @@ export class ExamsController {
   }
 
   @Delete(':id/questions/:questionId')
+  @Roles('TEACHER')
   async removeQuestion(
     @Param('id', ParseUUIDPipe) id: string,
     @Param('questionId', ParseUUIDPipe) questionId: string,
@@ -119,6 +125,7 @@ export class ExamsController {
   }
 
   @Patch(':id/questions/reorder')
+  @Roles('TEACHER')
   async reorderQuestions(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: ReorderExamQuestionsDto,

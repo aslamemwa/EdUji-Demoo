@@ -28,7 +28,7 @@ const MAX_FILE_SIZE = 2 * 1024 * 1024; // 2 MB
 
 @Controller('media')
 @UseGuards(JwtAuthGuard, RolesGuard)
-@Roles('ADMIN', 'TEACHER')
+@Roles('TEACHER')
 export class MediaController {
   @Post('upload')
   @HttpCode(HttpStatus.OK)

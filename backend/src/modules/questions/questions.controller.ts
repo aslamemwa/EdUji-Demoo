@@ -54,6 +54,7 @@ export class QuestionsController {
   }
 
   @Post()
+  @Roles('TEACHER')
   async create(
     @Body() dto: CreateQuestionDto,
     @CurrentUser() user: AuthenticatedUser,
@@ -67,6 +68,7 @@ export class QuestionsController {
   }
 
   @Patch(':id')
+  @Roles('TEACHER')
   async update(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdateQuestionDto,
@@ -80,6 +82,7 @@ export class QuestionsController {
   }
 
   @Delete(':id')
+  @Roles('TEACHER')
   async delete(@Param('id', ParseUUIDPipe) id: string) {
     return this.questionsService.deleteQuestion(id);
   }

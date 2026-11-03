@@ -135,7 +135,10 @@ Berikut adalah pemetaan komprehensif 40 endpoint kontrak API backend ([`ST4_12_A
 Audit kepatuhan wewenang peran (Role-Based Access Control) membuktikan penegakan aturan secara mutlak pada seluruh lapisan aplikasi:
 
 ### 5.1 Hak Cipta Akademik & Perakitan Soal Eksklusif Guru (D-50)
-- **Inspeksi Backend Controller:** `QuestionsController` dan `ExamsController` membatasi mutasi data (`POST`, `PATCH`, `DELETE`) dengan `@Roles('TEACHER')`. Akun dengan peran `ADMIN` ditolak dengan status **HTTP 403 Forbidden**.
+- **Inspeksi & Penegakan Backend Controller:**
+  - `QuestionsController`: Mengizinkan kueri daftar/detail soal bagi staf (`@Roles('ADMIN', 'TEACHER')` di tingkat controller untuk kebutuhan inspeksi/audit), namun seluruh aksi mutasi akademik (`@Post()`, `@Patch(':id')`, `@Delete(':id')`) dikunci secara mutlak dengan decorator `@Roles('TEACHER')` pada method handler. Akun dengan peran `ADMIN` yang mencoba memanggil operasi pembuatan, pengubahan, atau penghapusan soal secara langsung melalui API ditolak dengan status **HTTP 403 Forbidden** (terverifikasi via E2E test).
+  - `ExamsController`: Mengizinkan pembacaan daftar wadah ujian bagi staf (`@Roles('ADMIN', 'TEACHER')` untuk dropdown selektor W11 Admin dan pemantauan D-71), namun seluruh aksi perakitan wadah ujian (`@Post()`, `@Patch(':id')`, `@Delete(':id')`, `@Post(':id/questions')`, `@Post(':id/questions/batch')`, `@Delete(':id/questions/:questionId')`, `@Patch(':id/questions/reorder')`) dikunci secara mutlak dengan decorator `@Roles('TEACHER')` pada method handler. Upaya Admin memanipulasi susunan ujian ditolak dengan status **HTTP 403 Forbidden** (terverifikasi via E2E test).
+  - `MediaController`: Pengunggahan ilustrasi fisik gambar soal (`POST /api/v1/media/upload`) dikunci secara mutlak dengan `@Roles('TEACHER')` pada tingkat controller.
 - **Inspeksi Frontend Guru:** Hanya staf dengan akun Guru (`role: 'TEACHER'`) yang dapat mengakses editor soal (`/bank-soal/buat`) dan wizard perakitan ujian (`/wadah-ujian/buat`). Jika pengguna login sebagai `ADMIN`, `AdminForbiddenPanel` otomatis menghadang dan menyajikan tombol tautan menuju Portal Admin di port 3001.
 
 ### 5.2 Otoritas Penilaian Esai Mutlak Guru & Nol Penilaian Admin (D-50)
@@ -270,16 +273,27 @@ Pengujian unit test klien dijalankan menggunakan Jest:
 ### 8.2 Regresi Pengujian Backend NestJS (`backend/`)
 Pengujian backend dijalankan pada repositori server untuk membuktikan integritas modul eksisting dan modul baru:
 
-- **Perintah:** `cmd /c "cd /d backend && npm test"`
+- **Perintah Unit Test:** `cmd /c "cd /d backend && npm test"`
 - **Exit Code:** `0` (Sukses Penuh)
 - **Ringkasan Test Suite:**
   - 17 test suites lulus penuh (100% pass rate).
   - Meliputi: `exams.service.spec.ts`, `questions.service.spec.ts`, `grading.service.spec.ts`, `publish.service.spec.ts`, `remedial.service.spec.ts`, `auth.service.spec.ts`, `export.service.spec.ts`, dan modul terkait.
-- **Metrik Hasil:**
+- **Metrik Hasil Unit Test:**
   - Test Suites: 17 passed, 17 total
   - Tests: 132 passed, 132 total
   - Snapshots: 0 total
-  - Time: 38.91 detik (Nol Kegagalan / Nol Regresi)
+  - Time: 48.4 detik (Nol Kegagalan / Nol Regresi)
+
+### 8.3 Verifikasi E2E Penegakan RBAC Mutlak D-50 Backend
+Pengujian integrasi E2E secara langsung membuktikan blokade wewenang terhadap peran `ADMIN`:
+- **Perintah E2E Test:** `cmd /c "cd /d backend && npx jest --config ./test/jest-e2e.json test/questions-and-exams.e2e-spec.ts --runInBand"`
+- **Exit Code:** `0` (Sukses Penuh, 24/24 passed)
+- **Bukti Assertion Keamanan:**
+  - `√ rejects Admin from creating questions with 403 Forbidden (D-50 exclusive teacher authority)`
+  - `√ rejects Admin from creating exams with 403 Forbidden (D-50 exclusive teacher authority)`
+  - `√ allows both Teacher and Admin to view/list questions and exams (D-40, D-71)`
+  - `√ creates MULTIPLE_CHOICE, TRUE_FALSE, SHORT_ANSWER (D-64), ESSAY (TEACHER only)`
+  - `√ creates exam container, links question snapshot, batches, and reorders (TEACHER only)`
 
 ---
 

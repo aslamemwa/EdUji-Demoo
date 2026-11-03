@@ -101,7 +101,7 @@ describe('Questions & Exams Module (e2e)', () => {
         .expect(401);
     });
 
-    it('allows both Teacher and Admin to manage questions and exams (D-40)', async () => {
+    it('allows both Teacher and Admin to view/list questions and exams (D-40, D-71)', async () => {
       await request(app.getHttpServer())
         .get('/api/v1/questions')
         .set('Authorization', `Bearer ${teacherToken}`)
@@ -121,6 +121,29 @@ describe('Questions & Exams Module (e2e)', () => {
         .get('/api/v1/exams')
         .set('Authorization', `Bearer ${adminToken}`)
         .expect(200);
+    });
+
+    it('rejects Admin from creating questions with 403 Forbidden (D-50 exclusive teacher authority)', async () => {
+      await request(app.getHttpServer())
+        .post('/api/v1/questions')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          subject_id: subjectPaiId,
+          question_type: 'ESSAY',
+          content: 'E2E Admin unauthorized question creation',
+        })
+        .expect(403);
+    });
+
+    it('rejects Admin from creating exams with 403 Forbidden (D-50 exclusive teacher authority)', async () => {
+      await request(app.getHttpServer())
+        .post('/api/v1/exams')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          title: 'E2E Admin unauthorized exam creation',
+          subject_id: subjectPaiId,
+        })
+        .expect(403);
     });
   });
 
