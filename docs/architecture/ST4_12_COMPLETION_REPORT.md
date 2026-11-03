@@ -33,7 +33,7 @@ Pelaksanaan audit **Fase 3 (Verifikasi & Audit Komprehensif)** telah diselesaika
    - **Backend Typecheck (`npx tsc --noEmit`):** Exit code `0` (0 galat tipe).
    - **Production Build Next.js (`npm run build`):** Exit code `0` (berhasil penuh), 12/12 halaman statis/dinamis berhasil di-*prerender*.
    - **Frontend Unit Test (`npm test`):** Exit code `0`, 2/2 test suite (25/25 assertions) lulus 100%.
-   - **Backend Unit Test (`npm test`):** Exit code `0`, 17/17 test suite (132/132 assertions) lulus 100% tanpa regresi.
+   - **Backend Unit Test (`npm test`):** Exit code `0`, 20/20 test suite (164/164 assertions) lulus 100%, mencakup 17 suite logika service (132 assertions) dan 3 suite pengujian otorisasi controller RolesGuard (32 assertions) menegakkan D-50.
 5. **Kesiapan Melangkah ke ST4-13:** Seluruh 8 Kriteria Penerimaan Teknis (`AC-ST4-12-01` s.d. `AC-ST4-12-08`) telah terpenuhi secara sempurna. Tiket dinyatakan siap diserahkan kepada Pemilik Proyek untuk evaluasi dan persetujuan penutupan resmi.
 
 ---
@@ -270,22 +270,44 @@ Pengujian unit test klien dijalankan menggunakan Jest:
   - Snapshots: 0 total
   - Time: ~14 detik
 
-### 8.2 Regresi Pengujian Backend NestJS (`backend/`)
-Pengujian backend dijalankan pada repositori server untuk membuktikan integritas modul eksisting dan modul baru:
+### 8.2 Pengujian Unit Backend NestJS: Pemisahan Service vs Controller RBAC (`backend/`)
+Sesuai prinsip ketegasan cakupan pengujian (*test scope segregation*), pengujian unit backend membedakan secara eksplisit antara pengujian logika bisnis pada layer *service* dan pengujian otorisasi HTTP guard pada layer *controller*:
 
 - **Perintah Unit Test:** `cmd /c "cd /d backend && npm test"`
 - **Exit Code:** `0` (Sukses Penuh)
-- **Ringkasan Test Suite:**
-  - 17 test suites lulus penuh (100% pass rate).
-  - Meliputi: `exams.service.spec.ts`, `questions.service.spec.ts`, `grading.service.spec.ts`, `publish.service.spec.ts`, `remedial.service.spec.ts`, `auth.service.spec.ts`, `export.service.spec.ts`, dan modul terkait.
-- **Metrik Hasil Unit Test:**
-  - Test Suites: 17 passed, 17 total
-  - Tests: 132 passed, 132 total
-  - Snapshots: 0 total
-  - Time: 48.4 detik (Nol Kegagalan / Nol Regresi)
+- **Ringkasan Test Suite Terbagi 2 Kategori (Total: 20 Test Suites, 164 Tests Passed):**
+  1. **Pengujian Unit Service Logic (17 Test Suites, 132 Tests Passed):**
+     - Menguji logika bisnis terisolasi dengan mock database/repository.
+     - Meliputi: `exams.service.spec.ts`, `questions.service.spec.ts`, `grading.service.spec.ts`, `publish.service.spec.ts`, `remedial-grants.service.spec.ts`, `auth.service.spec.ts`, `export.service.spec.ts`, `student-exam.service.spec.ts`, `master-data.service.spec.ts`, `scheduler.service.spec.ts`, dsb.
+     - *Catatan Metodologi:* Pengujian service membuktikan kalkulasi nilai dan validasi data, namun tidak mengevaluasi decorator HTTP `@Roles()` atau `RolesGuard`.
+  2. **Pengujian Unit Controller Authorization & Action Handlers (3 Test Suites, 32 Tests Passed):**
+     - Menguji langsung controller handler dan mengevaluasi `RolesGuard` via `Reflector.getAllAndOverride` dengan konteks eksekusi peran `ADMIN` vs `TEACHER`:
+     - **`questions.controller.spec.ts` (11 tests passed):**
+       - `√ menolak akun ADMIN dengan ForbiddenException (403) pada method create (POST /questions)`
+       - `√ menolak akun ADMIN dengan ForbiddenException (403) pada method update (PATCH /questions/:id)`
+       - `√ menolak akun ADMIN dengan ForbiddenException (403) pada method delete (DELETE /questions/:id)`
+       - `√ mengizinkan akun TEACHER pada method create, update, dan delete (D-50)`
+       - `√ mengizinkan akun ADMIN dan TEACHER membaca daftar/detail butir soal (GET /questions) untuk audit`
+       - `√ menguji delegasi handler create, update, delete, getAll ke service`
+     - **`exams.controller.spec.ts` (16 tests passed):**
+       - `√ menolak akun ADMIN dengan ForbiddenException (403) pada pembuatan ujian (POST /exams)`
+       - `√ menolak akun ADMIN dengan ForbiddenException (403) pada update ujian (PATCH /exams/:id)`
+       - `√ menolak akun ADMIN dengan ForbiddenException (403) pada delete ujian (DELETE /exams/:id)`
+       - `√ menolak akun ADMIN dengan ForbiddenException (403) pada penautan soal (POST /exams/:id/questions)`
+       - `√ menolak akun ADMIN dengan ForbiddenException (403) pada penautan batch (POST /exams/:id/questions/batch)`
+       - `√ menolak akun ADMIN dengan ForbiddenException (403) pada pelepasan soal (DELETE /exams/:id/questions/:questionId)`
+       - `√ menolak akun ADMIN dengan ForbiddenException (403) pada penataan urutan (PATCH /exams/:id/questions/reorder)`
+       - `√ mengizinkan akun TEACHER pada seluruh operasi perakitan ujian (D-50)`
+       - `√ mengizinkan akun ADMIN dan TEACHER membaca daftar dan detail ujian untuk selektor W11`
+       - `√ mengizinkan akun ADMIN dan TEACHER mengakses endpoint pemantauan read-only (GET /exams/:id/monitoring) per D-71`
+       - `√ menguji delegasi handler create, update, addQuestion, batchAdd, reorder, dan monitoring ke service`
+     - **`media.controller.spec.ts` (5 tests passed):**
+       - `√ menolak akun ADMIN dengan ForbiddenException (403) saat mengunggah media soal (POST /media/upload)`
+       - `√ mengizinkan akun TEACHER mengunggah media gambar soal (D-37 & D-50)`
+       - `√ menguji parsing multipart file, URL publik statis, dan validasi file wajib`
 
-### 8.3 Verifikasi E2E Penegakan RBAC Mutlak D-50 Backend
-Pengujian integrasi E2E secara langsung membuktikan blokade wewenang terhadap peran `ADMIN`:
+### 8.3 Verifikasi E2E Penegakan RBAC Mutlak D-50 Backend (Live Database & Network Stack)
+Melengkapi pengujian unit controller di atas, pengujian integrasi E2E menguji *full stack* jaringan NestJS dan koneksi PostgreSQL live:
 - **Perintah E2E Test:** `cmd /c "cd /d backend && npx jest --config ./test/jest-e2e.json test/questions-and-exams.e2e-spec.ts --runInBand"`
 - **Exit Code:** `0` (Sukses Penuh, 24/24 passed)
 - **Bukti Assertion Keamanan:**
