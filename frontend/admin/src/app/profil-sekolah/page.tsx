@@ -19,10 +19,10 @@ export default function SchoolProfilePage() {
   useEffect(() => {
     async function loadProfile() {
       try {
-        const res: any = await apiClient.get('/admin/school-profile');
+        const res: any = await apiClient.get('/school-profile');
         if (res?.success) {
           setProfile(res.data);
-          setName(res.data.name);
+          setName(res.data.school_name);
           setLogoPath(res.data.logo_path || '');
         }
       } catch (err: any) {
@@ -40,8 +40,8 @@ export default function SchoolProfilePage() {
     setErrorMessage(null);
     setIsSaving(true);
     try {
-      const res: any = await apiClient.patch('/admin/school-profile', {
-        name: name.trim(),
+      const res: any = await apiClient.patch('/school-profile', {
+        school_name: name.trim(),
         logo_path: logoPath.trim() || null,
       });
       if (res?.success) {
@@ -89,7 +89,7 @@ export default function SchoolProfilePage() {
               'SDIT'
             )}
           </div>
-          <h2 className="text-lg font-bold text-slate-900">{profile?.name || 'SDIT Al-Farih'}</h2>
+          <h2 className="text-lg font-bold text-slate-900">{profile?.school_name || 'SDIT Al-Farih'}</h2>
           <p className="text-xs text-slate-400 mt-0.5 font-medium">Lembaga Penyelenggara CBT</p>
 
           <div className="w-full mt-6 pt-6 border-t border-slate-100 space-y-3 text-left text-xs">

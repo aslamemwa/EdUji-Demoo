@@ -55,7 +55,7 @@ export default function OperationalSessionPage() {
 
     try {
       const formattedLockTime = `${lockTime}:00`;
-      const res: any = await apiClient.patch('/admin/operational-session', {
+      const res: any = await apiClient.patch('/operational-session', {
         lock_time: formattedLockTime,
       });
 
@@ -85,7 +85,7 @@ export default function OperationalSessionPage() {
     setIsSaving(true);
 
     try {
-      const res: any = await apiClient.patch('/admin/operational-session', {
+      const res: any = await apiClient.patch('/operational-session', {
         is_manually_closed: willClose,
       });
 
@@ -110,7 +110,7 @@ export default function OperationalSessionPage() {
     setIsEvaluating(true);
 
     try {
-      const res: any = await apiClient.post('/admin/scheduler/evaluate');
+      const res: any = await apiClient.post('/scheduler/run-evaluations');
       if (res?.success) {
         setSuccessMessage(
           `Evaluasi scheduler berhasil diproses: ${res.data?.actions_evaluated ?? 'Selesai'} aksi jadwal operasional diperbarui.`

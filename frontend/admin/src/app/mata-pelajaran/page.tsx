@@ -32,7 +32,7 @@ export default function SubjectsPage() {
 
   const loadSubjects = async () => {
     try {
-      const res: any = await apiClient.get('/admin/subjects');
+      const res: any = await apiClient.get('/subjects');
       if (res?.success) {
         setSubjects(res.data);
       }
@@ -73,7 +73,7 @@ export default function SubjectsPage() {
 
     try {
       if (isEditMode && selectedSubject) {
-        const res: any = await apiClient.patch(`/admin/subjects/${selectedSubject.id}`, {
+        const res: any = await apiClient.patch(`/subjects/${selectedSubject.id}`, {
           name: name.trim(),
           is_active: isActive,
         });
@@ -83,7 +83,7 @@ export default function SubjectsPage() {
           loadSubjects();
         }
       } else {
-        const res: any = await apiClient.post('/admin/subjects', {
+        const res: any = await apiClient.post('/subjects', {
           name: name.trim(),
         });
         if (res?.success) {
@@ -101,7 +101,7 @@ export default function SubjectsPage() {
 
   const handleToggleStatus = async (s: Subject) => {
     try {
-      const res: any = await apiClient.patch(`/admin/subjects/${s.id}`, {
+      const res: any = await apiClient.patch(`/subjects/${s.id}`, {
         is_active: !s.is_active,
       });
       if (res?.success) {
@@ -118,7 +118,7 @@ export default function SubjectsPage() {
     setErrorMessage(null);
     setSuccessMessage(null);
     try {
-      const res: any = await apiClient.delete(`/admin/subjects/${s.id}`);
+      const res: any = await apiClient.delete(`/subjects/${s.id}`);
       if (res?.success) {
         setSuccessMessage(`Mata pelajaran ${s.name} berhasil dihapus.`);
         loadSubjects();

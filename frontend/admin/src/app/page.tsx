@@ -35,19 +35,22 @@ export default function DashboardPage() {
     async function loadDashboardData() {
       try {
         const [classesRes, subjectsRes, studentsRes, teachersRes, sessionRes, accessRes]: any = await Promise.all([
-          apiClient.get('/admin/classes'),
-          apiClient.get('/admin/subjects'),
-          apiClient.get('/admin/students?limit=1'),
-          apiClient.get('/admin/users?role=TEACHER'),
+          apiClient.get('/classes'),
+          apiClient.get('/subjects'),
+          apiClient.get('/admin/students'),
+          apiClient.get('/admin/users'),
           apiClient.get('/operational-session'),
           apiClient.get('/exam-access'),
         ]);
 
+        const studentList = Array.isArray(studentsRes?.data) ? studentsRes.data : [];
+        const teacherList = Array.isArray(teachersRes?.data) ? teachersRes.data.filter((u: any) => u.role === 'TEACHER') : [];
+
         setStats({
           totalClasses: classesRes?.data?.length || 8,
           totalSubjects: subjectsRes?.data?.length || 0,
-          totalStudents: studentsRes?.pagination?.total || 0,
-          totalTeachers: teachersRes?.data?.length || 0,
+          totalStudents: studentList.length,
+          totalTeachers: teacherList.length,
         });
 
         if (sessionRes?.success) setSession(sessionRes.data);

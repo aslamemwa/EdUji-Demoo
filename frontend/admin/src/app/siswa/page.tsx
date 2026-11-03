@@ -71,7 +71,7 @@ function StudentsRosterContent() {
   useEffect(() => {
     async function loadClasses() {
       try {
-        const res: any = await apiClient.get('/admin/classes');
+        const res: any = await apiClient.get('/classes');
         if (res?.success) {
           setClasses(res.data);
           if (res.data.length > 0 && !formClassId) {
@@ -101,9 +101,11 @@ function StudentsRosterContent() {
 
       const res: any = await apiClient.get(`/admin/students?${params.toString()}`);
       if (res?.success) {
-        setStudents(res.data);
-        setTotalPages(res.pagination?.totalPages || 1);
-        setTotalStudents(res.pagination?.total || 0);
+        const list = Array.isArray(res.data) ? res.data : [];
+        setStudents(list);
+        const total = res.pagination?.total ?? list.length;
+        setTotalStudents(total);
+        setTotalPages(res.pagination?.totalPages ?? Math.max(1, Math.ceil(total / 15)));
       }
     } catch (err: any) {
       setErrorMessage(err?.message || 'Gagal memuat data roster siswa.');
@@ -222,7 +224,7 @@ function StudentsRosterContent() {
     setIsSubmitting(true);
     setErrorMessage(null);
     try {
-      const sourceRes: any = await apiClient.get(`/admin/classes/${copySourceClassId}`);
+      const sourceRes: any = await apiClient.get(`/classes/${copySourceClassId}`);
       const sourceStudents: Student[] = sourceRes?.data?.students || [];
 
       if (sourceStudents.length === 0) {

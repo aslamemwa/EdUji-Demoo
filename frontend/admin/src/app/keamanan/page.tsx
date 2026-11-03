@@ -25,16 +25,19 @@ export default function SecurityEventsPage() {
     setIsLoading(true);
     setErrorMessage(null);
     try {
+      const limit = 20;
+      const offset = (page - 1) * limit;
       const params = new URLSearchParams();
-      params.append('page', page.toString());
-      params.append('limit', '20');
+      params.append('offset', offset.toString());
+      params.append('limit', limit.toString());
       if (eventTypeFilter) params.append('event_type', eventTypeFilter);
 
       const res: any = await apiClient.get(`/security-events?${params.toString()}`);
       if (res?.success) {
         setEvents(res.data);
-        setTotalPages(res.pagination?.totalPages || 1);
-        setTotalEvents(res.pagination?.total || 0);
+        const total = res.meta?.total ?? 0;
+        setTotalEvents(total);
+        setTotalPages(Math.max(1, Math.ceil(total / limit)));
       }
     } catch (err: any) {
       setErrorMessage(err?.message || 'Gagal memuat log insiden keamanan.');

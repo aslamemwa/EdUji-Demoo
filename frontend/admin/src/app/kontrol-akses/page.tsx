@@ -62,7 +62,7 @@ export default function ExamAccessControlPage() {
       try {
         const [examRes, classRes]: any = await Promise.all([
           apiClient.get('/exams'),
-          apiClient.get('/admin/classes'),
+          apiClient.get('/classes'),
         ]);
 
         if (examRes?.success) {

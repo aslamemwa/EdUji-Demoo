@@ -25,16 +25,19 @@ export default function AuditLogsPage() {
     setIsLoading(true);
     setErrorMessage(null);
     try {
+      const limit = 20;
+      const offset = (page - 1) * limit;
       const params = new URLSearchParams();
-      params.append('page', page.toString());
-      params.append('limit', '20');
+      params.append('offset', offset.toString());
+      params.append('limit', limit.toString());
       if (actionFilter) params.append('action', actionFilter);
 
-      const res: any = await apiClient.get(`/admin/audit-logs?${params.toString()}`);
+      const res: any = await apiClient.get(`/audit-logs?${params.toString()}`);
       if (res?.success) {
         setLogs(res.data);
-        setTotalPages(res.pagination?.totalPages || 1);
-        setTotalLogs(res.pagination?.total || 0);
+        const total = res.meta?.total ?? 0;
+        setTotalLogs(total);
+        setTotalPages(Math.max(1, Math.ceil(total / limit)));
       }
     } catch (err: any) {
       setErrorMessage(err?.message || 'Gagal memuat log audit sistem.');

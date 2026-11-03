@@ -15,7 +15,7 @@ export interface User {
 
 export interface SchoolProfile {
   id: string;
-  name: string;
+  school_name: string;
   timezone: string;
   logo_path: string | null;
   updated_at: string;
@@ -123,10 +123,15 @@ export interface ApiResponse<T = any> {
 export interface PaginatedResponse<T = any> {
   success: boolean;
   data: T[];
-  pagination: {
+  pagination?: {
     total: number;
     page: number;
     limit: number;
     totalPages: number;
+  };
+  meta?: {
+    total: number;
+    limit: number;
+    offset: number;
   };
 }

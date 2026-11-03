@@ -34,7 +34,7 @@ export default function ClassGroupsPage() {
 
   const loadClasses = async () => {
     try {
-      const res: any = await apiClient.get('/admin/classes');
+      const res: any = await apiClient.get('/classes');
       if (res?.success) {
         setClasses(res.data);
       }
@@ -75,7 +75,7 @@ export default function ClassGroupsPage() {
 
     try {
       if (isEditMode && selectedClass) {
-        const res: any = await apiClient.patch(`/admin/classes/${selectedClass.id}`, {
+        const res: any = await apiClient.patch(`/classes/${selectedClass.id}`, {
           name: name.trim(),
         });
         if (res?.success) {
@@ -84,7 +84,7 @@ export default function ClassGroupsPage() {
           loadClasses();
         }
       } else {
-        const res: any = await apiClient.post('/admin/classes', {
+        const res: any = await apiClient.post('/classes', {
           name: name.trim(),
           grade_level: Number(gradeLevel),
         });
@@ -107,7 +107,7 @@ export default function ClassGroupsPage() {
     setErrorMessage(null);
     setSuccessMessage(null);
     try {
-      const res: any = await apiClient.delete(`/admin/classes/${c.id}`);
+      const res: any = await apiClient.delete(`/classes/${c.id}`);
       if (res?.success) {
         setSuccessMessage(`Rombel ${c.name} berhasil dihapus.`);
         loadClasses();

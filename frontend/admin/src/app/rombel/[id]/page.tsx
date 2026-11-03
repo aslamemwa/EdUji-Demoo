@@ -23,7 +23,7 @@ export default function ClassDetailPage() {
   useEffect(() => {
     async function loadClassDetail() {
       try {
-        const res: any = await apiClient.get(`/admin/classes/${classId}`);
+        const res: any = await apiClient.get(`/classes/${classId}`);
         if (res?.success) {
           setClassData(res.data);
         }
