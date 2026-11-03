@@ -251,9 +251,14 @@ Pengujian kompilasi produksi Next.js dijalankan pada direktori `frontend/teacher
   ○  (Static)   prerendered as static content
   ƒ  (Dynamic)  server-rendered on demand
   ```
-- **Rincian Status Halaman:**
-  - Prerendered Static (`○`): 10 rute (termasuk dashboard, login, bank soal, buat soal, pemantauan, publikasi, remedial, wadah ujian).
-  - Server-rendered Dynamic (`ƒ`): 3 rute parameter dinamis (`/bank-soal/[id]`, `/penilaian/[id]`, `/wadah-ujian/[id]`).
+- **Rekonsiliasi 12 Rute Fitur Aplikasi vs 13 Baris Output Build Next.js:**
+  Tabel output build Next.js menampilkan **13 baris rute** yang terdiri atas:
+  - **12 Rute Fitur Aplikasi Bisnis (Sesuai Spesifikasi PRD & Handoff ST4-12):**
+    - **9 Rute Statis Prerendered (`○`):** `/` (dashboard), `/login`, `/bank-soal`, `/bank-soal/buat`, `/wadah-ujian`, `/wadah-ujian/buat`, `/pemantauan`, `/publikasi`, `/remedial`.
+    - **3 Rute Dinamis Server-rendered (`ƒ`):** `/bank-soal/[id]`, `/penilaian/[id]`, `/wadah-ujian/[id]`.
+  - **1 Rute Internal Framework Next.js:**
+    - `○ /_not-found` (halaman fallback HTTP 404 bawaan framework Next.js App Router).
+  - *Perhitungan Matematis:* 12 rute fitur bisnis (9 statis + 3 dinamis) + 1 rute internal framework (`/_not-found`) = **13 baris output build Next.js** (10 baris bertanda `○` + 3 baris bertanda `ƒ`).
 
 ---
 
@@ -315,7 +320,9 @@ Sesuai prinsip ketegasan cakupan pengujian (*test scope segregation*), pengujian
      - **`media.controller.spec.ts` (5 tests passed):**
        - `√ menolak akun ADMIN dengan ForbiddenException (403) saat mengunggah media soal (POST /media/upload)`
        - `√ mengizinkan akun TEACHER mengunggah media gambar soal (D-37 & D-50)`
-       - `√ menguji parsing multipart file, URL publik statis, dan validasi file wajib`
+       - `√ menolak request tanpa user terautentikasi dengan ForbiddenException (403)`
+       - `√ mengembalikan URL dan metadata file yang diunggah`
+       - `√ melempar BadRequestException jika file tidak disertakan`
 
 ### 8.3 Verifikasi E2E Penegakan RBAC Mutlak D-50 Backend (Live Database & Network Stack)
 Melengkapi pengujian unit controller di atas, pengujian integrasi E2E menguji *full stack* jaringan NestJS dan koneksi PostgreSQL live:
