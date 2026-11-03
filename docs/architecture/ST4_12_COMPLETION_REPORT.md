@@ -32,7 +32,7 @@ Pelaksanaan audit **Fase 3 (Verifikasi & Audit Komprehensif)** telah diselesaika
    - **Frontend Typecheck (`npx tsc --noEmit`):** Exit code `0` (0 galat tipe).
    - **Backend Typecheck (`npx tsc --noEmit`):** Exit code `0` (0 galat tipe).
    - **Production Build Next.js (`npm run build`):** Exit code `0` (berhasil penuh), 12/12 halaman statis/dinamis berhasil di-*prerender*.
-   - **Frontend Unit Test (`npm test`):** Exit code `0`, 2/2 test suite (17/17 assertions) lulus 100%.
+   - **Frontend Unit Test (`npm test`):** Exit code `0`, 2/2 test suite (25/25 assertions) lulus 100%.
    - **Backend Unit Test (`npm test`):** Exit code `0`, 17/17 test suite (132/132 assertions) lulus 100% tanpa regresi.
 5. **Kesiapan Melangkah ke ST4-13:** Seluruh 8 Kriteria Penerimaan Teknis (`AC-ST4-12-01` s.d. `AC-ST4-12-08`) telah terpenuhi secara sempurna. Tiket dinyatakan siap diserahkan kepada Pemilik Proyek untuk evaluasi dan persetujuan penutupan resmi.
 
@@ -254,11 +254,11 @@ Pengujian unit test klien dijalankan menggunakan Jest:
 - **Perintah:** `cmd /c "cd /d frontend\teacher && npm test"`
 - **Exit Code:** `0` (Sukses Penuh)
 - **Ringkasan Test Suite:**
-  - `PASS src/lib/api-client.spec.ts` (6 passed)
-    - Konfigurasi default axios baseURL `/api/v1` dan withCredentials
-    - Penyimpanan token sesi di in-memory state
-    - Penanganan refresh token concurrent mutex queue saat multi-request 401
-    - Normalisasi pesan galat Axios Error
+  - `PASS src/lib/api-client.spec.ts` (14 passed)
+    - **In-Memory Token Management (4 assertions):** Penyimpanan token murni di memori JavaScript (tanpa `localStorage`), konfigurasi `baseURL: /api/v1`, opsi `withCredentials: true`, dan registrasi aman handler auth failure.
+    - **Single-Flight Refresh Token Mutex (3 assertions):** Membuktikan bahwa pemanggilan `refreshAccessToken()` secara simultan/konkuren saat refresh sedang *in-flight* hanya mengirim tepat 1 kali pemanggilan jaringan `axios.post('/api/v1/auth/refresh')`, seluruh pemanggil menerima token yang sama, dan membersihkan shared promise saat kegagalan agar request berikutnya dapat mencoba kembali.
+    - **Interceptor 401 Concurrent Retry Handling (3 assertions):** Simulasi langsung multi-request konkuren (`/exams` dan `/questions`) yang bersamaan menerima HTTP 401; interceptor membuktikan hanya memicu 1 kali refresh, mengulang kedua request dengan header `Authorization: Bearer <token_baru>`, mengembalikan data sukses, tidak merefresh pada jalur auth (`/auth/login`), dan mengeksekusi `authFailureHandler` saat refresh gagal.
+    - **Normalisasi Galat API (4 assertions):** Normalisasi Error JavaScript, fallback objek non-error, parsing array pesan galat `AxiosError`, dan pemetaan status 0 sebagai kegagalan jaringan.
   - `PASS src/lib/utils.spec.ts` (11 passed)
     - Konversi zona waktu WITA Asia/Makassar dengan sufiks resmi
     - Normalisasi array `alt_keys` (trim, pembersihan string kosong, case-insensitive deduplication D-64)
@@ -266,9 +266,9 @@ Pengujian unit test klien dijalankan menggunakan Jest:
     - Penggabungan kelas CSS (`cn`)
 - **Metrik Hasil:**
   - Test Suites: 2 passed, 2 total
-  - Tests: 17 passed, 17 total
+  - Tests: 25 passed, 25 total
   - Snapshots: 0 total
-  - Time: 6.42 detik
+  - Time: ~14 detik
 
 ### 8.2 Regresi Pengujian Backend NestJS (`backend/`)
 Pengujian backend dijalankan pada repositori server untuk membuktikan integritas modul eksisting dan modul baru:
