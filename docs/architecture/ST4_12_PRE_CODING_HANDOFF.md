@@ -20,7 +20,7 @@ Web Portal Guru EdUji dirancang sebagai pusat kerja akademik terpadu bagi Dewan 
 1. **Hak Cipta & Repositori Bank Soal (W06, W07, W08):**
    - Guru mengelola bank soal miliknya dengan dukungan 4 variasi tipe soal: Pilihan Ganda (PG), Benar/Salah (B/S), Jawaban Singkat (dengan normalisasi variasi kunci `alt_keys` per `D-64`), dan Esai (dengan pedoman/rubrik penilaian).
    - Menyediakan fitur pratinjau butir soal dengan tipografi keterbacaan siswa (16px) disertai panel informasi kunci jawaban khusus staf pendidik.
-   - Mengunggah file fisik gambar ilustrasi butir soal (Media Storage `D-37`).
+   - Mengunggah file fisik gambar ilustrasi butir soal via helper lokal untuk mengisi kolom string `Question.attachment_ref` (selaras dengan penundaan `FileAsset` D-37).
 2. **Perakitan Wadah Ujian (W09, W10):**
    - Guru merakit paket ujian, memilih butir soal dari bank soal, menetapkan bobot butir, dan menentukan rombel kelas sasaran (3A s.d. 6B per `D-70`).
    - **Status Awal Tidak Membuka Akses (`D-32`, `D-40`):** Menyimpan wadah ujian secara otomatis mengaitkan rombel kelas sasaran dengan status awal `NOT_OPEN`. Pembukaan akses ujian kepada siswa merupakan domain operasional Administrator di W11 (`/kontrol-akses`).
@@ -108,7 +108,8 @@ Struktur perutean file Next.js ditempatkan pada direktori `frontend/teacher/src/
 
 Untuk mendukung fitur antarmuka Guru secara optimal, backend NestJS dilengkapi dengan 3 modul/fitur pendukung:
 
-### 5.1 Modul Media Storage (`MediaModule` — `POST /api/v1/media/upload`)
+### 5.1 Modul Media Storage Helper (`MediaModule` — `POST /api/v1/media/upload`)
+- **Status Keputusan D-37:** Entitas tabel database `FileAsset` tetap ditunda untuk MVP per D-37. Modul ini berfungsi murni sebagai helper lokal untuk memproses upload fisik gambar soal dan mengembalikan string path untuk disimpan ke dalam kolom `Question.attachment_ref`.
 - **Implementasi:** Controller `media.controller.ts` dengan multer disk storage pada direktori lokal `backend/uploads/questions/`.
 - **Fungsi:** Menyimpan file gambar JPG/PNG/WebP untuk butir soal dan mengembalikan URL statis `/uploads/questions/...`.
 - **Pengamanan:** Validasi MIME type dan batasan ukuran 2 MB.

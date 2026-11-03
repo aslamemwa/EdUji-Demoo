@@ -470,11 +470,12 @@ Semua endpoint di bawah ini dikunci secara mutlak hanya untuk peran `TEACHER`:
 
 ---
 
-### 5.9 Modul Unggah Media Gambar Soal (`/media/upload` — D-37)
+### 5.9 Modul Unggah Media Gambar Soal (`/media/upload` — Selaras Batasan D-37)
 
 #### 38. `POST /api/v1/media/upload`
-- **Tujuan:** Mengunggah file fisik gambar ilustrasi butir soal (JPG, PNG, WebP) ke server storage lokal (`uploads/questions/`).
-- **Wewenang:** `TEACHER` (terautentikasi).
+- **Tujuan:** Mengunggah file fisik gambar ilustrasi butir soal (JPG, PNG, WebP) ke server storage lokal (`uploads/questions/`) untuk mengisi kolom string `Question.attachment_ref`.
+- **Status Batasan D-37:** Entitas database `FileAsset` tetap ditunda untuk MVP per D-37. Endpoint ini murni berfungsi sebagai helper lokal tanpa pembuatan tabel relasional `FileAsset`.
+- **Wewenang:** `TEACHER` mutlak (Admin ditolak 403 Forbidden).
 - **Request Content-Type:** `multipart/form-data` (Field: `file`).
 - **Validasi File:** Maksimal ukuran file 2 MB; MIME types: `image/jpeg`, `image/png`, `image/webp`.
 - **Response Data:**

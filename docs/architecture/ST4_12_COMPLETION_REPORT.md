@@ -351,9 +351,14 @@ Evaluasi terhadap 8 kriteria penerimaan teknis yang ditetapkan pada `docs/archit
 
 Berdasarkan asas kejujuran teknik (*technical integrity*), auditor mencatat batasan teknis dan batasan epistemologis pengujian:
 
-### 10.1 Temuan T-01: Penyimpanan Media Gambar Soal Lokal Disk (D-37)
-- **Implementasi:** Unggah gambar butir soal diimplementasikan menggunakan Multer disk storage ke direktori lokal server `backend/uploads/questions/`. URL publik disajikan sebagai jalur statis `/uploads/...`.
-- **Karakteristik Arsitektur:** Solusi ini sepenuhnya selaras dengan prinsip CBT Offline-First (tidak bergantung pada layanan cloud AWS S3 atau Cloudinary pihak ketiga). Namun, pencadangan fisik folder `backend/uploads/` wajib disertakan dalam strategi backup berkala sistem sekolah.
+### 10.1 Temuan T-01: Rekonsiliasi Batasan D-37 (Penundaan FileAsset vs Media Upload Helper Lokal)
+- **Status Keputusan D-37:** Keputusan resmi proyek D-37 (`DECISION_LOG.md`) menetapkan bahwa entitas tabel database `FileAsset` **ditunda untuk MVP**, dan penanganan lampiran berkas cukup menggunakan kolom string referensi `Question.attachment_ref` (`VARCHAR(255) NULL`).
+- **Klarifikasi Implementasi ST4-12:**
+  - Modul backend `MediaModule` (`POST /api/v1/media/upload`) yang dibangun pada ST4-12 **BUKAN** merupakan revisi atau penggantian sepihak atas keputusan D-37 oleh pemilik proyek.
+  - Implementasi ini adalah *lightweight pragmatic helper* berbasis disk storage lokal (`backend/uploads/questions/`) yang murni bertugas menerima upload gambar soal dan menghasilkan string URL (`/uploads/questions/...`) untuk disimpan ke kolom `Question.attachment_ref`.
+  - Sistem tetap mematuhi D-37 secara penuh: **TIDAK ADA** tabel `file_assets` yang dibuat di database `eduji_db`.
+  - Pelabelan pada dokumen arsitektur dan handoff sebelumnya yang menyebut upload fisik sebagai "keputusan final D-37" telah direkonsiliasi: upload lokal adalah mekanisme pengisian string referensi berkas MVP yang selaras dengan batasan D-37, bukan keputusan final pemilik untuk menghidupkan kembali modul FileAsset.
+- **Karakteristik Operasional Offline-First:** Solusi penyimpanan file fisik pada disk lokal server sepenuhnya selaras dengan arsitektur CBT offline sekolah tanpa dependensi cloud pihak ketiga (AWS S3/Cloudinary). Namun, folder `backend/uploads/` wajib masuk dalam skema backup berkala administrator sekolah.
 
 ### 10.2 Temuan T-02: Batasan Epistemologis Bukti Pengujian Frontend & Alokasi Real Browser E2E ke Fase C
 - **Deskripsi:** Pengujian frontend pada tiket ST4-12 saat ini membuktikan keabsahan kompilasi statis TypeScript, keberhasilan rendering Next.js prerender, dan kebenaran fungsi unit klien. Otomatisasi pengujian interaksi pengguna berbasis browser riil (*real browser automation via Playwright*) belum dijalankan pada repositori saat ini.
@@ -363,7 +368,7 @@ Berdasarkan asas kejujuran teknik (*technical integrity*), auditor mencatat bata
 |:---|:---|:---|
 | **`npx tsc --noEmit`** | Kode sumber bebas dari *syntax error* dan *type mismatch* TypeScript. | Tidak membuktikan perilaku rendering DOM browser atau kelancaran animasi CSS. |
 | **`npm run build`** | Next.js 14 berhasil mengompilasi bundel JavaScript produksi dan me-prerender 12/12 rute halaman secara statis/dinamis. | Tidak membuktikan interaksi klik pengguna, validasi formulir saat runtime browser, atau sinkronisasi cookie jar di browser riil. |
-| **`npm test` (Jest)** | Interceptor Axios (single-flight refresh mutex), penyimpanan token in-memory, dan fungsi utilitas (`utils.ts`) lulus 17/17 assertions secara matematis. | Tidak membuktikan integrasi end-to-end lintas halaman atau komunikasi HTTP jaringan riil dengan backend NestJS yang sedang menyala. |
+| **`npm test` (Jest)** | Interceptor Axios (single-flight refresh mutex saat 401 ganda), penyimpanan token in-memory, dan fungsi utilitas (`utils.ts`) lulus 25/25 assertions secara matematis. | Tidak membuktikan integrasi end-to-end lintas halaman atau komunikasi HTTP jaringan riil dengan backend NestJS yang sedang menyala. |
 | **Browser E2E (Playwright)** | **Belum dijalankan.** | Dialokasikan secara resmi ke **Fase C** sebagai suite pengujian integrasi browser lintas portal (Admin, Guru, Siswa). |
 
 > [!IMPORTANT]
