@@ -81,52 +81,63 @@ Berikut adalah matriks lengkap 12 rute halaman antarmuka Next.js yang diimplemen
 
 ---
 
-## 4. MATRIKS PEMETAAN 40 ENDPOINT KONTRAK API BACKEND
+## 4. MATRIKS PEMETAAN ENDPOINT KONTRAK BACKEND VS KONSUMSI FRONTEND GURU
 
-Berikut adalah pemetaan komprehensif 40 endpoint kontrak API backend ([`ST4_12_API_CONTRACT.md`](file:///c:/Users/Aslam%20Azlan/OneDrive/Documents/Proyek/Aplikasi/EduExamm/docs/architecture/ST4_12_API_CONTRACT.md)) terhadap pemanggilannya pada aplikasi frontend Guru:
+Sesuai prinsip ketepatan arsitektur dan pemisahan ranah antarmuka, daftar 40 endpoint kontrak backend ([`ST4_12_API_CONTRACT.md`](file:///c:/Users/Aslam%20Azlan/OneDrive/Documents/Proyek/Aplikasi/EduExamm/docs/architecture/ST4_12_API_CONTRACT.md)) dipetakan secara jujur dan transparan ke dalam dua kategori:
+1. **36 Endpoint yang Terintegrasi & Dikonsumsi Langsung oleh Portal Guru (`frontend/teacher/`)**.
+2. **4 Endpoint Kontrak Backend Pelengkap / Eksternal yang Disediakan Backend ST4-12** (termasuk endpoint pemantauan read-only khusus Portal Admin per D-71).
 
-| No | Endpoint Kontrak API | Method | Modul Backend | Pemanggilan Aktual di Frontend | Berkas & Baris Kode Frontend | Status Mock Data | Catatan Penyelarasan Jalur API |
-|:---:|:---|:---:|:---|:---|:---|:---:|:---|
-| 1 | `/api/v1/auth/login` | POST | Auth | `api.post('/auth/login', payload)` | `src/lib/auth-context.tsx` L71 | **Nol Mock (API Nyata)** | Penolakan login jika role bukan TEACHER |
-| 2 | `/api/v1/auth/refresh` | POST | Auth | `apiClient.post('/auth/refresh')` | `src/lib/api-client.ts` L73 | **Nol Mock (API Nyata)** | Single-flight shared mutex refresh |
-| 3 | `/api/v1/auth/logout` | POST | Auth | `api.post('/auth/logout')` | `src/lib/auth-context.tsx` L92 | **Nol Mock (API Nyata)** | Revokasi cookie & pembersihan state |
-| 4 | `/api/v1/auth/me` | GET | Auth | `api.get('/auth/me')` | `src/lib/auth-context.tsx` L35 | **Nol Mock (API Nyata)** | Validasi identitas & role sesi saat booting |
-| 5 | `/api/v1/classes` | GET | Master Data | `api.get('/classes')` | `app/wadah-ujian/buat/page.tsx` L32, `app/pemantauan/page.tsx` L55, `app/publikasi/page.tsx` L67, `app/remedial/page.tsx` L78 | **Nol Mock (API Nyata)** | Mengambil 8 rombel SDIT Al-Farih (D-70) |
-| 6 | `/api/v1/classes/:id` | GET | Master Data | Terbuka di backend, dikonsumsi via daftar rombel | Backend endpoint aktif | **Nol Mock (API Nyata)** | Query detail rombel tunggal |
-| 7 | `/api/v1/subjects` | GET | Master Data | `api.get('/subjects')` | `app/bank-soal/page.tsx` L32, `app/bank-soal/buat/page.tsx` L21, `app/wadah-ujian/buat/page.tsx` L32 | **Nol Mock (API Nyata)** | Filter dan pengelompokan mata pelajaran |
-| 8 | `/api/v1/admin/students` | GET | Master Data | `api.get('/admin/students?class_group_id=...')` | `app/remedial/page.tsx` L119 | **Nol Mock (API Nyata)** | Mengambil daftar siswa rombel terpilih |
-| 9 | `/api/v1/school-profile` | GET | Master Data | `api.get('/school-profile')` | `components/layout/teacher-layout.tsx` L68 | **Nol Mock (API Nyata)** | Menampilkan nama SDIT Al-Farih di sidebar |
-| 10 | `/api/v1/operational-session` | GET | Sesi Operasional | `api.get('/operational-session')` | `components/layout/header.tsx` L27 | **Nol Mock (API Nyata)** | Menampilkan jam batas sesi WITA di header |
-| 11 | `/api/v1/questions` | GET | Bank Soal | `api.get('/questions${qs}')` | `app/bank-soal/page.tsx` L45, `app/page.tsx` L48, `app/wadah-ujian/[id]/page.tsx` L100 | **Nol Mock (API Nyata)** | Filter mapel, tipe, dan pencarian teks |
-| 12 | `/api/v1/questions/:id` | GET | Bank Soal | `api.get('/questions/${id}')` | `app/bank-soal/[id]/page.tsx` L30 | **Nol Mock (API Nyata)** | Mengambil detail butir soal & opsi |
-| 13 | `/api/v1/questions` | POST | Bank Soal | `api.post('/questions', payload)` | `app/bank-soal/buat/page.tsx` L33 | **Nol Mock (API Nyata)** | Pembuatan 4 tipe soal & alt_keys D-64 |
-| 14 | `/api/v1/questions/:id` | PATCH | Bank Soal | `api.patch('/questions/${id}', payload)` | `app/bank-soal/[id]/page.tsx` L45 | **Nol Mock (API Nyata)** | Penyuntingan butir soal & bobot |
-| 15 | `/api/v1/questions/:id` | DELETE | Bank Soal | `api.delete('/questions/${toDelete.id}')` | `app/bank-soal/page.tsx` L71 | **Nol Mock (API Nyata)** | Penghapusan aman butir soal |
-| 16 | `/api/v1/exams` | GET | Wadah Ujian | `api.get('/exams${qs}')` | `app/wadah-ujian/page.tsx` L38, `app/page.tsx` L47, `app/pemantauan/page.tsx` L55, `app/publikasi/page.tsx` L67 | **Nol Mock (API Nyata)** | Filter mapel & status arsip D-53 |
-| 17 | `/api/v1/exams/:id` | GET | Wadah Ujian | `api.get('/exams/${examId}')` | `app/wadah-ujian/[id]/page.tsx` L88 | **Nol Mock (API Nyata)** | Mengambil susunan butir soal ujian |
-| 18 | `/api/v1/exams` | POST | Wadah Ujian | `api.post('/exams', { title, subject_id })` | `app/wadah-ujian/buat/page.tsx` L90 | **Nol Mock (API Nyata)** | Inisialisasi wadah ujian baru |
-| 19 | `/api/v1/exams/:id` | PATCH | Wadah Ujian | `api.patch('/exams/${examId}', payload)` | `app/wadah-ujian/[id]/page.tsx` L214, L230 | **Nol Mock (API Nyata)** | Update judul & toggle pengarsipan D-53 |
-| 20 | `/api/v1/exams/:id` | DELETE | Wadah Ujian | `api.delete('/exams/${toDelete.id}')` | `app/wadah-ujian/page.tsx` L55 | **Nol Mock (API Nyata)** | Proteksi hapus wadah berriwayat D-53 |
-| 21 | `/api/v1/exams/:id/questions` | POST | Wadah Ujian | `api.post('/exams/${examId}/questions', ...)` | `app/wadah-ujian/[id]/page.tsx` L170 | **Nol Mock (API Nyata)** | Menautkan butir soal tunggal ke ujian |
-| 22 | `/api/v1/exams/:id/questions/batch` | POST | Wadah Ujian | `api.post('/exams/${examId}/questions/batch', ...)` | `app/wadah-ujian/buat/page.tsx` L100 | **Nol Mock (API Nyata)** | Menautkan banyak soal saat buat ujian |
-| 23 | `/api/v1/exams/:id/questions/:questionId` | DELETE | Wadah Ujian | `api.delete('/exams/${examId}/questions/${questionId}')` | `app/wadah-ujian/[id]/page.tsx` L158 | **Nol Mock (API Nyata)** | Melepas butir soal dari ujian |
-| 24 | `/api/v1/exams/:id/questions/reorder` | PATCH | Wadah Ujian | `api.patch('/exams/${examId}/questions/reorder', ...)` | `app/wadah-ujian/[id]/page.tsx` L146 | **Nol Mock (API Nyata)** | Menata ulang urutan soal ujian |
-| 25 | `/api/v1/exam-access` | GET | Kontrol Akses | `api.get('/exam-access?exam_id=${examId}')` | `app/wadah-ujian/[id]/page.tsx` L89 | **Nol Mock (API Nyata)** | Membaca status akses kelas terikat |
-| 26 | `/api/v1/exam-access` | POST | Kontrol Akses | `api.post('/exam-access', { exam_id, class_group_id })` | `app/wadah-ujian/buat/page.tsx` L106, `app/wadah-ujian/[id]/page.tsx` L189 | **Nol Mock (API Nyata)** | Status awal selalu NOT_OPEN (D-32/D-40) |
-| 27 | `/api/v1/teacher/grading/exams/:examId/attempts` | GET | Penilaian | `api.get('/teacher/grading/exams/${examId}/attempts?...')` | `app/pemantauan/page.tsx` L80, `app/page.tsx` L60, `app/publikasi/page.tsx` L88 | **Nol Mock (API Nyata)** | Antrean koreksi W13 3 kolom nilai |
-| 28 | `/api/v1/teacher/grading/attempts/:attemptId` | GET | Penilaian | `api.get('/teacher/grading/attempts/${attemptId}')` | `app/penilaian/[id]/page.tsx` L56 | **Nol Mock (API Nyata)** | Lembar periksa W15 rincian jawaban |
-| 29 | `/api/v1/teacher/grading/attempts/:attemptId/answers/:answerId` | PATCH | Penilaian | `api.patch('/teacher/grading/attempts/.../answers/...', ...)` | `app/penilaian/[id]/page.tsx` L108 | **Nol Mock (API Nyata)** | Input skor esai & catatan evaluasi D-50 |
-| 30 | `/api/v1/teacher/grading/attempts/:attemptId/batch-grade` | POST | Penilaian | `api.post('/teacher/grading/attempts/.../batch-grade', ...)` | `app/penilaian/[id]/page.tsx` L152 | **Nol Mock (API Nyata)** | Simpan nilai banyak butir esai sekaligus |
-| 31 | `/api/v1/teacher/publish/attempts/:attemptId` | POST | Publikasi | `api.post('/teacher/publish/attempts/${attemptId}')` | `app/pemantauan/page.tsx` L100, `app/penilaian/[id]/page.tsx` L169 | **Nol Mock (API Nyata)** | Publikasi nilai attempt individual |
-| 32 | `/api/v1/teacher/publish/exams/:examId` | POST | Publikasi | `api.post('/teacher/publish/exams/${selectedExamId}', ...)` | `app/publikasi/page.tsx` L147 | **Nol Mock (API Nyata)** | Publikasi massal kelas ujian (D-50) |
-| 33 | `/api/v1/teacher/publish/attempts/:attemptId/unpublish` | POST | Publikasi | `api.post('/teacher/publish/attempts/${attemptId}/unpublish')` | Terpasang pada aksi koreksi/revisi | **Nol Mock (API Nyata)** | Menarik status publikasi nilai |
-| 34 | `/api/v1/remedial-grants` | GET | Remedial | `api.get('/remedial-grants?...')` | `app/remedial/page.tsx` L97, `app/page.tsx` L49 | **Nol Mock (API Nyata)** | Monitor daftar izin remedial (W18) |
-| 35 | `/api/v1/remedial-grants` | POST | Remedial | `api.post('/remedial-grants', payload)` | `app/remedial/page.tsx` L160 | **Nol Mock (API Nyata)** | Penerbitan attempt tambahan (D-40) |
-| 36 | `/api/v1/remedial-grants/:id/revoke` | PATCH | Remedial | `api.patch('/remedial-grants/${grantId}/revoke', ...)` | `app/remedial/page.tsx` L183 | **Nol Mock (API Nyata)** | Pencabutan izin remedial aktif |
-| 37 | `/api/v1/security-events` | GET | Keamanan | Didukung di backend untuk TEACHER & ADMIN | Backend endpoint aktif | **Nol Mock (API Nyata)** | Pengawasan kecurangan siswa D-21 |
-| 38 | `/api/v1/media/upload` | POST | Media Storage | `api.upload('/media/upload', formData)` | `src/components/question-form.tsx` L94 | **Nol Mock (API Nyata)** | Unggah fisik gambar soal JPG/PNG/WebP D-37 |
-| 39 | `/api/v1/export/exams/:id/grades` | GET | Ekspor Nilai | `api.download('/export/exams/${examId}/grades?...')` | `src/app/publikasi/page.tsx` L174 | **Nol Mock (API Nyata)** | Unduh biner Excel .xlsx bersih D-65 |
-| 40 | `/api/v1/exams/:id/monitoring` | GET | Pemantauan | Disediakan khusus untuk Admin read-only D-71 | `ExamsController` L122 | **Nol Mock (API Nyata)** | Kueri attempt siswa tanpa hak grading D-71 |
+### 4.1 Matriks 36 Endpoint yang Terintegrasi & Dipanggil oleh Portal Guru
+
+| No | Endpoint API Backend | Method | Modul Backend | Pemanggilan Aktual di Frontend Guru | Berkas & Baris Kode Frontend Guru | Keterangan Fitur |
+|:---:|:---|:---:|:---|:---|:---|:---|
+| 1 | `/api/v1/auth/login` | POST | Auth | `api.post('/auth/login', payload)` | `src/lib/auth-context.tsx` L71 | Autentikasi guru, tolak peran non-TEACHER |
+| 2 | `/api/v1/auth/refresh` | POST | Auth | `apiClient.post('/auth/refresh')` | `src/lib/api-client.ts` L73 | Silent refresh HttpOnly cookie via mutex |
+| 3 | `/api/v1/auth/logout` | POST | Auth | `api.post('/auth/logout')` | `src/lib/auth-context.tsx` L92 | Revokasi sesi & pembersihan token in-memory |
+| 4 | `/api/v1/auth/me` | GET | Auth | `api.get('/auth/me')` | `src/lib/auth-context.tsx` L35 | Inisialisasi identitas sesi saat booting |
+| 5 | `/api/v1/classes` | GET | Master Data | `api.get('/classes')` | `app/wadah-ujian/buat/page.tsx` L32, `app/pemantauan/page.tsx` L55, `app/publikasi/page.tsx` L67, `app/remedial/page.tsx` L78 | Memuat 8 rombel SDIT Al-Farih (D-70) |
+| 6 | `/api/v1/subjects` | GET | Master Data | `api.get('/subjects')` | `app/bank-soal/page.tsx` L32, `app/bank-soal/buat/page.tsx` L21, `app/wadah-ujian/buat/page.tsx` L32 | Filter & pengelompokan mata pelajaran |
+| 7 | `/api/v1/admin/students` | GET | Master Data | `api.get('/admin/students?class_group_id=...')` | `app/remedial/page.tsx` L119 | Memuat siswa per kelas untuk seleksi remedial |
+| 8 | `/api/v1/school-profile` | GET | Master Data | `api.get('/school-profile')` | `components/layout/teacher-layout.tsx` L68 | Menampilkan nama resmi lembaga di sidebar |
+| 9 | `/api/v1/operational-session` | GET | Sesi Operasional | `api.get('/operational-session')` | `components/layout/header.tsx` L27 | Menampilkan indikator jam batas sesi WITA |
+| 10 | `/api/v1/questions` | GET | Bank Soal | `api.get('/questions${qs}')` | `app/bank-soal/page.tsx` L45, `app/page.tsx` L48, `app/wadah-ujian/[id]/page.tsx` L100 | Repositori bank soal dengan filter & pencarian |
+| 11 | `/api/v1/questions/:id` | GET | Bank Soal | `api.get('/questions/${id}')` | `app/bank-soal/[id]/page.tsx` L30 | Detail butir soal & opsi untuk pratinjau/edit |
+| 12 | `/api/v1/questions` | POST | Bank Soal | `api.post('/questions', payload)` | `app/bank-soal/buat/page.tsx` L33 | Buat butir soal baru 4 tipe & alt_keys D-64 |
+| 13 | `/api/v1/questions/:id` | PATCH | Bank Soal | `api.patch('/questions/${id}', payload)` | `app/bank-soal/[id]/page.tsx` L45 | Update konten, bobot, atau kunci jawaban |
+| 14 | `/api/v1/questions/:id` | DELETE | Bank Soal | `api.delete('/questions/${toDelete.id}')` | `app/bank-soal/page.tsx` L71 | Hapus aman butir soal (hard/soft delete) |
+| 15 | `/api/v1/media/upload` | POST | Media Storage | `api.upload('/media/upload', formData)` | `src/components/question-form.tsx` L94 | Unggah fisik gambar ilustrasi soal (D-37) |
+| 16 | `/api/v1/exams` | GET | Wadah Ujian | `api.get('/exams${qs}')` | `app/wadah-ujian/page.tsx` L38, `app/page.tsx` L47, `app/pemantauan/page.tsx` L55, `app/publikasi/page.tsx` L67 | Daftar paket ujian dengan filter mapel & arsip |
+| 17 | `/api/v1/exams/:id` | GET | Wadah Ujian | `api.get('/exams/${examId}')` | `app/wadah-ujian/[id]/page.tsx` L88 | Detail wadah ujian & susunan butir terpasang |
+| 18 | `/api/v1/exams` | POST | Wadah Ujian | `api.post('/exams', { title, subject_id })` | `app/wadah-ujian/buat/page.tsx` L90 | Buat wadah ujian baru milik Guru (D-50) |
+| 19 | `/api/v1/exams/:id` | PATCH | Wadah Ujian | `api.patch('/exams/${examId}', payload)` | `app/wadah-ujian/[id]/page.tsx` L214, L230 | Update judul ujian & pengarsipan (D-53) |
+| 20 | `/api/v1/exams/:id` | DELETE | Wadah Ujian | `api.delete('/exams/${toDelete.id}')` | `app/wadah-ujian/page.tsx` L55 | Hapus wadah ujian tanpa riwayat (D-53) |
+| 21 | `/api/v1/exams/:id/questions` | POST | Wadah Ujian | `api.post('/exams/${examId}/questions', ...)` | `app/wadah-ujian/[id]/page.tsx` L170 | Tautkan 1 butir soal dari bank ke ujian |
+| 22 | `/api/v1/exams/:id/questions/batch` | POST | Wadah Ujian | `api.post('/exams/${examId}/questions/batch', ...)` | `app/wadah-ujian/buat/page.tsx` L100 | Tautkan banyak butir soal secara massal |
+| 23 | `/api/v1/exams/:id/questions/:questionId` | DELETE | Wadah Ujian | `api.delete('/exams/${examId}/questions/${questionId}')` | `app/wadah-ujian/[id]/page.tsx` L158 | Lepas butir soal dari susunan ujian |
+| 24 | `/api/v1/exams/:id/questions/reorder` | PATCH | Wadah Ujian | `api.patch('/exams/${examId}/questions/reorder', ...)` | `app/wadah-ujian/[id]/page.tsx` L146 | Atur ulang nomor urut tampil butir soal |
+| 25 | `/api/v1/exam-access` | GET | Kontrol Akses | `api.get('/exam-access?exam_id=${examId}')` | `app/wadah-ujian/[id]/page.tsx` L89 | Periksa status akses rombel kelas terikat |
+| 26 | `/api/v1/exam-access` | POST | Kontrol Akses | `api.post('/exam-access', { exam_id, class_group_id })` | `app/wadah-ujian/buat/page.tsx` L106, `app/wadah-ujian/[id]/page.tsx` L189 | Tautkan rombel sasaran (status NOT_OPEN) |
+| 27 | `/api/v1/teacher/grading/exams/:examId/attempts` | GET | Penilaian | `api.get('/teacher/grading/exams/${examId}/attempts?...')` | `app/pemantauan/page.tsx` L80, `app/page.tsx` L60, `app/publikasi/page.tsx` L88 | Antrean pengerjaan siswa W13 tiga kolom nilai |
+| 28 | `/api/v1/teacher/grading/attempts/:attemptId` | GET | Penilaian | `api.get('/teacher/grading/attempts/${attemptId}')` | `app/penilaian/[id]/page.tsx` L56 | Lembar periksa detail jawaban siswa W15 |
+| 29 | `/api/v1/teacher/grading/attempts/:attemptId/answers/:answerId` | PATCH | Penilaian | `api.patch('/teacher/grading/attempts/.../answers/...', ...)` | `app/penilaian/[id]/page.tsx` L108 | Input nilai esai & catatan evaluasi guru |
+| 30 | `/api/v1/teacher/grading/attempts/:attemptId/batch-grade` | POST | Penilaian | `api.post('/teacher/grading/attempts/.../batch-grade', ...)` | `app/penilaian/[id]/page.tsx` L152 | Simpan koreksi beberapa butir esai sekaligus |
+| 31 | `/api/v1/teacher/publish/attempts/:attemptId` | POST | Publikasi | `api.post('/teacher/publish/attempts/${attemptId}')` | `app/pemantauan/page.tsx` L100, `app/penilaian/[id]/page.tsx` L169 | Publikasi nilai hasil ujian 1 siswa |
+| 32 | `/api/v1/teacher/publish/exams/:examId` | POST | Publikasi | `api.post('/teacher/publish/exams/${selectedExamId}', ...)` | `app/publikasi/page.tsx` L147 | Publikasi massal nilai ujian per kelas |
+| 33 | `/api/v1/export/exams/:id/grades` | GET | Ekspor Nilai | `api.download('/export/exams/${examId}/grades?...')` | `src/app/publikasi/page.tsx` L174 | Unduh berkas biner Excel (.xlsx) rapi (D-65) |
+| 34 | `/api/v1/remedial-grants` | GET | Remedial | `api.get('/remedial-grants?...')` | `app/remedial/page.tsx` L97, `app/page.tsx` L49 | Memuat daftar izin remedial aktif/digunakan |
+| 35 | `/api/v1/remedial-grants` | POST | Remedial | `api.post('/remedial-grants', payload)` | `app/remedial/page.tsx` L160 | Terbitkan izin remedial (attempt baru, D-40) |
+| 36 | `/api/v1/remedial-grants/:id/revoke` | PATCH | Remedial | `api.patch('/remedial-grants/${grantId}/revoke', ...)` | `app/remedial/page.tsx` L183 | Cabut izin remedial yang belum dipakai |
+
+### 4.2 Matriks 4 Endpoint Kontrak Backend Pelengkap & Pengawasan Terkait
+
+Empat endpoint berikut merupakan bagian dari spesifikasi kontrak backend ST4-12, namun **tidak dipanggil langsung oleh kode antarmuka Web Portal Guru**:
+
+| No | Endpoint Kontrak Backend | Method | Modul Backend | Target Konsumen Aktual | Status & Alasan Pemisahan |
+|:---:|:---|:---:|:---|:---|:---|
+| 1 | `/api/v1/classes/:id` | GET | Master Data | Backend REST standard | Endpoint detail rombel tunggal disediakan di backend untuk kepatuhan REST. Portal Guru tidak membutuhkannya secara terpisah karena seluruh 8 rombel telah dimuat efisien via `GET /classes`. |
+| 2 | `/api/v1/security-events` | GET | Keamanan | **Portal Admin (W24)** | Endpoint pengawasan kecurangan siswa dibuka untuk `TEACHER` & `ADMIN` di backend, namun antarmuka pemantauan log keamanan dipusatkan pada Portal Admin (`frontend/admin/src/app/keamanan/page.tsx`). Portal Guru berfokus pada pengerjaan siswa W13. |
+| 3 | `/api/v1/teacher/publish/attempts/:attemptId/unpublish` | POST | Publikasi | Backend Action (Koreksi) | Disediakan di backend untuk pembatalan status publikasi nilai per siswa jika terdapat revisi nilai esai pasca-publikasi. Antarmuka UI Guru saat ini mengandalkan publikasi kelas massal dan publikasi attempt individual. |
+| 4 | `/api/v1/exams/:id/monitoring` | GET | Pemantauan | **Portal Admin (W11/W13 Read-Only per D-71)** | Endpoint ini diimplementasikan pada backend ST4-12 khusus melayani pengawasan operasional Administrator sekolah tanpa hak grading (D-71). Endpoint ini **bukan** konsumsi Portal Guru, karena Guru menggunakan `/teacher/grading/exams/:id/attempts` dengan hak koreksi penuh. |
 
 ---
 

@@ -528,32 +528,36 @@ Semua endpoint di bawah ini dikunci secara mutlak hanya untuk peran `TEACHER`:
 
 ---
 
-## 6. MATRIKS PENYELARASAN JALUR API FRONTEND VS BACKEND
+## 6. MATRIKS PENYELARASAN JALUR API FRONTEND GURU VS BACKEND
+
+Pemetaan 40 endpoint kontrak backend dikelompokkan secara tegas antara endpoint yang dikonsumsi langsung oleh Web Portal Guru dan endpoint kontrak pelengkap backend / konsumsi Portal Admin:
+
+### 6.1 Matriks 36 Endpoint yang Terintegrasi & Dipanggil oleh Portal Guru (`frontend/teacher/`)
 
 | No | Nama Fitur / Modul | Rute Frontend Teacher | Method | Endpoint Backend NestJS | Role Otorisasi | Keterangan Khusus |
 |:---|:---|:---|:---:|:---|:---:|:---|
 | 1 | Login Staf | `app/login/page.tsx` | POST | `/api/v1/auth/login` | Publik | Validasi role TEACHER |
-| 2 | Silent Refresh | `lib/api-client.ts` | POST | `/api/v1/auth/refresh` | Publik | HttpOnly cookie |
+| 2 | Silent Refresh | `lib/api-client.ts` | POST | `/api/v1/auth/refresh` | Publik | HttpOnly cookie single-flight mutex |
 | 3 | Logout | `components/layout/header.tsx` | POST | `/api/v1/auth/logout` | All | Hapus in-memory state |
 | 4 | Profil Pengguna | `lib/auth-context.tsx` | GET | `/api/v1/auth/me` | All | Inisialisasi guard |
 | 5 | Master Rombel | `app/wadah-ujian/buat/page.tsx` | GET | `/api/v1/classes` | All | 8 rombel 3A–6B (D-70) |
 | 6 | Master Mapel | `app/bank-soal/buat/page.tsx` | GET | `/api/v1/subjects` | All | Seleksi mapel soal |
 | 7 | Roster Siswa | `app/remedial/page.tsx` | GET | `/api/v1/admin/students` | All | Pemilihan siswa remedial |
-| 8 | Profil Lembaga | `components/layout/header.tsx` | GET | `/api/v1/school-profile` | All | Nama SDIT Al-Farih & logo |
-| 9 | Status Sesi | `components/layout/header.tsx` | GET | `/api/v1/operational-session` | All | Notifikasi jam penguncian |
+| 8 | Profil Lembaga | `components/layout/teacher-layout.tsx` | GET | `/api/v1/school-profile` | All | Nama SDIT Al-Farih & logo |
+| 9 | Status Sesi | `components/layout/header.tsx` | GET | `/api/v1/operational-session` | All | Notifikasi jam penguncian WITA |
 | 10 | Tabel Bank Soal | `app/bank-soal/page.tsx` | GET | `/api/v1/questions` | TEACHER, ADMIN | Filter mapel, tipe, search |
-| 11 | Detail Butir Soal | `app/bank-soal/[id]/page.tsx` | GET | `/api/v1/questions/:id` | TEACHER, ADMIN | Preview sudut pandang siswa |
+| 11 | Detail Butir Soal | `app/bank-soal/[id]/page.tsx` | GET | `/api/v1/questions/:id` | TEACHER, ADMIN | Preview sudut pandang siswa (16px) |
 | 12 | Simpan Soal Baru | `app/bank-soal/buat/page.tsx` | POST | `/api/v1/questions` | TEACHER | 4 tipe soal & D-64 alt_keys |
 | 13 | Sunting Soal | `app/bank-soal/[id]/page.tsx` | PATCH | `/api/v1/questions/:id` | TEACHER | Update bobot/kunci |
 | 14 | Hapus Soal | `app/bank-soal/page.tsx` | DELETE | `/api/v1/questions/:id` | TEACHER | Soft/Hard delete aman |
-| 15 | Unggah Gambar | `app/bank-soal/buat/page.tsx` | POST | `/api/v1/media/upload` | TEACHER | Upload fisik gambar D-37 |
+| 15 | Unggah Gambar | `src/components/question-form.tsx` | POST | `/api/v1/media/upload` | TEACHER | Upload fisik gambar D-37 |
 | 16 | Daftar Ujian | `app/wadah-ujian/page.tsx` | GET | `/api/v1/exams` | TEACHER, ADMIN | Filter mapel & arsip |
 | 17 | Detail Wadah Ujian| `app/wadah-ujian/[id]/page.tsx`| GET | `/api/v1/exams/:id` | TEACHER, ADMIN | Susunan butir soal |
-| 18 | Buat Wadah Ujian | `app/wadah-ujian/buat/page.tsx` | POST | `/api/v1/exams` | TEACHER | Inisialisasi wadah |
+| 18 | Buat Wadah Ujian | `app/wadah-ujian/buat/page.tsx` | POST | `/api/v1/exams` | TEACHER | Inisialisasi wadah ujian |
 | 19 | Sunting Wadah | `app/wadah-ujian/[id]/page.tsx`| PATCH | `/api/v1/exams/:id` | TEACHER | Judul & arsip D-53 |
 | 20 | Hapus Wadah | `app/wadah-ujian/page.tsx` | DELETE | `/api/v1/exams/:id` | TEACHER | Proteksi pengerjaan D-53 |
 | 21 | Tambah Soal Ujian | `app/wadah-ujian/[id]/page.tsx`| POST | `/api/v1/exams/:id/questions` | TEACHER | Tautkan satu butir soal |
-| 22 | Impor Batch Soal | `app/wadah-ujian/[id]/page.tsx`| POST | `/api/v1/exams/:id/questions/batch` | TEACHER | Tautkan banyak soal |
+| 22 | Impor Batch Soal | `app/wadah-ujian/buat/page.tsx` | POST | `/api/v1/exams/:id/questions/batch` | TEACHER | Tautkan banyak soal saat buat |
 | 23 | Lepas Soal Ujian | `app/wadah-ujian/[id]/page.tsx`| DELETE | `/api/v1/exams/:id/questions/:qId` | TEACHER | Lepas soal dari ujian |
 | 24 | Urutkan Soal | `app/wadah-ujian/[id]/page.tsx`| PATCH | `/api/v1/exams/:id/questions/reorder` | TEACHER | Update nomor urut tampil |
 | 25 | Status Akses Kelas| `app/wadah-ujian/[id]/page.tsx`| GET | `/api/v1/exam-access` | TEACHER, ADMIN | Baca status NOT_OPEN/OPEN |
@@ -564,14 +568,19 @@ Semua endpoint di bawah ini dikunci secara mutlak hanya untuk peran `TEACHER`:
 | 30 | Batch Koreksi | `app/penilaian/[id]/page.tsx` | POST | `/api/v1/teacher/grading/attempts/:id/batch-grade` | TEACHER | Simpan nilai banyak butir |
 | 31 | Publikasi Siswa | `app/pemantauan/page.tsx` | POST | `/api/v1/teacher/publish/attempts/:id` | TEACHER | Terbitkan nilai 1 siswa |
 | 32 | Publikasi Kelas | `app/publikasi/page.tsx` | POST | `/api/v1/teacher/publish/exams/:id` | TEACHER | Terbitkan nilai rombel D-50 |
-| 33 | Cabut Publikasi | `app/publikasi/page.tsx` | POST | `/api/v1/teacher/publish/attempts/:id/unpublish` | TEACHER | Batalkan status terbit |
-| 34 | Ekspor Excel | `app/publikasi/page.tsx` | GET | `/api/v1/export/exams/:id/grades` | TEACHER, ADMIN | Unduh file .xlsx D-65 |
-| 35 | Daftar Remedial | `app/remedial/page.tsx` | GET | `/api/v1/remedial-grants` | TEACHER, ADMIN | Monitor izin aktif/dipakai |
-| 36 | Terbitkan Remedial| `app/remedial/page.tsx` | POST | `/api/v1/remedial-grants` | TEACHER | Beri izin attempt tambahan |
-| 37 | Cabut Remedial | `app/remedial/page.tsx` | PATCH | `/api/v1/remedial-grants/:id/revoke` | TEACHER | Batalkan izin remedial |
-| 38 | Insiden Keamanan | `app/pemantauan/page.tsx` | GET | `/api/v1/security-events` | TEACHER, ADMIN | Pengawasan kecurangan D-21 |
-| 39 | Monitoring Admin | Portal Admin (`/kontrol-akses`)| GET | `/api/v1/exams/:id/monitoring` | ADMIN, TEACHER | Read-only attempt D-71 |
-| 40 | Dashboard Guru | `app/page.tsx` | GET | Multiple Endpoints | TEACHER | Agregat metriks tugas guru |
+| 33 | Ekspor Excel | `app/publikasi/page.tsx` | GET | `/api/v1/export/exams/:id/grades` | TEACHER, ADMIN | Unduh file .xlsx D-65 |
+| 34 | Daftar Remedial | `app/remedial/page.tsx` | GET | `/api/v1/remedial-grants` | TEACHER, ADMIN | Monitor izin aktif/dipakai |
+| 35 | Terbitkan Remedial| `app/remedial/page.tsx` | POST | `/api/v1/remedial-grants` | TEACHER | Beri izin attempt tambahan |
+| 36 | Cabut Remedial | `app/remedial/page.tsx` | PATCH | `/api/v1/remedial-grants/:id/revoke` | TEACHER | Batalkan izin remedial |
+
+### 6.2 Matriks 4 Endpoint Kontrak Pelengkap Backend & Pengawasan Terkait
+
+| No | Endpoint Kontrak Backend | Method | Modul Backend | Target Konsumen Aktual | Keterangan Pemisahan |
+|:---:|:---|:---:|:---|:---|:---|
+| 1 | `/api/v1/classes/:id` | GET | Master Data | Backend REST standard | Endpoint detail rombel tunggal disediakan di backend. UI Portal Guru cukup membaca daftar rombel via `GET /classes`. |
+| 2 | `/api/v1/security-events` | GET | Keamanan | **Portal Admin (W24)** | Tersedia di backend untuk TEACHER & ADMIN, namun modul pengawasan kecurangan visual dipusatkan pada Portal Admin (`frontend/admin/src/app/keamanan/page.tsx`). |
+| 3 | `/api/v1/teacher/publish/attempts/:attemptId/unpublish` | POST | Publikasi | Backend Action (Koreksi) | Disediakan di backend untuk penarikan status publikasi attempt individual bila diperlukan koreksi revisi esai. |
+| 4 | `/api/v1/exams/:id/monitoring` | GET | Pemantauan | **Portal Admin (W11/W13 Read-Only per D-71)** | Endpoint ini diimplementasikan pada backend ST4-12 khusus melayani pengawasan operasional Administrator sekolah tanpa wewenang grading (D-71), bukan untuk Portal Guru. |
 
 ---
 *Dokumen ini dibekukan sebagai acuan teknis definitif untuk pelaksanaan koding Fase 2 ST4-12.*
