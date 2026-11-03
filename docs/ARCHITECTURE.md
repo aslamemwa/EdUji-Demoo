@@ -109,10 +109,15 @@ Akses ujian baru ditolak bila server tidak dapat memvalidasi (termasuk konfigura
 - Disimpan di server, ID stabil, pembuatan idempoten (retry tidak menduplikasi) **[DITETAPKAN]/[REKOMENDASI untuk polling]**.
 - Web: polling ±20 detik saat terbuka **[REKOMENDASI]**. Siswa: dalam aplikasi saja, tanpa push **[DITETAPKAN]**.
 
-## 9. Penyimpanan berkas
-Gambar soal di penyimpanan berkas; database hanya menyimpan referensi berkas **[DITETAPKAN]**. Entitas `FileAsset` **ditunda untuk MVP** (R-09); referensi disimpan pada `Question`. **Kontrol akses berkas tetap wajib:** berkas hanya dilayani sesuai hak akses dan status ujian (soal tidak boleh bocor sebelum waktunya); mekanisme mengikuti hosting **[TERBUKA]** (OQ-19).
+## 9. Penyimpanan & Penyajian Berkas Media (D-18, D-37)
+- **Model Penyimpanan:** Gambar ilustrasi butir soal disimpan di penyimpanan disk lokal server (`uploads/questions/`); database hanya menyimpan string referensi path (`Question.attachment_ref`, VARCHAR 255) **[DITETAPKAN]**. Entitas relasional `FileAsset` **ditunda untuk MVP** (R-09, D-37).
+- **Mekanisme Penyajian & Akses Berkas MVP (Opsi A Disetujui Pemilik):**
+  - Berkas disajikan secara langsung via URL statis (`/uploads/...`) memanfaatkan middleware `express.static` lokal guna menjamin: (1) kompatibilitas rendering tag HTML `<img>` pada browser web Guru tanpa terkendala in-memory auth token, dan (2) efisiensi *throughput* tinggi saat prefetching gambar oleh 300 perangkat siswa di jaringan LAN tanpa membebani event loop dan kueri database.
+  - **Mitigasi Keamanan MVP:** Directory listing dinonaktifkan secara mutlak (mengembalikan 404), penamaan berkas menggunakan entropi acak (`timestamp` + `math random`) untuk mencegah tebakan sekuensial, serta pengamanan fisik jaringan LAN via AP Client Isolation dan VLAN ujian (D-60).
+  - **Pengembangan Lanjutan Pasca-MVP:** Pembatasan akses berkas dinamis berbasis sesi ujian (*signed URL* / *token-protected streaming*) dialokasikan secara resmi ke fase pasca-MVP saat sistem dievaluasi untuk integrasi Object Storage / CDN.
 
-## 10. Migrasi dan lingkungan
+
+
 ## 10. Migrasi, Lingkungan, & Infrastruktur Deployment [DITETAPKAN, D-57]
 Semua perubahan skema lewat migration berurutan (`0001` s.d. `0006`); seed pengembangan terpisah dari produksi; tidak ada ubahan manual produksi.
 

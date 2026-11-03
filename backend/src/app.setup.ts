@@ -16,7 +16,7 @@ export function configureApp(app: INestApplication): void {
   app.use(helmet());
   app.use(cookieParser());
 
-  // Static files untuk unggahan lampiran media soal (D-37)
+  // Static files untuk unggahan lampiran media soal (D-37 Opsi A: unauthenticated static serving dengan filename entropy & no directory listing)
   app.use('/uploads', express.static(path.join(process.cwd(), 'uploads')));
 
   app.useGlobalPipes(

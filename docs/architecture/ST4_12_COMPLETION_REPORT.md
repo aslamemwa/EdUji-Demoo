@@ -363,13 +363,18 @@ Evaluasi terhadap 8 kriteria penerimaan teknis yang ditetapkan pada `docs/archit
 
 Berdasarkan asas kejujuran teknik (*technical integrity*), auditor mencatat batasan teknis dan batasan epistemologis pengujian:
 
-### 10.1 Temuan T-01: Rekonsiliasi Batasan D-37 (Penundaan FileAsset vs Media Upload Helper Lokal)
+### 10.1 Temuan T-01: Rekonsiliasi Batasan D-37 & Penerimaan Akses URL Statis MVP (Opsi A)
 - **Status Keputusan D-37:** Keputusan resmi proyek D-37 (`DECISION_LOG.md`) menetapkan bahwa entitas tabel database `FileAsset` **ditunda untuk MVP**, dan penanganan lampiran berkas cukup menggunakan kolom string referensi `Question.attachment_ref` (`VARCHAR(255) NULL`).
-- **Klarifikasi Implementasi ST4-12:**
-  - Modul backend `MediaModule` (`POST /api/v1/media/upload`) yang dibangun pada ST4-12 **BUKAN** merupakan revisi atau penggantian sepihak atas keputusan D-37 oleh pemilik proyek.
-  - Implementasi ini adalah *lightweight pragmatic helper* berbasis disk storage lokal (`backend/uploads/questions/`) yang murni bertugas menerima upload gambar soal dan menghasilkan string URL (`/uploads/questions/...`) untuk disimpan ke kolom `Question.attachment_ref`.
-  - Sistem tetap mematuhi D-37 secara penuh: **TIDAK ADA** tabel `file_assets` yang dibuat di database `eduji_db`.
-  - Pelabelan pada dokumen arsitektur dan handoff sebelumnya yang menyebut upload fisik sebagai "keputusan final D-37" telah direkonsiliasi: upload lokal adalah mekanisme pengisian string referensi berkas MVP yang selaras dengan batasan D-37, bukan keputusan final pemilik untuk menghidupkan kembali modul FileAsset.
+- **Klarifikasi Implementasi Penyimpanan & Serving Media ST4-12:**
+  - Modul backend `MediaModule` (`POST /api/v1/media/upload`) yang dibangun pada ST4-12 adalah *lightweight pragmatic helper* berbasis disk storage lokal (`backend/uploads/questions/`) yang murni bertugas menerima upload gambar soal dan menghasilkan string URL (`/uploads/questions/...`) untuk disimpan ke kolom `Question.attachment_ref`. Sistem tetap mematuhi D-37 secara penuh: **TIDAK ADA** tabel `file_assets` yang dibuat di database `eduji_db`.
+  - Berkas disajikan secara publik lokal via `express.static` di `app.setup.ts`. Hal ini memungkinkan browser Web Guru merender tag HTML `<img>` secara langsung tanpa terkendala autentikasi in-memory token, serta menjamin kapasitas *throughput* tinggi saat prefetching gambar oleh 300 siswa di LAN lokal.
+- **Penerimaan Resmi Opsi A oleh Pemilik Proyek (Akses Publik URL Statis untuk MVP):**
+  - Pemilik Proyek secara resmi memilih dan menyetujui **Opsi A**: akses berkas gambar melalui URL statis lokal diterima (*accepted trade-off*) untuk skop MVP.
+  - **Mitigasi Keamanan MVP yang Berlaku:**
+    1. *Directory Listing Nonaktif:* `express.static` memblokir pengindeksan direktori (mengembalikan 404 pada `GET /uploads/questions`).
+    2. *Entropi Penamaan Berkas Acak:* Nama berkas menyertakan timestamp dan random hash (`${cleanName}_${Date.now()}-${random}`) untuk menangkal enumerasi sekuensial.
+    3. *Isolasi Jaringan Fisik LAN (D-60):* Jaringan Wi-Fi sekolah menerapkan AP Client Isolation dan VLAN khusus ujian, mencegah sniffing trafik antarsiswa.
+  - **Alokasi Pasca-MVP:** Mekanisme kontrol akses berkas dinamis yang ketat (berbasis validasi token sesi ujian atau signed ephemeral URL) secara resmi dialokasikan ke fase pengembangan Pasca-MVP bersamaan dengan pertimbangan integrasi Object Storage / CDN.
 - **Karakteristik Operasional Offline-First:** Solusi penyimpanan file fisik pada disk lokal server sepenuhnya selaras dengan arsitektur CBT offline sekolah tanpa dependensi cloud pihak ketiga (AWS S3/Cloudinary). Namun, folder `backend/uploads/` wajib masuk dalam skema backup berkala administrator sekolah.
 
 ### 10.2 Temuan T-02: Batasan Epistemologis Bukti Pengujian Frontend & Alokasi Real Browser E2E ke Fase C

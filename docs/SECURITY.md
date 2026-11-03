@@ -89,4 +89,4 @@ etwork_security_config.xml. Untuk akses produksi melalui internet, **wajib mutla
   - Format Plain SQL Terkompresi Gzip (`.sql.gz`):
     - Backup: `pg_dump -U postgres eduexam_db | gzip > /backup/eduexam_backup.sql.gz`
     - Restore: `gunzip -c /backup/eduexam_backup.sql.gz | psql -U postgres -d eduexam_db`
-- Penyimpanan berkas (`FileAsset` ditunda, R-09): database hanya menyimpan referensi; akses berkas wajib mengikuti hak akses dan status ujian; soal dan gambar tidak boleh bocor sebelum waktunya.
+- **Penyimpanan & Akses Berkas Media (D-18, D-37, Opsi A Disetujui):** Database hanya menyimpan referensi path (`Question.attachment_ref`); entitas `FileAsset` ditunda untuk MVP. Untuk performa prefetch 300 siswa dan kompatibilitas tag `<img>` browser guru, berkas dilayani via URL statis lokal (`express.static`) tanpa autentikasi endpoint. Keamanan dimitigasi secara berlapis melalui penonaktifan directory listing (404), entropi acak penamaan berkas (`timestamp` + `math random`), dan isolasi jaringan fisik LAN sekolah (AP Client Isolation D-60). Pembatasan akses dinamis berbasis token/sesi ujian dialokasikan ke Pasca-MVP.
