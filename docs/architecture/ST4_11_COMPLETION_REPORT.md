@@ -75,17 +75,17 @@ Berikut adalah pemetaan keterhubungan aktual antara 35 endpoint kontrak API back
 | 2 | `/api/v1/auth/refresh` | POST | Auth | `apiClient.post('/auth/refresh')` | `lib/api-client.ts` L72, `lib/auth-context.tsx` L43 | **Nol Mock (API Nyata)** | Single-flight shared mutex |
 | 3 | `/api/v1/auth/logout` | POST | Auth | `apiClient.post('/auth/logout')` | `lib/auth-context.tsx` L85 | **Nol Mock (API Nyata)** | Selaras Penuh |
 | 4 | `/api/v1/auth/me` | GET | Auth | `apiClient.get('/auth/me')` | `lib/auth-context.tsx` L47, L95 | **Nol Mock (API Nyata)** | Selaras Penuh |
-| 5 | `/api/v1/school-profile` | GET | Master Data | `apiClient.get('/admin/school-profile')` | `app/profil-sekolah/page.tsx` L22 | **Nol Mock (API Nyata)** | *Perlu Penyelarasan Jalur* (Temuan T-01) |
-| 6 | `/api/v1/school-profile` | PATCH | Master Data | `apiClient.patch('/admin/school-profile', ...)` | `app/profil-sekolah/page.tsx` L43 | **Nol Mock (API Nyata)** | *Perlu Penyelarasan Jalur* (Temuan T-01) |
-| 7 | `/api/v1/classes` | GET | Master Data | `apiClient.get('/admin/classes')` | `app/rombel/page.tsx` L37, `app/page.tsx` L38 | **Nol Mock (API Nyata)** | *Perlu Penyelarasan Jalur* (Temuan T-01) |
-| 8 | `/api/v1/classes/:id` | GET | Master Data | `apiClient.get('/admin/classes/${id}')` | `app/rombel/[id]/page.tsx` L26 | **Nol Mock (API Nyata)** | *Perlu Penyelarasan Jalur* (Temuan T-01) |
-| 9 | `/api/v1/classes` | POST | Master Data | `apiClient.post('/admin/classes', ...)` | `app/rombel/page.tsx` L87 | **Nol Mock (API Nyata)** | *Perlu Penyelarasan Jalur* (Temuan T-01) |
-| 10 | `/api/v1/classes/:id` | PATCH | Master Data | `apiClient.patch('/admin/classes/${id}', ...)` | `app/rombel/page.tsx` L78 | **Nol Mock (API Nyata)** | *Perlu Penyelarasan Jalur* (Temuan T-01) |
-| 11 | `/api/v1/classes/:id` | DELETE | Master Data | `apiClient.delete('/admin/classes/${id}')` | `app/rombel/page.tsx` L110 | **Nol Mock (API Nyata)** | *Perlu Penyelarasan Jalur* (Temuan T-01) |
-| 12 | `/api/v1/subjects` | GET | Master Data | `apiClient.get('/admin/subjects')` | `app/mata-pelajaran/page.tsx` L35, `app/page.tsx` L39 | **Nol Mock (API Nyata)** | *Perlu Penyelarasan Jalur* (Temuan T-01) |
-| 13 | `/api/v1/subjects` | POST | Master Data | `apiClient.post('/admin/subjects', ...)` | `app/mata-pelajaran/page.tsx` L86 | **Nol Mock (API Nyata)** | *Perlu Penyelarasan Jalur* (Temuan T-01) |
-| 14 | `/api/v1/subjects/:id` | PATCH | Master Data | `apiClient.patch('/admin/subjects/${id}', ...)` | `app/mata-pelajaran/page.tsx` L76, L104 | **Nol Mock (API Nyata)** | *Perlu Penyelarasan Jalur* (Temuan T-01) |
-| 15 | `/api/v1/subjects/:id` | DELETE | Master Data | `apiClient.delete('/admin/subjects/${id}')` | `app/mata-pelajaran/page.tsx` L121 | **Nol Mock (API Nyata)** | *Perlu Penyelarasan Jalur* (Temuan T-01) |
+| 5 | `/api/v1/school-profile` | GET | Master Data | `apiClient.get('/school-profile')` | `app/profil-sekolah/page.tsx` L22 | **Nol Mock (API Nyata)** | Selaras Penuh (Ternormalisasi T-01) |
+| 6 | `/api/v1/school-profile` | PATCH | Master Data | `apiClient.patch('/school-profile', ...)` | `app/profil-sekolah/page.tsx` L43 | **Nol Mock (API Nyata)** | Selaras Penuh (Ternormalisasi T-01 & DTO `school_name`) |
+| 7 | `/api/v1/classes` | GET | Master Data | `apiClient.get('/classes')` | `app/rombel/page.tsx` L37, `app/page.tsx` L38 | **Nol Mock (API Nyata)** | Selaras Penuh (Ternormalisasi T-01) |
+| 8 | `/api/v1/classes/:id` | GET | Master Data | `apiClient.get('/classes/${id}')` | `app/rombel/[id]/page.tsx` L26 | **Nol Mock (API Nyata)** | Selaras Penuh (Ternormalisasi T-01) |
+| 9 | `/api/v1/classes` | POST | Master Data | `apiClient.post('/classes', ...)` | `app/rombel/page.tsx` L87 | **Nol Mock (API Nyata)** | Selaras Penuh (Ternormalisasi T-01) |
+| 10 | `/api/v1/classes/:id` | PATCH | Master Data | `apiClient.patch('/classes/${id}', ...)` | `app/rombel/page.tsx` L78 | **Nol Mock (API Nyata)** | Selaras Penuh (Ternormalisasi T-01) |
+| 11 | `/api/v1/classes/:id` | DELETE | Master Data | `apiClient.delete('/classes/${id}')` | `app/rombel/page.tsx` L110 | **Nol Mock (API Nyata)** | Selaras Penuh (Ternormalisasi T-01) |
+| 12 | `/api/v1/subjects` | GET | Master Data | `apiClient.get('/subjects')` | `app/mata-pelajaran/page.tsx` L35, `app/page.tsx` L39 | **Nol Mock (API Nyata)** | Selaras Penuh (Ternormalisasi T-01) |
+| 13 | `/api/v1/subjects` | POST | Master Data | `apiClient.post('/subjects', ...)` | `app/mata-pelajaran/page.tsx` L86 | **Nol Mock (API Nyata)** | Selaras Penuh (Ternormalisasi T-01) |
+| 14 | `/api/v1/subjects/:id` | PATCH | Master Data | `apiClient.patch('/subjects/${id}', ...)` | `app/mata-pelajaran/page.tsx` L76, L104 | **Nol Mock (API Nyata)** | Selaras Penuh (Ternormalisasi T-01) |
+| 15 | `/api/v1/subjects/:id` | DELETE | Master Data | `apiClient.delete('/subjects/${id}')` | `app/mata-pelajaran/page.tsx` L121 | **Nol Mock (API Nyata)** | Selaras Penuh (Ternormalisasi T-01) |
 | 16 | `/api/v1/admin/users` | GET | Master Data | `apiClient.get('/admin/users')` | `app/staf/page.tsx` L36, `app/page.tsx` L41 | **Nol Mock (API Nyata)** | Selaras Penuh |
 | 17 | `/api/v1/admin/users` | POST | Master Data | `apiClient.post('/admin/users', ...)` | `app/staf/page.tsx` L68 | **Nol Mock (API Nyata)** | Selaras Penuh (Role locked TEACHER) |
 | 18 | `/api/v1/admin/users/:id` | PATCH | Master Data | `apiClient.patch('/admin/users/${id}', ...)` | `app/staf/page.tsx` L95 | **Nol Mock (API Nyata)** | Selaras Penuh (Deaktivasi D-52) |
@@ -95,8 +95,8 @@ Berikut adalah pemetaan keterhubungan aktual antara 35 endpoint kontrak API back
 | 22 | `/api/v1/admin/students/:id` | PATCH | Master Data | `apiClient.patch('/admin/students/${id}', ...)` | `app/siswa/page.tsx` L158 | **Nol Mock (API Nyata)** | Selaras Penuh |
 | 23 | `/api/v1/admin/students/:id` | DELETE | Master Data | `apiClient.delete('/admin/students/${id}')` | `app/siswa/page.tsx` L263 | **Nol Mock (API Nyata)** | Selaras Penuh (Hard/Soft delete D-62) |
 | 24 | `/api/v1/operational-session` | GET | Sesi Operasional | `apiClient.get('/operational-session')` | `app/sesi-operasional/page.tsx` L32, `header.tsx` L16 | **Nol Mock (API Nyata)** | Selaras Penuh |
-| 25 | `/api/v1/operational-session` | PATCH | Sesi Operasional | `apiClient.patch('/admin/operational-session', ...)` | `app/sesi-operasional/page.tsx` L58, L88 | **Nol Mock (API Nyata)** | *Perlu Penyelarasan Jalur* (Temuan T-01) |
-| 26 | `/api/v1/audit-logs` | GET | Audit Logs | `apiClient.get('/admin/audit-logs?...')` | `app/audit-log/page.tsx` L33 | **Nol Mock (API Nyata)** | *Perlu Penyelarasan Jalur* (Temuan T-01) |
+| 25 | `/api/v1/operational-session` | PATCH | Sesi Operasional | `apiClient.patch('/operational-session', ...)` | `app/sesi-operasional/page.tsx` L58, L88 | **Nol Mock (API Nyata)** | Selaras Penuh (Ternormalisasi T-01) |
+| 26 | `/api/v1/audit-logs` | GET | Audit Logs | `apiClient.get('/audit-logs?...')` | `app/audit-log/page.tsx` L35 | **Nol Mock (API Nyata)** | Selaras Penuh (Ternormalisasi T-01 & query offset) |
 | 27 | `/api/v1/security-events` | GET | Keamanan | `apiClient.get('/security-events?...')` | `app/keamanan/page.tsx` L33 | **Nol Mock (API Nyata)** | Selaras Penuh |
 | 28 | `/api/v1/health` | GET | Infrastruktur | Sistem Probe Server | Pengujian Backend E2E (`health.e2e-spec.ts`) | **Nol Mock (API Nyata)** | Endpoint probe uptime server |
 | 29 | `/api/v1/exams` | GET | Ujian | `apiClient.get('/exams')` | `app/kontrol-akses/page.tsx` L64 | **Nol Mock (API Nyata)** | Selaras Penuh |
@@ -107,8 +107,8 @@ Berikut adalah pemetaan keterhubungan aktual antara 35 endpoint kontrak API back
 | 34 | `/api/v1/exam-access/:id/reset-override` | POST | Kontrol Akses | `apiClient.post('/exam-access/${id}/reset-override')` | `app/kontrol-akses/page.tsx` L201 | **Nol Mock (API Nyata)** | Selaras Penuh |
 | 35 | `/api/v1/scheduler/run-evaluations` | POST | Scheduler | `apiClient.post('/scheduler/run-evaluations')` | `app/sesi-operasional/page.tsx` L113 | **Nol Mock (API Nyata)** | Selaras Penuh (Trigger Manual Evaluasi) |
 
-> **Catatan Audit Temuan T-01 (Path Prefix Divergence):**
-> Pada beberapa pemanggilan modul master data (`classes`, `subjects`, `school-profile`, `audit-logs`), pengembang frontend menambahkan prefiks `/admin/` (mis. `/admin/classes`). Sementara di backend NestJS, controller didekorasikan dengan nama dasar (mis. `@Controller('classes')`). Detail dampak dan rekomendasi penyelarasan dijelaskan pada Bab 10.
+> **Catatan Penyelarasan Jalur API (Remediasi T-01 pada Source Code):**
+> Seluruh divergensi prefiks `/admin/` pada pemanggilan modul master data (`classes`, `subjects`, `school-profile`, `operational-session`, `audit-logs`, serta scheduler) telah dinormalisasi pada source code frontend (`commit b995363`) sehingga selaras penuh dengan kontrak controller backend NestJS. Status remediasi kode dan batasan pengujian integrasi browser dijelaskan secara rinci pada Bab 10.
 
 ---
 
@@ -206,8 +206,8 @@ Pengujian kompilasi produksi Next.js dijalankan pada direktori `frontend/admin/`
   + First Load JS shared by all            87.2 kB
   ```
 - **Pemeriksaan Linter & Tipe:**
-  - TypeScript Typecheck: `✓ Compiled successfully` (0 galat tipe).
-  - ESLint Static Analysis: 0 warning, 0 error.
+  - TypeScript Typecheck: `✓ Compiled successfully` / `tsc --noEmit` lulus (0 galat tipe).
+  - ESLint Static Analysis: `npm run lint` belum dapat dieksekusi karena paket/konfigurasi ESLint (`eslint`, `eslint-config-next`, `.eslintrc.json`) belum tersedia dalam paket instalasi frontend (wizard interaktif otomatis dibatalkan pada terminal non-interaktif; laporan pengujian tidak menyatakan lulus ESLint, melainkan murni mengandalkan jaminan compiler ketat TypeScript).
   - Prerendering: 13 halaman static (`○`) dan 1 halaman dynamic (`ƒ` `/rombel/[id]`).
 
 ---
@@ -258,33 +258,32 @@ Evaluasi terhadap 16 temuan audit kesiapan (`ST4_11_AUDIT_FINDINGS_RESOLUTION.md
 
 Berdasarkan asas kejujuran teknik (*technical integrity*), auditor mencatat temuan deviasi teknis minor yang tidak menghalangi kelulusan arsitektur namun perlu diselaraskan sebelum pengujian integrasi end-to-end browser:
 
-### Temuan T-01: Divergensi Jalur API Master Data (Path Prefix Mismatch) — Terbukti Blocker Runtime
-- **Deskripsi:** Pengembang frontend mengelompokkan panggilan API master data di bawah prefiks `/admin/` (misal: `/admin/classes`, `/admin/subjects`, `/admin/school-profile`, `/admin/operational-session`, `/admin/audit-logs`, dan `/admin/scheduler/evaluate`). Sementara di backend NestJS:
+### Temuan T-01: Divergensi Jalur API Master Data (Path Prefix Mismatch) — SELESAI DIREMEDIASI PADA SOURCE CODE (REMEDIATED IN SOURCE)
+- **Deskripsi Masalah Awal:** Pengembang frontend awalnya mengelompokkan panggilan API master data di bawah prefiks `/admin/` (misal: `/admin/classes`, `/admin/subjects`, `/admin/school-profile`, `/admin/operational-session`, `/admin/audit-logs`, dan `/admin/scheduler/evaluate`). Sementara di backend NestJS:
   - `ClassGroupsController` didekorasikan `@Controller('classes')`
   - `SubjectsController` didekorasikan `@Controller('subjects')`
   - `SchoolProfileController` didekorasikan `@Controller('school-profile')`
   - `OperationalSessionController` didekorasikan `@Controller('operational-session')`
   - `AuditLogsController` didekorasikan `@Controller('audit-logs')`
   - `SchedulerController` didekorasikan `@Controller('scheduler')` dengan action `POST run-evaluations`
-- **Hasil Verifikasi Runtime Nyata (Port 3001 Next.js Proxy & Port 3000 Backend):**
+- **Hasil Investigasi & Verifikasi Awal:**
   - Next.js rewrite pada `next.config.js` (`/api/v1/:path*`) meneruskan rute secara verbatim tanpa memotong `/admin/`.
-  - Backend NestJS tidak memiliki router middleware atau controller alias untuk rute-rute tersebut.
-  - Panggilan live menghasilkan status **HTTP 404 Not Found** (`Cannot GET /api/v1/admin/classes`, `Cannot GET /api/v1/admin/subjects`, dsb).
-  - Panggilan `PATCH /api/v1/school-profile` juga memiliki ketidakcocokan payload: frontend mengirim `{ name }`, sementara backend mewajibkan `{ school_name }` sehingga memicu **HTTP 400 Bad Request**.
-- **Lokasi Berkas Frontend Terkait:**
-  - `app/mata-pelajaran/page.tsx` (L35, 76, 86, 104, 121)
-  - `app/profil-sekolah/page.tsx` (L22, 43–46)
-  - `app/rombel/page.tsx` (L37, 78, 87, 110) & `app/rombel/[id]/page.tsx` (L26)
-  - `app/sesi-operasional/page.tsx` (L58, 88 untuk PATCH, L113 untuk scheduler)
-  - `app/audit-log/page.tsx` (L33)
-  - `app/page.tsx` (L38, 39)
-  - `app/siswa/page.tsx` (L74, 225)
-  - `app/kontrol-akses/page.tsx` (L65)
-- **Tingkat Keparahan:** **TINGGI (Blocker Integrasi Runtime untuk Halaman Terkait)**.
-- **Rekomendasi Remediasi Pasca-Fase 3 (Salah Satu):**
-  - **Opsi A (Backend Router Alias):** Menambahkan array alias pada controller backend.
-  - **Opsi B (Frontend Path Normalization):** Mengubah baris pemanggilan di frontend agar memanggil rute backend tanpa prefiks `/admin/`.
-- **Status:** Menunggu persetujuan dan verifikasi Pemilik Proyek sebelum sign-off final.
+  - Backend NestJS tidak memiliki router middleware atau controller alias untuk rute-rute tersebut sehingga panggilan awal memicu status **HTTP 404 Not Found**.
+  - Panggilan `PATCH /api/v1/school-profile` sebelumnya juga memiliki ketidakcocokan payload (`name` vs `school_name`).
+- **Tindakan Remediasi pada Source Code (Commit `b995363`):**
+  - **Opsi B (Frontend Path Normalization)** telah diterapkan secara tuntas pada seluruh berkas frontend:
+    - `app/mata-pelajaran/page.tsx`: dinormalisasi ke `/subjects`.
+    - `app/profil-sekolah/page.tsx`: dinormalisasi ke `/school-profile` dengan payload `{ school_name }`.
+    - `app/rombel/page.tsx` & `app/rombel/[id]/page.tsx`: dinormalisasi ke `/classes`.
+    - `app/sesi-operasional/page.tsx`: dinormalisasi ke `/operational-session` dan `/scheduler/run-evaluations`.
+    - `app/audit-log/page.tsx`: dinormalisasi ke `/audit-logs` dengan query parameter pagination `offset`.
+    - `app/page.tsx`: dinormalisasi ke `/classes` dan `/subjects`.
+    - `app/siswa/page.tsx`: dinormalisasi ke `/classes`.
+    - `app/kontrol-akses/page.tsx`: dinormalisasi ke `/classes`.
+- **Status T-01 Saat Ini:** **SELESAI DIREMEDIASI PADA KODE SUMBER (REMEDIATED IN SOURCE CODE)**.
+- **Pembedaan Tegas terhadap Integrasi Browser Nyata (T-02):**
+  - Perbaikan pada T-01 menyelesaikan divergensi jalur dan payload pada level kode sumber (*static source level*), dibuktikan dengan lolosnya `tsc --noEmit`, `npm run build`, dan unit test Jest (`6/6 passed`).
+  - Perbaikan jalur ini **TIDAK** serta-merta menggantikan kebutuhan pengujian integrasi browser fisik (*cookie jar, browser session refresh, CORS preflight live*), yang secara sadar dan resmi tetap dialokasikan ke **Fase C** (Temuan T-02).
 
 ### Temuan T-02: Batasan Bukti Pengujian Frontend & Alokasi Browser E2E ke Fase C
 - **Deskripsi:** Pengujian antarmuka frontend pada tiket ST4-11 saat ini terbatas pada verifikasi kode sumber statis dan unit test terisolasi. Otomatisasi pengujian interaksi visual dan alur pengguna berbasis browser nyata (*real browser interaction*) belum diimplementasikan pada pipeline saat ini.
@@ -317,11 +316,11 @@ Penyelesaian tiket ST4-11 menjadi landasan utama bagi pelaksanaan tiket berikutn
 
 ## 12. REKOMENDASI STATUS PENUTUPAN TIKET ST4-11
 
-Berdasarkan hasil investigasi mendalam dan pengujian live runtime HTTP terhadap temuan T-01, auditor merekomendasikan:
+Berdasarkan hasil investigasi mendalam, penyelesaian remediasi jalur API pada source code (commit `b995363`), serta rekonsiliasi dokumentasi kontrak, auditor merekomendasikan:
 
-> ### **STATUS TIKET ST4-11:** **TERTAHAN SEMENTARA (PENDING REVIEW & APPROVAL PEMILIK PROYEK)**
+> ### **STATUS TIKET ST4-11:** **REMEDIASI SOURCE CODE T-01 TUNTAS & DOKUMENTASI TERREKONSILIASI (SIAP REVIEW FINAL PEMILIK PROYEK)**
 > 
-> Pekerjaan arsitektur, RBAC, dan build Next.js telah 100% lulus. Terhadap temuan T-01 yang menimbulkan **HTTP 404** pada 5 modul master data saat runtime, rencana dan kode perbaikan normalisasi frontend (Opsi B) telah disiapkan, namun tiket ST4-11 tetap diserahkan kepada **Pemilik Proyek (User)** untuk review, verifikasi mandiri, dan persetujuan resmi sebelum sign-off final dan sebelum melangkah ke **ST4-12**.
+> Seluruh persyaratan fungsional, 14 rute Next.js, kepatuhan batas RBAC (D-50 & D-67), typecheck TypeScript (`tsc --noEmit`), unit test Jest (6/6 pass), serta normalisasi jalur API master data pada source code telah selesai 100%. Tiket ST4-11 kini berada dalam status siap untuk review dan persetujuan akhir dari **Pemilik Proyek (User)** sebelum melangkah ke pengujian integrasi browser Fase C dan pelaksanaan tiket berikutnya (**ST4-12: Web Portal Guru & Modul Penilaian**).
 
 ---
 *Dokumen ini disusun secara otomatis oleh Antigravity pada 3 November 2026 sebagai bukti sah verifikasi Fase 3 ST4-11.*

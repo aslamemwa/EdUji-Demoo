@@ -15,7 +15,7 @@
 2. [Format Envelope & Penanganan Galat](#2-format-envelope--penanganan-galat)
 3. [Manajemen Sesi, JWT, dan Cookie Refresh](#3-manajemen-sesi-jwt-dan-cookie-refresh)
 4. [Zona Waktu, Formatting Tanggal, dan Lokalisasi](#4-zona-waktu-formatting-tanggal-dan-lokalisasi)
-5. [Spesifikasi Rinci 35 Endpoint Admin](#5-spesifikasi-rinci-35-endpoint-admin)
+5. [Spesifikasi Rinci 34 Endpoint Fungsional Admin + 1 Health Probe System (Total 35 Endpoint)](#5-spesifikasi-rinci-34-endpoint-fungsional-admin--1-health-probe-system-total-35-endpoint)
    - [5.1 Modul Autentikasi & Sesi Pengguna Staf (`/auth`)](#51-modul-autentikasi--sesi-pengguna-staf-auth)
    - [5.2 Modul Profil Sekolah / Lembaga (`/school-profile`)](#52-modul-profil-sekolah--lembaga-school-profile)
    - [5.3 Modul Manajemen Rombel Kelas (`/classes`)](#53-modul-manajemen-rombel-kelas-classes)
@@ -291,7 +291,7 @@ Request 3 (GET /admin/users) -----> [401 Expired] ---+
 
 ---
 
-## 5. SPESIFIKASI RINCI 27 ENDPOINT ADMIN
+## 5. SPESIFIKASI RINCI 34 ENDPOINT FUNGSIONAL ADMIN + 1 HEALTH PROBE SYSTEM (TOTAL 35 ENDPOINT)
 
 ### 5.1 Modul Autentikasi & Sesi Pengguna Staf (`/auth`)
 
