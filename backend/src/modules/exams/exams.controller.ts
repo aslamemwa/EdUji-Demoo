@@ -130,4 +130,19 @@ export class ExamsController {
       message: 'Urutan soal berhasil diperbarui.',
     };
   }
+
+  // ============================================================================
+  // PEMANTAUAN ATTEMPT READ-ONLY BAGI ADMIN & GURU (D-71)
+  // ============================================================================
+  @Get(':id/monitoring')
+  async getMonitoring(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Query('class_group_id') classGroupId?: string,
+  ) {
+    const data = await this.examsService.getExamMonitoring(id, classGroupId);
+    return {
+      success: true,
+      data,
+    };
+  }
 }

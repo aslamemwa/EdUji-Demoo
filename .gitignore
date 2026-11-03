@@ -14,6 +14,8 @@ node_modules/
 dist/
 build/
 *.tsbuildinfo
+.next/
+*/.next/
 
 # Logs & Debug
 logs/

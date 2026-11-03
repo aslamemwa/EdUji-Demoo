@@ -2,6 +2,8 @@ import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
+import * as express from 'express';
+import * as path from 'path';
 
 /**
  * Shared HTTP setup used by main.ts and e2e tests so both exercise the same
@@ -13,6 +15,9 @@ export function configureApp(app: INestApplication): void {
   app.setGlobalPrefix(config.getOrThrow<string>('API_PREFIX'));
   app.use(helmet());
   app.use(cookieParser());
+
+  // Static files untuk unggahan lampiran media soal (D-37)
+  app.use('/uploads', express.static(path.join(process.cwd(), 'uploads')));
 
   app.useGlobalPipes(
     new ValidationPipe({

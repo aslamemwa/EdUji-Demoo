@@ -491,4 +491,51 @@ export class ExamsService {
       client.release();
     }
   }
+
+  // ============================================================================
+  // PEMANTAUAN ATTEMPT READ-ONLY (D-71)
+  // ============================================================================
+  async getExamMonitoring(examId: string, classGroupId?: string) {
+    const conditions = ['ea.exam_id = $1'];
+    const values: any[] = [examId];
+
+    if (classGroupId) {
+      conditions.push('ea.class_group_id = $2');
+      values.push(classGroupId);
+    }
+
+    const sql = `
+      SELECT ea.id AS attempt_id,
+             ea.student_id,
+             s.student_id AS student_nis,
+             s.full_name AS student_name,
+             cg.name AS class_name,
+             ea.class_group_id,
+             ea.attempt_number,
+             ea.state,
+             ea.arrival_status,
+             ea.provisional_score,
+             ea.final_score,
+             ea.grading_state,
+             ea.is_published,
+             ea.published_at,
+             ea.submitted_at,
+             (
+               SELECT COUNT(*)::int
+               FROM answers a
+               JOIN questions q ON q.id = a.question_id
+               WHERE a.exam_attempt_id = ea.id
+                 AND q.question_type = 'ESSAY'
+                 AND a.review_state = 'NEEDS_REVIEW'
+             ) AS unreviewed_essay_count
+      FROM exam_attempts ea
+      JOIN students s ON s.id = ea.student_id
+      JOIN class_groups cg ON cg.id = ea.class_group_id
+      WHERE ${conditions.join(' AND ')}
+      ORDER BY cg.name ASC, s.full_name ASC, ea.submitted_at ASC
+    `;
+
+    const { rows } = await this.db.query(sql, values);
+    return rows;
+  }
 }
