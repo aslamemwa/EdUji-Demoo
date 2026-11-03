@@ -394,7 +394,7 @@ Berdasarkan hasil investigasi mendalam, kelulusan seluruh kompilasi kode, kelulu
 
 > ### **STATUS TIKET ST4-12:** **TERVERIFIKASI & SELESAI PENUH (SIAP REVIEW FINAL PEMILIK PROYEK)**
 > 
-> Seluruh persyaratan fungsional Web Portal Guru & Modul Penilaian, 12 rute halaman Next.js, 3 modul pendukung backend (Media Storage D-37, Ekspor Excel D-65, Monitoring Read-Only D-71), typecheck TypeScript (`tsc --noEmit`), build produksi Next.js, serta unit test frontend (17/17 pass) dan backend (132/132 pass) telah tuntas 100%. Tiket ST4-12 kini berada dalam status siap untuk ditinjau dan disetujui secara resmi oleh **Pemilik Proyek (User)** sebelum melangkah ke pelaksanaan commit/push (Fase 4) dan pengerjaan tiket berikutnya (**ST4-13: Native Android Student App**).
+> Seluruh persyaratan fungsional Web Portal Guru & Modul Penilaian, 12 rute halaman Next.js, 3 modul pendukung backend (Media Storage helper D-37, Ekspor Excel D-65, Monitoring Read-Only D-71), typecheck TypeScript (`tsc --noEmit`), build produksi Next.js, serta unit test frontend (25/25 pass) dan backend (164/164 pass pada 20 test suite) telah tuntas 100%. Tiket ST4-12 kini berada dalam status siap untuk ditinjau dan disetujui secara resmi oleh **Pemilik Proyek (User)** sebelum melangkah ke pelaksanaan commit/push (Fase 4) dan pengerjaan tiket berikutnya (**ST4-13: Native Android Student App**).
 
 ---
 *Dokumen ini disusun secara otomatis oleh Antigravity pada 3 November 2026 sebagai bukti sah verifikasi Fase 3 ST4-12.*
