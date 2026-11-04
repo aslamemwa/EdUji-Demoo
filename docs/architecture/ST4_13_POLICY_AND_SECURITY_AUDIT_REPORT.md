@@ -43,12 +43,14 @@ Pemeriksaan silang terhadap seluruh dokumen sumber dan kode implementasi menemuk
    - **Backend ([backend/src/modules/students/students.service.ts](file:///C:/Users/Aslam%20Azlan/OneDrive/Documents/Proyek/Aplikasi/EduExamm/backend/src/modules/students/students.service.ts#L160-L195)):** Menerapkan hitungan kegagalan berbasis memori `failedAttemptsByClassAndStudent`. Jika mencapai 5 kali salah, mengembalikan HTTP 429 dengan `retry_after_seconds = 120`.
    - **Android Client ([StudentAuthViewModel.kt](file:///C:/Users/Aslam%20Azlan/OneDrive/Documents/Proyek/Aplikasi/EduExamm/android/app/src/main/java/org/sditalfarih/eduji/ui/viewmodel/StudentAuthViewModel.kt#L110-L130)):** Menangani `RateLimitException` dan mengaktifkan hitung mundur tombol selama 120 detik. Error jaringan (`IOException`) dikecualikan dari kuota kegagalan.
 
-### 1.2 Akar Masalah & Rekomendasi Keputusan
-- **Akar Masalah:** Terjadi *semantic drift* antara `SECURITY.md` (yang menetapkan rate limit umum 5x/menit) dengan `ST4_13_API_CONTRACT.md` (yang menetapkan brute-force lockout 5x salah berturut-turut $\rightarrow$ cooldown 120 detik). Rujukan ke `D-58` sebagai dasar cooldown adalah keliru karena `D-58` tidak memuat aturan durasi.
-- **Status:** **REQUIRES USER DECISION.**
-- **Pilihan Keputusan bagi Pengguna:**
-  1. *Opsi A (Sesuai ST4_13_API_CONTRACT.md & Kode Saat Ini):* Mempertahankan kuota 5 kegagalan berturut-turut dengan lockout 120 detik, lalu memperbarui `SECURITY.md` dan `DECISION_LOG.md (OQ-27)` agar selaras.
-  2. *Opsi B (Sesuai SECURITY.md Baseline Awal):* Mengubah kode backend dan Android menjadi sliding window 5 percobaan per 60 detik tanpa lockout progresif.
+### 1.2 Akar Masalah & Keputusan Resmi Pemilik Proyek
+- **Akar Masalah:** Terjadi *semantic drift* antara `SECURITY.md` (yang menetapkan rate limit umum 5x/menit) dengan draf awal spesifikasi (yang sempat menyebut lockout 120 detik). Rujukan ke `D-58` sebagai dasar durasi rate limit juga keliru karena `D-58` murni mengatur konsep SATU ID permanen dan validasi tuple.
+- **Status:** **DISETUJUI & SELESAI (D-73 Menutup OQ-27).**
+- **Keputusan Resmi Pemilik Proyek (2026-11-04):**
+  - Pemilik Proyek secara resmi menetapkan kebijakan **5 percobaan per 60 detik** (sliding window) sesuai `SECURITY.md` dan `D-73`.
+  - Durasi lockout/cooldown 120 detik dicabut secara permanen di seluruh dokumentasi dan kode.
+  - Aturan rate limit dipisahkan secara tegas dari `D-58`, dan pertanyaan terbuka `OQ-27` resmi ditutup pada `DECISION_LOG.md`.
+  - Kode backend dan Android telah diselaraskan pada commit `5fd48e3`.
 
 ---
 
@@ -170,9 +172,10 @@ Berdasarkan audit komparatif antara kode aktual, hasil eksekusi pengujian, dan d
 │    (Belum diimplementasikan   │   (Hanya tersedia App Pinning Best-Effort;  │
 │     secara faktual di repo)   │    DPC Device Owner belum diimplementasikan)│
 ├───────────────────────────────┼─────────────────────────────────────────────┤
-│ 4. REQUIRES USER DECISION     │ • Poin 11: Cooldown Identitas Siswa         │
-│    (Memerlukan persetujuan    │   (Penyelarasan 5x/menit vs 120 detik)      │
-│     kebijakan dari pengguna)  │ • Poin 14: Konfigurasi LAN Fisik Sekolah    │
+│ 4. DECIDED & RESOLVED         │ • Poin 11: Cooldown Identitas Siswa         │
+│    (Telah disetujui Pengguna  │   (Disetujui 5 percobaan per 60 detik per   │
+│     dan disinkronkan D-73)    │    SECURITY.md & D-73, menutup OQ-27)       │
+│                               │ • Poin 14: Konfigurasi LAN Fisik Sekolah    │
 │                               │   (Penetapan IP statis server sekolah/HTTPS)│
 └───────────────────────────────┴─────────────────────────────────────────────┘
 ```
@@ -181,7 +184,7 @@ Berdasarkan audit komparatif antara kode aktual, hasil eksekusi pengujian, dan d
 
 ## 5. REKOMENDASI TINDAKAN & LANGKAH SELANJUTNYA
 
-1. **Untuk Poin 11 (Cooldown):** Menunggu arahan Pengguna apakah memilih Opsi A (120 detik lockout, update docs) atau Opsi B (5x per menit sliding window, update code).
+1. **Untuk Poin 11 (Cooldown):** Selesai sepenuhnya. Pemilik Proyek menetapkan 5 percobaan per 60 detik (D-73, menutup OQ-27); implementasi telah terverifikasi pada commit `5fd48e3` dan seluruh dokumen telah disinkronkan.
 2. **Untuk Poin 17 (Kiosk):** Menjaga kejujuran dokumentasi bahwa sistem Android saat ini berada pada level *App Pinning (Best-Effort)* dan mencatat *Full Kiosk via Device Owner* sebagai pekerjaan infrastruktur terpisah jika tablet sekolah akan diprovisi khusus.
 3. **Untuk Poin 15 & 16 (Android CI & Verification):** Karena host lokal tidak memiliki JDK 17, verifikasi kompilasi `:app:assembleDebug` dan `:app:testDebugUnitTest` paling aman dieksekusi secara otomatis oleh runner GitHub Actions setelah pengguna memberikan izin push ke branch pengujian `stage4/st4-13-student-android`.
 

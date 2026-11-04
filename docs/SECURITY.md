@@ -16,7 +16,7 @@ Legenda: **[DITETAPKAN]**, **[REKOMENDASI]**, **[KONFIRMASI]**, **[TERBUKA]** (l
 
 | Risiko | Keterangan | Mitigasi / status |
 |---|---|---|
-| Siswa tanpa akun mandiri (`D-58`) | salah pilih nama, salah ketik ID, penyamaran identitas | Siswa diverifikasi via SATU ID permanen (`student_id`) pada tuple `(class_id, student_id, full_name)`; siswa bernama sama dibedakan semata-mata oleh 1 ID permanen; rate limiting 5x/menit [DITETAPKAN, D-58] |
+| Siswa tanpa akun mandiri (`D-58`) | salah pilih nama, salah ketik ID, penyamaran identitas | Siswa diverifikasi via SATU ID permanen (`student_id`) pada tuple `(class_id, student_id, full_name)` [DITETAPKAN, D-58]; siswa bernama sama dibedakan semata-mata oleh 1 ID permanen; proteksi brute-force verifikasi identitas dibatasi rate limiting 5 percobaan per 60 detik [DITETAPKAN, D-73, OQ-27] |
 | Manipulasi jam perangkat | | waktu server satu-satunya otoritas **[DITETAPKAN]** |
 | Klaim waktu jawaban palsu | jam perangkat tak tepercaya | server mencatat waktu terima; waktu klien hanya informasi |
 | Akses di luar jam / ujian tertutup | | validasi server di setiap permintaan relevan terhadap `ExamClassAccess`, `OperationalSession`, dan `RemedialGrant` **[DITETAPKAN, OQ-32]** |
@@ -26,7 +26,7 @@ Legenda: **[DITETAPKAN]**, **[REKOMENDASI]**, **[KONFIRMASI]**, **[TERBUKA]** (l
 | Berkas unggahan melebihi batas / format tidak sah | pengunggahan media gambar soal (`Question.attachment_ref`) berpotensi membebani disk atau membawa berkas berbahaya | Batas ukuran maksimum 5 MB (5 * 1024 * 1024 byte) dan whitelist format MIME JPEG (`image/jpeg`), PNG (`image/png`), serta WebP (`image/webp`) divalidasi ganda di frontend (`QuestionForm`) dan backend (`MediaController`); berkas di atas 5 MB ditolak secara tegas [DITETAPKAN, D-72] |
 | Pengiriman jawaban ganda/replay | | idempotensi |
 | Kebocoran kunci jawaban | | tidak dikirim ke siswa; ekspor hanya sesuai kewenangan |
-| Akses endpoint siswa oleh pihak luar | siswa tanpa akun | mekanisme perlindungan endpoint siswa **[TERBUKA]** OQ-27 |
+| Akses endpoint siswa oleh pihak luar | siswa tanpa akun | perlindungan endpoint siswa ditegakkan melalui token attempt, verifikasi tuple identitas, dan rate limiting 5 percobaan per 60 detik [DITETAPKAN, D-73, OQ-27] |
 | Perpindahan aplikasi/curang | | deteksi terbatas, bukan jaminan, bukan bukti pasti **[DITETAPKAN]**; mekanisme OQ-17 |
 | Server tidak dapat memvalidasi | akses ujian baru | ditolak **[DITETAPKAN, OQ-04]**; jawaban lokal dipertahankan |
 

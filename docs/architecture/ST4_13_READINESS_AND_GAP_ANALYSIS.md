@@ -37,7 +37,7 @@ Untuk memastikan pengujian Fase 3 berjalan objektif dan terukur, berikut adalah 
 
 ### `AC-ST4-13-01`: Alur Identitas Siswa Tanpa Login (`D-58`, A01–A05)
 - Siswa dapat memilih tingkat kelas (3–6), rombel (A/B), memilih namanya dari daftar roster resmi rombel (A03B), dan memasukkan SATU ID permanen miliknya di A05.
-- Sistem memvalidasi tuplet `(class_group_id, student_id, full_name)` ke backend: jika cocok, menerbitkan `identity_token`; jika salah, menampilkan pesan bantuan ramah anak; jika salah $\ge 5$ kali, mengunci input selama 120 detik (`TOO_MANY_ATTEMPTS`).
+- Sistem memvalidasi tuplet `(class_group_id, student_id, full_name)` ke backend: jika cocok, menerbitkan `identity_token`; jika salah, menampilkan pesan bantuan ramah anak; jika salah $\ge 5$ kali dalam rentang 60 detik, mengunci input sementara selama cooldown 60 detik sesuai kebijakan rate limit 5 percobaan per 60 detik (`SECURITY.md` dan `D-73`, menutup `OQ-27`; `TOO_MANY_ATTEMPTS`).
 - Tidak ada input login username, kata sandi, PIN, QR code, atau nomor absen.
 
 ### `AC-ST4-13-02`: Pemuatan Konfigurasi Dinamis & Desain Ramah Anak (`D-48`, `D-61`, A01, A04)

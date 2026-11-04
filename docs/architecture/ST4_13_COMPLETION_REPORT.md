@@ -176,16 +176,16 @@ Seluruh 10 endpoint API siswa pada [`ST4_13_API_CONTRACT.md`](file:///c:/Users/A
 
 ## 5. MATRIKS KEPATUHAN ACCEPTANCE CRITERIA (AC-ST4-13-01 s.d. AC-ST4-13-08)
 
-| Kode Kriteria | Spesifikasi Penerimaan | Hasil Pengujian & Bukti Implementasi | Status |
+| Kode Kriteria | Spesifikasi Penerimaan Sesuai Gap Analysis | Hasil Pengujian & Bukti Implementasi Aktual | Status |
 |:---|:---|:---|:---:|
-| **AC-ST4-13-01** | Splash & Penemuan 8 Rombel Baku (`3A`–`6B` per `D-70`) | Pemuatan profil sekolah dan 8 rombel resmi SDIT Al-Farih berjalan lancar via `A01SplashScreen`, `A02GradeScreen`, dan `A03GroupScreen`. Unit test `VerifyIdentityValidationTest` membuktikan hanya rombel 3A–6B yang valid. | **LULUS** |
-| **AC-ST4-13-02** | Roster Nama Siswa & Verifikasi SATU ID Permanen (`D-58`) | Pemilihan nama siswa dari daftar hadir kelas via `A03BSelectNameScreen`, diikuti validasi SATU ID permanen tanpa username/password via `A05VerifyIdScreen`. Token identitas disimpan di tabel Room `student_sessions`. | **LULUS** |
-| **AC-ST4-13-03** | Pembatasan Percobaan ID Siswa (5x per 60 Detik per SECURITY.md) | `StudentAuthViewModel` menghitung akumulasi kesalahan verifikasi identitas. Pada kegagalan ke-5 dalam window 60 detik, tombol dinonaktifkan dan timer countdown 60 detik aktif. Diuji pada `VerifyIdentityValidationTest`. | **LULUS** |
-| **AC-ST4-13-04** | Daftar Ujian Siswa & Pemulihan Crash (`A15 Crash Recovery`) | `A04ExamListScreen` menyajikan kartu ujian berstatus. Jika terdapat attempt `IN_PROGRESS`, banner pemulihan langsung muncul di bagian atas untuk melanjutkan pengerjaan tanpa kehilangan progres. | **LULUS** |
-| **AC-ST4-13-05** | Layar Pengerjaan Ramah Anak SD: TANPA Countdown Timer (`D-48`) | Lembar pengerjaan `A07ExamTakingScreen` hanya memuat nomor soal dan pill sinkronisasi. Tidak ada elemen countdown timer detik yang memicu stres siswa. Tombol dan font memenuhi standar kenyamanan anak SD. | **LULUS** |
-| **AC-ST4-13-06** | Dukungan 4 Tipe Soal & Media Gambar $\le 5\text{ MB}$ (`D-72`, `F-02`) | Mendukung Pilihan Ganda, Benar/Salah, Isian Singkat, dan Esai. Prefetcher gambar `ExamRepository` memvalidasi batas $\le 5\text{ MB}$ dan integritas SHA-256 sebelum menyajikan gambar secara offline dari disk lokal. | **LULUS** |
-| **AC-ST4-13-07** | Siklus Autosave Toleran Offline & Idempotent (`F-01`, `F-03`) | Jawaban ditulis instan ke SQLite Room dengan status `LOCAL_ONLY`. Siklus autosave mengirimkan `Idempotency-Key` UUID v4 valid. Bila Wi-Fi terputus, jawaban tetap aman di tablet dan pill menampilkan `☁! Tersimpan di Perangkat`. | **LULUS** |
-| **AC-ST4-13-08** | Peta Soal (A08), Konfirmasi (A09), dan Tanda Terima WITA (A10) | `A08QuestionMapScreen` memetakan status soal dengan warna hijau/oranye/abu-abu. `A09ConfirmSubmitDialog` memberi peringatan soal kosong. `A10ReceiptScreen` menampilkan waktu resmi WITA, skor sementara objektif (`D-54`), dan melepas Kiosk Mode. | **LULUS** |
+| **AC-ST4-13-01** | Alur Identitas Siswa Tanpa Login (`D-58`, A01–A05) | Siswa memilih tingkat kelas (3–6), rombel (3A–6B D-70), nama dari roster (A03B), dan verifikasi tuple `(class_group_id, student_id, full_name)` via `POST /students/verify-identity`. Gagal $\ge 5$ kali dalam 60s memicu cooldown 60s (`TOO_MANY_ATTEMPTS`). | **LULUS** |
+| **AC-ST4-13-02** | Pemuatan Konfigurasi Dinamis & Desain Ramah Anak (`D-48`, `D-61`, A01, A04) | Layar splash memuat profil sekolah dari `GET /school-profile`. Desain Calm & Friendly Space: target sentuh $\ge 48\times 48\text{ dp}$, tombol $\ge 56\text{ dp}$, teks $\ge 18\text{ sp}$, dan **100% tanpa timer hitung mundur** di lembar pengerjaan. | **LULUS** |
+| **AC-ST4-13-03** | Pengerjaan 4 Tipe Butir Soal & Media Gambar 5 MB (`D-64`, `D-72`, A06, A07) | Mendukung Pilihan Ganda, Benar/Salah, Isian Singkat, dan Esai. Prefetcher media memvalidasi ukuran $\le 5\text{ MB}$ (`D-72`) dan verifikasi biner SHA-256 (`F-02`) sebelum ditampilkan secara offline di disk lokal. | **LULUS** |
+| **AC-ST4-13-04** | Autosave Idempoten & Peta Kisi Soal (`F-01`, `F-03`, A07, A08) | Penulisan instan ke SQLite Room lokal (`0 ms latency`). Autosave bertahap ke `PUT /answers` menyertakan `Idempotency-Key` UUID v4 valid. Layar A08 memetakan status soal dengan warna Hijau (Terjawab), Kuning (Ragu), dan Abu-abu (Kosong). | **LULUS** |
+| **AC-ST4-13-05** | Toleransi Wi-Fi Offline & Persistensi Room SQLite Nyata (`A14`, `A15`) | Diuji pada Room SQLite nyata (`RoomDatabaseCrashRecoveryTest.kt`): saat database ditutup paksa (`db.close()`) dan dibuka kembali dari disk, seluruh sesi, attempt aktif, soal, dan jawaban (`localMutationSeq`, `isDoubtful`, nilai teks) pulih 100%. Saat Wi-Fi putus, pill menampilkan `☁! Tersimpan di Perangkat` tanpa popup error. | **LULUS** |
+| **AC-ST4-13-06** | Transisi Multi-Perangkat (Device Takeover `F-01`) | Pengalihan ke Tablet B mengambil alih sesi (`POST /attempts/:id/resume`). Jika Tablet A mencoba mengirim autosave, server merespons HTTP 409 Conflict (`DEVICE_SESSION_CONFLICT`). Tablet A menampilkan layar `A11SessionLockedScreen` secara aman. | **LULUS** |
+| **AC-ST4-13-07** | Pengumpulan Final & Toleransi LATE (`D-33`, `D-63`, A09, A10) | Dialog A09 menyajikan rekap terjawab vs ragu. Pengiriman `POST /submit` idempoten dengan UUID v4. Pengiriman melewati jam operasional diterima dengan `arrival_status = 'LATE'`, dan tanda terima A10 mencatat stempel waktu resmi WITA (`D-29`). | **LULUS** |
+| **AC-ST4-13-08** | Visibilitas Nilai Sementara & Remedial (`D-40`, `D-54`, A10, A12) | Tanda terima A10 menampilkan skor sementara objektif (`provisional_score`) dan jumlah soal esai tertunda (`D-54`). Jika siswa memiliki izin remedial aktif (`RemedialGrant` D-40), kartu ujian remedial dapat diakses pada layar A12. | **LULUS** |
 
 ---
 
@@ -259,6 +259,14 @@ Scan completed: 99 files scanned, 68 UUIDs found.
 ALL UUID v4 examples comply 100% with RFC 4122 variant rules!
 (Variant digit in 4th group is [8, 9, a, b])
 ```
+
+### 6.4 Pengujian Persistensi Room SQLite Nyata & Pemulihan Crash (`AC-ST4-13-05`)
+Pengujian persistensi crash recovery tidak hanya mengandalkan simulasi in-memory, melainkan diuji langsung terhadap file database biner SQLite disk menggunakan engine Room yang sesungguhnya (`RoomDatabaseCrashRecoveryTest.kt`):
+- **Skenario 1 (Penulisan Nyata):** Menulis sesi aktif, paket soal, dan jawaban siswa (opsi pilihan ganda, teks esai, flag ragu-ragu, dan inkremen `localMutationSeq = 2`) ke file database biner SQLite `eduji_crash_recovery_real_test.db`.
+- **Skenario 2 (Simulasi Crash Total / Tablet Restart):** Memanggil `db.close()`, menghancurkan seluruh objek runtime memori, dan memastikan file biner SQLite disk tetap utuh (> 0 bytes).
+- **Skenario 3 (Cold Boot Recovery):** Menginisialisasi ulang instance `EdujiDatabase` baru dari file biner yang sama via `Room.databaseBuilder`. Membuktikan sesi aktif, attempt aktif `IN_PROGRESS`, struktur soal, dan 100% baris jawaban (`localMutationSeq`, `isDoubtful`, nilai teks) pulih sempurna tanpa kehilangan data.
+- **Skenario 4 (Composite Primary Key Isolation):** Membuktikan tabel Room SQLite `local_answers` mengisolasi jawaban antar attempt berbeda (`attemptId`, `questionId`) secara atomic.
+- **Skenario 5 s.d. 13 (Alur Offline-First Lanjutan):** Tetap mempertahankan 9 skenario lengkap pada `OfflineFirstIntegrationTest.kt` (kegagalan jaringan, transisi `SYNC_FAILED`, pemulihan jaringan ke `SYNCED`, mutasi ganda in-flight, dan submit guard).
 
 ---
 

@@ -20,7 +20,7 @@ Remediasi ini menyelesaikan seluruh isu integritas yang diidentifikasi pasca-imp
 1. **Keamanan & Privasi Data:** Redaksi `student_id` dari endpoint publik roster siswa, pemindahan token sesi siswa ke **Android Keystore** (AES-256-GCM) tanpa meninggalkan token mentah di SQLite Room, redaksi header `Authorization` dari HTTP logging, serta penegakan HTTPS TLS 1.2+ untuk build rilis.
 2. **Keandalan Mesin Offline-First (F-01, F-03):** Penerapan composite primary key `(attemptId, questionId)` pada Room SQLite, perlindungan konkurensi mutasi (`localMutationSeq`), transisi status `SYNC_FAILED` warna Amber Tenang, Submit Guard penolak pengumpulan saat kotor, serta dukungan pengiriman jawaban lokal secara atomik dalam payload submit.
 3. **Pemulihan Sesi (Crash Recovery A15):** Pemisahan tegas identitas `examId` vs `attemptId`, perbaikan pendeteksian attempt berjalan via `hasInProgressAttempt` & `inProgressAttemptId`, serta pemulihan jawaban server dan lokal saat aplikasi dibuka kembali.
-4. **Keamanan Identitas Siswa (D-58):** Sinkronisasi rate limiting verifikasi identitas 5x kegagalan berturut-turut dengan cooldown 120 detik antara backend dan client Android, dengan pengecualian terhadap kegagalan jaringan.
+4. **Keamanan Identitas Siswa (D-58 & D-73):** Sinkronisasi rate limiting verifikasi identitas 5 percobaan per 60 detik (cooldown 60 detik) sesuai `SECURITY.md` dan `D-73` (menutup `OQ-27`) antara backend dan client Android, dengan pengecualian terhadap kegagalan jaringan.
 5. **Integritas Database & CI:** Migrasi Room sekuensial `MIGRATION_1_2` tanpa destructive fallback, ekspor skema Room, serta otomasi build APK (`:app:assembleDebug`) dan unit tests (`:app:testDebugUnitTest`) pada GitHub Actions CI.
 6. **Transparansi Arsitektur:** Klarifikasi teknis batasan Kiosk Mode (Full Lockdown dengan Device Owner vs Best-Effort App Pinning pada unmanaged BYOD) dan pemetaan matriks kepatuhan A01–A16 yang faktual.
 
@@ -89,7 +89,7 @@ Remediasi ini menyelesaikan seluruh isu integritas yang diidentifikasi pasca-imp
   - Backend membatasi tebakan ID hanya pada endpoint `/students/classes`, bukan pada kegagalan verifikasi SATU ID; kesalahan jaringan dihitung sebagai tebakan salah oleh client.
 - **Resolusi:**
   - Pada `ApiClient.kt`, ditambahkan `redactHeader("Authorization")`, `redactHeader("Idempotency-Key")`, dan konfigurasi level `HttpLoggingInterceptor.Level.NONE` pada build rilis.
-  - Pada backend `students.service.ts`, dibuat fungsi terpusat `recordFailedAttempt(trackerKey)` yang mengunci verifikasi selama 120 detik (HTTP 429 `TOO_MANY_ATTEMPTS`) setelah 5 kali salah berturut-turut untuk mencegah enumerasi ID siswa.
+  - Pada backend `students.service.ts`, dibuat fungsi terpusat `recordFailedAttempt(trackerKey)` yang membatasi verifikasi sebesar 5 percobaan per 60 detik (HTTP 429 `TOO_MANY_ATTEMPTS`, cooldown 60 detik) sesuai `SECURITY.md` dan `D-73` (menutup `OQ-27`) untuk mencegah enumerasi ID siswa.
   - Pada `StudentAuthViewModel.kt`, error jaringan (`IOException`) dikeluarkan dari kuota kegagalan kredensial.
   - Ditambahkan unit test `ApiClientLoggingAndRateLimitTest.kt` dan E2E test backend `students-identity.e2e-spec.ts`.
 
@@ -163,7 +163,7 @@ Remediasi ini menyelesaikan seluruh isu integritas yang diidentifikasi pasca-imp
 | **A03** | Pemilihan Rombel (A/B)| `ClassSelectionScreens.kt` | **PASS** | Teruji pada `VerifyIdentityValidationTest` (8 rombel baku D-70). |
 | **A03B**| Pemilihan Nama Roster | `ClassSelectionScreens.kt` | **PASS** | `student_id` diredaksi dari respons publik roster demi privasi siswa (Tahap 1, `ab6dda6`). |
 | **A04** | Daftar Ujian Siswa | `ExamListScreen.kt` | **PASS** | Menampilkan kartu ujian & banner resume attempt berjalan. |
-| **A05** | Verifikasi SATU ID | `VerifyIdScreen.kt` | **PASS** | Cooldown rate limit 5x / 120 detik tersinkronkan backend & client; error jaringan dikecualikan (Tahap 5, `39ca5ae`). |
+| **A05** | Verifikasi SATU ID | `VerifyIdScreen.kt` | **PASS** | Cooldown rate limit 5 percobaan per 60 detik tersinkronkan backend & client per `SECURITY.md` & `D-73` (OQ-27); error jaringan dikecualikan (Tahap 5, `39ca5ae`, `5fd48e3`). |
 | **A06** | Layar Petunjuk Ujian | `InstructionsScreen.kt` | **PASS** | Informasi aturan dan pemanggilan endpoint start attempt dengan penerbitan token attempt. |
 | **A07** | Lembar Pengerjaan | `ExamTakingScreen.kt` | **PASS** | Bebas timer countdown (`D-48`), composite PK `(attemptId, questionId)`, perlindungan race-condition mutasi, dan pill `SYNC_FAILED` Amber Tenang (Tahap 1, 3, 4, 9). |
 | **A08** | Peta Soal (Grid 5 Kolom)| `QuestionMapScreen.kt` | **PASS** | Pemetaan 3 warna (Terjawab / Ragu / Kosong) terhubung langsung ke Room SQLite. |
