@@ -311,4 +311,87 @@ class AnswerSyncRepositoryTest {
         assertFalse(afterSync.isSynced)
         assertEquals("LOCAL_ONLY", afterSync.syncStatus)
     }
+
+    @Test
+    fun testSubmitAttempt_whenSyncFails_doesNotMarkLocalAnswersAsSynced() = runBlocking {
+        val qId = "q-uuid-unsynced"
+        val attemptId = "att-unsynced-1"
+        val attemptToken = "tok-unsynced"
+
+        // Simpan jawaban lokal "A"
+        repository.saveAnswerLocally(qId, attemptId, "A")
+        val initialAns = fakeDao.getAnswer(attemptId, qId)
+        assertEquals("LOCAL_ONLY", initialAns!!.syncStatus)
+        assertFalse(initialAns.isSynced)
+
+        // API dibuat gagal saat autosave (misal koneksi Wi-Fi putus sesaat)
+        val failingApi = object : FakeEdujiApiService() {
+            override suspend fun autosaveAnswers(
+                attemptId: String,
+                authHeader: String,
+                idempotencyKey: String,
+                request: AutosaveAnswersRequest
+            ): Response<ApiResponse<AutosaveResponseData>> {
+                return Response.error(500, "{\"error\": \"SERVER_ERROR\"}".toResponseBody("application/json".toMediaTypeOrNull()))
+            }
+        }
+
+        val failingRepo = AnswerSyncRepository(failingApi, fakeDao)
+        val syncResult = failingRepo.syncDirtyAnswers(attemptId, attemptToken, "dev-1")
+        assertTrue(syncResult.isFailure)
+
+        // Verifikasi: jika autosave gagal, jawaban TETAP LOCAL_ONLY
+        val afterFailAns = fakeDao.getAnswer(attemptId, qId)
+        assertFalse(afterFailAns!!.isSynced)
+        assertEquals("LOCAL_ONLY", afterFailAns.syncStatus)
+
+        // Jika submitAttempt dipanggil tanpa menyertakan jawaban fallback, jawaban lokal TIDAK boleh diubah menjadi SYNCED
+        val submitResult = failingRepo.submitAttempt(attemptId, attemptToken, "dev-1", fallbackAnswers = emptyList())
+        assertTrue(submitResult.isSuccess)
+
+        // Verifikasi mutlak: jawaban yang tidak tersimpan di server tetap LOCAL_ONLY dan tidak tertandai SYNCED
+        val finalAns = fakeDao.getAnswer(attemptId, qId)
+        assertFalse(finalAns!!.isSynced)
+        assertEquals("LOCAL_ONLY", finalAns.syncStatus)
+    }
+
+    @Test
+    fun testSubmitAttempt_withFallbackAnswers_marksTransmittedAnswersSynced() = runBlocking {
+        val qId = "q-uuid-fallback"
+        val attemptId = "att-fallback-1"
+        val attemptToken = "tok-fallback"
+
+        repository.saveAnswerLocally(qId, attemptId, "Jawaban Penting")
+        val dirty = repository.getUnsyncedAnswers(attemptId)
+        assertEquals(1, dirty.size)
+
+        var transmittedAnswersCount = 0
+        val recordingApi = object : FakeEdujiApiService() {
+            override suspend fun submitAttempt(
+                attemptId: String,
+                authHeader: String,
+                idempotencyKey: String,
+                request: SubmitAttemptRequest
+            ): Response<ApiResponse<SubmitResponseData>> {
+                transmittedAnswersCount = request.answers?.size ?: 0
+                return super.submitAttempt(attemptId, authHeader, idempotencyKey, request)
+            }
+        }
+
+        val recordingRepo = AnswerSyncRepository(recordingApi, fakeDao)
+        val submitResult = recordingRepo.submitAttempt(
+            attemptId = attemptId,
+            attemptToken = attemptToken,
+            deviceSessionId = "dev-1",
+            fallbackAnswers = dirty
+        )
+
+        assertTrue(submitResult.isSuccess)
+        assertEquals(1, transmittedAnswersCount)
+
+        // Setelah berhasil dikirimkan bersama submit, jawaban ditandai SYNCED
+        val finalAns = fakeDao.getAnswer(attemptId, qId)
+        assertTrue(finalAns!!.isSynced)
+        assertEquals("SYNCED", finalAns.syncStatus)
+    }
 }

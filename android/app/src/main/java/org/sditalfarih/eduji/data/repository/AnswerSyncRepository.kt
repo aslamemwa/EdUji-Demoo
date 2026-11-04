@@ -187,13 +187,35 @@ class AnswerSyncRepository(
         }
     }
 
+    suspend fun getUnsyncedAnswers(attemptId: String): List<LocalAnswerEntity> {
+        return answerDao.getUnsyncedAnswers(attemptId)
+    }
+
     suspend fun submitAttempt(
         attemptId: String,
         attemptToken: String,
-        deviceSessionId: String
+        deviceSessionId: String,
+        fallbackAnswers: List<LocalAnswerEntity> = emptyList()
     ): Result<SubmitResponseData> {
         val idempotencyKey = UUID.randomUUID().toString()
-        val request = SubmitAttemptRequest(deviceSessionId = deviceSessionId)
+        val answerItems = if (fallbackAnswers.isNotEmpty()) {
+            fallbackAnswers.map {
+                AnswerItemDto(
+                    questionId = it.questionId,
+                    answerValue = it.answerValue,
+                    baseRevision = it.baseRevision,
+                    localMutationSeq = it.localMutationSeq,
+                    clientRecordedAt = it.clientRecordedAt
+                )
+            }
+        } else {
+            null
+        }
+
+        val request = SubmitAttemptRequest(
+            deviceSessionId = deviceSessionId,
+            answers = answerItems
+        )
 
         return try {
             val response = api.submitAttempt(
@@ -205,21 +227,12 @@ class AnswerSyncRepository(
 
             if (response.isSuccessful && response.body()?.data != null) {
                 val data = response.body()!!.data!!
-                val dirty = answerDao.getUnsyncedAnswers(attemptId)
-                if (dirty.isNotEmpty()) {
-                    val ids = dirty.map { it.questionId }
+                // Hanya tandai jawaban SYNCED jika butir tersebut memang disertakan dan diterima dalam payload submit
+                if (fallbackAnswers.isNotEmpty()) {
+                    val ids = fallbackAnswers.map { it.questionId }
                     answerDao.updateSyncStatus(attemptId, ids, "SYNCED")
                 }
                 Result.success(data)
-            } else if (response.code() == 409) {
-                Result.failure(SessionConflictException("Pengerjaan ujian telah dialihkan ke perangkat lain."))
-            } else {
-                Result.failure(Exception(response.body()?.message ?: "Gagal mengumpulkan lembar jawaban (HTTP ${response.code()})"))
-            }
-        } catch (e: Exception) {
-            Result.failure(e)
-        }
-    }
             } else if (response.code() == 409) {
                 Result.failure(SessionConflictException("Pengerjaan ujian telah dialihkan ke perangkat lain."))
             } else {

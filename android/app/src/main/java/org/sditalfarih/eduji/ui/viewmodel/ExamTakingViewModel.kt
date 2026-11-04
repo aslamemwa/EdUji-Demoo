@@ -277,18 +277,52 @@ class ExamTakingViewModel(
 
     fun submitExam(activity: Activity) {
         val attemptId = _uiState.value.attemptId ?: return
-        _uiState.value = _uiState.value.copy(isLoading = true, showSubmitConfirmDialog = false)
+        _uiState.value = _uiState.value.copy(isLoading = true, showSubmitConfirmDialog = false, errorMessage = null)
 
         viewModelScope.launch {
-            // Sinkronkan sisa jawaban lokal sebelum pengumpulan menggunakan token pengerjaan (attemptToken)
-            if (attemptToken.isNotBlank()) {
-                answerSyncRepository.syncDirtyAnswers(attemptId, attemptToken, deviceSessionId)
+            if (attemptToken.isBlank()) {
+                _uiState.value = _uiState.value.copy(
+                    isLoading = false,
+                    errorMessage = "Token pengerjaan tidak sah. Silakan muat ulang ujian."
+                )
+                return@launch
             }
 
+            // 1. Sinkronkan sisa jawaban lokal sebelum pengumpulan (Submit Guard)
+            val syncResult = answerSyncRepository.syncDirtyAnswers(attemptId, attemptToken, deviceSessionId)
+            if (syncResult.isFailure) {
+                val err = syncResult.exceptionOrNull()
+                if (err is SessionConflictException) {
+                    _uiState.value = _uiState.value.copy(
+                        isLoading = false,
+                        isSessionConflict = true
+                    )
+                } else {
+                    _uiState.value = _uiState.value.copy(
+                        isLoading = false,
+                        errorMessage = "Pengumpulan lembar jawaban dibatalkan: Gagal menyinkronkan jawaban ke server (${err?.message}). Periksa jaringan lalu coba lagi."
+                    )
+                }
+                // Hentikan pengumpulan jika autosave pra-submit gagal agar jawaban lokal tidak hilang/rusak
+                return@launch
+            }
+
+            // 2. Periksa apakah masih ada jawaban yang berselisih (CONFLICT)
+            val unsynced = answerSyncRepository.getUnsyncedAnswers(attemptId)
+            if (unsynced.any { it.syncStatus == "CONFLICT" }) {
+                _uiState.value = _uiState.value.copy(
+                    isLoading = false,
+                    errorMessage = "Terdapat konflik pada jawaban pengerjaan. Silakan periksa kembali jawabanmu sebelum mengumpulkan."
+                )
+                return@launch
+            }
+
+            // 3. Kirim pengumpulan akhir ujian dengan menyertakan sisa jawaban jika ada
             val result = answerSyncRepository.submitAttempt(
                 attemptId = attemptId,
                 attemptToken = attemptToken,
-                deviceSessionId = deviceSessionId
+                deviceSessionId = deviceSessionId,
+                fallbackAnswers = unsynced
             )
 
             result.onSuccess { receipt ->
@@ -309,7 +343,7 @@ class ExamTakingViewModel(
                 } else {
                     _uiState.value = _uiState.value.copy(
                         isLoading = false,
-                        errorMessage = err.message
+                        errorMessage = err.message ?: "Gagal mengumpulkan lembar jawaban."
                     )
                 }
             }
