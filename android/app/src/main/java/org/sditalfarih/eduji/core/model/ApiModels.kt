@@ -30,7 +30,7 @@ data class ClassGroupDto(
 @Serializable
 data class StudentRosterItemDto(
     val id: String,
-    @SerialName("student_id") val studentId: String,
+    @SerialName("student_id") val studentId: String? = null,
     @SerialName("full_name") val fullName: String,
     @SerialName("class_name") val className: String
 )
@@ -142,8 +142,8 @@ data class AutosaveItemResultDto(
 
 @Serializable
 data class AutosaveResponseData(
-    @SerialName("attempt_id") val attemptId: String,
-    @SerialName("saved_count") val savedCount: Int,
+    @SerialName("attempt_id") val attemptId: String = "",
+    @SerialName("saved_count") val savedCount: Int = 0,
     @SerialName("conflict_count") val conflictCount: Int = 0,
     val results: List<AutosaveItemResultDto> = emptyList()
 )

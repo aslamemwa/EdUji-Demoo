@@ -322,7 +322,19 @@ describe('Student Exam Taking Module (e2e)', () => {
         .expect(200);
 
       expect(res1.body.success).toBe(true);
+      expect(res1.body.data.attempt_id).toBe(attempt1Id);
+      expect(res1.body.data.saved_count).toBe(2);
+      expect(res1.body.data.conflict_count).toBe(0);
       expect(res1.body.data.synced_count).toBe(2);
+      expect(Array.isArray(res1.body.data.results)).toBe(true);
+      expect(res1.body.data.results.length).toBe(2);
+      expect(res1.body.data.results[0]).toEqual(
+        expect.objectContaining({
+          question_id: qMcId,
+          status: 'SAVED',
+          server_revision: 1,
+        }),
+      );
 
       // Verifikasi idempotensi: request ulang identik dengan key sama
       const res2 = await request(app.getHttpServer())
@@ -332,7 +344,36 @@ describe('Student Exam Taking Module (e2e)', () => {
         .send(autosaveBody)
         .expect(200);
 
+      expect(res2.body.data.attempt_id).toBe(attempt1Id);
+      expect(res2.body.data.saved_count).toBe(2);
+      expect(res2.body.data.conflict_count).toBe(0);
       expect(res2.body.data.synced_count).toBe(2);
+
+      // Verifikasi penanganan konflik per-item saat base_revision usang
+      const staleRevKey = crypto.randomUUID();
+      const conflictBody = {
+        device_session_id: deviceSessionA,
+        answers: [
+          {
+            question_id: qMcId,
+            answer_value: 'C',
+            base_revision: 0, // Server sudah di revisi 1!
+            local_mutation_seq: 3,
+            client_recorded_at: new Date().toISOString(),
+          },
+        ],
+      };
+      const resConflict = await request(app.getHttpServer())
+        .put(`/api/v1/student-exam/attempts/${attempt1Id}/answers`)
+        .set('Authorization', `Bearer ${attempt1Token}`)
+        .set('Idempotency-Key', staleRevKey)
+        .send(conflictBody)
+        .expect(200);
+
+      expect(resConflict.body.data.saved_count).toBe(0);
+      expect(resConflict.body.data.conflict_count).toBe(1);
+      expect(resConflict.body.data.results[0].status).toBe('CONFLICT');
+      expect(resConflict.body.data.results[0].server_revision).toBe(1);
 
       // Verifikasi mismatch payload dengan key sama ditolak HTTP 422
       const mismatchBody = {

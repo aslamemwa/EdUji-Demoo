@@ -327,7 +327,13 @@ export class StudentExamService {
         });
       }
 
-      let syncedCount = 0;
+      let savedCount = 0;
+      let conflictCount = 0;
+      const results: Array<{
+        question_id: string;
+        status: string;
+        server_revision: number;
+      }> = [];
       const updatedRevisions: Array<{
         question_id: string;
         server_revision: number;
@@ -362,14 +368,25 @@ export class StudentExamService {
               server_revision: nextRev,
               new_revision: nextRev,
             });
-            syncedCount++;
+            results.push({
+              question_id: item.question_id,
+              status: 'SAVED',
+              server_revision: nextRev,
+            });
+            savedCount++;
           } else {
-            // base_revision < currentRev: revisi server sudah lebih baru, jangan timpa
+            // base_revision !== currentRev: revisi server sudah lebih baru, jangan timpa
             updatedRevisions.push({
               question_id: item.question_id,
               server_revision: currentRev,
               new_revision: currentRev,
             });
+            results.push({
+              question_id: item.question_id,
+              status: 'CONFLICT',
+              server_revision: currentRev,
+            });
+            conflictCount++;
           }
         } else {
           // Jawaban baru
@@ -392,17 +409,28 @@ export class StudentExamService {
             server_revision: 1,
             new_revision: 1,
           });
-          syncedCount++;
+          results.push({
+            question_id: item.question_id,
+            status: 'SAVED',
+            server_revision: 1,
+          });
+          savedCount++;
         }
       }
 
       const responseData = {
-        synced_count: syncedCount,
+        attempt_id: attemptId,
+        saved_count: savedCount,
+        conflict_count: conflictCount,
+        results,
+        // Properti kompatibilitas mundur
+        synced_count: savedCount,
         updated_revisions: updatedRevisions,
       };
 
       const fullResponse = {
         success: true,
+        message: 'Autosave berhasil diproses.',
         data: responseData,
         ...responseData,
       };

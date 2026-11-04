@@ -100,4 +100,22 @@ describe('Students Identity Verification (e2e)', () => {
     // Restore active state
     await pool.query(`UPDATE students SET is_active = TRUE WHERE id = $1`, [demoStudentId]);
   });
+
+  it('preserves student privacy: public roster returns name and class without student_id (Poin 8, D-58)', async () => {
+    const res = await request(app.getHttpServer())
+      .get(`/api/v1/students/roster?class_group_id=${class3AId}`)
+      .expect(200);
+
+    expect(res.body.success).toBe(true);
+    expect(Array.isArray(res.body.data)).toBe(true);
+    expect(res.body.data.length).toBeGreaterThan(0);
+
+    for (const item of res.body.data) {
+      expect(item).toHaveProperty('id');
+      expect(item).toHaveProperty('full_name');
+      expect(item).toHaveProperty('class_name');
+      // Field student_id (NIS credential) dilarang bocor pada endpoint publik
+      expect(item.student_id).toBeUndefined();
+    }
+  });
 });

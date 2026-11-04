@@ -129,26 +129,23 @@ Komunikasi antara aplikasi Android Siswa dan Backend EdUji menerapkan prinsip **
     "data": [
       {
         "id": "c1a2b3c4-d5e6-4789-8012-3456789abcde",
-        "student_id": "STD-2026-001",
         "full_name": "Ahmad Fauzi",
         "class_name": "4A"
       },
       {
         "id": "c2a3b4c5-d6e7-4890-8123-456789abcdef",
-        "student_id": "STD-2026-002",
         "full_name": "Ahmad Fauzi",
         "class_name": "4A"
       },
       {
         "id": "c3a4b5c6-d7e8-4901-8234-56789abcdef0",
-        "student_id": "STD-2026-003",
         "full_name": "Budi Pratama",
         "class_name": "4A"
       }
     ]
   }
   ```
-  *(Catatan: Jika ada dua nama identik seperti "Ahmad Fauzi", keduanya ditampilkan di A03B; diferensiasi definitif diselesaikan oleh SATU ID permanen pada A05 per D-41/D-45/D-58).*
+  *(Catatan Privasi & Keamanan [Poin 8]: Field kredensial `student_id` [NIS] sengaja diredaksi dan TIDAK dikirimkan pada endpoint publik ini untuk mencegah kebocoran identitas pengerja sebelum tahap verifikasi SATU ID permanen [A05 / D-58]. Jika terdapat dua nama identik seperti "Ahmad Fauzi", keduanya tetap dapat dipilih di A03B, dan diferensiasi definitif diselesaikan melalui verifikasi SATU ID permanen yang dimasukkan secara manual oleh siswa).*
 
 ---
 
@@ -335,6 +332,7 @@ Komunikasi antara aplikasi Android Siswa dan Backend EdUji menerapkan prinsip **
   ```json
   {
     "success": true,
+    "message": "Autosave berhasil diproses.",
     "data": {
       "attempt_id": "d1a2b3c4-e5f6-4789-8012-3456789abcde",
       "saved_count": 2,
@@ -350,12 +348,27 @@ Komunikasi antara aplikasi Android Siswa dan Backend EdUji menerapkan prinsip **
           "status": "SAVED",
           "server_revision": 1
         }
+      ],
+      "synced_count": 2,
+      "updated_revisions": [
+        {
+          "question_id": "7b8a1c2d-3e4f-4a5b-9c0d-1e2f3a4b5c6d",
+          "server_revision": 1,
+          "new_revision": 1
+        },
+        {
+          "question_id": "8c9b2d3e-4f5a-4b6c-8d1e-2f3a4b5c6d7e",
+          "server_revision": 1,
+          "new_revision": 1
+        }
       ]
     }
   }
   ```
+- **Penanganan Konflik Revisi Butir Soal (Per-Item Conflict):**
+  Jika `base_revision` jawaban yang dikirim lebih rendah dari revisi yang sudah tersimpan di database server, butir tersebut tidak ditimpa; `conflict_count` bernilai `> 0`, butir ditandai `"status": "CONFLICT"`, dan `server_revision` mengembalikan revisi server saat itu.
 - **Penanganan Konflik Multi-Perangkat (HTTP 409 Conflict):**
-  Jika token attempt dikirim dari perangkat lama setelah perangkat baru mengambil alih (*device takeover* F-01), backend mengembalikan HTTP 409 (`DEVICE_SESSION_CONFLICT`). Klien Android lama wajib menghentikan autosave dan menampilkan peringatan transisi perangkat.
+  Jika token attempt dikirim dari perangkat lama setelah perangkat baru mengambil alih (*device takeover* F-01), backend mengembalikan HTTP 409 (`STALE_DEVICE_MUTATION`). Klien Android lama wajib menghentikan autosave dan menampilkan peringatan transisi perangkat.
 
 ---
 
