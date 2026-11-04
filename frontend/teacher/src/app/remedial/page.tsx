@@ -210,14 +210,14 @@ function RemedialContent() {
               type="button"
               onClick={loadGrants}
               disabled={isLoading}
-              className="btn btn-secondary"
+              className="btn secondary"
             >
               <RefreshCw className={`h-4 w-4 ${isLoading ? 'animate-spin' : ''}`} /> Segarkan
             </button>
             <button
               type="button"
               onClick={() => setIsCreateOpen(true)}
-              className="btn btn-primary"
+              className="btn primary"
             >
               <Plus className="h-4 w-4" /> Beri Izin Remedial
             </button>
@@ -288,7 +288,7 @@ function RemedialContent() {
             <button
               type="button"
               onClick={() => setIsCreateOpen(true)}
-              className="btn btn-primary"
+              className="btn primary"
             >
               <Plus className="h-4 w-4" /> Beri Izin Remedial Pertama
             </button>
@@ -327,9 +327,9 @@ function RemedialContent() {
                     </td>
                     <td>
                       {grant.allows_outside_operational_hours ?? grant.allow_off_hours ? (
-                        <span className="badge bg-purple-50 text-xs text-purple-700">
+                        <Badge tone="slate">
                           Termasuk Luar Jam
-                        </span>
+                        </Badge>
                       ) : (
                         <span className="text-xs text-slate-500">Jam Sekolah</span>
                       )}
@@ -341,7 +341,7 @@ function RemedialContent() {
                         </Badge>
                       )}
                       {grant.status === 'USED' && (
-                        <Badge tone="indigo">Sudah Digunakan</Badge>
+                        <Badge tone="slate">Sudah Digunakan</Badge>
                       )}
                       {grant.status === 'REVOKED' && (
                         <Badge tone="rose">
@@ -359,7 +359,7 @@ function RemedialContent() {
                         <button
                           type="button"
                           onClick={() => setGrantToRevoke(grant)}
-                          className="btn btn-ghost py-1 text-xs text-rose-600 hover:bg-rose-50"
+                          className="btn ghost py-1 text-xs text-rose-600 hover:bg-rose-50"
                         >
                           Cabut Izin
                         </button>
@@ -388,7 +388,7 @@ function RemedialContent() {
           <>
             <button
               type="button"
-              className="btn btn-secondary"
+              className="btn secondary"
               onClick={() => setIsCreateOpen(false)}
             >
               Batal
@@ -397,7 +397,7 @@ function RemedialContent() {
               type="submit"
               form="create-grant-form"
               disabled={isSubmittingGrant}
-              className="btn btn-primary"
+              className="btn primary"
             >
               {isSubmittingGrant ? <Spinner className="h-4 w-4" /> : <Plus className="h-4 w-4" />} Terbitkan Izin
             </button>
@@ -535,7 +535,7 @@ function RemedialContent() {
           <>
             <button
               type="button"
-              className="btn btn-secondary"
+              className="btn secondary"
               onClick={() => setGrantToRevoke(null)}
             >
               Batal
@@ -544,7 +544,7 @@ function RemedialContent() {
               type="button"
               disabled={isRevoking}
               onClick={handleRevokeGrant}
-              className="btn btn-danger"
+              className="btn danger"
             >
               {isRevoking ? <Spinner className="h-4 w-4" /> : 'Cabut Izin'}
             </button>

@@ -100,6 +100,9 @@ function PenilaianDetailContent() {
   const answers = detail?.answers ?? [];
   const attempt = detail?.attempt;
 
+  // Deteksi teks Arab untuk SDIT Al-Farih (RTL & font-arabic)
+  const isArabic = (text?: string | null) => Boolean(text && /[\u0600-\u06FF]/.test(text));
+
   // Simpan nilai tunggal
   const handleSaveSingleGrade = async (answerId: string, maxWeight: number | string) => {
     const rawScore = scores[answerId];
@@ -217,7 +220,7 @@ function PenilaianDetailContent() {
           <div className="flex flex-wrap items-center gap-2">
             <Link
               href={`/pemantauan?exam_id=${attempt.exam_id ?? ''}`}
-              className="btn btn-secondary"
+              className="btn secondary"
             >
               <ArrowLeft className="h-4 w-4" /> Daftar Hasil (W13)
             </Link>
@@ -226,7 +229,7 @@ function PenilaianDetailContent() {
                 type="button"
                 disabled={isSaving}
                 onClick={handleSaveBatch}
-                className="btn btn-primary"
+                className="btn primary"
               >
                 {isSaving ? <Spinner className="h-4 w-4" /> : <Save className="h-4 w-4" />} Simpan Semua Skor Esai
               </button>
@@ -236,7 +239,7 @@ function PenilaianDetailContent() {
                 type="button"
                 disabled={isPublishing}
                 onClick={handlePublish}
-                className="btn btn-secondary"
+                className="btn secondary"
               >
                 {isPublishing ? <Spinner className="h-4 w-4" /> : <Send className="h-4 w-4" />} Publikasikan Nilai
               </button>
@@ -270,7 +273,7 @@ function PenilaianDetailContent() {
       <div className="card mb-6 grid gap-4 p-5 sm:grid-cols-3">
         <div className="rounded-lg bg-slate-50 p-3">
           <p className="text-xs text-slate-500">Nilai Sementara (Otomatis)</p>
-          <p className="num text-xl font-bold text-slate-800">
+          <p className="num text-xl font-bold text-slate-900">
             {formatScore(attempt.provisional_score)}
           </p>
           <span className="text-[10px] text-slate-400">Dari butir PG, B/S, &amp; Isian</span>
@@ -295,13 +298,11 @@ function PenilaianDetailContent() {
           <p className="text-xs text-slate-500">Nilai Akhir Siswa</p>
           <div className="mt-1">
             {isFinal ? (
-              <p className="num text-xl font-bold text-emerald-700">
+              <p className="num text-xl font-bold text-slate-900">
                 {formatScore(attempt.final_score)}
               </p>
             ) : (
-              <span className="badge bg-slate-200 text-xs text-slate-600">
-                Belum Final
-              </span>
+              <Badge tone="slate">Belum Final</Badge>
             )}
           </div>
           <span className="text-[10px] text-slate-400">
@@ -340,15 +341,13 @@ function PenilaianDetailContent() {
                     <span className="num flex h-6 w-6 items-center justify-center rounded bg-slate-100 text-xs font-semibold text-slate-700">
                       {idx + 1}
                     </span>
-                    <Badge tone="indigo">{QUESTION_TYPE_LABELS[ans.question_type]}</Badge>
+                    <Badge tone="slate">{QUESTION_TYPE_LABELS[ans.question_type]}</Badge>
                     <Badge>Bobot: {formatScore(maxWeight)}</Badge>
                   </div>
 
                   <div className="flex items-center gap-2">
                     {ans.review_state === 'AUTO_GRADED' && (
-                      <span className="badge bg-slate-100 text-[11px] text-slate-600">
-                        Otomatis
-                      </span>
+                      <Badge tone="slate">Otomatis</Badge>
                     )}
                     {ans.review_state === 'NEEDS_REVIEW' && (
                       <Badge tone="amber">
@@ -369,28 +368,45 @@ function PenilaianDetailContent() {
                 {/* Konten Soal */}
                 <div className="mb-4">
                   <p className="text-xs font-semibold uppercase text-slate-400">Pertanyaan:</p>
-                  <p className="mt-1 text-sm text-slate-800 whitespace-pre-wrap">{ans.question_content}</p>
+                  <p
+                    dir={isArabic(ans.question_content) ? 'rtl' : 'ltr'}
+                    className={`mt-1 text-sm text-slate-800 whitespace-pre-wrap ${
+                      isArabic(ans.question_content) ? 'font-arabic text-base leading-relaxed' : ''
+                    }`}
+                  >
+                    {ans.question_content}
+                  </p>
                 </div>
 
                 {/* Jawaban Siswa */}
                 <div className="mb-4 rounded-lg bg-slate-50 p-3">
                   <p className="text-xs font-semibold uppercase text-slate-500">Jawaban Siswa:</p>
-                  <p className="mt-1 text-sm font-medium text-slate-900 whitespace-pre-wrap">
+                  <div
+                    dir={isArabic(ans.student_answer || ans.selected_option_label) ? 'rtl' : 'ltr'}
+                    className={`mt-1 text-sm font-medium text-slate-900 whitespace-pre-wrap ${
+                      isArabic(ans.student_answer || ans.selected_option_label) ? 'font-arabic text-base leading-relaxed' : ''
+                    }`}
+                  >
                     {ans.student_answer || ans.selected_option_label || (
                       <span className="italic text-slate-400">(Tidak dijawab)</span>
                     )}
-                  </p>
+                  </div>
                 </div>
 
                 {/* Kunci Jawaban Staf / Pedoman Penilaian */}
-                <div className="mb-4 rounded-lg bg-emerald-50/60 p-3 text-xs text-emerald-950">
-                  <p className="font-semibold text-emerald-900">Kunci Jawaban / Pedoman Staf:</p>
+                <div className="mb-4 rounded-lg bg-slate-100/70 p-3 text-xs text-slate-900">
+                  <p className="font-semibold text-slate-800">Kunci Jawaban / Pedoman Rujukan Guru:</p>
                   {isEssay ? (
-                    <p className="mt-1 text-emerald-800 whitespace-pre-wrap">
+                    <p
+                      dir={isArabic(ans.answer_key) ? 'rtl' : 'ltr'}
+                      className={`mt-1 text-slate-700 whitespace-pre-wrap ${
+                        isArabic(ans.answer_key) ? 'font-arabic text-sm leading-relaxed' : ''
+                      }`}
+                    >
                       {ans.answer_key || 'Tidak ada pedoman khusus. Penilaian manual guru.'}
                     </p>
                   ) : (
-                    <p className="mt-1 font-mono text-emerald-800">
+                    <p className="mt-1 font-mono text-slate-700">
                       Kunci: {ans.answer_key ?? '-'}
                       {ans.alt_keys && ans.alt_keys.length > 0 && ` | Variasi: ${ans.alt_keys.join(', ')}`}
                     </p>
@@ -400,9 +416,45 @@ function PenilaianDetailContent() {
                 {/* Formulir Penilaian Khusus Esai */}
                 {isEssay && (
                   <div className="mt-4 rounded-lg border border-slate-200 bg-white p-4">
-                    <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-700">
-                      Input Penilaian Guru (Kewenangan Murni Guru D-50)
-                    </p>
+                    <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                      <p className="text-xs font-semibold uppercase tracking-wide text-slate-700">
+                        Input Penilaian Guru (Kewenangan Murni Guru D-50)
+                      </p>
+                      {/* Opsi Skor Cepat */}
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-[11px] text-slate-500">Skor Cepat:</span>
+                        <button
+                          type="button"
+                          className="btn secondary py-0.5 px-2 text-[11px]"
+                          onClick={() =>
+                            setScores((prev) => ({ ...prev, [ans.answer_id]: String(maxWeight) }))
+                          }
+                        >
+                          Maks ({formatScore(maxWeight)})
+                        </button>
+                        <button
+                          type="button"
+                          className="btn secondary py-0.5 px-2 text-[11px]"
+                          onClick={() =>
+                            setScores((prev) => ({
+                              ...prev,
+                              [ans.answer_id]: String(Number(maxWeight) / 2),
+                            }))
+                          }
+                        >
+                          50% ({formatScore(Number(maxWeight) / 2)})
+                        </button>
+                        <button
+                          type="button"
+                          className="btn secondary py-0.5 px-2 text-[11px]"
+                          onClick={() =>
+                            setScores((prev) => ({ ...prev, [ans.answer_id]: '0' }))
+                          }
+                        >
+                          Nol (0)
+                        </button>
+                      </div>
+                    </div>
                     <div className="grid gap-3 sm:grid-cols-4">
                       <div>
                         <label className="label">
@@ -439,7 +491,7 @@ function PenilaianDetailContent() {
                         type="button"
                         disabled={isSaving}
                         onClick={() => handleSaveSingleGrade(ans.answer_id, maxWeight)}
-                        className="btn btn-secondary py-1 text-xs"
+                        className="btn secondary py-1 text-xs"
                       >
                         {isSaving ? <Spinner className="h-3 w-3" /> : <Save className="h-3 w-3" />} Simpan Butir Ini
                       </button>

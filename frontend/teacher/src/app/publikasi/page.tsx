@@ -210,7 +210,7 @@ function PublikasiContent() {
           <div className="flex flex-wrap items-center gap-2">
             <Link
               href={selectedExamId ? `/pemantauan?exam_id=${selectedExamId}` : '/pemantauan'}
-              className="btn btn-secondary"
+              className="btn secondary"
             >
               <ArrowLeft className="h-4 w-4" /> Pemantauan (W13)
             </Link>
@@ -218,7 +218,7 @@ function PublikasiContent() {
               type="button"
               onClick={loadData}
               disabled={isLoading}
-              className="btn btn-secondary"
+              className="btn secondary"
             >
               <RefreshCw className={`h-4 w-4 ${isLoading ? 'animate-spin' : ''}`} /> Segarkan
             </button>
@@ -255,17 +255,15 @@ function PublikasiContent() {
       ) : (
         <div className="space-y-6">
           {/* Panel Ekspor Excel Standar Bersih (D-65) */}
-          <div className="card border-emerald-100 bg-gradient-to-r from-emerald-50/50 via-white to-slate-50 p-5 shadow-sm">
+          <div className="card border-slate-200 bg-slate-50/70 p-5">
             <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
               <div>
                 <div className="flex items-center gap-2">
-                  <FileSpreadsheet className="h-5 w-5 text-emerald-700" />
+                  <FileSpreadsheet className="h-5 w-5 text-slate-800" />
                   <h2 className="text-base font-semibold text-slate-900">
                     Ekspor Berkas Rekapitulasi Nilai (.xlsx)
                   </h2>
-                  <span className="badge bg-emerald-100 text-xs font-semibold text-emerald-800">
-                    Format D-65
-                  </span>
+                  <Badge tone="slate">Format D-65</Badge>
                 </div>
                 <p className="mt-1 text-xs text-slate-600">
                   Format tabel Excel standar, rapi, memuat NIS, Nama, Percobaan, Skor Otomatis, Status Koreksi, dan Nilai Akhir yang mudah diedit di MS Excel, Calc, atau Google Sheets.
@@ -290,7 +288,7 @@ function PublikasiContent() {
                   type="button"
                   disabled={isExporting || attempts.length === 0}
                   onClick={handleDownloadExcel}
-                  className="btn btn-primary"
+                  className="btn primary"
                 >
                   {isExporting ? <Spinner className="h-4 w-4" /> : <Download className="h-4 w-4" />} Unduh Excel
                 </button>
@@ -351,9 +349,9 @@ function PublikasiContent() {
                         {/* Terlambat */}
                         <td className="num">
                           {row.late_count > 0 ? (
-                            <span className="badge bg-rose-50 text-xs text-rose-700">
+                            <Badge tone="rose">
                               <Clock className="h-2.5 w-2.5" /> {row.late_count} Siswa
-                            </span>
+                            </Badge>
                           ) : (
                             '-'
                           )}
@@ -366,7 +364,7 @@ function PublikasiContent() {
                               <CheckCircle2 className="h-3 w-3" /> Seluruhnya Dipublikasikan
                             </Badge>
                           ) : row.published_count > 0 ? (
-                            <Badge tone="indigo">
+                            <Badge tone="slate">
                               Sebagian ({row.published_count}/{row.total_attempts})
                             </Badge>
                           ) : (
@@ -377,14 +375,14 @@ function PublikasiContent() {
                         {/* Aksi */}
                         <td className="whitespace-nowrap text-right">
                           {row.is_all_published ? (
-                            <span className="text-xs text-emerald-700 font-medium">
+                            <span className="text-xs text-slate-700 font-medium">
                               Telah Terbit di Siswa
                             </span>
                           ) : row.can_publish ? (
                             <button
                               type="button"
                               onClick={() => setConfirmPublishClass(row)}
-                              className="btn btn-primary py-1 text-xs"
+                              className="btn primary py-1 text-xs"
                             >
                               <Send className="h-3 w-3" /> Publikasikan Kelas Ini
                             </button>
@@ -414,7 +412,7 @@ function PublikasiContent() {
           <>
             <button
               type="button"
-              className="btn btn-secondary"
+              className="btn secondary"
               onClick={() => setConfirmPublishClass(null)}
             >
               Batal
@@ -423,7 +421,7 @@ function PublikasiContent() {
               type="button"
               disabled={isPublishing}
               onClick={handleExecutePublishClass}
-              className="btn btn-primary"
+              className="btn primary"
             >
               {isPublishing ? <Spinner className="h-4 w-4" /> : <Send className="h-4 w-4" />} Ya, Publikasikan Nilai
             </button>
@@ -434,11 +432,11 @@ function PublikasiContent() {
           <p>
             Tindakan ini akan mempublikasikan nilai akhir untuk <strong>{confirmPublishClass?.total_attempts} siswa</strong> di kelas <strong>{confirmPublishClass?.class_name}</strong>.
           </p>
-          <div className="rounded-lg bg-emerald-50 p-3 text-xs text-emerald-900">
-            <p className="font-semibold flex items-center gap-1">
-              <CheckCircle2 className="h-3.5 w-3.5" /> Siswa akan dapat melihat:
+          <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs text-slate-800">
+            <p className="font-semibold flex items-center gap-1 text-slate-900">
+              <CheckCircle2 className="h-3.5 w-3.5 text-slate-700" /> Siswa akan dapat melihat:
             </p>
-            <ul className="mt-1 list-disc list-inside space-y-0.5">
+            <ul className="mt-1 list-disc list-inside space-y-0.5 text-slate-600">
               <li>Nilai akhir resmi ujian.</li>
               <li>Status kelulusan koreksi esai guru.</li>
             </ul>

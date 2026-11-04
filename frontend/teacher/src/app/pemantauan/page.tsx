@@ -138,7 +138,7 @@ function PemantauanContent() {
               type="button"
               onClick={loadAttempts}
               disabled={isLoading}
-              className="btn btn-secondary"
+              className="btn secondary"
             >
               <RefreshCw className={`h-4 w-4 ${isLoading ? 'animate-spin' : ''}`} /> Segarkan
             </button>
@@ -147,7 +147,7 @@ function PemantauanContent() {
                 href={`/publikasi?exam_id=${selectedExamId}${
                   selectedClassId ? `&class_group_id=${selectedClassId}` : ''
                 }`}
-                className="btn btn-primary"
+                className="btn primary"
               >
                 <Send className="h-4 w-4" /> Publikasi &amp; Ekspor…
               </Link>
@@ -301,18 +301,18 @@ function PemantauanContent() {
                     <td><Badge>{att.class_name}</Badge></td>
                     <td className="text-xs">
                       {att.attempt_number > 1 ? (
-                        <span className="badge bg-purple-50 text-purple-700">
+                        <Badge tone="slate">
                           Remedial (Ke-{att.attempt_number})
-                        </span>
+                        </Badge>
                       ) : (
-                        `Ke-${att.attempt_number}`
+                        <span className="num">Ke-{att.attempt_number}</span>
                       )}
                     </td>
 
                     {/* Kolom 1: Nilai Sementara Otomatis */}
                     <td>
                       <div className="flex items-center gap-1.5">
-                        <span className="num font-semibold text-slate-800">
+                        <span className="num font-semibold text-slate-900">
                           {formatScore(att.provisional_score)}
                         </span>
                         <span className="text-[10px] text-slate-500">(otomatis)</span>
@@ -333,9 +333,9 @@ function PemantauanContent() {
                         )}
                         {isLate && (
                           <div>
-                            <span className="badge bg-rose-50 text-[10px] text-rose-700">
+                            <Badge tone="rose">
                               <AlertTriangle className="h-2.5 w-2.5" /> Terlambat (D-63)
-                            </span>
+                            </Badge>
                           </div>
                         )}
                       </div>
@@ -344,13 +344,11 @@ function PemantauanContent() {
                     {/* Kolom 3: Nilai Akhir */}
                     <td>
                       {isFinal ? (
-                        <span className="num text-base font-bold text-emerald-700">
+                        <span className="num text-base font-bold text-slate-900">
                           {formatScore(att.final_score)}
                         </span>
                       ) : (
-                        <span className="badge bg-slate-100 text-xs text-slate-500">
-                          Belum Final
-                        </span>
+                        <Badge tone="slate">Belum Final</Badge>
                       )}
                     </td>
 
@@ -370,7 +368,7 @@ function PemantauanContent() {
                       <div className="inline-flex items-center gap-1.5">
                         <Link
                           href={`/penilaian/${att.attempt_id}`}
-                          className="btn btn-primary py-1 text-xs"
+                          className="btn primary py-1 text-xs"
                         >
                           {unreviewed > 0 ? 'Periksa' : 'Lihat'} <ArrowRight className="h-3 w-3" />
                         </Link>
@@ -379,7 +377,7 @@ function PemantauanContent() {
                             type="button"
                             disabled={publishingId === att.attempt_id}
                             onClick={() => handlePublishIndividual(att.attempt_id)}
-                            className="btn btn-secondary py-1 text-xs"
+                            className="btn secondary py-1 text-xs"
                             title="Publikasikan nilai siswa ini"
                           >
                             {publishingId === att.attempt_id ? <Spinner className="h-3 w-3" /> : 'Publikasi'}

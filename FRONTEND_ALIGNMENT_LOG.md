@@ -92,7 +92,7 @@ Untuk mencegah kekacauan penamaan di masa depan, berikut kamus pemetaan resmi an
 | **4** | **Layar W04/W05 (Dashboard)** | Porting Clean Slate dashboard, kartu per kelas 4 baris, antrean aksi (.todo) | **SELESAI** | Build lolos (Next 14), 29 unit test lolos, kartu per kelas dan todo queue aktif |
 | **5** | **Layar W06-W09 (Bank Soal)**| Porting tabel operasional, floating toolbar, editor 4 tipe soal & Arab | **SELESAI** | Build lolos (Next 14), 29 unit test lolos, form 4 tipe & Arab RTL aktif |
 | **6** | **Layar W10-W11 (Wadah Ujian)**| Porting konfigurasi jadwal, alokasi kelas, token aktivasi | **SELESAI** | Build lolos (Next 14), 29 unit test lolos, seleksi kelas & wadah Clean Slate |
-| **7** | **Layar W14-W20 (Pantau & Nilai)**| Porting live grid monitor ujian & split-pane penilaian esai cepat | PENDING | Menunggu eksekusi |
+| **7** | **Layar W14-W20 (Pantau & Nilai)**| Porting live grid monitor ujian & split-pane penilaian esai cepat | **SELESAI** | Build lolos (Next 14), 29 unit test lolos, penilaian esai & Arab RTL Clean Slate |
 | **8** | **Verifikasi Akhir Berdampingan**| Side-by-side smoke test port 3002 vs 8080, TypeScript build, unit test | PENDING | Menunggu eksekusi |
 
 ---
@@ -119,5 +119,9 @@ Untuk mencegah kekacauan penamaan di masa depan, berikut kamus pemetaan resmi an
 | 16 | 2026-11-04 19:48 | `frontend/teacher/src/app/wadah-ujian/page.tsx` | Penggantian tombol `.btn.primary`, `.btn.ghost`, `.btn.secondary`, tabel wadah ujian Clean Slate, modal jadwal presisi | Langkah 6: Daftar Wadah Ujian W10 Stage 3 | Build Next 14 lolos, 29 unit test lolos |
 | 17 | 2026-11-04 19:49 | `frontend/teacher/src/app/wadah-ujian/buat/page.tsx` | Pembersihan warna emerald pada seleksi kelas target (`#0D1526`), hover list butir soal, dan tombol navigasi wizard | Langkah 6: Pembuat Wadah Ujian W10 Stage 3 | Build Next 14 lolos, 29 unit test lolos |
 | 18 | 2026-11-04 19:50 | `frontend/teacher/src/app/wadah-ujian/[id]/page.tsx` | Penyelarasan tombol detail wadah, modal penjadwalan W11, tautan bank soal Clean Slate tanpa teks emerald | Langkah 6: Detail Wadah & Penjadwalan W11 Stage 3 | Build Next 14 lolos, 29 unit test lolos |
+| 19 | 2026-11-04 20:02 | `frontend/teacher/src/app/pemantauan/page.tsx` | Porting tombol Clean Slate (`.btn.primary`, `.btn.secondary`), filter mode monospaced `.num`, perapian status badge siswa | Langkah 7: Pemantauan Ujian W12/W13 Stage 3 | Build Next 14 lolos, 29 unit test lolos |
+| 20 | 2026-11-04 20:03 | `frontend/teacher/src/app/penilaian/[id]/page.tsx` | Integrasi deteksi Arab otomatis (RTL & `font-arabic`), tombol aksi skor cepat (Maks, 50%, Nol), tombol aksi Clean Slate | Langkah 7: Detail Jawaban & Penilaian Esai W14/W15 Stage 3 | Build Next 14 lolos, 29 unit test lolos |
+| 21 | 2026-11-04 20:04 | `frontend/teacher/src/app/publikasi/page.tsx` | Pembersihan gradient emerald pada panel ekspor Excel D-65, porting tombol `.btn.primary`/`.secondary`, modal konfirmasi Stage 3 | Langkah 7: Publikasi Hasil W17 Stage 3 | Build Next 14 lolos, 29 unit test lolos |
+| 22 | 2026-11-04 20:05 | `frontend/teacher/src/app/remedial/page.tsx` | Penyelarasan tabel roster izin remedial, modal form penerbitan izin, tombol cabut izin `.btn.danger` | Langkah 7: Izin Remedial W18 Stage 3 | Build Next 14 lolos, 29 unit test lolos |
 
 *(Setiap berkas yang diedit selanjutnya akan dicatat secara berurutan di tabel ini)*
