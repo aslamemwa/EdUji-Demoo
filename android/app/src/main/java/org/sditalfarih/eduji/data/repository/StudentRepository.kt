@@ -1,6 +1,7 @@
 package org.sditalfarih.eduji.data.repository
 
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 import org.sditalfarih.eduji.core.database.dao.StudentSessionDao
 import org.sditalfarih.eduji.core.database.entity.StudentSessionEntity
 import org.sditalfarih.eduji.core.model.ClassGroupDto
@@ -9,12 +10,20 @@ import org.sditalfarih.eduji.core.model.StudentRosterItemDto
 import org.sditalfarih.eduji.core.model.VerifyIdentityData
 import org.sditalfarih.eduji.core.model.VerifyIdentityRequest
 import org.sditalfarih.eduji.core.network.EdujiApiService
+import org.sditalfarih.eduji.core.security.SecureTokenStorage
 
 class StudentRepository(
     private val api: EdujiApiService,
-    private val sessionDao: StudentSessionDao
+    private val sessionDao: StudentSessionDao,
+    private val tokenStorage: SecureTokenStorage = SecureTokenStorage
 ) {
-    val activeSessionFlow: Flow<StudentSessionEntity?> = sessionDao.getActiveSessionFlow()
+    val activeSessionFlow: Flow<StudentSessionEntity?> = sessionDao.getActiveSessionFlow().map { session ->
+        if (session == null) null
+        else {
+            val token = tokenStorage.getIdentityToken() ?: session.identityToken
+            session.copy(identityToken = token)
+        }
+    }
 
     suspend fun getSchoolProfile(): Result<SchoolProfileDto> {
         return try {
@@ -65,7 +74,9 @@ class StudentRepository(
             val response = api.verifyIdentity(req)
             if (response.isSuccessful && response.body()?.data != null) {
                 val data = response.body()!!.data!!
-                // Simpan sesi aktif ke Room Database
+                // 1. Simpan token otentikasi ke penyimpanan aman (Keystore / SecureTokenStorage) (Poin 9)
+                tokenStorage.saveIdentityToken(data.identityToken)
+                // 2. Simpan metadata sesi ke Room SQLite TANPA token mentah untuk mencegah kebocoran SQLite
                 sessionDao.saveSession(
                     StudentSessionEntity(
                         studentUid = data.studentUid,
@@ -73,7 +84,7 @@ class StudentRepository(
                         fullName = data.fullName,
                         classGroupId = classGroupId,
                         className = data.classGroup,
-                        identityToken = data.identityToken
+                        identityToken = "" // Mencegah penyimpanan token mentah di SQLite Room
                     )
                 )
                 Result.success(data)
@@ -92,7 +103,14 @@ class StudentRepository(
         }
     }
 
-    suspend fun getActiveSession(): StudentSessionEntity? = sessionDao.getActiveSession()
+    suspend fun getActiveSession(): StudentSessionEntity? {
+        val session = sessionDao.getActiveSession() ?: return null
+        val token = tokenStorage.getIdentityToken() ?: session.identityToken
+        return session.copy(identityToken = token)
+    }
 
-    suspend fun clearSession() = sessionDao.clearSession()
+    suspend fun clearSession() {
+        sessionDao.clearSession()
+        tokenStorage.clearAll()
+    }
 }

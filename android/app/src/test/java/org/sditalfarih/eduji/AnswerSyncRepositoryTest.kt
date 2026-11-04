@@ -340,19 +340,95 @@ class AnswerSyncRepositoryTest {
         val syncResult = failingRepo.syncDirtyAnswers(attemptId, attemptToken, "dev-1")
         assertTrue(syncResult.isFailure)
 
-        // Verifikasi: jika autosave gagal, jawaban TETAP LOCAL_ONLY
+        // Verifikasi Poin 13: jika autosave gagal (koneksi putus/HTTP 500), jawaban ditandai SYNC_FAILED
         val afterFailAns = fakeDao.getAnswer(attemptId, qId)
         assertFalse(afterFailAns!!.isSynced)
-        assertEquals("LOCAL_ONLY", afterFailAns.syncStatus)
+        assertEquals("SYNC_FAILED", afterFailAns.syncStatus)
 
         // Jika submitAttempt dipanggil tanpa menyertakan jawaban fallback, jawaban lokal TIDAK boleh diubah menjadi SYNCED
         val submitResult = failingRepo.submitAttempt(attemptId, attemptToken, "dev-1", fallbackAnswers = emptyList())
         assertTrue(submitResult.isSuccess)
 
-        // Verifikasi mutlak: jawaban yang tidak tersimpan di server tetap LOCAL_ONLY dan tidak tertandai SYNCED
+        // Verifikasi mutlak: jawaban yang tidak tersimpan di server tetap SYNC_FAILED dan tidak tertandai SYNCED
         val finalAns = fakeDao.getAnswer(attemptId, qId)
         assertFalse(finalAns!!.isSynced)
-        assertEquals("LOCAL_ONLY", finalAns.syncStatus)
+        assertEquals("SYNC_FAILED", finalAns.syncStatus)
+    }
+
+    @Test
+    fun testSyncStatusLifecycle_transitionsCorrectlyThroughSyncFailedAndRetry() = runBlocking {
+        val qId = "q-lifecycle-1"
+        val attemptId = "att-lifecycle-1"
+        val attemptToken = "tok-lifecycle"
+
+        // 1. Simpan jawaban lokal -> status LOCAL_ONLY
+        repository.saveAnswerLocally(qId, attemptId, "Jawaban B")
+        var ans = fakeDao.getAnswer(attemptId, qId)
+        assertNotNull(ans)
+        assertEquals("LOCAL_ONLY", ans!!.syncStatus)
+        assertFalse(ans.isSynced)
+
+        // 2. Simulasi kegagalan koneksi saat autosave -> status harus SYNC_FAILED
+        val networkFailingApi = object : FakeEdujiApiService() {
+            override suspend fun autosaveAnswers(
+                attemptId: String,
+                authHeader: String,
+                idempotencyKey: String,
+                request: AutosaveAnswersRequest
+            ): Response<ApiResponse<AutosaveResponseData>> {
+                throw java.io.IOException("Jaringan LAN sekolah terputus")
+            }
+        }
+        val failingRepo = AnswerSyncRepository(networkFailingApi, fakeDao)
+        val failResult = failingRepo.syncDirtyAnswers(attemptId, attemptToken, "dev-1")
+        assertTrue(failResult.isFailure)
+
+        // Verifikasi: jawaban tidak hilang dan status berubah menjadi SYNC_FAILED
+        ans = fakeDao.getAnswer(attemptId, qId)
+        assertNotNull(ans)
+        assertEquals("Jawaban B", ans!!.answerValue)
+        assertEquals("SYNC_FAILED", ans.syncStatus)
+        assertFalse(ans.isSynced)
+
+        // 3. Retry saat jaringan pulih: autosave berhasil -> status SYNCED
+        val recoveringApi = object : FakeEdujiApiService() {
+            override suspend fun autosaveAnswers(
+                attemptId: String,
+                authHeader: String,
+                idempotencyKey: String,
+                request: AutosaveAnswersRequest
+            ): Response<ApiResponse<AutosaveResponseData>> {
+                return Response.success(
+                    ApiResponse(
+                        success = true,
+                        message = "OK",
+                        data = AutosaveResponseData(
+                            attemptId = attemptId,
+                            savedCount = 1,
+                            conflictCount = 0,
+                            results = listOf(
+                                AutosaveItemResultDto(
+                                    questionId = qId,
+                                    status = "SAVED",
+                                    serverRevision = 1
+                                )
+                            )
+                        )
+                    )
+                )
+            }
+        }
+        val recoveringRepo = AnswerSyncRepository(recoveringApi, fakeDao)
+        val recoverResult = recoveringRepo.syncDirtyAnswers(attemptId, attemptToken, "dev-1")
+        assertTrue(recoverResult.isSuccess)
+
+        // Verifikasi: jawaban kini SYNCED dan serverRevision terpasang
+        ans = fakeDao.getAnswer(attemptId, qId)
+        assertNotNull(ans)
+        assertEquals("Jawaban B", ans!!.answerValue)
+        assertEquals("SYNCED", ans.syncStatus)
+        assertTrue(ans.isSynced)
+        assertEquals(1, ans.baseRevision)
     }
 
     @Test

@@ -171,6 +171,9 @@ class AnswerSyncRepository(
                         )
                     } else if (res.status == "CONFLICT") {
                         answerDao.updateAnswerStatus(attemptId, res.questionId, "CONFLICT")
+                    } else {
+                        // Jawaban gagal di server ditandai SYNC_FAILED (Poin 13)
+                        answerDao.updateAnswerStatus(attemptId, res.questionId, "SYNC_FAILED")
                     }
                 }
                 Result.success(data)
@@ -178,11 +181,13 @@ class AnswerSyncRepository(
                 answerDao.updateSyncStatus(attemptId, questionIds, "CONFLICT")
                 Result.failure(SessionConflictException("Pengerjaan ujianmu telah dialihkan ke perangkat lain."))
             } else {
-                answerDao.updateSyncStatus(attemptId, questionIds, "LOCAL_ONLY")
+                // HTTP error menandai jawaban belum tersinkron sebagai SYNC_FAILED tanpa menghapus data lokal (Poin 13)
+                answerDao.updateSyncStatus(attemptId, questionIds, "SYNC_FAILED")
                 Result.failure(Exception(response.body()?.message ?: "Gagal menyinkronkan jawaban (HTTP ${response.code()})"))
             }
         } catch (e: Exception) {
-            answerDao.updateSyncStatus(attemptId, questionIds, "LOCAL_ONLY")
+            // Gangguan jaringan/timeout menandai jawaban sebagai SYNC_FAILED tanpa menghilangkan jawaban lokal (Poin 13)
+            answerDao.updateSyncStatus(attemptId, questionIds, "SYNC_FAILED")
             Result.failure(e)
         }
     }

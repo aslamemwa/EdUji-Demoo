@@ -34,6 +34,11 @@ fun SyncPill(
             Color(0xFFB7791F),
             "☁⟳ Menyinkronkan..."
         )
+        "SYNC_FAILED" -> Triple(
+            Color(0xFFFEF3C7), // Amber tenang (UI_UX_GUIDELINES tone.caution)
+            Color(0xFF92400E),
+            "☁! Belum Terkirim"
+        )
         "CONFLICT" -> Triple(
             Color(0xFFFED7D7),
             Color(0xFFC53030),

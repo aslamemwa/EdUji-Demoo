@@ -3,6 +3,7 @@ package org.sditalfarih.eduji
 import android.app.Application
 import org.sditalfarih.eduji.core.database.EdujiDatabase
 import org.sditalfarih.eduji.core.network.ApiClient
+import org.sditalfarih.eduji.core.security.SecureTokenStorage
 import org.sditalfarih.eduji.data.repository.AnswerSyncRepository
 import org.sditalfarih.eduji.data.repository.ExamRepository
 import org.sditalfarih.eduji.data.repository.StudentRepository
@@ -27,6 +28,7 @@ class EdujiApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         instance = this
+        SecureTokenStorage.init(this)
     }
 
     companion object {

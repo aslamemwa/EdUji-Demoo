@@ -10,7 +10,7 @@ data class StudentSessionEntity(
     val fullName: String,
     val classGroupId: String,
     val className: String,
-    val identityToken: String,
+    val identityToken: String = "", // Token otentikasi disimpan aman via SecureTokenStorage/Keystore (Poin 9)
     val savedAt: Long = System.currentTimeMillis()
 )
 
@@ -57,7 +57,7 @@ data class LocalAnswerEntity(
     val clientRecordedAt: String,
     val isDoubtful: Boolean = false,
     val isSynced: Boolean = false,
-    val syncStatus: String = "LOCAL_ONLY", // LOCAL_ONLY, SYNCING, SYNCED, CONFLICT
+    val syncStatus: String = "LOCAL_ONLY", // LOCAL_ONLY, SYNCING, SYNCED, SYNC_FAILED, CONFLICT
     val updatedAt: Long = System.currentTimeMillis()
 )
 

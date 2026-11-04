@@ -180,12 +180,14 @@ class ExamTakingViewModel(
         answersObserveJob = viewModelScope.launch {
             answerSyncRepository.getAnswersFlow(attemptId).collectLatest { answers ->
                 val map = answers.associateBy { it.questionId }
+                val hasConflict = answers.any { it.syncStatus == "CONFLICT" }
+                val hasSyncFailed = answers.any { it.syncStatus == "SYNC_FAILED" }
                 val hasSyncing = answers.any { it.syncStatus == "SYNCING" }
                 val hasLocalOnly = answers.any { it.syncStatus == "LOCAL_ONLY" }
-                val hasConflict = answers.any { it.syncStatus == "CONFLICT" }
 
                 val overall = when {
                     hasConflict -> "CONFLICT"
+                    hasSyncFailed -> "SYNC_FAILED"
                     hasSyncing -> "SYNCING"
                     hasLocalOnly -> "LOCAL_ONLY"
                     else -> "SYNCED"
