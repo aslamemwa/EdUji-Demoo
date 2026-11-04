@@ -1,0 +1,129 @@
+name: CI
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+    branches: ['**']
+
+jobs:
+  frontend-teacher:
+    name: Frontend Teacher (Typecheck, Unit Test, Build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend/teacher
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+          cache-dependency-path: frontend/teacher/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: TypeScript Typecheck
+        run: npx tsc --noEmit
+
+      - name: Unit Tests
+        run: npm test
+
+      - name: Next.js Production Build
+        run: npm run build
+
+  backend-unit:
+    name: Backend Unit Tests & Typecheck
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Create .env from template
+        run: |
+          cp .env.example .env
+          sed -i 's/your_jwt_secret_min_32_characters_here/eduji_ci_jwt_secret_key_minimum_32_chars_12345/' .env
+          sed -i 's/your_jwt_refresh_secret_min_32_characters_here/eduji_ci_jwt_refresh_secret_min_32_chars_67890/' .env
+          sed -i 's/your_cookie_secret_min_32_characters_here/eduji_ci_cookie_secret_key_67890/' .env
+
+      - name: TypeScript Typecheck
+        run: npx tsc --noEmit
+
+      - name: Unit Tests (20 Suites, 167 Tests)
+        run: npm test
+
+  backend-e2e:
+    name: Backend E2E Media Upload (5 MB, MIME, RBAC)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: eduji_db
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Create .env from template
+        run: |
+          cp .env.example .env
+          sed -i 's/DB_HOST=127.0.0.1/DB_HOST=localhost/' .env
+          sed -i 's/your_jwt_secret_min_32_characters_here/eduji_ci_jwt_secret_key_minimum_32_chars_12345/' .env
+          sed -i 's/your_jwt_refresh_secret_min_32_characters_here/eduji_ci_jwt_refresh_secret_min_32_chars_67890/' .env
+          sed -i 's/your_cookie_secret_min_32_characters_here/eduji_ci_cookie_secret_key_67890/' .env
+
+      - name: Setup PostgreSQL Database Schema & Security Roles
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -p 5432 -U postgres -d eduji_db -f ../database/schema.sql
+          psql -h localhost -p 5432 -U postgres -d eduji_db -f ../database/00_init_roles_and_permissions.sql
+
+      - name: Run Migrations & Seeds
+        run: |
+          npm run migration:run
+          npm run seed:run
+
+      - name: Run Media Upload E2E Integration Suite
+        env:
+          NODE_ENV: test
+        run: npm run test:e2e -- media-upload.e2e-spec.ts
