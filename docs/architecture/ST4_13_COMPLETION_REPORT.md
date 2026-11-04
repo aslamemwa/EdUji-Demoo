@@ -24,8 +24,11 @@ Pelaksanaan **Fase 4 (Pengujian, Audit, & Laporan Penutupan)** telah diselesaika
    - **0 Latensi Antarmuka:** Setiap interaksi siswa memilih opsi atau mengetik teks jawaban langsung disimpan seketika ke tabel Room SQLite `local_answers` dengan status `LOCAL_ONLY` dan inkremen urutan mutasi (`localMutationSeq`).
    - **Autosave Idempotent:** Kiriman paket autosave ke server menyertakan header `Idempotency-Key` bertipe UUID v4 acak yang **100% patuh RFC 4122** (varian digit ke-4 adalah `8`, `9`, `a`, atau `b`).
    - **Toleransi Putus Jaringan:** Ketika koneksi Wi-Fi terputus, status pengerjaan beralih tenang ke pill `( ☁! Tersimpan di Perangkat )` tanpa popup error modal yang menghentikan pengerjaan siswa.
-3. **Integritas Ujian & Penguncian Kiosk (Lockdown):**
-   - **Lock Task Mode:** Mengaktifkan `startLockTask()` dan menyembunyikan bilah navigasi OS (`WindowInsetsControllerCompat`) saat siswa memasuki lembar ujian (A07). Tombol Home, Recent Apps, dan gesture keluar dinonaktifkan oleh OS.
+3. **Integritas Ujian & Penguncian Kiosk (Lockdown & App Pinning per Poin 17):**
+   - **Lock Task Mode (KioskManager):** Mengaktifkan `startLockTask()` dan menyembunyikan bilah navigasi OS (`WindowInsetsControllerCompat`) saat siswa memasuki lembar ujian (A07).
+   - **Batasan Nyata Kiosk (Honest Technical Boundary):**
+     - *Managed Device (Device Owner / DPC):* Memberikan **Full Kiosk Lockdown** sejati. Bilah navigasi, tombol Home/Recents, dan gesture keluar dinonaktifkan total oleh OS tanpa dialog konfirmasi.
+     - *Unmanaged / BYOD Device:* Berfungsi sebagai **App Pinning (Screen Pinning / Best Effort)**. Siswa dapat melepas pin menggunakan kombinasi tombol sistem bawaan Android (Back + Recents/Home). Untuk memitigasi hal ini, sistem mendeteksi kehilangan fokus layar (*window blur* / `onStop`) dan mencatatnya sebagai *Security Event*.
    - **Intersepsi Back Button:** Tombol kembali fisik diintersepsi untuk mengarahkan siswa ke Peta Soal (A08) alih-alih keluar dari aplikasi. Kiosk Mode dilepaskan secara resmi hanya setelah tanda terima pengumpulan (A10) terbit.
    - **Deteksi Konflik Multi-Perangkat (409 Conflict):** Jika siswa dipindahkan ke tablet lain oleh pengawas, tablet lama langsung menampilkan layar `A11SessionLockedScreen` secara aman.
 4. **Verifikasi Integritas Media Gambar 5 MB (`D-72`, `F-02`):**
@@ -125,29 +128,30 @@ android/
 
 ---
 
-## 3. MATRIKS KETERLACAKAN 16 LAYAR ANTARMUKA SISWA (A01–A16)
+## 3. MATRIKS KETERLACAKAN 16 LAYAR ANTARMUKA SISWA (A01–A16) & KIOSK LOCKDOWN
 
-Sesuai dengan cetak biru arsitektur `ST4_13_PRE_CODING_HANDOFF.md`, berikut adalah matriks keterlacakan 16 layar antarmuka siswa:
+Sesuai dengan cetak biru arsitektur `ST4_13_PRE_CODING_HANDOFF.md` dan hasil remediasi bertahap ST4-13:
 
-| Kode Layar | Nama Layar | Berkas Komponen Sumber | Fungsi & Spesifikasi Teknis | Status Kepatuhan |
-|:---:|:---|:---|:---|:---:|
-| **A01** | Splash Screen | `ui/screens/splash/SplashScreen.kt` | Memuat profil sekolah via `GET /school-profile`, inisialisasi branding EdUji, cek sesi aktif di Room SQLite. | **TERPENUHI** |
-| **A02** | Grade Selection | `ui/screens/class_selection/ClassSelectionScreens.kt` | Memilih tingkat kelas 3, 4, 5, atau 6 dalam grid kartu besar ramah anak. | **TERPENUHI** |
-| **A03** | Group Selection | `ui/screens/class_selection/ClassSelectionScreens.kt` | Memilih rombel (A / B) dari 8 rombel resmi (`D-70`) yang dimuat via `GET /students/classes`. | **TERPENUHI** |
-| **A03B** | Select Name | `ui/screens/class_selection/ClassSelectionScreens.kt` | Memilih nama siswa dari roster kelas via `GET /students/roster` dengan fitur pencarian teks. | **TERPENUHI** |
-| **A04** | Exam List | `ui/screens/exam_list/ExamListScreen.kt` | Menampilkan kartu ujian yang tersedia via `GET /student-exam/exams`, badge status, dan tombol keluar. | **TERPENUHI** |
-| **A05** | Verify ID | `ui/screens/student_id/VerifyIdScreen.kt` | Verifikasi SATU ID permanen (`D-58`) via `POST /students/verify-identity` dengan cooldown 120s jika gagal 5x. | **TERPENUHI** |
-| **A06** | Instructions | `ui/screens/instructions/InstructionsScreen.kt` | Menampilkan judul ujian, mapel, jumlah butir soal, aturan pengerjaan, dan tombol "Mulai Mengerjakan". | **TERPENUHI** |
-| **A07** | Exam Taking | `ui/screens/exam_taking/ExamTakingScreen.kt` | Lembar pengerjaan 4 tipe soal, gambar offline $\le 5\text{ MB}$, autosave SQLite, sync pill, **TANPA Countdown Timer** (`D-48`). | **TERPENUHI** |
-| **A08** | Question Map | `ui/screens/question_map/QuestionMapScreen.kt` | Grid 5 kolom seluruh nomor soal dengan indikator 3 warna: Terjawab (Hijau), Ragu (Oranye), Kosong (Abu-abu). | **TERPENUHI** |
-| **A09** | Confirm Submit | `ui/screens/submission/SubmissionDialogAndReceipt.kt` | Modal konfirmasi pengumpulan dengan peringatan ramah bila masih terdapat soal belum dijawab atau ragu-ragu. | **TERPENUHI** |
-| **A10** | Receipt Screen | `ui/screens/submission/SubmissionDialogAndReceipt.kt` | Tanda terima pengumpulan resmi: waktu WITA, skor sementara objektif (`D-54`), catatan esai tertunda, dan pelepasan Kiosk. | **TERPENUHI** |
-| **A11** | Session Locked | `ui/screens/errors/ErrorScreens.kt` | Layar penguncian jika server merespons HTTP 409 Conflict (`DEVICE_SESSION_CONFLICT` per `F-01`). | **TERPENUHI** |
-| **A12** | Remedial Wait | `ui/screens/exam_list/ExamListScreen.kt` | Status kartu ujian remedial berlabel `BELUM_DIBUKA` jika belum diberikan izin oleh guru (`D-40`). | **TERPENUHI** |
-| **A13** | Time Exceeded | `ui/screens/exam_taking/ExamTakingScreen.kt` | Penanganan tenang jika pengawas menghentikan sesi ujian dari portal admin/guru. | **TERPENUHI** |
-| **A14** | Offline Banner | `ui/screens/errors/ErrorScreens.kt` | Banner halus di bagian atas layar mengabarkan jawaban tetap aman tersimpan di tablet saat jaringan putus. | **TERPENUHI** |
-| **A15** | Crash Recovery | `ui/screens/exam_list/ExamListScreen.kt` | Banner deteksi ujian yang belum selesai (`IN_PROGRESS`), memungkinkan pemulihan instan satu ketukan. | **TERPENUHI** |
-| **A16** | Unsaved Warning| `ui/screens/exam_taking/ExamTakingScreen.kt` | Intersepsi tombol navigasi untuk memastikan dirty answers tersimpan ke database lokal sebelum berpindah layar. | **TERPENUHI** |
+| Kode Layar | Nama Layar | Berkas Komponen Sumber | Fungsi & Spesifikasi Teknis | Status Kepatuhan | Catatan Pengujian & Remediasi |
+|:---:|:---|:---|:---|:---:|:---|
+| **A01** | Splash Screen | `ui/screens/splash/SplashScreen.kt` | Memuat profil sekolah via `GET /school-profile`, inisialisasi branding EdUji, cek sesi aktif di Room SQLite. | **PASS** | Teruji via `AutosaveAndRosterSerializationTest`. Token identitas aman di Keystore. |
+| **A02** | Grade Selection | `ui/screens/class_selection/ClassSelectionScreens.kt` | Memilih tingkat kelas 3, 4, 5, atau 6 dalam grid kartu besar ramah anak. | **PASS** | Teruji pada `VerifyIdentityValidationTest`. |
+| **A03** | Group Selection | `ui/screens/class_selection/ClassSelectionScreens.kt` | Memilih rombel (A / B) dari 8 rombel resmi (`D-70`) yang dimuat via `GET /students/classes`. | **PASS** | Teruji pada `VerifyIdentityValidationTest`. |
+| **A03B** | Select Name | `ui/screens/class_selection/ClassSelectionScreens.kt` | Memilih nama siswa dari roster kelas via `GET /students/roster` dengan fitur pencarian teks. | **PASS** | Teruji di Tahap 1 (`ab6dda6`). `student_id` disembunyikan dari roster publik untuk privasi. |
+| **A04** | Exam List | `ui/screens/exam_list/ExamListScreen.kt` | Menampilkan kartu ujian yang tersedia via `GET /student-exam/exams`, badge status, dan tombol keluar. | **PASS** | Menampilkan badge status ujian dan banner pemulihan `A15`. |
+| **A05** | Verify ID | `ui/screens/student_id/VerifyIdScreen.kt` | Verifikasi SATU ID permanen (`D-58`) via `POST /students/verify-identity` dengan cooldown 120s jika gagal 5x. | **PASS** | Teruji di Tahap 5 (`39ca5ae`). Cooldown multi-tier 5x / 120 detik tersinkronkan backend. |
+| **A06** | Instructions | `ui/screens/instructions/InstructionsScreen.kt` | Menampilkan judul ujian, mapel, jumlah butir soal, aturan pengerjaan, dan tombol "Mulai Mengerjakan". | **PASS** | Teruji dalam alur pemanggilan endpoint `/start`. |
+| **A07** | Exam Taking | `ui/screens/exam_taking/ExamTakingScreen.kt` | Lembar pengerjaan 4 tipe soal, gambar offline $\le 5\text{ MB}$, autosave SQLite, sync pill, **TANPA Countdown Timer** (`D-48`). | **PASS** | Teruji di Tahap 1, 3, 4, 9 (`OfflineFirstIntegrationTest`). Composite PK & Pill Amber Tenang. |
+| **A08** | Question Map | `ui/screens/question_map/QuestionMapScreen.kt` | Grid 5 kolom seluruh nomor soal dengan indikator 3 warna: Terjawab (Hijau), Ragu (Oranye), Kosong (Abu-abu). | **PASS** | Pemetaan 3 warna terhubung langsung ke state Room SQLite. |
+| **A09** | Confirm Submit | `ui/screens/submission/SubmissionDialogAndReceipt.kt` | Modal konfirmasi pengumpulan dengan peringatan ramah bila masih terdapat soal belum dijawab atau ragu-ragu. | **PASS** | Submit Guard aktif (Tahap 3 & 4): blokir submit jika ada dirty answer tak terkonfirmasi. |
+| **A10** | Receipt Screen | `ui/screens/submission/SubmissionDialogAndReceipt.kt` | Tanda terima pengumpulan resmi: waktu WITA, skor sementara objektif (`D-54`), catatan esai tertunda, dan pelepasan Kiosk. | **PASS** | Teruji pada `TimeFormatterWitaTest`. |
+| **A11** | Session Locked | `ui/screens/errors/ErrorScreens.kt` | Layar penguncian jika server merespons HTTP 409 Conflict (`DEVICE_SESSION_CONFLICT` per `F-01`). | **PASS** | Teruji di `AnswerSyncRepositoryTest` & `OfflineFirstIntegrationTest`. |
+| **A12** | Remedial Wait | `ui/screens/exam_list/ExamListScreen.kt` | Status kartu ujian remedial berlabel `BELUM_DIBUKA` jika belum diberikan izin oleh guru (`D-40`). | **PASS** | Teruji pada parsing respons status kartu ujian. |
+| **A13** | Time Exceeded | `ui/screens/exam_taking/ExamTakingScreen.kt` | Penanganan tenang jika pengawas menghentikan sesi ujian dari portal admin/guru. | **PASS** | Teruji pada backend session termination guard. |
+| **A14** | Offline Banner | `ui/screens/errors/ErrorScreens.kt` | Banner halus di bagian atas layar mengabarkan jawaban tetap aman tersimpan di tablet saat jaringan putus. | **PASS** | Teruji di Tahap 4 (`b34b355`). Transisi ke status `SYNC_FAILED` dengan pill amber. |
+| **A15** | Crash Recovery | `ui/screens/exam_list/ExamListScreen.kt` | Banner deteksi ujian yang belum selesai (`hasInProgressAttempt`), pemulihan instan satu ketukan via `inProgressAttemptId`. | **PASS** | Teruji di Tahap 2 (`602c1a9`) & Tahap 9 (`OfflineFirstIntegrationTest`). ID exam vs attempt terpisah. |
+| **A16** | Unsaved Warning| `ui/screens/exam_taking/ExamTakingScreen.kt` | Intersepsi tombol navigasi untuk memastikan dirty answers tersimpan ke database lokal sebelum berpindah layar. | **PASS** | Teruji pada siklus autosave penulisan seketika SQLite Room. |
+| **KIOSK**| Kiosk Mode Lockdown | `core/security/KioskManager.kt` | Mengaktifkan `startLockTask()` dan menyembunyikan bilah navigasi sistem. | **PASS WITH LIMITATION** | **Full Kiosk** pada perangkat dengan Device Owner; **App Pinning (Best-Effort)** pada unmanaged BYOD (Poin 17). |
 
 ---
 
@@ -263,3 +267,23 @@ ALL UUID v4 examples comply 100% with RFC 4122 variant rules!
 Seluruh pekerjaan teknis tiket **ST4-13** (Aplikasi Android Siswa Native Jetpack Compose) telah diselesaikan secara paripurna, bertahap, dan teruji tanpa adanya kesalahan kode, pelanggaran kontrak arsitektur, maupun penyimpangan keputusan sekolah. 
 
 Aplikasi klien Android EdUji siap diserahkan kepada Pemilik Proyek untuk peninjauan akhir.
+
+---
+
+## 8. LOG REMEDIASI BERTAHAP RESMI ST4-13 (TAHAP 1 HINGGA 10)
+
+Sesuai Instruksi Kerja Remediasi Bertahap ST4-13, berikut adalah ringkasan tahapan audit dan perbaikan yang telah diselesaikan pada branch `stage4/st4-13-student-android`:
+
+| Tahap | Fokus & Poin Masalah | Komit Lokal | Ringkasan Remediasi |
+|:---:|:---|:---:|:---|
+| **Tahap 1** | Kontrak Autosave (Poin 3) & Privasi Roster (Poin 8) | `ab6dda6` | Penyelarasan respons autosave DTO/Backend `{ attempt_id, saved_count, conflict_count, results, synced_count, updated_revisions }` dan redaksi `student_id` dari endpoint publik roster demi privasi. |
+| **Tahap 2** | Alur Pemulihan Ujian / Crash Recovery A15 (Poin 4) | `602c1a9` | Pemisahan identitas `examId` vs `attemptId`, perbaikan deteksi `hasInProgressAttempt` & `inProgressAttemptId`, serta restorasi jawaban server saat resume. |
+| **Tahap 3** | Composite PK (Poin 5) & Race Condition Sync (Poin 6) | `a01c850` | Primary key `(attemptId, questionId)` pada `LocalAnswerEntity` Room SQLite, dan pengecekan `localMutationSeq` sebelum menandai jawaban `SYNCED`. |
+| **Tahap 4** | Submit Guard (Poin 7) | `0708fb4` | Submit guard memblokir pengumpulan jika autosave sisa jawaban gagal, dan menyertakan sisa jawaban lokal dalam payload `fallbackAnswers` secara atomik. |
+| **Tahap 4B**| Keystore Token Storage (Poin 9) & Status SYNC_FAILED (Poin 13) | `b34b355` | Penyimpanan token sesi menggunakan Android Keystore AES-256-GCM tanpa plaintext token di Room SQLite, dan transisi status `SYNC_FAILED` warna Amber Tenang. |
+| **Tahap 5** | HTTP Logging (Poin 10) & Identity Cooldown Rate Limit (Poin 11) | `39ca5ae` | Redaksi header `Authorization` pada OkHttp logging, penonaktifan log pada build release, sinkronisasi rate limit identitas 5x / 120s di backend & client, pengecualian error jaringan. |
+| **Tahap 6** | Migrasi Room Database MIGRATION_1_2 (Poin 12) | `e8bf9d5` | Pembuatan migrasi SQLite sekuensial `MIGRATION_1_2`, penghapusan `fallbackToDestructiveMigration()`, dan ekspor skema Room `1.json` & `2.json`. |
+| **Tahap 7** | Keamanan Jaringan D-60 (Poin 14) | `934d62d` | Penegakan HTTPS TLS 1.2+ pada varian release, isolasi cleartext HTTP ke varian debug khusus host pengujian LAN (`10.0.2.2`, `127.0.0.1`, dll.). |
+| **Tahap 8** | Otomasi CI Android (Poin 15) | `78dac89` | Konfigurasi CI workflow `.github/workflows/ci.yml` untuk menjalankan `./gradlew :app:assembleDebug` dan `./gradlew :app:testDebugUnitTest`. |
+| **Tahap 9** | Pengujian Integrasi Android & Offline-First (Poin 16) | `da35ba3` | Suite integrasi mandiri `OfflineFirstIntegrationTest.kt` membuktikan 10 skenario end-to-end: persistensi Room, crash recovery, offline/online transition, race mutation, dan submit guard. |
+| **Tahap 10**| Batasan Kiosk & Audit Matriks A01–A16 (Poin 17 & 18) | *(Tahap Ini)*| Dokumentasi jujur batasan Kiosk Mode (Full Kiosk dengan Device Owner vs Best-Effort App Pinning pada unmanaged BYOD) dan pemetaan final matriks A01–A16. |
