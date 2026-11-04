@@ -55,7 +55,7 @@ Semua langkah eksekusi wajib tunduk pada 4 batasan keras berikut:
 | :--- | :--- | :--- | :--- | :--- |
 | **W01** | Login Guru & Admin | `prototype/web/pages-1.js:14-140` | `frontend/teacher/src/app/login/page.tsx` | **SELESAI (Visual 1:1, Auth API Utuh)** |
 | **W03** | App Shell, Sidebar Icon-Rail, Header | `prototype/web/web-core.js` + `pages-1.js` | `frontend/teacher/src/components/layout/*` | **SELESAI (Icon-Rail 60px/264px, Header 52px, Two-Pane Scroll)** |
-| **W04** | Dashboard Guru Utama | `prototype/web/pages-1.js:180-250` | `frontend/teacher/src/app/page.tsx` | Pending |
+| **W04/W05** | Dashboard Guru Utama | `prototype/web/pages-3.js:250-440` | `frontend/teacher/src/app/page.tsx` | **SELESAI (Grid Kartu Kelas 4 Baris, Todo Items, Clean Slate Metrik)** |
 | **W06** | Bank Soal & Daftar Paket | `prototype/web/pages-2.js:1-120` | `frontend/teacher/src/app/bank-soal/page.tsx` | Pending |
 | **W07** | Editor Soal (4 Tipe & RTL Arab) | `prototype/web/pages-2.js:121-350` | `frontend/teacher/src/app/bank-soal/[id]/page.tsx` | Pending |
 | **W10** | Wadah Ujian (Paket & Penjadwalan) | `prototype/web/pages-2.js:400-580` | `frontend/teacher/src/app/wadah-ujian/page.tsx` | Pending |
@@ -89,7 +89,7 @@ Untuk mencegah kekacauan penamaan di masa depan, berikut kamus pemetaan resmi an
 | **1** | **Pondasi Desain & Font** | Porting `tokens.css` & `web.css` ke `globals.css`, pasang Geist & Inter, hapus emerald | **SELESAI** | Build lolos (Next 14), 29/29 unit test lolos |
 | **2** | **Layar W01 (Login)** | Porting split-screen, EdUji 3-bar logo SVG, school tag, form `.nucleus-field`, button `#0D1526` | **SELESAI** | Build lolos (Next 14), 29 unit test lolos, visual W01 identik 1:1 |
 | **3** | **Layar W03 (App Shell)** | Porting Collapsible Icon-Rail 60px/240px, header WITA, status chip | **SELESAI** | Build lolos (Next 14), 29 unit test lolos, toggle icon-rail aktif dengan localStorage |
-| **4** | **Layar W04 (Dashboard)** | Porting Clean Slate dashboard, kartu per kelas, status aksi | PENDING | Menunggu eksekusi |
+| **4** | **Layar W04/W05 (Dashboard)** | Porting Clean Slate dashboard, kartu per kelas 4 baris, antrean aksi (.todo) | **SELESAI** | Build lolos (Next 14), 29 unit test lolos, kartu per kelas dan todo queue aktif |
 | **5** | **Layar W06-W09 (Bank Soal)**| Porting tabel operasional, floating toolbar, editor 4 tipe soal & Arab | PENDING | Menunggu eksekusi |
 | **6** | **Layar W10-W11 (Wadah Ujian)**| Porting konfigurasi jadwal, alokasi kelas, token aktivasi | PENDING | Menunggu eksekusi |
 | **7** | **Layar W14-W20 (Pantau & Nilai)**| Porting live grid monitor ujian & split-pane penilaian esai cepat | PENDING | Menunggu eksekusi |
@@ -109,5 +109,7 @@ Untuk mencegah kekacauan penamaan di masa depan, berikut kamus pemetaan resmi an
 | 6 | 2026-11-04 19:17 | `frontend/teacher/src/components/layout/sidebar.tsx` | Mode Collapsible Icon-Rail (60px/264px), logo SVG 3-balok, hapus topi wisuda & emerald, menu aktif slate-100, tooltip label | Langkah 3: Sidebar W03 Clean Slate | Build lolos |
 | 7 | 2026-11-04 19:17 | `frontend/teacher/src/components/layout/header.tsx` | Header presisi 52px, tombol burger 32x32px, breadcrumbs dinamis EdUji/sekolah/layar, jam WITA tabular, badge darurat, logout | Langkah 3: Header W03 Operasional | Build lolos |
 | 8 | 2026-11-04 19:17 | `frontend/teacher/src/components/layout/teacher-layout.tsx` | Wadah layout h-screen dua panel (two-pane scroll independen), persistensi status sidebar di localStorage | Langkah 3: Arsitektur App Shell W03 | Build lolos |
+| 9 | 2026-11-04 19:28 | `frontend/teacher/src/app/globals.css` | Penambahan kelas CSS Dashboard Stage 3 (`.acc`, `.acc-h`, `.cls-grid`, `.cls-card`, `.pbar`, `.todo`, `.donut-dot`) | Langkah 4: Fondasi CSS Dashboard Guru & Admin | Build lolos, CSS valid |
+| 10 | 2026-11-04 19:29 | `frontend/teacher/src/app/page.tsx` | Transplantasi total Dashboard W05: Bagian 'Perlu Tindakan' (.todo), Grid Kartu Kelas 4 Baris (.cls-grid, .pbar), dan 4 metrik Clean Slate (hapus emerald) | Langkah 4: Dashboard Guru W05 1:1 identik Stage 3 | Build Next 14 lolos, 29 unit test lolos |
 
 *(Setiap berkas yang diedit selanjutnya akan dicatat secara berurutan di tabel ini)*

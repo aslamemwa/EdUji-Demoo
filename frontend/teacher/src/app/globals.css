@@ -410,4 +410,273 @@ html, body {
     border-color: #94A3B8 !important;
     color: #0F172A !important;
   }
+
+  /* Pola Layar Dashboard W04/W05 Stage 3: Collapsible Section, Grid Kelas, Progress Bar, & Todo */
+  .acc {
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-xs);
+    margin-bottom: 16px;
+    overflow: hidden;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+
+  .acc:hover {
+    border-color: var(--border-strong);
+  }
+
+  .acc-h {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    background: var(--bg-surface);
+    border: 0;
+    padding: 14px 18px;
+    text-align: left;
+    cursor: pointer;
+    color: var(--slate-900);
+    transition: background 0.12s ease;
+  }
+
+  .acc-h:hover {
+    background: var(--bg-subtle);
+  }
+
+  .acc-t {
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: var(--slate-900);
+  }
+
+  .acc-n {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--slate-700);
+    background: var(--slate-100);
+    border: 1px solid var(--slate-200);
+    border-radius: 999px;
+    padding: 1px 9px;
+    line-height: 18px;
+  }
+
+  .acc-sum {
+    color: var(--text-muted);
+    font-size: 13px;
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .acc-chev {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+    background: var(--slate-100);
+    color: var(--slate-600);
+    transition: transform 0.18s ease;
+    flex: none;
+  }
+
+  .acc-h[aria-expanded="true"] .acc-chev {
+    transform: rotate(90deg);
+  }
+
+  .acc-b {
+    padding: 14px 18px 18px;
+    border-top: 1px solid var(--border);
+    background: var(--bg-surface);
+  }
+
+  /* Grid Kartu Per Kelas (4 Baris Bersih — Dashboard Guru & Admin) */
+  .cls-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+    gap: 16px;
+    margin-top: 2px;
+  }
+
+  .cls-card,
+  .cls-card.cls-exam {
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-xs);
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+
+  .cls-card:hover {
+    border-color: var(--border-strong);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .cls-card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .cls-tag-clean {
+    background: var(--slate-100);
+    color: var(--slate-700);
+    border-radius: 6px;
+    padding: 2px 8px;
+    font-size: 12px;
+    font-weight: 500;
+    border: 0;
+    display: inline-flex;
+    align-items: center;
+    line-height: 18px;
+  }
+
+  .cls-card-title-block {
+    margin-top: 10px;
+  }
+
+  .cls-exam-t {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--slate-900);
+    line-height: 22px;
+  }
+
+  .cls-exam-sub {
+    font-size: 12.5px;
+    color: var(--text-muted);
+    line-height: 18px;
+    margin-top: 2px;
+    font-weight: 400;
+  }
+
+  .cls-prog-box {
+    background: var(--slate-50);
+    border-radius: 8px;
+    padding: 10px 12px;
+    margin-top: 10px;
+    border: 0;
+  }
+
+  .cls-prog-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px;
+    font-size: 12.5px;
+    color: var(--slate-800);
+    flex-wrap: wrap;
+  }
+
+  .pbar {
+    width: 100%;
+    height: 6px;
+    margin: 8px 0;
+    background: var(--slate-200);
+    border-radius: 99px;
+    overflow: hidden;
+  }
+
+  .pbar > i {
+    display: block;
+    height: 100%;
+    background: #0D1526;
+    border-radius: 99px;
+    transition: width 0.3s ease;
+  }
+
+  .cls-prog-bot {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    font-size: 11.5px;
+    color: var(--text-secondary);
+    flex-wrap: wrap;
+  }
+
+  .cls-prog-stat {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .donut-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    display: inline-block;
+  }
+
+  .donut-dot.done {
+    background: #15803D;
+  }
+
+  .donut-dot.pend {
+    background: #94A3B8;
+  }
+
+  .cls-exam-act {
+    width: 100%;
+    margin-top: 14px;
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+
+  /* Baris Tindakan Cepat (.todo) */
+  .todo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 11px 4px;
+    border-top: 1px solid var(--slate-100);
+  }
+
+  .todo:first-child {
+    border-top: 0;
+  }
+
+  .todo-ic {
+    display: inline-flex;
+    color: #0D1526;
+    flex-shrink: 0;
+  }
+
+  .todo-ic svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  .todo > span:nth-child(2) {
+    flex: 1;
+    min-width: 0;
+    font-size: 13.5px;
+    color: var(--slate-800);
+  }
+
+  .todo-empty {
+    padding: 14px 4px;
+    color: var(--text-muted);
+    font-size: 13.5px;
+  }
+
+  .todo-note {
+    font-size: 12px;
+    color: var(--text-muted);
+    line-height: 1.5;
+    margin-top: 10px;
+  }
 }
