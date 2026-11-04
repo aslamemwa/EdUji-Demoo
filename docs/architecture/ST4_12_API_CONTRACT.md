@@ -451,7 +451,7 @@ Semua endpoint di bawah ini dikunci secara mutlak hanya untuk peran `TEACHER`:
         "teacher_notes": "Jawaban sangat lengkap dan sesuai rubrik penilaian."
       },
       {
-        "answer_id": "8c9b2d3e-4f5a-4b6c-0d1e-2f3a4b5c6d7e",
+        "answer_id": "8c9b2d3e-4f5a-4b6c-8d1e-2f3a4b5c6d7e",
         "final_score": 3.5,
         "teacher_notes": "Langkah pengerjaan benar, hasil akhir kurang teliti."
       }
