@@ -118,4 +118,64 @@ describe('Students Identity Verification (e2e)', () => {
       expect(item.student_id).toBeUndefined();
     }
   });
+
+  it('enforces 2-minute cooldown (HTTP 429) after 5 failed verification attempts with mismatched names (Poin 11)', async () => {
+    const targetStudentId = 'STD-2026-3A02';
+
+    // 5 percobaan nama salah
+    for (let i = 1; i <= 5; i++) {
+      await request(app.getHttpServer())
+        .post('/api/v1/students/verify-identity')
+        .send({
+          class_group_id: class3AId,
+          student_id: targetStudentId,
+          full_name: `Nama Salah ${i}`,
+        })
+        .expect(400);
+    }
+
+    // Percobaan ke-6 harus ditolak dengan HTTP 429 TOO_MANY_ATTEMPTS
+    const res = await request(app.getHttpServer())
+      .post('/api/v1/students/verify-identity')
+      .send({
+        class_group_id: class3AId,
+        student_id: targetStudentId,
+        full_name: 'Nama Siapapun',
+      })
+      .expect(429);
+
+    expect(res.body.message).toBe('TOO_MANY_ATTEMPTS');
+    expect(res.body.retry_after_seconds).toBeGreaterThan(0);
+    expect(res.body.retry_after_seconds).toBeLessThanOrEqual(120);
+  });
+
+  it('enforces 2-minute cooldown (HTTP 429) after 5 failed verification attempts with non-existent student ID (Poin 11)', async () => {
+    const unknownId = 'STD-UNKNOWN-BRUTEFORCE';
+
+    // 5 percobaan ID tidak dikenal
+    for (let i = 1; i <= 5; i++) {
+      await request(app.getHttpServer())
+        .post('/api/v1/students/verify-identity')
+        .send({
+          class_group_id: class3AId,
+          student_id: unknownId,
+          full_name: 'Fulan bin Fulan',
+        })
+        .expect(404);
+    }
+
+    // Percobaan ke-6 harus terkunci dengan HTTP 429 TOO_MANY_ATTEMPTS
+    const res = await request(app.getHttpServer())
+      .post('/api/v1/students/verify-identity')
+      .send({
+        class_group_id: class3AId,
+        student_id: unknownId,
+        full_name: 'Fulan bin Fulan',
+      })
+      .expect(429);
+
+    expect(res.body.message).toBe('TOO_MANY_ATTEMPTS');
+    expect(res.body.retry_after_seconds).toBeGreaterThan(0);
+    expect(res.body.retry_after_seconds).toBeLessThanOrEqual(120);
+  });
 });

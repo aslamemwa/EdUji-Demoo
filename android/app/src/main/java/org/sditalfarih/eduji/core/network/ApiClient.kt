@@ -19,8 +19,24 @@ object ApiClient {
     }
 
     private val loggingInterceptor = HttpLoggingInterceptor().apply {
-        level = HttpLoggingInterceptor.Level.BODY
+        // Redaksi header Authorization agar token otentikasi tidak tercatat di logcat (Poin 10)
+        redactHeader("Authorization")
+        // Default level NONE untuk release; debug mode diaktifkan via configureLogging (Poin 10)
+        level = HttpLoggingInterceptor.Level.NONE
     }
+
+    /**
+     * Konfigurasi logging HTTP berdasarkan build variant (Debug vs Release) (Poin 10).
+     */
+    fun configureLogging(debug: Boolean) {
+        loggingInterceptor.level = if (debug) {
+            HttpLoggingInterceptor.Level.BODY
+        } else {
+            HttpLoggingInterceptor.Level.NONE
+        }
+    }
+
+    fun getLoggingLevel(): HttpLoggingInterceptor.Level = loggingInterceptor.level
 
     private val okHttpClient = OkHttpClient.Builder()
         .connectTimeout(15, TimeUnit.SECONDS)

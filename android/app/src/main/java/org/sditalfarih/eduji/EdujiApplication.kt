@@ -29,6 +29,7 @@ class EdujiApplication : Application() {
         super.onCreate()
         instance = this
         SecureTokenStorage.init(this)
+        ApiClient.configureLogging(BuildConfig.DEBUG)
     }
 
     companion object {

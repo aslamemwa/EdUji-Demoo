@@ -59,6 +59,32 @@ export class StudentsService {
     }
   }
 
+  /**
+   * Mencatat kegagalan verifikasi kredensial untuk rate limiting 5x / 2 menit (Poin 11).
+   */
+  private recordFailedAttempt(trackerKey: string): void {
+    const current = this.failedAttempts.get(trackerKey) ?? {
+      count: 0,
+      lockedUntil: 0,
+      lastAttemptAt: Date.now(),
+    };
+    const newCount = current.count + 1;
+    const now = Date.now();
+    if (newCount >= 5) {
+      this.failedAttempts.set(trackerKey, {
+        count: 0,
+        lockedUntil: now + 2 * 60 * 1000, // 2-minute cooldown
+        lastAttemptAt: now,
+      });
+    } else {
+      this.failedAttempts.set(trackerKey, {
+        count: newCount,
+        lockedUntil: 0,
+        lastAttemptAt: now,
+      });
+    }
+  }
+
   // ============================================================================
   // VERIFIKASI IDENTITAS SISWA (ST4-04)
   // ============================================================================
@@ -96,6 +122,8 @@ export class StudentsService {
     );
 
     if (rows.length === 0) {
+      // Catat kegagalan kredensial untuk mencegah brute force student ID (Poin 11)
+      this.recordFailedAttempt(trackerKey);
       throw new NotFoundException({
         statusCode: 404,
         message: 'STUDENT_NOT_FOUND',
@@ -116,26 +144,8 @@ export class StudentsService {
 
     // Name match verification
     if (student.normalized_name !== normalizedInput) {
-      const current = this.failedAttempts.get(trackerKey) ?? {
-        count: 0,
-        lockedUntil: 0,
-        lastAttemptAt: Date.now(),
-      };
-      const newCount = current.count + 1;
-      const now = Date.now();
-      if (newCount >= 5) {
-        this.failedAttempts.set(trackerKey, {
-          count: 0,
-          lockedUntil: now + 2 * 60 * 1000, // 2-minute cooldown
-          lastAttemptAt: now,
-        });
-      } else {
-        this.failedAttempts.set(trackerKey, {
-          count: newCount,
-          lockedUntil: 0,
-          lastAttemptAt: now,
-        });
-      }
+      // Catat kegagalan nama tidak cocok (Poin 11)
+      this.recordFailedAttempt(trackerKey);
 
       throw new BadRequestException({
         statusCode: 400,

@@ -12,6 +12,8 @@ import org.sditalfarih.eduji.core.model.VerifyIdentityRequest
 import org.sditalfarih.eduji.core.network.EdujiApiService
 import org.sditalfarih.eduji.core.security.SecureTokenStorage
 
+open class RateLimitException(val retryAfterSeconds: Int, message: String) : Exception(message)
+
 class StudentRepository(
     private val api: EdujiApiService,
     private val sessionDao: StudentSessionDao,
@@ -90,13 +92,23 @@ class StudentRepository(
                 Result.success(data)
             } else {
                 val errCode = response.code()
-                val errMsg = when (errCode) {
-                    400 -> "ID Siswa belum sesuai untuk nama ${fullName}. Periksa kembali kartu pengenal/catatan ID milikmu."
-                    404 -> "Siswa dengan ID ini tidak terdaftar di rombel kelas terpilih."
-                    429 -> "Terlalu banyak kesalahan input. Harap tunggu 2 menit sebelum mencoba lagi."
-                    else -> response.body()?.message ?: "Verifikasi identitas gagal (HTTP $errCode)"
+                if (errCode == 429) {
+                    val rawBody = try { response.errorBody()?.string() ?: "" } catch (_: Exception) { "" }
+                    val retrySeconds = try {
+                        val match = Regex(""""retry_after_seconds"\s*:\s*(\d+)""").find(rawBody)
+                        match?.groupValues?.get(1)?.toIntOrNull() ?: 120
+                    } catch (_: Exception) {
+                        120
+                    }
+                    Result.failure(RateLimitException(retrySeconds, "Terlalu banyak kesalahan input ID Siswa. Harap tunggu $retrySeconds detik sebelum mencoba lagi."))
+                } else {
+                    val errMsg = when (errCode) {
+                        400 -> "ID Siswa belum sesuai untuk nama ${fullName}. Periksa kembali kartu pengenal/catatan ID milikmu."
+                        404 -> "Siswa dengan ID ini tidak terdaftar di rombel kelas terpilih."
+                        else -> response.body()?.message ?: "Verifikasi identitas gagal (HTTP $errCode)"
+                    }
+                    Result.failure(Exception(errMsg))
                 }
-                Result.failure(Exception(errMsg))
             }
         } catch (e: Exception) {
             Result.failure(e)

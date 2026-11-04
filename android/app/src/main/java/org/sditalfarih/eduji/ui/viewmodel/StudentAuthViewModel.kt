@@ -12,6 +12,7 @@ import org.sditalfarih.eduji.core.database.entity.StudentSessionEntity
 import org.sditalfarih.eduji.core.model.ClassGroupDto
 import org.sditalfarih.eduji.core.model.SchoolProfileDto
 import org.sditalfarih.eduji.core.model.StudentRosterItemDto
+import org.sditalfarih.eduji.data.repository.RateLimitException
 import org.sditalfarih.eduji.data.repository.StudentRepository
 
 data class AuthUiState(
@@ -155,20 +156,39 @@ class StudentAuthViewModel(
                 checkActiveSession()
                 onSuccess()
             }.onFailure { err ->
-                val newFails = state.failedAttempts + 1
-                if (newFails >= 5) {
-                    startLockoutTimer(120)
-                    _uiState.value = _uiState.value.copy(
-                        isLoading = false,
-                        failedAttempts = newFails,
-                        errorMessage = "Terlalu banyak kesalahan ID Siswa (5x). Tunggu 2 menit sebelum mencoba lagi."
-                    )
-                } else {
-                    _uiState.value = _uiState.value.copy(
-                        isLoading = false,
-                        failedAttempts = newFails,
-                        errorMessage = "${err.message} (Percobaan $newFails/5)"
-                    )
+                when (err) {
+                    is RateLimitException -> {
+                        startLockoutTimer(err.retryAfterSeconds)
+                        _uiState.value = _uiState.value.copy(
+                            isLoading = false,
+                            failedAttempts = 5,
+                            errorMessage = err.message
+                        )
+                    }
+                    is java.io.IOException -> {
+                        // Gangguan koneksi jaringan/server: JANGAN hitung sebagai kesalahan kredensial (Poin 11)
+                        _uiState.value = _uiState.value.copy(
+                            isLoading = false,
+                            errorMessage = "Koneksi ke server sekolah terputus. Periksa jaringan Wi-Fi lalu coba lagi."
+                        )
+                    }
+                    else -> {
+                        val newFails = state.failedAttempts + 1
+                        if (newFails >= 5) {
+                            startLockoutTimer(120)
+                            _uiState.value = _uiState.value.copy(
+                                isLoading = false,
+                                failedAttempts = newFails,
+                                errorMessage = "Terlalu banyak kesalahan ID Siswa (5x). Tunggu 2 menit sebelum mencoba lagi."
+                            )
+                        } else {
+                            _uiState.value = _uiState.value.copy(
+                                isLoading = false,
+                                failedAttempts = newFails,
+                                errorMessage = "${err.message} (Percobaan $newFails/5)"
+                            )
+                        }
+                    }
                 }
             }
         }
