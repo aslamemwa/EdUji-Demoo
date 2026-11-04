@@ -14,6 +14,12 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import okhttp3.MediaType.Companion.toMediaTypeOrNull
+import okhttp3.ResponseBody.Companion.toResponseBody
+import retrofit2.Response
+import org.sditalfarih.eduji.core.model.ApiResponse
+import org.sditalfarih.eduji.core.model.VerifyIdentityData
+import org.sditalfarih.eduji.core.model.VerifyIdentityRequest
 import org.sditalfarih.eduji.core.model.ClassGroupDto
 import org.sditalfarih.eduji.core.model.StudentRosterItemDto
 import org.sditalfarih.eduji.core.network.ApiClient
@@ -54,18 +60,19 @@ class ApiClientLoggingAndRateLimitTest {
 
     @Test
     fun testStudentAuthViewModel_doesNotCountNetworkErrorsAsCredentialFailures() = runTest {
-        val fakeRepo = object : StudentRepository(
-            api = object : FakeEdujiApiService() {},
-            sessionDao = FakeStudentSessionDao()
-        ) {
-            override suspend fun verifyIdentity(classGroupId: String, studentId: String, fullName: String): Result<org.sditalfarih.eduji.core.model.VerifyIdentityData> {
-                return Result.failure(IOException("Koneksi Wi-Fi LAN sekolah terputus"))
+        val fakeApi = object : FakeEdujiApiService() {
+            override suspend fun verifyIdentity(request: VerifyIdentityRequest): Response<ApiResponse<VerifyIdentityData>> {
+                throw IOException("Koneksi Wi-Fi LAN sekolah terputus")
             }
         }
+        val fakeRepo = StudentRepository(
+            api = fakeApi,
+            sessionDao = FakeStudentSessionDao()
+        )
 
         val viewModel = StudentAuthViewModel(fakeRepo)
         val selectedClass = ClassGroupDto("cg-1", "4A", 4)
-        val selectedStudent = StudentRosterItemDto("s-1", "Ahmad Farih", "4A")
+        val selectedStudent = StudentRosterItemDto("s-1", "001", "Ahmad Farih", "4A")
 
         viewModel.selectClassGroup(selectedClass)
         viewModel.selectStudent(selectedStudent)
@@ -86,18 +93,21 @@ class ApiClientLoggingAndRateLimitTest {
 
     @Test
     fun testStudentAuthViewModel_handlesServerRateLimit429Accurately() = runTest {
-        val fakeRepo = object : StudentRepository(
-            api = object : FakeEdujiApiService() {},
-            sessionDao = FakeStudentSessionDao()
-        ) {
-            override suspend fun verifyIdentity(classGroupId: String, studentId: String, fullName: String): Result<org.sditalfarih.eduji.core.model.VerifyIdentityData> {
-                return Result.failure(RateLimitException(90, "Terlalu banyak kesalahan input ID Siswa. Harap tunggu 90 detik sebelum mencoba lagi."))
+        val fakeApi = object : FakeEdujiApiService() {
+            override suspend fun verifyIdentity(request: VerifyIdentityRequest): Response<ApiResponse<VerifyIdentityData>> {
+                val errorBody = "{\"success\":false,\"error\":\"TOO_MANY_ATTEMPTS\",\"message\":\"Terlalu banyak kesalahan input ID Siswa. Harap tunggu 90 detik sebelum mencoba lagi.\",\"retry_after_seconds\":90}"
+                    .toResponseBody("application/json".toMediaTypeOrNull())
+                return Response.error(429, errorBody)
             }
         }
+        val fakeRepo = StudentRepository(
+            api = fakeApi,
+            sessionDao = FakeStudentSessionDao()
+        )
 
         val viewModel = StudentAuthViewModel(fakeRepo)
         viewModel.selectClassGroup(ClassGroupDto("cg-1", "4A", 4))
-        viewModel.selectStudent(StudentRosterItemDto("s-1", "Ahmad Farih", "4A"))
+        viewModel.selectStudent(StudentRosterItemDto("s-1", "001", "Ahmad Farih", "4A"))
         viewModel.onStudentIdChanged("STD-123")
 
         viewModel.verifyIdentity {}

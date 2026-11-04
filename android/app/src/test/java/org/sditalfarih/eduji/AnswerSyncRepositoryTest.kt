@@ -103,19 +103,32 @@ class FakeAnswerDao : AnswerDao {
     }
 }
 
-class FakeEdujiApiService(
+open class FakeEdujiApiService(
     var shouldReturnConflict: Boolean = false
 ) : EdujiApiService {
     var lastAutosaveAuthHeader: String? = null
     var lastSubmitAuthHeader: String? = null
 
-    override suspend fun getSchoolProfile() = Response.success(ApiResponse(true, "OK", SchoolProfileDto("SDIT Al-Farih", "https://logo.png")))
-    override suspend fun getClasses() = Response.success(ApiResponse(true, "OK", emptyList<ClassGroupDto>()))
-    override suspend fun getRoster(classGroupId: String) = Response.success(ApiResponse(true, "OK", emptyList<StudentRosterItemDto>()))
-    override suspend fun verifyIdentity(request: VerifyIdentityRequest) = Response.success(ApiResponse(true, "OK", VerifyIdentityData("uid-1", "001", "Ahmad", "3A", "tok-1")))
-    override suspend fun getAvailableExams(authHeader: String) = Response.success(ApiResponse(true, "OK", ExamListResponseData(emptyList())))
-    override suspend fun startAttempt(examId: String, authHeader: String, request: StartAttemptRequest) = Response.success(ApiResponse(true, "OK", StartAttemptResponseData("att-1", "attempt-jwt-start", "dev-1", 1)))
-    override suspend fun resumeAttempt(attemptId: String, authHeader: String, request: ResumeAttemptRequest) = Response.success(ApiResponse(true, "OK", StartAttemptResponseData("att-1", "attempt-jwt-resume", "dev-1", 1)))
+    override suspend fun getSchoolProfile(): Response<ApiResponse<SchoolProfileDto>> =
+        Response.success(ApiResponse(success = true, data = SchoolProfileDto(schoolName = "SDIT Al-Farih", logoUrl = "https://logo.png"), message = "OK"))
+
+    override suspend fun getClasses(): Response<ApiResponse<List<ClassGroupDto>>> =
+        Response.success(ApiResponse(success = true, data = emptyList(), message = "OK"))
+
+    override suspend fun getRoster(classGroupId: String): Response<ApiResponse<List<StudentRosterItemDto>>> =
+        Response.success(ApiResponse(success = true, data = emptyList(), message = "OK"))
+
+    override suspend fun verifyIdentity(request: VerifyIdentityRequest): Response<ApiResponse<VerifyIdentityData>> =
+        Response.success(ApiResponse(success = true, data = VerifyIdentityData("uid-1", "001", "Ahmad", "3A", "tok-1"), message = "OK"))
+
+    override suspend fun getAvailableExams(authHeader: String): Response<ApiResponse<ExamListResponseData>> =
+        Response.success(ApiResponse(success = true, data = ExamListResponseData(sessionStatus = "OPEN", exams = emptyList()), message = "OK"))
+
+    override suspend fun startAttempt(examId: String, authHeader: String, request: StartAttemptRequest): Response<ApiResponse<StartAttemptResponseData>> =
+        Response.success(ApiResponse(success = true, data = StartAttemptResponseData("att-1", "attempt-jwt-start", "dev-1", 1), message = "OK"))
+
+    override suspend fun resumeAttempt(attemptId: String, authHeader: String, request: ResumeAttemptRequest): Response<ApiResponse<StartAttemptResponseData>> =
+        Response.success(ApiResponse(success = true, data = StartAttemptResponseData("att-1", "attempt-jwt-resume", "dev-1", 1), message = "OK"))
 
     override suspend fun autosaveAnswers(
         attemptId: String,
@@ -130,7 +143,7 @@ class FakeEdujiApiService(
         val results = request.answers.map {
             AutosaveItemResultDto(it.questionId, "SAVED", it.baseRevision + 1)
         }
-        return Response.success(ApiResponse(true, "OK", AutosaveResponseData(attemptId, results.size, 0, results)))
+        return Response.success(ApiResponse(success = true, data = AutosaveResponseData(attemptId, results.size, 0, results), message = "OK"))
     }
 
     override suspend fun submitAttempt(
@@ -143,11 +156,11 @@ class FakeEdujiApiService(
         if (shouldReturnConflict) {
             return Response.error(409, "{\"error\": \"DEVICE_SESSION_CONFLICT\"}".toResponseBody("application/json".toMediaTypeOrNull()))
         }
-        return Response.success(ApiResponse(true, "OK", SubmitResponseData(attemptId, "SUBMITTED", "ON_TIME", "2026-11-04T08:30:00.000Z", 85.0, 1)))
+        return Response.success(ApiResponse(success = true, data = SubmitResponseData(attemptId, "SUBMITTED", "ON_TIME", "2026-11-04T08:30:00.000Z", 85.0, 1), message = "OK"))
     }
 
     override suspend fun getAttemptResult(attemptId: String, authHeader: String): Response<ApiResponse<AttemptResultData>> {
-        return Response.success(ApiResponse(true, "OK", AttemptResultData(attemptId, "Ujian Matematika", "SUBMITTED", false, 85.0, 1)))
+        return Response.success(ApiResponse(success = true, data = AttemptResultData(attemptId, "Ujian Matematika", "SUBMITTED", false, 85.0, 1), message = "OK"))
     }
 }
 

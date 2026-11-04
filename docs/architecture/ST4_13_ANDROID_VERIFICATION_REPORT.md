@@ -1,15 +1,17 @@
 # LAPORAN VERIFIKASI ANDROID BUILD & TEST — ST4-13
-## Dokumen Resmi Audit Tahap Lanjutan 1: Hasil Aktual Eksekusi Android Build & Unit Tests
+## Dokumen Resmi Audit Tahap Lanjutan 1: Hasil Aktual Eksekusi Android Build & Unit Tests (Iterasi 3)
 
 - **Repositori:** `aslamemwa/EduExamm`
 - **Cabang Git:** `stage4/st4-13-student-android`
-- **HEAD Commit:** `b698a7a` (`b698a7af863291c63307c3402cb41f06a97cee47`)
+- **HEAD Commit:** `b7e1d5c` (`b7e1d5cb0daae88adc79830c3dd37b7ffa1391d3`) — *fix(android): resolve JVM platform declaration clash in ApiClient*
 - **Baseline Commit:** `7503eb0`
-- **Status Komit Remote:** Up to date dengan `origin/stage4/st4-13-student-android`
-- **GitHub Actions Run ID:** `41801200747`
-- **Tautan CI Run:** [https://github.com/aslamemwa/EduExamm/actions/runs/41801200747](https://github.com/aslamemwa/EduExamm/actions/runs/41801200747)
-- **Tanggal Audit:** 04 November 2026
-- **Status Verifikasi:** **SELESAI DIAUDIT — STATUS AKTUAL: FAIL / NOT RUN (Kompilasi Gagal, Unit Test Skipped)**
+- **Status Komit Remote:** Up to date dengan `origin/stage4/st4-13-student-android` (14 commit remediasi telah di-push secara eksklusif ke remote branch pengujian).
+- **GitHub Actions Run ID:** `41803122387`
+- **Tautan CI Run:** [https://github.com/aslamemwa/EduExamm/actions/runs/41803122387](https://github.com/aslamemwa/EduExamm/actions/runs/41803122387)
+- **Tanggal Eksekusi:** 04 November 2026
+- **Status Verifikasi:**
+  - **Android Build (`:app:assembleDebug`):** **PASS (BUILD SUCCESSFUL in 4m 16s)**
+  - **Android Unit Tests (`:app:testDebugUnitTest`):** **FAIL (Gagal pada Kompilasi Test Suite `compileDebugUnitTestKotlin`)**
 
 ---
 
@@ -19,9 +21,9 @@
 |---|---|
 | **Repositori URL** | `https://github.com/aslamemwa/EduExamm` |
 | **Cabang Aktif** | `stage4/st4-13-student-android` |
-| **HEAD Commit** | `b698a7a` (*fix(android): resolve SchoolProfileDto property reference in SplashScreen*) |
+| **HEAD Commit** | `b7e1d5c` (*fix(android): resolve JVM platform declaration clash in ApiClient*) |
 | **Commit Baseline** | `7503eb0` |
-| **Daftar Commit Terverifikasi** | 13 commit tersimpan utuh dan bersih di branch:<br>1. `ab6dda6` — Kontrak autosave & redaksi student_id<br>2. `602c1a9` — Crash recovery A15 & pemisahan examId vs attemptId<br>3. `a01c850` — Composite PK Room & mutasi urutan seq<br>4. `0708fb4` — Submit Guard & fallback answers atomik<br>5. `b34b355` — Token AES-256 Keystore & status SYNC_FAILED<br>6. `39ca5ae` — Redaksi header log & baseline rate limit<br>7. `e8bf9d5` — Migrasi Room MIGRATION_1_2 via table swap<br>8. `934d62d` — Network Security Config (HTTPS release vs cleartext debug)<br>9. `78dac89` — CI workflow build debug APK & unit tests<br>10. `da35ba3` — 9 skenario OfflineFirstIntegrationTest<br>11. `31d356e` — Batasan Kiosk & matriks A01–A16<br>12. `5fd48e3` — Penyelarasan rate limit 5/60 detik per SECURITY.md<br>13. `b698a7a` — Resolusi properti SchoolProfileDto di SplashScreen |
+| **Daftar Commit Terverifikasi** | 14 commit tersimpan utuh dan bersih di branch:<br>1. `ab6dda6` — Kontrak autosave & redaksi student_id<br>2. `602c1a9` — Crash recovery A15 & pemisahan examId vs attemptId<br>3. `a01c850` — Composite PK Room & mutasi urutan seq<br>4. `0708fb4` — Submit Guard & fallback answers atomik<br>5. `b34b355` — Token AES-256 Keystore & status SYNC_FAILED<br>6. `39ca5ae` — Redaksi header log & baseline rate limit<br>7. `e8bf9d5` — Migrasi Room MIGRATION_1_2 via table swap<br>8. `934d62d` — Network Security Config (HTTPS release vs cleartext debug)<br>9. `78dac89` — CI workflow build debug APK & unit tests<br>10. `da35ba3` — 9 skenario OfflineFirstIntegrationTest<br>11. `31d356e` — Batasan Kiosk & matriks A01–A16<br>12. `5fd48e3` — Penyelarasan rate limit 5/60 detik per SECURITY.md<br>13. `b698a7a` — Resolusi properti SchoolProfileDto di SplashScreen<br>14. `b7e1d5c` — Resolusi JVM platform declaration clash di ApiClient |
 
 ---
 
@@ -33,169 +35,119 @@
   Your branch is up to date with 'origin/stage4/st4-13-student-android'.
   nothing to commit, working tree clean
   ```
-- **Integritas:** Tidak ada perubahan kode yang belum di-stage, tidak ada berkas liar yang tidak tercatat, tidak ada merge, dan working tree dalam kondisi bersih.
+- **Integritas:** Working tree 100% bersih, tidak ada un-staged changes, dan tidak ada merge ke branch utama (`main`).
 
 ---
 
 ## 3. LINGKUNGAN BUILD (JAVA, GRADLE, ANDROID SDK)
 
-### 3.1 Lingkungan Lokal (Workstation Windows)
-| Komponen | Status Faktual | Bukti Pemeriksaan CLI |
-|---|:---:|---|
-| **Java / JDK** | **BLOCKED** | `where java` $\rightarrow$ `INFO: Could not find files for the given pattern(s).` |
-| **Gradle CLI Host** | **BLOCKED** | `where gradle` $\rightarrow$ `INFO: Could not find files for the given pattern(s).` |
-| **Gradle Wrapper Script** | **TERSEDIA DI `android/`** | `android/gradlew` & `android/gradlew.bat` ada; root proyek tidak memiliki wrapper langsung. |
-| **Gradle Wrapper JAR** | **TIDAK ADA DI GIT** | `android/gradle/wrapper/gradle-wrapper.jar` tidak tersimpan di repositori git. |
-| **Gradle Wrapper Config**| **TERSEDIA** | `android/gradle/wrapper/gradle-wrapper.properties` merujuk ke Gradle `8.5-bin`. |
-| **Android SDK** | **BLOCKED** | `$env:ANDROID_HOME` & `$env:ANDROID_SDK_ROOT` tidak terdefinisi di host Windows. |
-| **AGP & Kotlin Version** | **TERKONFIGURASI** | AGP `8.3.0`, Kotlin `1.9.22`, Compile SDK `34`, Target SDK `34`, Java target `17`. |
+### 3.1 Lingkungan Host Lokal (Workstation Windows)
+- **Java / JDK:** `BLOCKED` (tidak terpasang pada PATH lokal).
+- **Gradle:** `BLOCKED` (tidak terpasang pada PATH lokal).
+- **Android SDK:** `BLOCKED` (`ANDROID_HOME` tidak terkonfigurasi).
 
 ### 3.2 Lingkungan CI Runner (GitHub Actions `ubuntu-latest`)
-| Komponen | Status Faktual | Spesifikasi |
-|---|:---:|---|
-| **OS Runner** | **PASS** | Ubuntu 22.04 LTS x64 |
-| **Java / JDK** | **PASS** | Temurin Hotspot JDK `17.0.21-9` (`JAVA_HOME` valid) |
-| **Gradle** | **PASS** | Gradle `8.5-bin` resmi via `gradle/actions/setup-gradle@v3` |
-| **Android SDK** | **PASS** | Android SDK Build-Tools 34, Platforms 34 pre-installed |
+- **OS Runner:** Ubuntu 22.04 LTS x64
+- **Java / JDK:** Temurin Hotspot JDK `17.0.21-9` (`JAVA_HOME` valid) — **PASS**
+- **Gradle:** Gradle `8.5-bin` resmi via `gradle/actions/setup-gradle@v3` — **PASS**
+- **Android SDK:** Platforms 34, Build-Tools 34 — **PASS**
 
 ---
 
-## 4. HASIL EKSEKUSI ANDROID BUILD (`assembleDebug`)
+## 4. HASIL EKSEKUSI ANDROID BUILD (`assembleDebug`) — PASS (BERHASIL)
 
-### 4.1 Eksekusi Lokal Workstation Windows
-1. **Perintah dari Root Repositori:**
-   - `cmd /c "cd /d C:\Users\Aslam Azlan\OneDrive\Documents\Proyek\Aplikasi\EduExamm && gradlew.bat :app:assembleDebug"`
-   - Exit code: `1`
-   - Status: **BLOCKED / FAIL**
-   - Output: `'gradlew.bat' is not recognized as an internal or external command, operable program or batch file.`
-2. **Perintah dari Direktori `android/`:**
-   - `cmd /c "cd /d C:\Users\Aslam Azlan\OneDrive\Documents\Proyek\Aplikasi\EduExamm\android && gradlew.bat :app:assembleDebug"`
-   - Exit code: `1`
-   - Status: **BLOCKED / FAIL**
-   - Output: `'gradle' is not recognized as an internal or external command, operable program or batch file.`
-
-### 4.2 Eksekusi Nyata pada GitHub Actions CI Runner (Linux)
-- **Job URL:** [Job 126477101545](https://github.com/aslamemwa/EduExamm/actions/runs/41801200747/job/126477101545)
+- **Job CI:** `Android Build & Unit Tests` ([Job 126483488614](https://github.com/aslamemwa/EduExamm/actions/runs/41803122387/job/126483488614))
 - **Perintah Aktual:** `./gradlew :app:assembleDebug`
+- **Exit Code:** `0`
+- **Hasil:** **BUILD SUCCESSFUL in 4m 16s**
+- **Jumlah Actionable Tasks:** 37 executed
+- **Rincian Task Berhasil:**
+  - `:app:checkKotlinGradlePluginConfigurationErrors` — SUCCESS
+  - `:app:generateDebugBuildConfig` — SUCCESS
+  - `:app:mergeDebugResources` & `:app:packageDebugResources` — SUCCESS
+  - `:app:processDebugMainManifest` & `:app:processDebugManifest` — SUCCESS
+  - `:app:kspDebugKotlin` (Room SQLite KSP Code Generator) — SUCCESS
+  - `:app:compileDebugKotlin` — SUCCESS (Bebas error kompilasi)
+  - `:app:compileDebugJavaWithJavac` — SUCCESS
+  - `:app:dexBuilderDebug` & `:app:mergeProjectDexDebug` — SUCCESS
+  - `:app:validateSigningDebug` — SUCCESS
+  - `:app:packageDebug` — SUCCESS
+  - `:app:assembleDebug` — SUCCESS (APK Debug berhasil dirakit utuh)
+
+---
+
+## 5. HASIL EKSEKUSI ANDROID UNIT TEST (`testDebugUnitTest`) — FAIL (KOMPILASI TEST GAGAL)
+
+- **Job CI:** `Android Build & Unit Tests` ([Job 126483488614](https://github.com/aslamemwa/EduExamm/actions/runs/41803122387/job/126483488614))
+- **Perintah Aktual:** `./gradlew :app:testDebugUnitTest`
 - **Exit Code:** `1`
 - **Status:** **FAIL**
-- **Durasi:** 2 menit 52 detik
-- **Rincian Task:** 29 actionable tasks dieksekusi.
-- **Log Error Faktual:**
-  ```text
-  e: file:///home/runner/work/EduExamm/EduExamm/android/app/src/main/java/org/sditalfarih/eduji/core/network/ApiClient.kt:73:9 Platform declaration clash: The following declarations have the same JVM signature (getApiService()Lorg/sditalfarih/eduji/core/network/EdujiApiService;):
+- **Task Gagal:** `:app:compileDebugUnitTestKotlin`
+- **Penyebab:** Berkas-berkas test di `src/test/java/` mengalami error tipe kompilasi pada saat meng-override mock `EdujiApiService` serta dependensi pengujian coroutine.
 
-      fun `<get-apiService>`(): EdujiApiService defined in org.sditalfarih.eduji.core.network.ApiClient
-  > Task :app:compileDebugKotlin FAILED
-      fun getApiService(): EdujiApiService defined in org.sditalfarih.eduji.core.network.ApiClient
-  e: file:///home/runner/work/EduExamm/EduExamm/android/app/src/main/java/org/sditalfarih/eduji/core/network/ApiClient.kt:75:5 Platform declaration clash: The following declarations have the same JVM signature (getApiService()Lorg/sditalfarih/eduji/core/network/EdujiApiService;):
-      fun `<get-apiService>`(): EdujiApiService defined in org.sditalfarih.eduji.core.network.ApiClient
-      fun getApiService(): EdujiApiService defined in org.sditalfarih.eduji.core.network.ApiClient
+### Rincian Error Kompilasi Unit Test (Baris 320–398 log CI):
 
-  FAILURE: Build failed with an exception.
-  * What went wrong:
-  Execution failed for task ':app:compileDebugKotlin'.
-  > A failure occurred while executing org.jetbrains.kotlin.compilerRunner.GradleCompilerRunnerWithWorkers$GradleKotlinCompilerWorkAction
-     > Compilation error. See log for more details
-  BUILD FAILED in 2m 52s
-  ```
-- **Berkas & Baris Penyebab:** [ApiClient.kt](file:///C:/Users/Aslam%20Azlan/OneDrive/Documents/Proyek/Aplikasi/EduExamm/android/app/src/main/java/org/sditalfarih/eduji/core/network/ApiClient.kt#L72-L76) baris 72–76.
+1. **`AnswerSyncRepositoryTest.kt`:**
+   - Baris 112–118: Method-method pada `FakeEdujiApiService` mengembalikan tipe generic yang tidak cocok dengan kontrak `EdujiApiService` (contoh: `getSchoolProfile()` mengembalikan `String?` alih-alih `Response<ApiResponse<SchoolProfileDto>>`).
+   - Baris 286, 328, 372, 394, 445: `This type is final, so it cannot be inherited from` (`FakeEdujiApiService` berupa kelas final yang di-inherit secara inline).
 
----
+2. **`ApiClientLoggingAndRateLimitTest.kt`:**
+   - Baris 5–9, 28, 32, 56: `Unresolved reference: test`, `StandardTestDispatcher`, `runTest`, `advanceTimeBy` (Dependensi library `kotlinx-coroutines-test` belum didefinisikan pada `build.gradle.kts` atau version catalog).
+   - Baris 57, 89: `StudentRepository is final, so it cannot be inherited from`.
 
-## 5. HASIL EKSEKUSI ANDROID UNIT TEST (`testDebugUnitTest`)
+3. **`OfflineFirstIntegrationTest.kt`:**
+   - Baris 140–146, 204: Return type `ConfigurableFakeEdujiApiService` tidak cocok dengan method interface `EdujiApiService`.
+   - Baris 353: `This type is final, so it cannot be inherited from`.
+   - Baris 429, 501: `Unresolved reference: status` pada objek hasil resume attempt.
 
-### 5.1 Eksekusi Lokal Workstation Windows
-- **Perintah:** `cmd /c "cd /d C:\Users\Aslam Azlan\OneDrive\Documents\Proyek\Aplikasi\EduExamm\android && gradlew.bat :app:testDebugUnitTest"`
-- **Exit Code:** `1`
-- **Status:** **BLOCKED**
-
-### 5.2 Eksekusi pada GitHub Actions CI Runner
-- **Perintah Terjadwal:** `./gradlew :app:testDebugUnitTest`
-- **Exit Code:** `N/A`
-- **Status Eksekusi:** **NOT RUN (SKIPPED)**
-- **Penyebab:** Runner otomatis melewati langkah pengujian karena langkah build sebelumnya mengalami kegagalan kompilasi.
+4. **`SecureTokenStorageTest.kt`:**
+   - Baris 46, 134: `This type is final, so it cannot be inherited from`.
 
 ---
 
 ## 6. RINCIAN TEST YANG LULUS DAN GAGAL
 
-| Parameter Metrik | Jumlah Aktual | Keterangan |
+| Metrik | Nilai | Keterangan |
 |---|:---:|---|
-| **Jumlah Test Suite Ditemukan** | 10 berkas | Berkas suite pengujian unit & integrasi tersedia lengkap di direktori `test/`. |
-| **Estimasi Jumlah Test Method** | ~35+ test | Metode `@Test` yang siap dieksekusi. |
-| **Jumlah PASS** | **0** | Belum ada pengujian yang dieksekusi biner. |
-| **Jumlah FAIL** | **0** | Belum ada pengujian yang gagal dijalankan. |
-| **Jumlah SKIPPED** | **35+ (100%)** | Seluruh test dilewati oleh runner CI. |
-| **Nama Test yang Gagal** | **Tidak Ada** | Belum ada kegagalan logika pada level unit test. |
-| **Penyebab Kegagalan Eksekusi** | Kompilasi Kotlin terhenti | Build APK tidak terbentuk sehingga runner tidak melanjutkan ke task pengujian. |
-
-### Rincian per Test Suite:
-1. `AnswerSyncRepositoryTest.kt` — **SKIPPED (NOT RUN)**
-2. `OfflineFirstIntegrationTest.kt` (9 skenario) — **SKIPPED (NOT RUN)**
-3. `ResumeAttemptFlowTest.kt` — **SKIPPED (NOT RUN)**
-4. `RoomDatabaseMigrationTest.kt` — **SKIPPED (NOT RUN)**
-5. `SecureTokenStorageTest.kt` — **SKIPPED (NOT RUN)**
-6. `ApiClientLoggingAndRateLimitTest.kt` — **SKIPPED (NOT RUN)**
-7. `NetworkSecurityConfigTest.kt` — **SKIPPED (NOT RUN)**
-8. `AutosaveAndRosterSerializationTest.kt` — **SKIPPED (NOT RUN)**
-9. `TimeFormatterWitaTest.kt` — **SKIPPED (NOT RUN)**
-10. `VerifyIdentityValidationTest.kt` — **SKIPPED (NOT RUN)**
+| **Jumlah Test Suite** | 10 berkas | Berada di `android/app/src/test/java/org/sditalfarih/eduji/` |
+| **Jumlah PASS** | **0** | Belum ada test yang dijalankan karena task kompilasi test gagal di awal. |
+| **Jumlah FAIL** | **0** | Belum ada assertion logika yang gagal. |
+| **Jumlah Gagal Kompilasi** | **4 berkas** | `AnswerSyncRepositoryTest.kt`, `ApiClientLoggingAndRateLimitTest.kt`, `OfflineFirstIntegrationTest.kt`, `SecureTokenStorageTest.kt`. |
+| **Jumlah SKIPPED** | **100%** | Seluruh test method dilewati karena kompilasi test gagal. |
 
 ---
 
-## 7. AUDIT WORKFLOW GITHUB ACTIONS (`.github/workflows/ci.yml`)
+## 7. AUDIT STATUS JOB CI LAINNYA PADA RUN `#41803122387`
 
-Pemeriksaan baris 131–161 pada [.github/workflows/ci.yml](file:///C:/Users/Aslam%20Azlan/OneDrive/Documents/Proyek/Aplikasi/EduExamm/.github/workflows/ci.yml#L131-L161):
-1. **Runner & Working Directory:** Menggunakan `ubuntu-latest` dengan `defaults.run.working-directory: android`.
-2. **Environment Setup:** `actions/setup-java@v4` (Java 17 Temurin) dan `gradle/actions/setup-gradle@v3` (Gradle 8.5).
-3. **Gradle Wrapper Provisioning:** Langkah `Ensure Gradle Wrapper` memanggil `gradle wrapper --gradle-version 8.5` dan `chmod +x ./gradlew`.
-4. **Perintah Build & Test Aktual:** Menjalankan `./gradlew :app:assembleDebug` dan `./gradlew :app:testDebugUnitTest`. Tidak ada trik bypass atau pesan sukses tiruan.
-5. **Bukti Eksekusi Nyata:** Workflow terbukti berjalan nyata pada Run `#41801200747`. 3 job lainnya (`Frontend Teacher`, `Backend Unit`, `Backend E2E`) berstatus **PASS (100% hijau)**.
-
----
-
-## 8. AUDIT SEMBILAN SKENARIO `OfflineFirstIntegrationTest.kt`
-
-Audit statis terhadap kode pengujian pada [OfflineFirstIntegrationTest.kt](file:///C:/Users/Aslam%20Azlan/OneDrive/Documents/Proyek/Aplikasi/EduExamm/android/app/src/test/java/org/sditalfarih/eduji/OfflineFirstIntegrationTest.kt):
-
-| No | Nama Skenario | Logika & Assertion Aktual | Status Evaluasi |
-|:---:|---|---|:---:|
-| 1 | `test01_localAnswerPersistence` | Menyimpan jawaban via `saveAnswerLocally()`; memverifikasi penulisan SQLite tabel `local_answers`, status `LOCAL_ONLY`, sequence `1`, `isSynced == false`. | **VALID (Bukan placeholder)** |
-| 2 | `test02_appCrashAndRecovery` | Mengisi data 2 soal dan ragu-ragu, melakukan simulasi crash proses (`crashedRepository = null`), lalu memulihkan instance dari storage lokal yang sama. | **VALID (Bukan mock tiruan)** |
-| 3 | `test03_networkDrop` | Memutus jaringan (`IOException`), memastikan autosave gagal dan status beralih ke `SYNC_FAILED` tanpa kehilangan data lokal. | **VALID (Menguji transisi nyata)** |
-| 4 | `test04_networkRecovery` | Memulihkan koneksi jaringan, menjalankan autosave retry, dan memastikan status beralih ke `SYNCED` dengan server revision baru. | **VALID (Assertion komprehensif)** |
-| 5 | `test05_concurrentMutationDuringInFlightSync` | Menguji pengeditan jawaban siswa saat sinkronisasi sedang in-flight; memastikan respons revisi lama tidak menimpa status mutasi yang lebih baru. | **VALID (Anti-race condition)** |
-| 6 | `test06_submitGuard_rejectsSubmitWhenOfflineOrSyncFails` | Memvalidasi Submit Guard memblokir submit ketika masih ada jawaban kotor/belum tersinkron. | **VALID (Guard integritas)** |
-| 7 | `test07_submitGuard_allowsSubmitWithAtomicFallbackAnswers` | Menguji pengiriman sisa jawaban offline langsung di dalam payload submit secara atomik dan mengubah status menjadi `SYNCED`. | **VALID (Fallback atomik)** |
-| 8 | `test08_deviceSessionConflict` | Menangani kode HTTP 409 `DEVICE_SESSION_CONFLICT` dan memastikan status jawaban beralih ke `CONFLICT`. | **VALID (Mitigasi takeover)** |
-| 9 | `test09_fullOfflineLifecycle` | Menguji siklus utuh dari pengerjaan offline $\rightarrow$ autosave gagal $\rightarrow$ edit berulang $\rightarrow$ sinyal pulih $\rightarrow$ auto-sync $\rightarrow$ submit sukses. | **VALID (Siklus lengkap)** |
+| Job CI | Tautan Job | Status | Hasil Aktual |
+|---|---|:---:|---|
+| **Frontend Teacher** | [Job 126483488213](https://github.com/aslamemwa/EduExamm/actions/runs/41803122387/job/126483488213) | **PASS** | Typecheck lulus, Unit Tests lulus, Next.js Production Build sukses. |
+| **Backend Unit Tests** | [Job 126483488641](https://github.com/aslamemwa/EduExamm/actions/runs/41803122387/job/126483488641) | **PASS** | 20 test suites (167 test) lulus 100%. |
+| **Backend E2E Media** | [Job 126483488976](https://github.com/aslamemwa/EduExamm/actions/runs/41803122387/job/126483488976) | **PASS** | PostgreSQL container, migrasi, dan pengujian E2E lulus 100%. |
+| **Android Build & Unit Tests** | [Job 126483488614](https://github.com/aslamemwa/EduExamm/actions/runs/41803122387/job/126483488614) | **PARTIAL** | `:app:assembleDebug` **PASS**; `:app:testDebugUnitTest` **FAIL** di kompilasi test. |
 
 ---
 
-## 9. TEMUAN YANG MEMERLUKAN PERBAIKAN
+## 8. TEMUAN YANG MEMERLUKAN PERBAIKAN
 
-1. **Platform Declaration Clash pada `ApiClient.kt`:**
-   - **File:** `android/app/src/main/java/org/sditalfarih/eduji/core/network/ApiClient.kt` baris 72–76.
-   - **Masalah:** Benturan signature method JVM antara getter properti `val apiService` dan fungsi eksplisit `fun getApiService()`.
-   - **Solusi Teknis:** Menghapus properti accessor duplikat `val apiService: EdujiApiService get() = getApiService()` atau menambahkan `@get:JvmName("apiService")`.
-2. **Ketiadaan Wrapper `gradlew.bat` di Root Repositori:**
-   - **Masalah:** Perintah `./gradlew` dari root gagal di host lokal.
-   - **Solusi Teknis:** Mengeksekusi perintah dari dalam direktori `android/` atau menyediakan wrapper symlink/skrip di root proyek.
+1. **Sinkronisasi Signature Mock Service pada Test Files:**
+   - Menyelaraskan implementasi `FakeEdujiApiService` di berkas-berkas test agar cocok persis dengan return type Retrofit `Response<ApiResponse<T>>` pada `EdujiApiService.kt`.
+   - Menambahkan modifier `open class` pada `FakeEdujiApiService` dan `ConfigurableFakeEdujiApiService` agar dapat di-extend oleh sub-class test.
+2. **Dependensi Coroutines Test:**
+   - Menambahkan dependensi `testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.8.0")` pada `android/app/build.gradle.kts`.
 
 ---
 
-## 10. KESIMPULAN DAN REKOMENDASI TAHAP SELANJUTNYA
+## 9. KESIMPULAN & REKOMENDASI TAHAP SELANJUTNYA
 
-| Aspek Pengujian | Klasifikasi Status | Dasar Penilaian |
+| Aspek Pengujian | Klasifikasi Status | Bukti Faktual |
 |---|:---:|---|
-| **Struktur Repositori & Logika Kode** | **PASS** | Seluruh 13 commit tersusun rapi, bersih, dan sesuai kontrak. |
-| **Audit Workflow CI & Test Suite** | **PASS** | CI workflow valid, 9 skenario integrasi ditulis dengan assertion nyata. |
-| **Eksekusi Kompilasi (`assembleDebug`)** | **FAIL** | Terhenti pada task `:app:compileDebugKotlin` karena JVM clash di `ApiClient.kt`. |
-| **Eksekusi Unit Test (`testDebugUnitTest`)** | **NOT RUN** | Dilewati (*skipped*) oleh CI runner akibat kegagalan kompilasi sebelumnya. |
+| **Android App Code Kompilasi (`:app:assembleDebug`)** | **PASS** | Berhasil 100% (`BUILD SUCCESSFUL in 4m 16s`). Kode aplikasi utama valid dan APK terakit. |
+| **Android Test Code Kompilasi (`:app:compileDebugUnitTestKotlin`)** | **FAIL** | Terhenti karena ketidaksesuaian tipe return pada class mock pengujian dan ketiadaan dependensi coroutines test. |
+| **Eksekusi Logika Unit Test (`:app:testDebugUnitTest`)** | **NOT RUN** | Belum sempat dieksekusi JVM runner. |
 
-### Rekomendasi Tahap Selanjutnya:
-Sebelum melangkah ke **Tahap 2**, temuan kompilasi pada `ApiClient.kt` harus diselesaikan terlebih dahulu agar build Android mencapai status `BUILD SUCCESSFUL` dan seluruh test suite pada Langkah 4 dapat dieksekusi secara nyata oleh test runner.
+### Rekomendasi:
+Perbaiki tipe mock dan dependensi test pada berkas-berkas pengujian Android agar task `:app:compileDebugUnitTestKotlin` lulus dan `:app:testDebugUnitTest` dapat mengeksekusi seluruh 35+ test case secara biner.
 
 ---
-*Laporan ini disusun secara faktual, obyektif, dan transparan tanpa manipulasi hasil eksekusi.*
+*Laporan ini disusun secara faktual berdasarkan log biner langsung dari GitHub Actions CI Run #41803122387.*

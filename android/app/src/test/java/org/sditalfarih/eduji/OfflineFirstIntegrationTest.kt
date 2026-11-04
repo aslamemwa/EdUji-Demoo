@@ -126,7 +126,7 @@ class PersistentAnswerDao(
  * Configurable EdujiApiService to simulate network connectivity states,
  * HTTP error codes, server revisions, and device session conflicts.
  */
-class ConfigurableFakeEdujiApiService : EdujiApiService {
+open class ConfigurableFakeEdujiApiService : EdujiApiService {
     var isNetworkConnected: Boolean = true
     var shouldReturnDeviceSessionConflict: Boolean = false
     var shouldReturnServerRevisionConflict: Boolean = false
@@ -137,13 +137,26 @@ class ConfigurableFakeEdujiApiService : EdujiApiService {
     var lastSubmitAuthHeader: String? = null
     var currentServerRevision = 1
 
-    override suspend fun getSchoolProfile() = Response.success(ApiResponse(true, "OK", SchoolProfileDto("SDIT Al-Farih", "https://logo.png")))
-    override suspend fun getClasses() = Response.success(ApiResponse(true, "OK", emptyList<ClassGroupDto>()))
-    override suspend fun getRoster(classGroupId: String) = Response.success(ApiResponse(true, "OK", emptyList<StudentRosterItemDto>()))
-    override suspend fun verifyIdentity(request: VerifyIdentityRequest) = Response.success(ApiResponse(true, "OK", VerifyIdentityData("uid-1", "001", "Ahmad", "3A", "tok-1")))
-    override suspend fun getAvailableExams(authHeader: String) = Response.success(ApiResponse(true, "OK", ExamListResponseData(emptyList())))
-    override suspend fun startAttempt(examId: String, authHeader: String, request: StartAttemptRequest) = Response.success(ApiResponse(true, "OK", StartAttemptResponseData("att-1", "jwt-1", "dev-1", 1)))
-    override suspend fun resumeAttempt(attemptId: String, authHeader: String, request: ResumeAttemptRequest) = Response.success(ApiResponse(true, "OK", StartAttemptResponseData("att-1", "jwt-1", "dev-1", 1)))
+    override suspend fun getSchoolProfile(): Response<ApiResponse<SchoolProfileDto>> =
+        Response.success(ApiResponse(success = true, data = SchoolProfileDto(schoolName = "SDIT Al-Farih", logoUrl = "https://logo.png"), message = "OK"))
+
+    override suspend fun getClasses(): Response<ApiResponse<List<ClassGroupDto>>> =
+        Response.success(ApiResponse(success = true, data = emptyList(), message = "OK"))
+
+    override suspend fun getRoster(classGroupId: String): Response<ApiResponse<List<StudentRosterItemDto>>> =
+        Response.success(ApiResponse(success = true, data = emptyList(), message = "OK"))
+
+    override suspend fun verifyIdentity(request: VerifyIdentityRequest): Response<ApiResponse<VerifyIdentityData>> =
+        Response.success(ApiResponse(success = true, data = VerifyIdentityData("uid-1", "001", "Ahmad", "3A", "tok-1"), message = "OK"))
+
+    override suspend fun getAvailableExams(authHeader: String): Response<ApiResponse<ExamListResponseData>> =
+        Response.success(ApiResponse(success = true, data = ExamListResponseData(sessionStatus = "OPEN", exams = emptyList()), message = "OK"))
+
+    override suspend fun startAttempt(examId: String, authHeader: String, request: StartAttemptRequest): Response<ApiResponse<StartAttemptResponseData>> =
+        Response.success(ApiResponse(success = true, data = StartAttemptResponseData("att-1", "jwt-1", "dev-1", 1), message = "OK"))
+
+    override suspend fun resumeAttempt(attemptId: String, authHeader: String, request: ResumeAttemptRequest): Response<ApiResponse<StartAttemptResponseData>> =
+        Response.success(ApiResponse(success = true, data = StartAttemptResponseData("att-1", "jwt-1", "dev-1", 1), message = "OK"))
 
     override suspend fun autosaveAnswers(
         attemptId: String,
@@ -169,13 +182,13 @@ class ConfigurableFakeEdujiApiService : EdujiApiService {
             val results = request.answers.map {
                 AutosaveItemResultDto(it.questionId, "CONFLICT", it.baseRevision)
             }
-            return Response.success(ApiResponse(true, "OK", AutosaveResponseData(attemptId, 0, results.size, results)))
+            return Response.success(ApiResponse(success = true, data = AutosaveResponseData(attemptId, 0, results.size, results), message = "OK"))
         }
 
         val results = request.answers.map {
             AutosaveItemResultDto(it.questionId, "SAVED", currentServerRevision)
         }
-        return Response.success(ApiResponse(true, "OK", AutosaveResponseData(attemptId, results.size, 0, results)))
+        return Response.success(ApiResponse(success = true, data = AutosaveResponseData(attemptId, results.size, 0, results), message = "OK"))
     }
 
     override suspend fun submitAttempt(
@@ -198,11 +211,11 @@ class ConfigurableFakeEdujiApiService : EdujiApiService {
             return Response.error(serverErrorStatusCode, "{\"error\": \"SUBMIT_FAILED\"}".toResponseBody("application/json".toMediaTypeOrNull()))
         }
 
-        return Response.success(ApiResponse(true, "OK", SubmitResponseData(attemptId, "SUBMITTED", "ON_TIME", "2026-11-04T08:30:00.000Z", 90.0, 1)))
+        return Response.success(ApiResponse(success = true, data = SubmitResponseData(attemptId, "SUBMITTED", "ON_TIME", "2026-11-04T08:30:00.000Z", 90.0, 1), message = "OK"))
     }
 
-    override suspend fun getAttemptResult(attemptId: String, authHeader: String) =
-        Response.success(ApiResponse(true, "OK", AttemptResultData(attemptId, "Ujian Matematika", "SUBMITTED", false, 90.0, 1)))
+    override suspend fun getAttemptResult(attemptId: String, authHeader: String): Response<ApiResponse<AttemptResultData>> =
+        Response.success(ApiResponse(success = true, data = AttemptResultData(attemptId, "Ujian Matematika", "SUBMITTED", false, 90.0, 1), message = "OK"))
 }
 
 /**
@@ -426,7 +439,7 @@ class OfflineFirstIntegrationTest {
         )
 
         assertTrue("Submit harus berhasil", submitResult.isSuccess)
-        assertEquals("SUBMITTED", submitResult.getOrNull()?.status)
+        assertEquals("SUBMITTED", submitResult.getOrNull()?.state)
 
         // Jawaban lokal yang terkirim dalam payload submit ditandai SYNCED
         val finalAns = simulatedStorage.table[Pair(attemptId, q1)]
@@ -498,6 +511,6 @@ class OfflineFirstIntegrationTest {
 
         val submitResult = repository.submitAttempt(attemptId, attemptToken, deviceSessionId)
         assertTrue(submitResult.isSuccess)
-        assertEquals("SUBMITTED", submitResult.getOrNull()?.status)
+        assertEquals("SUBMITTED", submitResult.getOrNull()?.state)
     }
 }

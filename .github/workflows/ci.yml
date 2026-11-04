@@ -154,8 +154,11 @@ jobs:
           gradle wrapper --gradle-version 8.5
           chmod +x ./gradlew
 
-      - name: Assemble Debug APK
-        run: ./gradlew :app:assembleDebug
+      - name: Compile Android Unit Tests
+        run: ./gradlew :app:compileDebugUnitTestKotlin
 
       - name: Run Android Unit Tests
         run: ./gradlew :app:testDebugUnitTest
+
+      - name: Assemble Debug APK
+        run: ./gradlew :app:assembleDebug
