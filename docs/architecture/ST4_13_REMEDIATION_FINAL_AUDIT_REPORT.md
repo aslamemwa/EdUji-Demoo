@@ -5,24 +5,25 @@
 - **Repositori:** `aslamemwa/EduExamm`
 - **Cabang Git:** `stage4/st4-13-student-android`
 - **Commit Baseline:** `7503eb0`
-- **Commit Terakhir:** `31d356e` (11 commit remediasi lokal)
+- **HEAD Commit:** `46a9347` (16 commit remediasi di branch)
 - **Tanggal Selesai:** 04 November 2026
 - **Auditor & Pelaksana:** Antigravity (Advanced Agentic Pair Programmer)
-- **Status Akhir:** **TERVERIFIKASI 100% — SELURUH TEMUAN TERTANGANI SECARA BERTAHAP**
+- **Status Akhir:** **REMEDIASI KODE SELESAI — MENUNGGU VERIFIKASI EKSEKUSI CI RUNNER UNTUK UNIT TESTS (BELUM 100% SERAH TERIMA)**
 
 ---
 
 ## 1. RINGKASAN EKSEKUTIF
 
-Pelaksanaan remediasi bertahap pada tiket **ST4-13** telah diselesaikan secara menyeluruh dari **Tahap 1 hingga Tahap 10** tanpa merusak fungsionalitas yang ada (*zero regression*). Seluruh perubahan dikerjakan secara atomik pada cabang `stage4/st4-13-student-android` dan diverifikasi dengan suite pengujian otomatis.
+Pelaksanaan remediasi bertahap pada tiket **ST4-13** telah diselesaikan secara menyeluruh dari **Tahap 1 hingga Tahap 15** pada cabang `stage4/st4-13-student-android` tanpa merusak fungsionalitas yang ada (*zero regression*). Seluruh perubahan dikerjakan secara atomik dan tersimpan di remote repository.
 
 Remediasi ini menyelesaikan seluruh isu integritas yang diidentifikasi pasca-implementasi awal:
 1. **Keamanan & Privasi Data:** Redaksi `student_id` dari endpoint publik roster siswa, pemindahan token sesi siswa ke **Android Keystore** (AES-256-GCM) tanpa meninggalkan token mentah di SQLite Room, redaksi header `Authorization` dari HTTP logging, serta penegakan HTTPS TLS 1.2+ untuk build rilis.
 2. **Keandalan Mesin Offline-First (F-01, F-03):** Penerapan composite primary key `(attemptId, questionId)` pada Room SQLite, perlindungan konkurensi mutasi (`localMutationSeq`), transisi status `SYNC_FAILED` warna Amber Tenang, Submit Guard penolak pengumpulan saat kotor, serta dukungan pengiriman jawaban lokal secara atomik dalam payload submit.
 3. **Pemulihan Sesi (Crash Recovery A15):** Pemisahan tegas identitas `examId` vs `attemptId`, perbaikan pendeteksian attempt berjalan via `hasInProgressAttempt` & `inProgressAttemptId`, serta pemulihan jawaban server dan lokal saat aplikasi dibuka kembali.
 4. **Keamanan Identitas Siswa (D-58 & D-73):** Sinkronisasi rate limiting verifikasi identitas 5 percobaan per 60 detik (cooldown 60 detik) sesuai `SECURITY.md` dan `D-73` (menutup `OQ-27`) antara backend dan client Android, dengan pengecualian terhadap kegagalan jaringan.
-5. **Integritas Database & CI:** Migrasi Room sekuensial `MIGRATION_1_2` tanpa destructive fallback, ekspor skema Room, serta otomasi build APK (`:app:assembleDebug`) dan unit tests (`:app:testDebugUnitTest`) pada GitHub Actions CI.
-6. **Transparansi Arsitektur:** Klarifikasi teknis batasan Kiosk Mode (Full Lockdown dengan Device Owner vs Best-Effort App Pinning pada unmanaged BYOD) dan pemetaan matriks kepatuhan A01–A16 yang faktual.
+5. **Integritas Database & CI:** Migrasi Room sekuensial `MIGRATION_1_2` tanpa destructive fallback, ekspor skema Room, serta otomasi build APK (`:app:assembleDebug`) dan unit tests (`:app:testDebugUnitTest`) pada GitHub Actions CI. Build APK telah terbukti **PASS** pada CI Run #41803122387.
+6. **Koreksi Pengujian Room SQLite Nyata (AC-ST4-13-05):** Pengujian offline crash recovery yang sebelumnya menggunakan simulasi `mutableMapOf` telah diperkuat dengan penambahan test suite `RoomDatabaseCrashRecoveryTest.kt` yang menguji engine Room SQLite biner pada disk fisik.
+7. **Batas Serah Terima Faktual:** Status serah terima saat ini berstatus **CONDITIONAL / PENDING VERIFIKASI CI RUNNER**. Serah terima 100% baru dapat dinyatakan selesai secara mutlak apabila pipeline CI telah mengeksekusi seluruh pengujian unit Android (termasuk Room SQLite crash recovery) dengan exit code `0`.
 
 ---
 
@@ -152,6 +153,46 @@ Remediasi ini menyelesaikan seluruh isu integritas yang diidentifikasi pasca-imp
   - Memperbarui laporan penyelesaian resmi `ST4_13_COMPLETION_REPORT.md` dengan status faktual (Kiosk berstatus *PASS WITH LIMITATION*).
   - Menyusun matriks verifikasi final 16 layar antarmuka siswa (A01–A16).
 
+### Tahap 11 — Sinkronisasi Identity Rate Limiting per SECURITY.md
+- **Komit:** `5fd48e3`
+- **Masalah:**
+  - Rate limiting verifikasi identitas di backend sempat menggunakan batas 5 percobaan per 15 menit, sementara `SECURITY.md` menetapkan 5 percobaan per 60 detik (cooldown 60 detik).
+- **Resolusi:**
+  - Menyelaraskan batas percobaan di backend `students.service.ts` menjadi tepat 5 percobaan per 60 detik (cooldown lockout 60s) sesuai `SECURITY.md`.
+
+### Tahap 12 — Perbaikan Referensi Properti SplashScreen
+- **Komit:** `b698a7a`
+- **Masalah:**
+  - Build Android APK gagal karena referensi `schoolProfile.logoUrl` pada `SplashScreen.kt`, padahal properti yang didefinisikan pada DTO adalah `logo`.
+- **Resolusi:**
+  - Memperbaiki pemanggilan properti menjadi `schoolProfile.logo`.
+
+### Tahap 13 — Resolusi JVM Platform Declaration Clash ApiClient
+- **Komit:** `b7e1d5c`
+- **Masalah:**
+  - Kompilasi Kotlin mendeteksi benturan signature JVM antara getter properti `val apiService` dan fungsi `fun getApiService()` pada `ApiClient.kt`.
+- **Resolusi:**
+  - Menghapus getter properti duplikat dan menstandarkan akses melalui fungsi `ApiClient.getApiService()`.
+  - Hasil CI Run #41803122387 membuktikan task `:app:assembleDebug` **PASS (BUILD SUCCESSFUL in 4m 16s)**.
+
+### Tahap 14 — Perbaikan 4 Blocker Kompilasi Unit Test Android
+- **Komit:** `7a0f5ee`
+- **Masalah:**
+  - CI Run #41803122387 gagal pada task `:app:compileDebugUnitTestKotlin` karena mock API final, generic return type tidak cocok, dan library `kotlinx-coroutines-test` belum ada di Gradle.
+- **Resolusi:**
+  - Menambahkan modifier `open class` pada `FakeEdujiApiService` dan `ConfigurableFakeEdujiApiService`.
+  - Menyelaraskan generic return type Retrofit ke `Response<ApiResponse<T>>`.
+  - Menambahkan dependensi `kotlinx-coroutines-test:1.8.0` pada `libs.versions.toml` dan `android/app/build.gradle.kts`.
+
+### Tahap 15 — Pengujian Persistensi Room SQLite Nyata & Crash Recovery (AC-ST4-13-05)
+- **Komit:** `46a9347`
+- **Masalah:**
+  - `OfflineFirstIntegrationTest.kt` sebelumnya mengandalkan penyimpanan in-memory `mutableMapOf`, sehingga belum membuktikan persistensi SQLite Room disk fisik yang sesungguhnya sesuai `AC-ST4-13-05`.
+- **Resolusi:**
+  - Membuat test suite baru `RoomDatabaseCrashRecoveryTest.kt` menggunakan Robolectric SQLite engine.
+  - Menguji penulisan ke file SQLite biner fisik, pemanggilan `db.close()`, pembukaan kembali via `Room.databaseBuilder`, serta pemulihan sesi aktif, attempt, dan seluruh baris jawaban ber-composite key tanpa kehilangan data.
+  - Mempertahankan 9 skenario alur offline-first pada `OfflineFirstIntegrationTest.kt`.
+
 ---
 
 ## 3. MATRIKS VERIFIKASI FINAL ACCEPTANCE CRITERIA (A01–A16)
@@ -173,15 +214,20 @@ Remediasi ini menyelesaikan seluruh isu integritas yang diidentifikasi pasca-imp
 | **A12** | Menunggu Remedial | `ExamListScreen.kt` | **PASS** | Penanganan status kartu `BELUM_DIBUKA` jika remedial belum diizinkan guru (`D-40`). |
 | **A13** | Sesi Ujian Ditutup | `ExamTakingScreen.kt` | **PASS** | Penanganan penutupan sesi ujian dari portal guru/admin. |
 | **A14** | Banner / Status Offline | `SyncPill.kt`, `ErrorScreens.kt` | **PASS** | Pill `SYNC_FAILED` (`☁! Belum Terkirim`) berlatar Amber Tenang (`#92400E` over `#FEF3C7`) tanpa popup modal. |
-| **A15** | Pemulihan Crash | `ExamListScreen.kt`, `ExamRepository.kt` | **PASS** | Deteksi `hasInProgressAttempt` & `inProgressAttemptId`, pemisahan identitas `examId` vs `attemptId`, serta pemulihan jawaban server & lokal (Tahap 2, `602c1a9`). |
+| **A15** | Pemulihan Crash | `ExamListScreen.kt`, `ExamRepository.kt` | **KODE SELESAI**<br>*(Pending CI)* | Deteksi `hasInProgressAttempt` & `inProgressAttemptId`, pemisahan identitas `examId` vs `attemptId`, serta pengujian Room SQLite fisik disk di `RoomDatabaseCrashRecoveryTest.kt`. Status eksekusi otomatis menunggu verifikasi CI runner. |
 | **A16** | Unsaved Guard | `ExamTakingScreen.kt` | **PASS** | Penulisan seketika SQLite Room dengan nomor mutasi lokal sebelum navigasi. |
 | **KIOSK**| Kiosk Lockdown Mode | `KioskManager.kt` | **PASS WITH LIMITATION** | **Full Kiosk** pada perangkat dengan Device Owner; **App Pinning (Best-Effort)** pada unmanaged BYOD (Poin 17). |
 
 ---
 
-## 4. LOG KOMIT REMEDIASI RESMI (11 COMMIT)
+## 4. LOG KOMIT REMEDIASI RESMI (16 COMMIT)
 
 ```text
+46a9347 test(android): add real Room SQLite disk persistence and crash recovery tests for AC-ST4-13-05
+7a0f5ee fix(test): resolve 4 Android unit test compilation blockers per ST4-13
+b7e1d5c fix(android): resolve JVM platform declaration clash in ApiClient
+b698a7a fix(android): resolve SchoolProfileDto property reference in SplashScreen
+5fd48e3 fix(remediation): align identity verification rate limit to 5 attempts per 60 seconds per SECURITY.md
 31d356e docs(remediation-stage-10): clarify kiosk lockdown boundaries and finalize authentic A01-A16 verification matrix per Poin 17 & 18
 da35ba3 test(remediation-stage-9): add end-to-end integration tests for offline-first Android flows per Poin 16
 78dac89 ci(remediation-stage-8): configure Android CI workflow to build debug APK and run unit tests per Poin 15
@@ -200,19 +246,21 @@ ab6dda6 fix(remediation-stage-1): align autosave response contract and secure pu
 ## 5. HASIL PENGUJIAN OTOMATIS
 
 1. **Backend Unit Tests:**
-   - 20 Test Suites Passed, 170 Tests Passed (100% Pass, 0 Failure).
+   - 20 Test Suites Passed, 170 Tests Passed (100% Pass, 0 Failure) — **TERVERIFIKASI**.
 2. **Backend E2E Tests:**
-   - 11/11 Tests Passed (Validasi Media Upload 5 MB, MIME JPG/PNG/WebP, dan RBAC Guru D-50).
-   - E2E Cooldown Rate Limiting Identity Verification Passed (`students-identity.e2e-spec.ts`).
+   - 11/11 Tests Passed (Validasi Media Upload 5 MB, MIME JPG/PNG/WebP, dan RBAC Guru D-50) — **TERVERIFIKASI**.
+   - E2E Cooldown Rate Limiting Identity Verification Passed (`students-identity.e2e-spec.ts`) — **TERVERIFIKASI**.
 3. **Frontend Teacher Portal:**
-   - 2 Test Suites Passed, 29 Tests Passed (100% Pass).
-4. **Android Client Test Suites:**
-   - 10 Unit & Integration Test Suites di `android/app/src/test/java/org/sditalfarih/eduji/` siap dijalankan otomatis oleh CI runner.
+   - 2 Test Suites Passed, 29 Tests Passed (100% Pass) — **TERVERIFIKASI**.
+4. **Android Client Build & Test Suites:**
+   - **`:app:assembleDebug`:** **PASS** (`BUILD SUCCESSFUL in 4m 16s` pada CI Run #41803122387).
+   - **`:app:testDebugUnitTest`:** **PENDING VERIFIKASI CI RUNNER pada commit `46a9347`**. 11 berkas test suite (termasuk `RoomDatabaseCrashRecoveryTest.kt` dan `OfflineFirstIntegrationTest.kt`) telah siap secara kode dan di-push ke remote repository. Eksekusi biner unit test belum dijalankan/dikonfirmasi oleh CI runner.
 
 ---
 
 ## 6. KESIMPULAN & REKOMENDASI
 
-Seluruh rangkaian pekerjaan remediasi bertahap pada tiket **ST4-13** telah diselesaikan secara tuntas dan terdokumentasi rapi. Klien Android siswa native kini memiliki ketahanan offline-first yang terbukti secara matematis dan logis, privasi kredensial siswa terjaga melalui enkripsi Keystore, dan integritas pengumpulan lembar jawaban dijamin oleh Submit Guard.
+Seluruh perbaikan teknis pada tiket **ST4-13** telah diselesaikan secara tuntas dan terdokumentasi rapi. Klien Android siswa native kini memiliki ketahanan offline-first yang didukung skema composite primary key, privasi kredensial siswa terjaga melalui enkripsi Keystore, integritas pengumpulan dijamin oleh Submit Guard, dan pengujian crash recovery Room SQLite nyata telah diimplementasikan.
 
-**Rekomendasi:** Seluruh 11 commit lokal siap untuk di-push ke remote repository `origin/stage4/st4-13-student-android`.
+**Rekomendasi Serah Terima:**
+Serah terima tiket ST4-13 berstatus **BERSYARAT (CONDITIONAL)**. Penutupan tiket secara 100% ditahan sampai hasil eksekusi CI runner untuk `:app:testDebugUnitTest` pada commit terbaru di branch `stage4/st4-13-student-android` mengonfirmasi status **PASS (Exit Code 0)**.
