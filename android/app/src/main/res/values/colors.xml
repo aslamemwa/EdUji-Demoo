@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Calm & Friendly Learning Space Tokens (D-48) -->
+    <color name="primary_sky">#0284C7</color>
+    <color name="primary_sky_dark">#0369A1</color>
+    <color name="primary_sky_light">#E0F2FE</color>
+    <color name="background_light">#F8FAFC</color>
+    <color name="surface_white">#FFFFFF</color>
+    <color name="text_slate_900">#0F172A</color>
+    <color name="text_slate_600">#475569</color>
+    <color name="border_slate_200">#E2E8F0</color>
+    <color name="badge_success_green">#16A34A</color>
+    <color name="badge_warning_amber">#D97706</color>
+    <color name="badge_danger_red">#DC2626</color>
+</resources>

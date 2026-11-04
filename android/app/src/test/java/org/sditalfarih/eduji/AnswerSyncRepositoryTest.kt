@@ -1,0 +1,210 @@
+package org.sditalfarih.eduji
+
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.runBlocking
+import okhttp3.MediaType.Companion.toMediaTypeOrNull
+import okhttp3.ResponseBody.Companion.toResponseBody
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.sditalfarih.eduji.core.database.dao.AnswerDao
+import org.sditalfarih.eduji.core.database.entity.LocalAnswerEntity
+import org.sditalfarih.eduji.core.model.ApiResponse
+import org.sditalfarih.eduji.core.model.AttemptResultData
+import org.sditalfarih.eduji.core.model.AutosaveAnswersRequest
+import org.sditalfarih.eduji.core.model.AutosaveItemResultDto
+import org.sditalfarih.eduji.core.model.AutosaveResponseData
+import org.sditalfarih.eduji.core.model.ClassGroupDto
+import org.sditalfarih.eduji.core.model.ExamListResponseData
+import org.sditalfarih.eduji.core.model.ResumeAttemptRequest
+import org.sditalfarih.eduji.core.model.SchoolProfileDto
+import org.sditalfarih.eduji.core.model.StartAttemptRequest
+import org.sditalfarih.eduji.core.model.StartAttemptResponseData
+import org.sditalfarih.eduji.core.model.StudentRosterItemDto
+import org.sditalfarih.eduji.core.model.SubmitAttemptRequest
+import org.sditalfarih.eduji.core.model.SubmitResponseData
+import org.sditalfarih.eduji.core.model.VerifyIdentityData
+import org.sditalfarih.eduji.core.model.VerifyIdentityRequest
+import org.sditalfarih.eduji.core.network.EdujiApiService
+import org.sditalfarih.eduji.data.repository.AnswerSyncRepository
+import org.sditalfarih.eduji.data.repository.SessionConflictException
+import retrofit2.Response
+
+class FakeAnswerDao : AnswerDao {
+    val table = mutableMapOf<String, LocalAnswerEntity>()
+
+    override fun getAnswersForAttempt(attemptId: String): Flow<List<LocalAnswerEntity>> {
+        return flowOf(table.values.filter { it.attemptId == attemptId })
+    }
+
+    override suspend fun getAnswerByQuestionId(questionId: String): LocalAnswerEntity? {
+        return table[questionId]
+    }
+
+    override suspend fun insertOrUpdateAnswer(answer: LocalAnswerEntity) {
+        table[answer.questionId] = answer
+    }
+
+    override suspend fun insertOrUpdateAnswers(answers: List<LocalAnswerEntity>) {
+        answers.forEach { table[it.questionId] = it }
+    }
+
+    override suspend fun getUnsyncedAnswers(attemptId: String): List<LocalAnswerEntity> {
+        return table.values.filter { it.attemptId == attemptId && !it.isSynced }
+    }
+
+    override suspend fun markAnswerSynced(questionId: String, serverRevision: Int) {
+        val existing = table[questionId]
+        if (existing != null) {
+            table[questionId] = existing.copy(
+                isSynced = true,
+                syncStatus = "SYNCED",
+                baseRevision = serverRevision
+            )
+        }
+    }
+
+    override suspend fun updateSyncStatus(questionIds: List<String>, status: String) {
+        questionIds.forEach { id ->
+            val existing = table[id]
+            if (existing != null) {
+                table[id] = existing.copy(syncStatus = status)
+            }
+        }
+    }
+
+    override suspend fun clearAnswersForAttempt(attemptId: String) {
+        table.entries.removeIf { it.value.attemptId == attemptId }
+    }
+}
+
+class FakeEdujiApiService(
+    var shouldReturnConflict: Boolean = false
+) : EdujiApiService {
+    override suspend fun getSchoolProfile() = Response.success(ApiResponse(true, "OK", SchoolProfileDto("SDIT Al-Farih", "https://logo.png")))
+    override suspend fun getClasses() = Response.success(ApiResponse(true, "OK", emptyList<ClassGroupDto>()))
+    override suspend fun getRoster(classGroupId: String) = Response.success(ApiResponse(true, "OK", emptyList<StudentRosterItemDto>()))
+    override suspend fun verifyIdentity(request: VerifyIdentityRequest) = Response.success(ApiResponse(true, "OK", VerifyIdentityData("uid-1", "001", "Ahmad", "3A", "tok-1")))
+    override suspend fun getAvailableExams(authHeader: String) = Response.success(ApiResponse(true, "OK", ExamListResponseData(emptyList())))
+    override suspend fun startAttempt(examId: String, authHeader: String, request: StartAttemptRequest) = Response.success(ApiResponse(true, "OK", StartAttemptResponseData("att-1", "tok-2", "dev-1", 1)))
+    override suspend fun resumeAttempt(attemptId: String, authHeader: String, request: ResumeAttemptRequest) = Response.success(ApiResponse(true, "OK", StartAttemptResponseData("att-1", "tok-2", "dev-1", 1)))
+
+    override suspend fun autosaveAnswers(
+        attemptId: String,
+        authHeader: String,
+        idempotencyKey: String,
+        request: AutosaveAnswersRequest
+    ): Response<ApiResponse<AutosaveResponseData>> {
+        if (shouldReturnConflict) {
+            return Response.error(409, "{\"error\": \"DEVICE_SESSION_CONFLICT\"}".toResponseBody("application/json".toMediaTypeOrNull()))
+        }
+        val results = request.answers.map {
+            AutosaveItemResultDto(it.questionId, "SAVED", it.baseRevision + 1)
+        }
+        return Response.success(ApiResponse(true, "OK", AutosaveResponseData(attemptId, results.size, 0, results)))
+    }
+
+    override suspend fun submitAttempt(
+        attemptId: String,
+        authHeader: String,
+        idempotencyKey: String,
+        request: SubmitAttemptRequest
+    ): Response<ApiResponse<SubmitResponseData>> {
+        if (shouldReturnConflict) {
+            return Response.error(409, "{\"error\": \"DEVICE_SESSION_CONFLICT\"}".toResponseBody("application/json".toMediaTypeOrNull()))
+        }
+        return Response.success(ApiResponse(true, "OK", SubmitResponseData(attemptId, "SUBMITTED", "ON_TIME", "2026-11-04T08:30:00.000Z", 85.0, 1)))
+    }
+
+    override suspend fun getAttemptResult(attemptId: String, authHeader: String): Response<ApiResponse<AttemptResultData>> {
+        return Response.success(ApiResponse(true, "OK", AttemptResultData(attemptId, "Ujian Matematika", "SUBMITTED", false, 85.0, 1)))
+    }
+}
+
+class AnswerSyncRepositoryTest {
+
+    private lateinit var fakeDao: FakeAnswerDao
+    private lateinit var fakeApi: FakeEdujiApiService
+    private lateinit var repository: AnswerSyncRepository
+
+    @Before
+    fun setUp() {
+        fakeDao = FakeAnswerDao()
+        fakeApi = FakeEdujiApiService()
+        repository = AnswerSyncRepository(fakeApi, fakeDao)
+    }
+
+    @Test
+    fun testSaveAnswerLocally_incrementsMutationSeqAndMarksLocalOnly() = runBlocking {
+        val qId = "q-uuid-101"
+        val attemptId = "att-uuid-202"
+
+        // First save
+        repository.saveAnswerLocally(qId, attemptId, "A")
+        var ans = fakeDao.getAnswerByQuestionId(qId)
+        assertNotNull(ans)
+        assertEquals("A", ans!!.answerValue)
+        assertEquals(1, ans.localMutationSeq)
+        assertFalse(ans.isSynced)
+        assertEquals("LOCAL_ONLY", ans.syncStatus)
+
+        // Second update
+        repository.saveAnswerLocally(qId, attemptId, "B")
+        ans = fakeDao.getAnswerByQuestionId(qId)
+        assertNotNull(ans)
+        assertEquals("B", ans!!.answerValue)
+        assertEquals(2, ans.localMutationSeq)
+        assertFalse(ans.isSynced)
+        assertEquals("LOCAL_ONLY", ans.syncStatus)
+    }
+
+    @Test
+    fun testToggleDoubtful_updatesDoubtfulState() = runBlocking {
+        val qId = "q-uuid-102"
+        val attemptId = "att-uuid-202"
+
+        repository.saveAnswerLocally(qId, attemptId, "C")
+        repository.toggleDoubtful(qId, attemptId, true)
+
+        var ans = fakeDao.getAnswerByQuestionId(qId)
+        assertTrue(ans!!.isDoubtful)
+
+        repository.toggleDoubtful(qId, attemptId, false)
+        ans = fakeDao.getAnswerByQuestionId(qId)
+        assertFalse(ans!!.isDoubtful)
+    }
+
+    @Test
+    fun testSyncDirtyAnswers_successMarksAnswersSynced() = runBlocking {
+        val qId = "q-uuid-103"
+        val attemptId = "att-uuid-202"
+
+        repository.saveAnswerLocally(qId, attemptId, "D")
+        val syncResult = repository.syncDirtyAnswers(attemptId, "token-abc", "device-session-xyz")
+
+        assertTrue(syncResult.isSuccess)
+        val ans = fakeDao.getAnswerByQuestionId(qId)
+        assertTrue(ans!!.isSynced)
+        assertEquals("SYNCED", ans.syncStatus)
+    }
+
+    @Test
+    fun testSyncDirtyAnswers_onConflictThrowsSessionConflictException() = runBlocking {
+        val qId = "q-uuid-104"
+        val attemptId = "att-uuid-202"
+
+        fakeApi.shouldReturnConflict = true
+        repository.saveAnswerLocally(qId, attemptId, "A")
+
+        val syncResult = repository.syncDirtyAnswers(attemptId, "token-abc", "device-session-xyz")
+        assertTrue(syncResult.isFailure)
+        assertTrue(syncResult.exceptionOrNull() is SessionConflictException)
+
+        val ans = fakeDao.getAnswerByQuestionId(qId)
+        assertEquals("CONFLICT", ans!!.syncStatus)
+    }
+}

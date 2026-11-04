@@ -1,0 +1,36 @@
+package org.sditalfarih.eduji
+
+import android.app.Application
+import org.sditalfarih.eduji.core.database.EdujiDatabase
+import org.sditalfarih.eduji.core.network.ApiClient
+import org.sditalfarih.eduji.data.repository.AnswerSyncRepository
+import org.sditalfarih.eduji.data.repository.ExamRepository
+import org.sditalfarih.eduji.data.repository.StudentRepository
+
+class EdujiApp : Application() {
+
+    val database by lazy { EdujiDatabase.getDatabase(this) }
+    val apiService by lazy { ApiClient.apiService }
+
+    val studentRepository by lazy {
+        StudentRepository(apiService, database.studentSessionDao())
+    }
+
+    val examRepository by lazy {
+        ExamRepository(apiService, database.examDao(), database.mediaCacheDao())
+    }
+
+    val answerSyncRepository by lazy {
+        AnswerSyncRepository(apiService, database.answerDao())
+    }
+
+    override fun onCreate() {
+        super.onCreate()
+        instance = this
+    }
+
+    companion object {
+        lateinit var instance: EdujiApp
+            private set
+    }
+}
