@@ -104,8 +104,8 @@ Field kandidat: `id`, `exam_attempt_id`, `student_id`, `event_type` (mis. perpin
 ### 2.15 `AuditLog` **[DITETAPKAN]**
 Mencatat perubahan penting: status akses kelas ujian (`ExamClassAccess`), tindakan khusus pada `COMPLETED`, konfigurasi sesi operasional, pemberian/pencabutan remedial, koreksi nilai, akun, dan profil sekolah. Field kandidat: `id`, `actor_user_id`, `action`, `entity_type`, `entity_id`, `reason`?, `before`/`after`, `occurred_at`. Append-only.
 
-### 2.16 `FileAsset` **[DITUNDA untuk MVP, R-09, D-37]**
-Ditunda. Untuk MVP referensi berkas gambar soal disimpan pada `Question.attachment_ref`; database tidak menyimpan biner **[DITETAPKAN]**. Sesuai Opsi A D-37 yang disetujui Pemilik Proyek, berkas dilayani via URL statis lokal (`express.static`) dengan mitigasi entropi nama berkas acak, no-directory-listing, dan AP Client Isolation (D-60). Kontrol akses dinamis berbasis token/sesi ujian didokumentasikan untuk pengembangan pasca-MVP. Entitas terpisah dapat ditambahkan nanti melalui keputusan baru dan migration.
+### 2.16 `FileAsset` **[DITUNDA untuk MVP, R-09, D-37, D-72]**
+Ditunda. Untuk MVP referensi berkas gambar soal disimpan pada `Question.attachment_ref`; database tidak menyimpan biner **[DITETAPKAN]**. Sesuai Opsi A D-37 yang disetujui Pemilik Proyek, berkas disimpan pada disk lokal server dengan batasan ukuran maksimum 5 MB dan MIME JPEG/PNG/WebP per `D-72`, serta dilayani via URL statis lokal (`express.static`) dengan mitigasi entropi nama berkas acak, no-directory-listing, dan AP Client Isolation (D-60). Kontrol akses dinamis berbasis token/sesi ujian didokumentasikan untuk pengembangan pasca-MVP. Entitas terpisah dapat ditambahkan nanti melalui keputusan baru dan migration.
 
 
 ### 2.17 Penanganan Jawaban Terlambat (LATE) **[DITETAPKAN D-63, D-50, D-33]**

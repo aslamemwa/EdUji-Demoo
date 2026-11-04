@@ -394,7 +394,7 @@ Semua endpoint di bawah ini dikunci secara mutlak hanya untuk peran `TEACHER`:
 - **Request Body (`GradeAnswerDto`):**
   ```json
   {
-    "score": 4.5,
+    "final_score": 4.5,
     "teacher_notes": "Penjelasan siklus air sudah runtut, namun evaporasi belum disebutkan."
   }
   ```
@@ -406,8 +406,8 @@ Semua endpoint di bawah ini dikunci secara mutlak hanya untuk peran `TEACHER`:
   ```json
   {
     "grades": [
-      { "answer_id": "uuid-ans-1", "score": 5.0, "teacher_notes": "Sempurna." },
-      { "answer_id": "uuid-ans-2", "score": 3.0, "teacher_notes": "Cukup." }
+      { "answer_id": "uuid-ans-1", "final_score": 5.0, "teacher_notes": "Sempurna." },
+      { "answer_id": "uuid-ans-2", "final_score": 3.0, "teacher_notes": "Cukup." }
     ]
   }
   ```
@@ -440,16 +440,16 @@ Semua endpoint di bawah ini dikunci secara mutlak hanya untuk peran `TEACHER`:
 - **Wewenang:** `TEACHER`, `ADMIN` (Admin mode hanya memantau).
 
 #### 35. `POST /api/v1/remedial-grants`
-- **Tujuan:** Guru memberikan izin remedial (attempt tambahan) kepada siswa tertentu (`D-40`).
+- **Tujuan:** Guru memberikan izin remedial (attempt tambahan) kepada siswa tertentu (`D-40`). Backend secara otomatis menghitung `allowed_attempt_number` sebagai percobaan berikutnya (`max(existing, attempts) + 1`, minimal percobaan ke-2).
 - **Wewenang:** `TEACHER` mutlak (Admin ditolak).
 - **Request Body (`CreateRemedialGrantDto`):**
   ```json
   {
-    "exam_id": "uuid-exam",
     "student_id": "uuid-student",
-    "max_attempts": 2,
+    "exam_id": "uuid-exam",
+    "expiry_mode": "END_OF_SCHOOL_DAY",
     "valid_until": "2026-11-04T17:00:00.000Z",
-    "allow_off_hours": false,
+    "allows_outside_operational_hours": false,
     "note": "Remedial Kompetensi Dasar 3.2"
   }
   ```

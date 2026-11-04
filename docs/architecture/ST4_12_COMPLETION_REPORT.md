@@ -51,7 +51,7 @@ Ruang lingkup implementasi ST4-12 mencakup pembentukan aplikasi frontend baru da
 6. **Pemantauan Pengerjaan Siswa (W12/W13):** Antrean attempt siswa dengan filter kelas, indikator pengerjaan, skor transparan 3 kolom, badge `arrival_status` (Tepat Waktu vs Terlambat D-63), dan publikasi nilai individual.
 7. **Modul Koreksi Esai (W14/W15):** Lembar periksa detail jawaban siswa, input skor esai (validasi 0 s.d. bobot maksimum), catatan evaluasi guru, batch grading, serta toleransi pengerjaan terlambat tanpa penguncian (D-63).
 8. **Publikasi Massal & Ekspor Nilai (W17):** Penerbitan nilai kelas, penarikan publikasi (`unpublish`), serta pengunduhan berkas Excel `.xlsx` standar dan bersih (D-65).
-9. **Manajemen Izin Remedial Siswa (W18):** Penerbitan izin remedial siswa dengan batas waktu WITA, opsi luar jam sekolah (`allow_off_hours` D-40), dan pencabutan izin aktif (`revoke`).
+9. **Manajemen Izin Remedial Siswa (W18):** Penerbitan izin remedial siswa dengan batas waktu WITA, opsi luar jam sekolah (`allows_outside_operational_hours` D-40), penentuan otomatis nomor attempt lanjutan, dan pencabutan izin aktif (`revoke`).
 
 ### 2.2 Backend Modul Pelengkap NestJS (`backend/`)
 1. **`MediaModule` (`POST /api/v1/media/upload` — D-37 & D-72):** Multer storage lokal pada `uploads/questions/` dengan validasi ukuran maksimal 5 MB (D-72) dan pembatasan MIME type `image/jpeg`, `image/png`, `image/webp`. Serving file statis diaktifkan via `app.setup.ts`.

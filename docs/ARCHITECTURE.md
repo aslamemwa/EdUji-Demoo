@@ -109,8 +109,9 @@ Akses ujian baru ditolak bila server tidak dapat memvalidasi (termasuk konfigura
 - Disimpan di server, ID stabil, pembuatan idempoten (retry tidak menduplikasi) **[DITETAPKAN]/[REKOMENDASI untuk polling]**.
 - Web: polling ±20 detik saat terbuka **[REKOMENDASI]**. Siswa: dalam aplikasi saja, tanpa push **[DITETAPKAN]**.
 
-## 9. Penyimpanan & Penyajian Berkas Media (D-18, D-37)
+## 9. Penyimpanan, Validasi, & Penyajian Berkas Media (D-18, D-37, D-72)
 - **Model Penyimpanan:** Gambar ilustrasi butir soal disimpan di penyimpanan disk lokal server (`uploads/questions/`); database hanya menyimpan string referensi path (`Question.attachment_ref`, VARCHAR 255) **[DITETAPKAN]**. Entitas relasional `FileAsset` **ditunda untuk MVP** (R-09, D-37).
+- **Batasan Ukuran & Validasi MIME (D-72):** Ukuran berkas media gambar dibatasi maksimum **5 MB (5 * 1024 * 1024 byte)** dengan format MIME yang diizinkan JPEG (`image/jpeg`), PNG (`image/png`), dan WebP (`image/webp`) **[DITETAPKAN, D-72]**. Validasi ditegakkan secara ganda dan konsisten di sisi klien frontend (`QuestionForm`) dan backend API (`MediaController`). File di bawah dan tepat 5 MB diterima; file di atas 5 MB ditolak secara tegas.
 - **Mekanisme Penyajian & Akses Berkas MVP (Opsi A Disetujui Pemilik):**
   - Berkas disajikan secara langsung via URL statis (`/uploads/...`) memanfaatkan middleware `express.static` lokal guna menjamin: (1) kompatibilitas rendering tag HTML `<img>` pada browser web Guru tanpa terkendala in-memory auth token, dan (2) efisiensi *throughput* tinggi saat prefetching gambar oleh 300 perangkat siswa di jaringan LAN tanpa membebani event loop dan kueri database.
   - **Mitigasi Keamanan MVP:** Directory listing dinonaktifkan secara mutlak (mengembalikan 404), penamaan berkas menggunakan entropi acak (`timestamp` + `math random`) untuk mencegah tebakan sekuensial, serta pengamanan fisik jaringan LAN via AP Client Isolation dan VLAN ujian (D-60).
