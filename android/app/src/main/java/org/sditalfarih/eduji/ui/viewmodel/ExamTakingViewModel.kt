@@ -95,7 +95,13 @@ class ExamTakingViewModel(
         }
     }
 
-    fun resumeExam(attemptId: String, title: String, context: Context, activity: Activity) {
+    fun resumeExam(
+        examId: String,
+        attemptId: String,
+        title: String,
+        context: Context,
+        activity: Activity
+    ) {
         viewModelScope.launch {
             val session = studentRepository.getActiveSession()
             if (session == null) {
@@ -104,20 +110,33 @@ class ExamTakingViewModel(
             }
             identityToken = session.identityToken
 
-            _uiState.value = _uiState.value.copy(isLoading = true, attemptId = attemptId, examTitle = title)
+            _uiState.value = _uiState.value.copy(
+                isLoading = true,
+                examId = examId,
+                attemptId = attemptId,
+                examTitle = title
+            )
 
             val result = examRepository.resumeAttempt(
                 attemptId = attemptId,
+                examId = examId,
                 identityToken = identityToken,
                 deviceSessionId = deviceSessionId,
                 context = context
             )
 
             result.onSuccess { data ->
+                val confirmedAttemptId = data.attemptId
                 attemptToken = data.attemptToken
-                _uiState.value = _uiState.value.copy(isLoading = false)
+                _uiState.value = _uiState.value.copy(
+                    attemptId = confirmedAttemptId,
+                    isLoading = false
+                )
                 KioskManager.enterKioskMode(activity)
-                loadQuestionsAndOptions(data.attemptId, attemptId)
+                // Pulihkan jawaban yang sudah tercatat di server
+                answerSyncRepository.restoreAnswersFromResume(confirmedAttemptId, data.questions)
+                // Muat paket soal menggunakan examId sesungguhnya
+                loadQuestionsAndOptions(examId, confirmedAttemptId)
             }.onFailure { err ->
                 _uiState.value = _uiState.value.copy(
                     isLoading = false,

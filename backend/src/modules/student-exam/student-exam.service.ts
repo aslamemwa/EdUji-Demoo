@@ -1055,10 +1055,27 @@ export class StudentExamService {
   // ============================================================================
   async getAvailableExams(student: StudentJwtPayload) {
     const { rows: sessionRows } = await this.db.query(
-      `SELECT status, is_manually_closed, lock_time FROM operational_sessions WHERE is_singleton = TRUE LIMIT 1`,
+      `SELECT is_manually_closed, lock_time FROM operational_sessions WHERE is_singleton = TRUE LIMIT 1`,
     );
-    const session = sessionRows[0] || { status: 'OPEN', is_manually_closed: false };
-    const sessionStatus = session.is_manually_closed ? 'LOCKED_MANUAL' : session.status;
+    const session = sessionRows[0] || { is_manually_closed: false, lock_time: '16:00:00' };
+    let sessionStatus = 'OPEN';
+    if (session.is_manually_closed) {
+      sessionStatus = 'LOCKED_MANUAL';
+    } else if (session.lock_time) {
+      const timeZone = 'Asia/Makassar';
+      const formatter = new Intl.DateTimeFormat('en-GB', {
+        timeZone,
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hour12: false,
+      });
+      const currentTimeStr = formatter.format(new Date());
+      const lockStr = session.lock_time.length === 5 ? `${session.lock_time}:00` : session.lock_time;
+      if (currentTimeStr >= lockStr) {
+        sessionStatus = 'LOCKED_SCHEDULE';
+      }
+    }
 
     const { rows: examRows } = await this.db.query(
       `SELECT e.id AS exam_id, e.title, s.name AS subject_name,
@@ -1080,7 +1097,7 @@ export class StudentExamService {
       });
 
       const { rows: attemptRows } = await this.db.query(
-        `SELECT id, state FROM exam_attempts WHERE student_id = $1 AND exam_id = $2 ORDER BY created_at DESC LIMIT 1`,
+        `SELECT id, state FROM exam_attempts WHERE student_id = $1 AND exam_id = $2 ORDER BY attempt_number DESC, started_at DESC LIMIT 1`,
         [student.sub, row.exam_id],
       );
 

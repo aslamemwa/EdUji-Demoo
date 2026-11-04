@@ -288,6 +288,18 @@ describe('Student Exam Taking Module (e2e)', () => {
         .expect(400);
 
       expect(res.body.message).toBe('EXAM_IN_PROGRESS_RESUME_REQUIRED');
+
+      // Verifikasi kueri daftar ujian (A04) mendeteksi attempt IN_PROGRESS untuk pemulihan (Poin 4 / A15)
+      const listRes = await request(app.getHttpServer())
+        .get('/api/v1/student-exam/exams')
+        .set('Authorization', `Bearer ${student1IdentityToken}`)
+        .expect(200);
+
+      expect(listRes.body.success).toBe(true);
+      const targetExam = listRes.body.data.exams.find((e: any) => e.exam_id === testExamId);
+      expect(targetExam).toBeDefined();
+      expect(targetExam.has_in_progress_attempt).toBe(true);
+      expect(targetExam.in_progress_attempt_id).toBe(attempt1Id);
     });
 
     it('3. Idempotent Autosave: Sinkronisasi jawaban batch idempoten dengan header Idempotency-Key (F-03, D-13)', async () => {

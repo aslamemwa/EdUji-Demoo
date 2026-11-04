@@ -156,9 +156,9 @@ fun ExamListScreen(
                     modifier = Modifier.fillMaxSize()
                 ) {
                     items(examState.exams) { exam ->
-                        val isAvailable = exam.accessStatus.equals("READY", ignoreCase = true) ||
-                                exam.accessStatus.equals("AVAILABLE", ignoreCase = true)
-                        val isInProgress = exam.accessStatus.equals("IN_PROGRESS", ignoreCase = true)
+                        val isInProgress = exam.hasInProgressAttempt && !exam.inProgressAttemptId.isNullOrBlank()
+                        val isAvailable = exam.canStart || exam.accessStatus.equals("OPEN", ignoreCase = true)
+                        val badgeStatus = if (isInProgress) "IN_PROGRESS" else if (isAvailable) "READY" else exam.accessStatus
 
                         Card(
                             modifier = Modifier
@@ -177,8 +177,8 @@ fun ExamListScreen(
                         ) {
                             Column(
                                 modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(20.dp)
+                                .fillMaxWidth()
+                                .padding(20.dp)
                             ) {
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
@@ -191,7 +191,7 @@ fun ExamListScreen(
                                         fontWeight = FontWeight.SemiBold,
                                         color = EdujiSagePrimary
                                     )
-                                    ExamStatusBadge(status = exam.accessStatus)
+                                    ExamStatusBadge(status = badgeStatus)
                                 }
 
                                 Spacer(modifier = Modifier.height(8.dp))

@@ -108,8 +108,15 @@ fun AppNavigation(
                     navController.navigate(Screen.Instructions.route)
                 },
                 onResumeExam = { exam ->
-                    if (activity != null) {
-                        examTakingViewModel.resumeExam(exam.examId, exam.title, context, activity)
+                    val attemptId = exam.inProgressAttemptId
+                    if (activity != null && !attemptId.isNullOrBlank()) {
+                        examTakingViewModel.resumeExam(
+                            examId = exam.examId,
+                            attemptId = attemptId,
+                            title = exam.title,
+                            context = context,
+                            activity = activity
+                        )
                         navController.navigate(Screen.ExamTaking.route)
                     }
                 },

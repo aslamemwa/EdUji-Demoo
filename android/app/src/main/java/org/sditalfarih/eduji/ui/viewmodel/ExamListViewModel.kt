@@ -42,7 +42,9 @@ class ExamListViewModel(
             val result = examRepository.getAvailableExams(session.identityToken)
 
             result.onSuccess { data ->
-                val inProgress = data.exams.firstOrNull { it.accessStatus.equals("IN_PROGRESS", ignoreCase = true) }
+                val inProgress = data.exams.firstOrNull {
+                    it.hasInProgressAttempt && !it.inProgressAttemptId.isNullOrBlank()
+                }
                 _uiState.value = _uiState.value.copy(
                     exams = data.exams,
                     inProgressAttemptExam = inProgress,

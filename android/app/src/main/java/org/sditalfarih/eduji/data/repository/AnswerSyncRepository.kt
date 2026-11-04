@@ -7,6 +7,7 @@ import org.sditalfarih.eduji.core.model.AnswerItemDto
 import org.sditalfarih.eduji.core.model.AttemptResultData
 import org.sditalfarih.eduji.core.model.AutosaveAnswersRequest
 import org.sditalfarih.eduji.core.model.AutosaveResponseData
+import org.sditalfarih.eduji.core.model.QuestionDto
 import org.sditalfarih.eduji.core.model.SubmitAttemptRequest
 import org.sditalfarih.eduji.core.model.SubmitResponseData
 import org.sditalfarih.eduji.core.network.EdujiApiService
@@ -84,6 +85,34 @@ class AnswerSyncRepository(
                 updatedAt = System.currentTimeMillis()
             )
             answerDao.insertOrUpdateAnswer(updated)
+        }
+    }
+
+    suspend fun restoreAnswersFromResume(attemptId: String, questions: List<QuestionDto>) {
+        val toRestore = mutableListOf<LocalAnswerEntity>()
+        for (q in questions) {
+            if (q.currentAnswer != null) {
+                val existing = answerDao.getAnswerByQuestionId(q.id)
+                if (existing == null) {
+                    toRestore.add(
+                        LocalAnswerEntity(
+                            questionId = q.id,
+                            attemptId = attemptId,
+                            answerValue = q.currentAnswer,
+                            baseRevision = q.serverRevision,
+                            localMutationSeq = 0,
+                            clientRecordedAt = getIsoTimestamp(),
+                            isDoubtful = false,
+                            isSynced = true,
+                            syncStatus = "SYNCED",
+                            updatedAt = System.currentTimeMillis()
+                        )
+                    )
+                }
+            }
+        }
+        if (toRestore.isNotEmpty()) {
+            answerDao.insertOrUpdateAnswers(toRestore)
         }
     }
 

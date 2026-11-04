@@ -79,6 +79,7 @@ class ExamRepository(
 
     suspend fun resumeAttempt(
         attemptId: String,
+        examId: String,
         identityToken: String,
         deviceSessionId: String,
         context: Context
@@ -88,8 +89,8 @@ class ExamRepository(
             val response = api.resumeAttempt(attemptId, "Bearer $identityToken", req)
             if (response.isSuccessful && response.body()?.data != null) {
                 val data = response.body()!!.data!!
-                // Persistensi ulang / update paket soal ke Room SQLite
-                persistExamQuestions(data.attemptId, data)
+                // Persistensi paket soal ke Room SQLite menggunakan examId definitif (bukan attemptId)
+                persistExamQuestions(examId, data)
                 prefetchMediaAssets(context, data.mediaAssets)
                 Result.success(data)
             } else {
