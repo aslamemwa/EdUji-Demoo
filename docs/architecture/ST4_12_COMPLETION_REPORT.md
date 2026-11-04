@@ -32,8 +32,8 @@ Pelaksanaan audit **Fase 3 (Verifikasi & Audit Komprehensif)** telah diselesaika
    - **Frontend Typecheck (`npx tsc --noEmit`):** Exit code `0` (0 galat tipe).
    - **Backend Typecheck (`npx tsc --noEmit`):** Exit code `0` (0 galat tipe).
    - **Production Build Next.js (`npm run build`):** Exit code `0` (berhasil penuh), 12/12 halaman statis/dinamis berhasil di-*prerender*.
-   - **Frontend Unit Test (`npm test`):** Exit code `0`, 2/2 test suite (25/25 assertions) lulus 100%.
-   - **Backend Unit Test (`npm test`):** Exit code `0`, 20/20 test suite (164/164 assertions) lulus 100%, mencakup 17 suite logika service (132 assertions) dan 3 suite pengujian otorisasi controller RolesGuard (32 assertions) menegakkan D-50.
+   - **Frontend Unit Test (`npm test`):** Exit code `0`, 2/2 test suite (29/29 assertions) lulus 100%.
+   - **Backend Unit Test (`npm test`):** Exit code `0`, 20/20 test suite (167/167 assertions) lulus 100%, mencakup 17 suite logika service (132 assertions) dan 3 suite pengujian otorisasi controller RolesGuard (35 assertions) menegakkan D-50 dan batas ukuran 5 MB D-72.
 5. **Kesiapan Melangkah ke ST4-13:** Seluruh 8 Kriteria Penerimaan Teknis (`AC-ST4-12-01` s.d. `AC-ST4-12-08`) telah terpenuhi secara sempurna. Tiket dinyatakan siap diserahkan kepada Pemilik Proyek untuk evaluasi dan persetujuan penutupan resmi.
 
 ---
@@ -54,7 +54,7 @@ Ruang lingkup implementasi ST4-12 mencakup pembentukan aplikasi frontend baru da
 9. **Manajemen Izin Remedial Siswa (W18):** Penerbitan izin remedial siswa dengan batas waktu WITA, opsi luar jam sekolah (`allow_off_hours` D-40), dan pencabutan izin aktif (`revoke`).
 
 ### 2.2 Backend Modul Pelengkap NestJS (`backend/`)
-1. **`MediaModule` (`POST /api/v1/media/upload` — D-37):** Multer storage lokal pada `uploads/questions/` dengan validasi ukuran 2 MB dan pembatasan MIME type `image/jpeg`, `image/png`, `image/webp`. Serving file statis diaktifkan via `app.setup.ts`.
+1. **`MediaModule` (`POST /api/v1/media/upload` — D-37 & D-72):** Multer storage lokal pada `uploads/questions/` dengan validasi ukuran maksimal 5 MB (D-72) dan pembatasan MIME type `image/jpeg`, `image/png`, `image/webp`. Serving file statis diaktifkan via `app.setup.ts`.
 2. **`ExportModule` (`GET /api/v1/export/exams/:id/grades` — D-65):** Pembangkitan berkas biner `.xlsx` berbasis library `exceljs` dengan header ber-border, warna sel elegan, dan kolom lengkap (NIS, Nama, Kelas, Attempt, Waktu WITA, Status Pengiriman, Nilai Otomatis, Status Koreksi, Nilai Akhir).
 3. **Endpoint Pemantauan Admin Read-Only (`GET /api/v1/exams/:id/monitoring` — D-71):** Endpoint kueri antrean attempt pada `ExamsController` yang dapat diakses oleh peran `ADMIN` dan `TEACHER` tanpa membuka wewenang grading/koreksi.
 
@@ -275,28 +275,29 @@ Pengujian unit test klien dijalankan menggunakan Jest:
     - **Single-Flight Refresh Token Mutex (3 assertions):** Membuktikan bahwa pemanggilan `refreshAccessToken()` secara simultan/konkuren saat refresh sedang *in-flight* hanya mengirim tepat 1 kali pemanggilan jaringan `axios.post('/api/v1/auth/refresh')`, seluruh pemanggil menerima token yang sama, dan membersihkan shared promise saat kegagalan agar request berikutnya dapat mencoba kembali.
     - **Interceptor 401 Concurrent Retry Handling (3 assertions):** Simulasi langsung multi-request konkuren (`/exams` dan `/questions`) yang bersamaan menerima HTTP 401; interceptor membuktikan hanya memicu 1 kali refresh, mengulang kedua request dengan header `Authorization: Bearer <token_baru>`, mengembalikan data sukses, tidak merefresh pada jalur auth (`/auth/login`), dan mengeksekusi `authFailureHandler` saat refresh gagal.
     - **Normalisasi Galat API (4 assertions):** Normalisasi Error JavaScript, fallback objek non-error, parsing array pesan galat `AxiosError`, dan pemetaan status 0 sebagai kegagalan jaringan.
-  - `PASS src/lib/utils.spec.ts` (11 passed)
+  - `PASS src/lib/utils.spec.ts` (15 passed)
     - Konversi zona waktu WITA Asia/Makassar dengan sufiks resmi
     - Normalisasi array `alt_keys` (trim, pembersihan string kosong, case-insensitive deduplication D-64)
     - Validasi rentang skor esai (0 s.d. bobot maksimum)
     - Penggabungan kelas CSS (`cn`)
+    - Validasi berkas media gambar D-72 (menerima < 5 MB, menerima tepat 5 MB, menolak > 5 MB, dan menolak format selain JPG/PNG/WebP)
 - **Metrik Hasil:**
   - Test Suites: 2 passed, 2 total
-  - Tests: 25 passed, 25 total
+  - Tests: 29 passed, 29 total
   - Snapshots: 0 total
-  - Time: ~14 detik
+  - Time: ~7 detik
 
 ### 8.2 Pengujian Unit Backend NestJS: Pemisahan Service vs Controller RBAC (`backend/`)
 Sesuai prinsip ketegasan cakupan pengujian (*test scope segregation*), pengujian unit backend membedakan secara eksplisit antara pengujian logika bisnis pada layer *service* dan pengujian otorisasi HTTP guard pada layer *controller*:
 
 - **Perintah Unit Test:** `cmd /c "cd /d backend && npm test"`
 - **Exit Code:** `0` (Sukses Penuh)
-- **Ringkasan Test Suite Terbagi 2 Kategori (Total: 20 Test Suites, 164 Tests Passed):**
+- **Ringkasan Test Suite Terbagi 2 Kategori (Total: 20 Test Suites, 167 Tests Passed):**
   1. **Pengujian Unit Service Logic (17 Test Suites, 132 Tests Passed):**
      - Menguji logika bisnis terisolasi dengan mock database/repository.
      - Meliputi: `exams.service.spec.ts`, `questions.service.spec.ts`, `grading.service.spec.ts`, `publish.service.spec.ts`, `remedial-grants.service.spec.ts`, `auth.service.spec.ts`, `export.service.spec.ts`, `student-exam.service.spec.ts`, `master-data.service.spec.ts`, `scheduler.service.spec.ts`, dsb.
      - *Catatan Metodologi:* Pengujian service membuktikan kalkulasi nilai dan validasi data, namun tidak mengevaluasi decorator HTTP `@Roles()` atau `RolesGuard`.
-  2. **Pengujian Unit Controller Authorization & Action Handlers (3 Test Suites, 32 Tests Passed):**
+  2. **Pengujian Unit Controller Authorization & Action Handlers (3 Test Suites, 35 Tests Passed):**
      - Menguji langsung controller handler dan mengevaluasi `RolesGuard` via `Reflector.getAllAndOverride` dengan konteks eksekusi peran `ADMIN` vs `TEACHER`:
      - **`questions.controller.spec.ts` (11 tests passed):**
        - `√ menolak akun ADMIN dengan ForbiddenException (403) pada method create (POST /questions)`
@@ -317,12 +318,15 @@ Sesuai prinsip ketegasan cakupan pengujian (*test scope segregation*), pengujian
        - `√ mengizinkan akun ADMIN dan TEACHER membaca daftar dan detail ujian untuk selektor W11`
        - `√ mengizinkan akun ADMIN dan TEACHER mengakses endpoint pemantauan read-only (GET /exams/:id/monitoring) per D-71`
        - `√ menguji delegasi handler create, update, addQuestion, batchAdd, reorder, dan monitoring ke service`
-     - **`media.controller.spec.ts` (5 tests passed):**
+     - **`media.controller.spec.ts` (8 tests passed):**
        - `√ menolak akun ADMIN dengan ForbiddenException (403) saat mengunggah media soal (POST /media/upload)`
        - `√ mengizinkan akun TEACHER mengunggah media gambar soal (D-37 & D-50)`
        - `√ menolak request tanpa user terautentikasi dengan ForbiddenException (403)`
        - `√ mengembalikan URL dan metadata file yang diunggah`
        - `√ melempar BadRequestException jika file tidak disertakan`
+       - `√ menerima file gambar dengan ukuran di bawah 5 MB`
+       - `√ menerima file gambar dengan ukuran tepat 5 MB (D-72 boundary)`
+       - `√ menolak file gambar dengan ukuran di atas 5 MB dengan BadRequestException (D-72 limit)`
 
 ### 8.3 Verifikasi E2E Penegakan RBAC Mutlak D-50 Backend (Live Database & Network Stack)
 Melengkapi pengujian unit controller di atas, pengujian integrasi E2E menguji *full stack* jaringan NestJS dan koneksi PostgreSQL live:
@@ -392,7 +396,7 @@ Berdasarkan asas kejujuran teknik (*technical integrity*), auditor mencatat bata
 |:---|:---|:---|
 | **`npx tsc --noEmit`** | Kode sumber bebas dari *syntax error* dan *type mismatch* TypeScript. | Tidak membuktikan perilaku rendering DOM browser atau kelancaran animasi CSS. |
 | **`npm run build`** | Next.js 14 berhasil mengompilasi bundel JavaScript produksi dan me-prerender 12/12 rute halaman secara statis/dinamis. | Tidak membuktikan interaksi klik pengguna, validasi formulir saat runtime browser, atau sinkronisasi cookie jar di browser riil. |
-| **`npm test` (Jest)** | Interceptor Axios (single-flight refresh mutex saat 401 ganda), penyimpanan token in-memory, dan fungsi utilitas (`utils.ts`) lulus 25/25 assertions secara matematis. | Tidak membuktikan integrasi end-to-end lintas halaman atau komunikasi HTTP jaringan riil dengan backend NestJS yang sedang menyala. |
+| **`npm test` (Jest)** | Interceptor Axios (single-flight refresh mutex saat 401 ganda), penyimpanan token in-memory, dan fungsi utilitas (`utils.ts` termasuk validasi 5 MB D-72) lulus 29/29 assertions secara matematis. | Tidak membuktikan integrasi end-to-end lintas halaman atau komunikasi HTTP jaringan riil dengan backend NestJS yang sedang menyala. |
 | **Browser E2E (Playwright)** | **Belum dijalankan.** | Dialokasikan secara resmi ke **Fase C** sebagai suite pengujian integrasi browser lintas portal (Admin, Guru, Siswa). |
 
 > [!IMPORTANT]
@@ -424,7 +428,7 @@ Berdasarkan hasil investigasi mendalam, kelulusan seluruh kompilasi kode, kelulu
 
 > ### **STATUS TIKET ST4-12:** **TERVERIFIKASI & SELESAI PENUH (SIAP REVIEW FINAL PEMILIK PROYEK)**
 > 
-> Seluruh persyaratan fungsional Web Portal Guru & Modul Penilaian, 12 rute halaman Next.js, 3 modul pendukung backend (Media Storage helper D-37, Ekspor Excel D-65, Monitoring Read-Only D-71), typecheck TypeScript (`tsc --noEmit`), build produksi Next.js, serta unit test frontend (25/25 pass) dan backend (164/164 pass pada 20 test suite) telah tuntas 100%. Tiket ST4-12 kini berada dalam status siap untuk ditinjau dan disetujui secara resmi oleh **Pemilik Proyek (User)** sebelum melangkah ke pelaksanaan commit/push (Fase 4) dan pengerjaan tiket berikutnya (**ST4-13: Native Android Student App**).
+> Seluruh persyaratan fungsional Web Portal Guru & Modul Penilaian, 12 rute halaman Next.js, 3 modul pendukung backend (Media Storage helper D-37/D-72, Ekspor Excel D-65, Monitoring Read-Only D-71), typecheck TypeScript (`tsc --noEmit`), build produksi Next.js, serta unit test frontend (29/29 pass) dan backend (167/167 pass pada 20 test suite) telah tuntas 100%. Tiket ST4-12 kini berada dalam status siap untuk ditinjau dan disetujui secara resmi oleh **Pemilik Proyek (User)** sebelum melangkah ke pelaksanaan commit/push (Fase 4) dan pengerjaan tiket berikutnya (**ST4-13: Native Android Student App**).
 
 ---
 *Dokumen ini disusun secara otomatis oleh Antigravity pada 3 November 2026 sebagai bukti sah verifikasi Fase 3 ST4-12.*

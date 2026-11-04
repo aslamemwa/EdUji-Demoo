@@ -3,12 +3,19 @@
 import React, { useRef, useState } from 'react';
 import { Plus, Save, Trash2, Upload, X } from 'lucide-react';
 import { api } from '@/lib/api-client';
-import { QUESTION_TYPE_LABELS, getErrorMessage, normalizeAltKeys } from '@/lib/utils';
+import {
+  QUESTION_TYPE_LABELS,
+  getErrorMessage,
+  normalizeAltKeys,
+  validateMediaFile,
+  ALLOWED_MEDIA_MIME_TYPES,
+  MAX_MEDIA_FILE_SIZE,
+} from '@/lib/utils';
 import { Alert, Spinner } from '@/components/ui/states';
 import type { Question, QuestionOption, QuestionPayload, QuestionType, Subject, UploadedMedia } from '@/types';
 
-const MAX_UPLOAD_BYTES = 2 * 1024 * 1024;
-const ALLOWED_MIME = ['image/jpeg', 'image/png', 'image/webp'];
+const MAX_UPLOAD_BYTES = MAX_MEDIA_FILE_SIZE; // 5 MB (D-72)
+const ALLOWED_MIME = ALLOWED_MEDIA_MIME_TYPES;
 const OPTION_LABELS = ['A', 'B', 'C', 'D', 'E', 'F'];
 
 interface OptionDraft {
@@ -78,14 +85,13 @@ export function QuestionForm({
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
-    if (!ALLOWED_MIME.includes(file.type)) {
-      setError('Format gambar harus JPG, PNG, atau WebP.');
+
+    const validation = validateMediaFile(file);
+    if (!validation.valid) {
+      setError(validation.error || 'Berkas gambar tidak valid.');
       return;
     }
-    if (file.size > MAX_UPLOAD_BYTES) {
-      setError('Ukuran gambar maksimal 2 MB.');
-      return;
-    }
+
     setError(null);
     setIsUploading(true);
     try {
@@ -217,7 +223,7 @@ export function QuestionForm({
           <button type="button" className="btn btn-secondary" onClick={() => fileRef.current?.click()} disabled={isUploading}>
             {isUploading ? <Spinner /> : <Upload className="h-4 w-4" />} Pilih berkas
           </button>
-          <span className="text-xs text-slate-500">JPG/PNG/WebP, maks. 2 MB.</span>
+          <span className="text-xs text-slate-500">JPG/PNG/WebP, maks. 5 MB.</span>
           {attachment && (
             <span className="inline-flex items-center gap-2 rounded bg-slate-100 px-2 py-1 text-xs text-slate-600">
               {attachment}

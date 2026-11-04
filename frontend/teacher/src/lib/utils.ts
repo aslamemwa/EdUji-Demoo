@@ -198,3 +198,19 @@ export function buildQuery(params: Record<string, string | number | boolean | nu
   const qs = search.toString();
   return qs ? `?${qs}` : '';
 }
+
+// ============================================================================
+// BATAS UKURAN & VALIDASI BERKAS GAMBAR (D-72)
+// ============================================================================
+export const MAX_MEDIA_FILE_SIZE = 5 * 1024 * 1024; // 5 MB
+export const ALLOWED_MEDIA_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+
+export function validateMediaFile(file: { size: number; type: string }): { valid: boolean; error?: string } {
+  if (!ALLOWED_MEDIA_MIME_TYPES.includes(file.type)) {
+    return { valid: false, error: 'Format gambar harus JPG, PNG, atau WebP.' };
+  }
+  if (file.size > MAX_MEDIA_FILE_SIZE) {
+    return { valid: false, error: 'Ukuran gambar maksimal 5 MB.' };
+  }
+  return { valid: true };
+}

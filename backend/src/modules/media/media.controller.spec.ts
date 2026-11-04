@@ -1,7 +1,7 @@
 import { ExecutionContext, ForbiddenException } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { RolesGuard } from '../auth/guards/roles.guard';
-import { MediaController } from './media.controller';
+import { MediaController, MAX_FILE_SIZE } from './media.controller';
 
 describe('MediaController (RBAC Otorisasi & Unit Test)', () => {
   let controller: MediaController;
@@ -79,6 +79,39 @@ describe('MediaController (RBAC Otorisasi & Unit Test)', () => {
     it('melempar BadRequestException jika file tidak disertakan', () => {
       expect(() => controller.uploadQuestionImage(undefined as any)).toThrow(
         'File gambar wajib disertakan pada form multipart (field: file).',
+      );
+    });
+
+    it('menerima file gambar dengan ukuran di bawah 5 MB', async () => {
+      const mockFile: any = {
+        filename: 'gambar-4mb.png',
+        size: 4 * 1024 * 1024,
+        mimetype: 'image/png',
+      };
+      const res = await controller.uploadQuestionImage(mockFile);
+      expect(res.success).toBe(true);
+      expect(res.data.size_bytes).toBe(4 * 1024 * 1024);
+    });
+
+    it('menerima file gambar dengan ukuran tepat 5 MB (D-72 boundary)', async () => {
+      const mockFile: any = {
+        filename: 'gambar-tepat-5mb.jpg',
+        size: 5 * 1024 * 1024,
+        mimetype: 'image/jpeg',
+      };
+      const res = await controller.uploadQuestionImage(mockFile);
+      expect(res.success).toBe(true);
+      expect(res.data.size_bytes).toBe(5 * 1024 * 1024);
+    });
+
+    it('menolak file gambar dengan ukuran di atas 5 MB dengan BadRequestException (D-72 limit)', () => {
+      const mockFile: any = {
+        filename: 'gambar-kebesaran.png',
+        size: 5 * 1024 * 1024 + 1,
+        mimetype: 'image/png',
+      };
+      expect(() => controller.uploadQuestionImage(mockFile)).toThrow(
+        'Ukuran file melebihi batas maksimum 5 MB.',
       );
     });
   });

@@ -112,7 +112,7 @@ Untuk mendukung fitur antarmuka Guru secara optimal, backend NestJS dilengkapi d
 - **Status Keputusan D-37:** Entitas tabel database `FileAsset` tetap ditunda untuk MVP per D-37. Modul ini berfungsi murni sebagai helper lokal untuk memproses upload fisik gambar soal dan mengembalikan string path untuk disimpan ke dalam kolom `Question.attachment_ref`.
 - **Implementasi:** Controller `media.controller.ts` dengan multer disk storage pada direktori lokal `backend/uploads/questions/`.
 - **Fungsi:** Menyimpan file gambar JPG/PNG/WebP untuk butir soal dan mengembalikan URL statis `/uploads/questions/...`.
-- **Pengamanan:** Validasi MIME type dan batasan ukuran 2 MB.
+- **Pengamanan (D-72):** Validasi MIME type dan batasan ukuran maksimal 5 MB (5 * 1024 * 1024 byte). File di bawah dan tepat 5 MB diterima; di atas 5 MB ditolak.
 
 ### 5.2 Modul Ekspor Excel (`ExportModule` — `GET /api/v1/export/exams/:id/grades`)
 - **Implementasi:** Controller `export.controller.ts` dan service `export.service.ts` menggunakan library `exceljs`.

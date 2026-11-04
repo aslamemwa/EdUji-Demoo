@@ -23,8 +23,8 @@ if (!fs.existsSync(UPLOAD_DIR)) {
   fs.mkdirSync(UPLOAD_DIR, { recursive: true });
 }
 
-const ALLOWED_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
-const MAX_FILE_SIZE = 2 * 1024 * 1024; // 2 MB
+export const ALLOWED_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+export const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5 MB (D-72)
 
 @Controller('media')
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -75,6 +75,14 @@ export class MediaController {
         statusCode: 400,
         error: 'Bad Request',
         message: 'File gambar wajib disertakan pada form multipart (field: file).',
+      });
+    }
+
+    if (file.size > MAX_FILE_SIZE) {
+      throw new BadRequestException({
+        statusCode: 400,
+        error: 'Bad Request',
+        message: 'Ukuran file melebihi batas maksimum 5 MB.',
       });
     }
 

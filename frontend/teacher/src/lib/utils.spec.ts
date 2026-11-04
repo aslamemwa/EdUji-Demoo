@@ -7,7 +7,9 @@ import {
   isValidScore,
   normalizeAltKeys,
   sumWeights,
+  validateMediaFile,
   witaLocalInputToIso,
+  MAX_MEDIA_FILE_SIZE,
 } from './utils';
 
 describe('Utils Specification (ST4-12 Teacher Portal)', () => {
@@ -90,6 +92,36 @@ describe('Utils Specification (ST4-12 Teacher Portal)', () => {
     it('menggabungkan class dan menyelesaikan konflik tailwind', () => {
       const result = cn('px-2 py-1', 'bg-red-500', 'bg-emerald-600', false && 'hidden');
       expect(result).toBe('px-2 py-1 bg-emerald-600');
+    });
+  });
+
+  describe('Validasi Batas Ukuran & Format Berkas Media Gambar (D-72)', () => {
+    it('menerima berkas gambar dengan ukuran di bawah 5 MB', () => {
+      const file = { size: 2 * 1024 * 1024, type: 'image/png' };
+      const res = validateMediaFile(file);
+      expect(res.valid).toBe(true);
+      expect(res.error).toBeUndefined();
+    });
+
+    it('menerima berkas gambar dengan ukuran tepat 5 MB (boundary 5 * 1024 * 1024 byte)', () => {
+      const file = { size: 5 * 1024 * 1024, type: 'image/jpeg' };
+      const res = validateMediaFile(file);
+      expect(res.valid).toBe(true);
+      expect(res.error).toBeUndefined();
+    });
+
+    it('menolak berkas gambar dengan ukuran di atas 5 MB (D-72 limit)', () => {
+      const file = { size: 5 * 1024 * 1024 + 1, type: 'image/png' };
+      const res = validateMediaFile(file);
+      expect(res.valid).toBe(false);
+      expect(res.error).toBe('Ukuran gambar maksimal 5 MB.');
+    });
+
+    it('menolak format berkas selain JPG, PNG, atau WebP', () => {
+      const file = { size: 1024, type: 'image/gif' };
+      const res = validateMediaFile(file);
+      expect(res.valid).toBe(false);
+      expect(res.error).toBe('Format gambar harus JPG, PNG, atau WebP.');
     });
   });
 });

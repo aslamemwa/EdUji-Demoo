@@ -477,7 +477,7 @@ Semua endpoint di bawah ini dikunci secara mutlak hanya untuk peran `TEACHER`:
 - **Status Batasan D-37:** Entitas database `FileAsset` tetap ditunda untuk MVP per D-37. Endpoint ini murni berfungsi sebagai helper lokal tanpa pembuatan tabel relasional `FileAsset`.
 - **Wewenang:** `TEACHER` mutlak (Admin ditolak 403 Forbidden).
 - **Request Content-Type:** `multipart/form-data` (Field: `file`).
-- **Validasi File:** Maksimal ukuran file 2 MB; MIME types: `image/jpeg`, `image/png`, `image/webp`.
+- **Validasi File (D-72):** Maksimal ukuran file 5 MB (5 * 1024 * 1024 byte); MIME types: `image/jpeg`, `image/png`, `image/webp`. File di bawah dan tepat 5 MB diterima; file di atas 5 MB ditolak HTTP 400.
 - **Response Data:**
   ```json
   {
