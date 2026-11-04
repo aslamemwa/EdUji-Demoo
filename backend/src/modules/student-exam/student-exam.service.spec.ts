@@ -523,4 +523,44 @@ describe('StudentExamService', () => {
       expect(result.arrival_status).toBe('LATE');
     });
   });
+
+  describe('getAvailableExams (A04 ST4-13)', () => {
+    it('returns exams list with evaluation, status badge, and session status', async () => {
+      // operational_sessions
+      db.query.mockResolvedValueOnce({
+        rows: [{ status: 'OPEN', is_manually_closed: false, lock_time: '16:00:00' }],
+      });
+      // exam_class_accesses + exams
+      db.query.mockResolvedValueOnce({
+        rows: [
+          {
+            exam_id: 'exam-1',
+            title: 'IPA Bab 3',
+            subject_name: 'IPA',
+            access_status: 'OPEN',
+            is_manual_override: false,
+            manual_override_status: null,
+            question_count: 10,
+          },
+        ],
+      });
+      // evaluateAccess
+      examAccessService.evaluateAccess.mockResolvedValueOnce({
+        allowed: true,
+        action: 'START_FIRST_ATTEMPT',
+      });
+      // attemptRows
+      db.query.mockResolvedValueOnce({
+        rows: [],
+      });
+
+      const res = await service.getAvailableExams(studentPayload);
+      expect(res.session_status).toBe('OPEN');
+      expect(res.exams.length).toBe(1);
+      expect(res.exams[0].exam_id).toBe('exam-1');
+      expect(res.exams[0].can_start).toBe(true);
+      expect(res.exams[0].status_badge).toBe('Sedang Dibuka');
+      expect(res.exams[0].has_in_progress_attempt).toBe(false);
+    });
+  });
 });

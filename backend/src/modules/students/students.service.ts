@@ -447,4 +447,28 @@ export class StudentsService {
   getFailedAttemptsMap(): Map<string, FailedAttemptRecord> {
     return this.failedAttempts;
   }
+
+  // ============================================================================
+  // DISCOVERY ENDPOINTS UNTUK KLIEN SISWA ANDROID (A02, A03, A03B - ST4-13)
+  // ============================================================================
+  async getPublicClasses() {
+    const { rows } = await this.db.query(
+      `SELECT id, name, grade_level
+       FROM class_groups
+       ORDER BY grade_level ASC, name ASC`,
+    );
+    return rows;
+  }
+
+  async getPublicRoster(classGroupId: string) {
+    const { rows } = await this.db.query(
+      `SELECT s.id, s.student_id, s.full_name, cg.name AS class_name
+       FROM students s
+       JOIN class_groups cg ON cg.id = s.class_group_id
+       WHERE s.class_group_id = $1 AND s.is_active = TRUE
+       ORDER BY s.full_name ASC, s.student_id ASC`,
+      [classGroupId],
+    );
+    return rows;
+  }
 }

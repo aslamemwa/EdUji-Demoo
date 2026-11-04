@@ -298,4 +298,32 @@ describe('StudentsService', () => {
       expect(deleteCall).toContain('DELETE FROM students WHERE id = $1');
     });
   });
+
+  describe('Discovery Endpoints ST4-13', () => {
+    it('getPublicClasses returns ordered class list', async () => {
+      const mockClasses = [
+        { id: 'c1', name: '3A', grade_level: 3 },
+        { id: 'c2', name: '3B', grade_level: 3 },
+      ];
+      db.query.mockResolvedValueOnce({ rows: mockClasses });
+
+      const result = await service.getPublicClasses();
+      expect(result).toEqual(mockClasses);
+      expect(db.query.mock.calls[0][0]).toContain('FROM class_groups');
+      expect(db.query.mock.calls[0][0]).toContain('ORDER BY grade_level ASC, name ASC');
+    });
+
+    it('getPublicRoster returns active students for class', async () => {
+      const mockStudents = [
+        { id: 's1', student_id: 'STD-01', full_name: 'Ahmad Fauzi', class_name: '4A' },
+      ];
+      db.query.mockResolvedValueOnce({ rows: mockStudents });
+
+      const result = await service.getPublicRoster('cg-uuid');
+      expect(result).toEqual(mockStudents);
+      expect(db.query.mock.calls[0][0]).toContain('s.class_group_id = $1');
+      expect(db.query.mock.calls[0][0]).toContain('s.is_active = TRUE');
+      expect(db.query.mock.calls[0][1]).toEqual(['cg-uuid']);
+    });
+  });
 });

@@ -1021,4 +1021,65 @@ export class StudentExamService {
       },
     };
   }
+
+  // ============================================================================
+  // 6. KUERI DAFTAR UJIAN TERBUKA SISWA (GET /student-exam/exams - A04 ST4-13)
+  // ============================================================================
+  async getAvailableExams(student: StudentJwtPayload) {
+    const { rows: sessionRows } = await this.db.query(
+      `SELECT status, is_manually_closed, lock_time FROM operational_sessions WHERE is_singleton = TRUE LIMIT 1`,
+    );
+    const session = sessionRows[0] || { status: 'OPEN', is_manually_closed: false };
+    const sessionStatus = session.is_manually_closed ? 'LOCKED_MANUAL' : session.status;
+
+    const { rows: examRows } = await this.db.query(
+      `SELECT e.id AS exam_id, e.title, s.name AS subject_name,
+              eca.access_status, eca.is_manual_override, eca.manual_override_status,
+              (SELECT COUNT(*)::int FROM exam_questions eq WHERE eq.exam_id = e.id) AS question_count
+       FROM exam_class_accesses eca
+       JOIN exams e ON e.id = eca.exam_id
+       JOIN subjects s ON s.id = e.subject_id
+       WHERE eca.class_group_id = $1 AND e.is_archived = FALSE
+       ORDER BY e.created_at DESC`,
+      [student.class_group_id],
+    );
+
+    const formattedExams = [];
+    for (const row of examRows) {
+      const evalResult = await this.examAccessService.evaluateAccess({
+        student_id: student.sub,
+        exam_id: row.exam_id,
+      });
+
+      const { rows: attemptRows } = await this.db.query(
+        `SELECT id, state FROM exam_attempts WHERE student_id = $1 AND exam_id = $2 ORDER BY created_at DESC LIMIT 1`,
+        [student.sub, row.exam_id],
+      );
+
+      const hasInProgress = attemptRows.length > 0 && attemptRows[0].state === 'IN_PROGRESS';
+      const inProgressId = hasInProgress ? attemptRows[0].id : null;
+
+      let badge = 'Belum Dibuka';
+      if (row.access_status === 'OPEN') badge = 'Sedang Dibuka';
+      else if (row.access_status === 'ACCESS_CLOSED') badge = 'Akses Ditutup';
+      else if (row.access_status === 'COMPLETED') badge = 'Selesai';
+
+      formattedExams.push({
+        exam_id: row.exam_id,
+        title: row.title,
+        subject_name: row.subject_name,
+        question_count: row.question_count,
+        access_status: row.access_status,
+        can_start: evalResult.allowed,
+        has_in_progress_attempt: hasInProgress,
+        in_progress_attempt_id: inProgressId,
+        status_badge: badge,
+      });
+    }
+
+    return {
+      session_status: sessionStatus,
+      exams: formattedExams,
+    };
+  }
 }

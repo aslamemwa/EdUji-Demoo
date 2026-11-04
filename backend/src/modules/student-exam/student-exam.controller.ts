@@ -24,6 +24,19 @@ export class StudentExamController {
   constructor(private readonly studentExamService: StudentExamService) {}
 
   // ============================================================================
+  // 0. DAFTAR UJIAN TERBUKA SISWA (GET /student-exam/exams - A04 ST4-13)
+  // ============================================================================
+  @Get('exams')
+  @UseGuards(StudentAuthGuard)
+  async getAvailableExams(@CurrentStudent() student: StudentJwtPayload) {
+    const data = await this.studentExamService.getAvailableExams(student);
+    return {
+      success: true,
+      data,
+    };
+  }
+
+  // ============================================================================
   // 1. MULAI UJIAN BARU
   // Mendukung POST /student-exam/exams/:id/start & /student-exam/exams/:id/attempts/start
   // ============================================================================
