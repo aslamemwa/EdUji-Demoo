@@ -42,7 +42,9 @@ function DetailSoalContent() {
   }, [id, load]);
 
   const handleUpdate = async (payload: QuestionPayload) => {
-    await api.patch<Question>(`/questions/${id}`, payload);
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const { subject_id, question_type, ...updateDto } = payload;
+    await api.patch<Question>(`/questions/${id}`, updateDto);
     setIsEditing(false);
     setNotice('Perubahan soal tersimpan.');
     await load();

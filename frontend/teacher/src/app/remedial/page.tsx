@@ -138,21 +138,15 @@ function RemedialContent() {
       return;
     }
 
-    const maxAtt = Number(createMaxAttempts);
-    if (!Number.isInteger(maxAtt) || maxAtt < 2) {
-      setCreateError('Batas percobaan maksimal remedial minimal 2 (percobaan kedua).');
-      return;
-    }
-
     const isoDate = createValidUntil ? witaLocalInputToIso(createValidUntil) : undefined;
 
     const payload: RemedialPayload = {
       exam_id: createExamId,
       student_id: createStudentId,
-      max_attempts: maxAtt,
-      valid_until: isoDate,
-      allow_off_hours: createAllowOffHours,
-      note: createNote.trim() || undefined,
+      expiry_mode: isoDate ? 'CUSTOM_DATETIME' : 'END_OF_SCHOOL_DAY',
+      ...(isoDate ? { valid_until: isoDate } : {}),
+      ...(createAllowOffHours ? { allows_outside_operational_hours: true } : {}),
+      ...(createNote.trim() ? { note: createNote.trim() } : {}),
     };
 
     setIsSubmittingGrant(true);
@@ -327,12 +321,12 @@ function RemedialContent() {
                       </div>
                     </td>
                     <td className="font-medium text-slate-800">{grant.exam_title ?? '-'}</td>
-                    <td className="num">Maks. {grant.max_attempts} Percobaan</td>
+                    <td className="num">Percobaan ke-{grant.allowed_attempt_number ?? grant.max_attempts ?? 2}</td>
                     <td className="text-xs text-slate-600">
                       {grant.valid_until ? formatWita(grant.valid_until) : 'Akhir Hari Sekolah'}
                     </td>
                     <td>
-                      {grant.allow_off_hours ? (
+                      {grant.allows_outside_operational_hours ?? grant.allow_off_hours ? (
                         <span className="badge bg-purple-50 text-xs text-purple-700">
                           Termasuk Luar Jam
                         </span>

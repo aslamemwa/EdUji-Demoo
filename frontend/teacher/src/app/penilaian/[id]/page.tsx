@@ -53,24 +53,38 @@ function PenilaianDetailContent() {
     setIsLoading(true);
     setError(null);
     try {
-      const res = await api.get<AttemptDetail>(`/teacher/grading/attempts/${attemptId}`);
-      const data = res?.data ?? null;
-      setDetail(data);
+      const res = await api.get<any>(`/teacher/grading/attempts/${attemptId}`);
+      const raw = res?.data ?? null;
 
-      // Inisialisasi draft skor & catatan guru untuk butir esai
-      if (data?.answers) {
-        const initialScores: Record<string, string> = {};
-        const initialNotes: Record<string, string> = {};
-        data.answers.forEach((ans) => {
-          if (ans.score !== null && ans.score !== undefined) {
-            initialScores[ans.answer_id] = String(ans.score);
-          }
-          if (ans.teacher_notes) {
-            initialNotes[ans.answer_id] = ans.teacher_notes;
-          }
-        });
-        setScores(initialScores);
-        setNotes(initialNotes);
+      if (raw) {
+        const normalizedDetail: AttemptDetail = {
+          attempt: raw.attempt ?? raw,
+          answers: (raw.answers ?? []).map((ans: any) => ({
+            ...ans,
+            question_content: ans.question_content ?? ans.content,
+            weight: ans.weight ?? ans.max_score,
+            score: ans.score ?? ans.final_score ?? ans.auto_score,
+          })),
+        };
+        setDetail(normalizedDetail);
+
+        // Inisialisasi draft skor & catatan guru untuk butir esai
+        if (normalizedDetail.answers) {
+          const initialScores: Record<string, string> = {};
+          const initialNotes: Record<string, string> = {};
+          normalizedDetail.answers.forEach((ans) => {
+            if (ans.score !== null && ans.score !== undefined) {
+              initialScores[ans.answer_id] = String(ans.score);
+            }
+            if (ans.teacher_notes) {
+              initialNotes[ans.answer_id] = ans.teacher_notes;
+            }
+          });
+          setScores(initialScores);
+          setNotes(initialNotes);
+        }
+      } else {
+        setDetail(null);
       }
     } catch (err) {
       setError(getErrorMessage(err, 'Gagal memuat lembar pengerjaan siswa.'));
@@ -106,7 +120,7 @@ function PenilaianDetailContent() {
     setIsSaving(true);
     try {
       await api.patch(`/teacher/grading/attempts/${attemptId}/answers/${answerId}`, {
-        score: numScore,
+        final_score: numScore,
         teacher_notes: notes[answerId]?.trim() || undefined,
       });
       setNotice({ variant: 'success', text: 'Skor butir soal berhasil disimpan.' });
@@ -136,7 +150,7 @@ function PenilaianDetailContent() {
         }
         batchItems.push({
           answer_id: ans.answer_id,
-          score: num,
+          final_score: num,
           teacher_notes: notes[ans.answer_id]?.trim() || undefined,
         });
       }

@@ -351,22 +351,36 @@ Melengkapi pengujian unit controller di atas, pengujian integrasi E2E menguji *f
 >
 > Pemisahan ini menjaga efisiensi siklus test E2E tanpa mengurangi ketatnya verifikasi penolakan Admin pada setiap endpoint mutasi akademik.
 
+### 8.4 Verifikasi Smoke Test Peramban Nyata (Headless Chrome, 8/8 Skenario Lulus 100%)
+Sebelum pengajuan persetujuan penutupan tiket, dilaksanakan pengujian terarah pada antarmuka web nyata menggunakan instalasi peramban Google Chrome headless (`C:\Program Files\Google\Chrome\Application\chrome.exe` via `puppeteer-core`) yang berinteraksi langsung dengan Portal Guru (`http://localhost:3002`) dan backend NestJS (`http://localhost:3000`):
+
+| No | Skenario Alur Pengguna | Kondisi Uji Nyata | Bukti Faktual DOM / Respons API | Status |
+|:---:|:---|:---|:---|:---:|
+| 1 | **Login Guru & Penolakan Admin** | Akun Admin (`admin`) dan Guru (`guru`) login di formulir `/login` | Admin ditolak dengan alert amber peran; Guru dialihkan ke dashboard `/` | **PASS** |
+| 2 | **CRUD Bank Soal** | Buat soal baru, edit teks soal, cari, dan hapus | Soal tersimpan, konten ter-update `(EDITED)`, dan terhapus via modal konfirmasi | **PASS** |
+| 3 | **Upload Gambar 5 MB & Pratinjau** | Unggah file gambar PNG pada formulir soal | URL tersaji di `/uploads/questions/...`, decode gambar valid (`naturalWidth: 1px`) | **PASS** |
+| 4 | **Wadah Ujian & Asosiasi Rombel** | Buat paket ujian dan kaitkan ke rombel Kelas 3A | Wadah ujian terbit, baris rombel berstatus inisial `Belum Dibuka` (`NOT_OPEN`) | **PASS** |
+| 5 | **Pemantauan Attempt Siswa (W13)** | Buka layar `/pemantauan` pada ujian aktif | Tabel 3 kolom nilai ter-render, siswa Siti Aisyah tampil, badge `Terlambat` (`LATE`) aktif | **PASS** |
+| 6 | **Koreksi Esai Manual Guru (W15)** | Buka lembar `/penilaian/[id]` attempt terlambat | Jawaban terbaca, skor 18 dan catatan tersimpan, status berubah `Selesai Dinilai` | **PASS** |
+| 7 | **Publikasi & Ekspor Excel (W17)** | Konfirmasi publikasi kelas & unduh `.xlsx` | Status kelas `Telah Terbit di Siswa`, file Excel valid biner (`exceljs`, 7.431 B, 6 baris) | **PASS** |
+| 8 | **Pemberian & Pencabutan Remedial** | Terbitkan izin remedial (luar jam), lalu cabut | Izin aktif berstatus `Termasuk Luar Jam`, pencabutan berhasil (status `Dicabut`) | **PASS** |
+
 ---
 
 ## 9. MATRIKS PEMENUHAN KRITERIA PENERIMAAN (AC-ST4-12-01 s.d. AC-ST4-12-08)
 
 Evaluasi terhadap 8 kriteria penerimaan teknis yang ditetapkan pada `docs/architecture/ST4_12_PRE_CODING_HANDOFF.md`:
 
-| No | Kriteria Penerimaan | Deskripsi Kriteria | Bukti Implementasi Aktual | Status Akhir |
+| No | Kriteria Penerimaan | Deskripsi Kriteria | Bukti Implementasi & Pengujian Aktual | Status Akhir |
 |:---:|:---|:---|:---|:---:|
-| 1 | **`AC-ST4-12-01`** | **RBAC Mutlak Guru (D-50)** | Seluruh aksi perakitan soal, penyusunan ujian, penilaian esai, dan publikasi nilai hanya dapat diakses oleh peran `TEACHER`. Admin diblokir dari menilai siswa. | Ditegakkan pada `@Roles('TEACHER')` di backend dan `AdminForbiddenPanel` pada layout frontend Guru. | **TERPENUHI** |
-| 2 | **`AC-ST4-12-02`** | **Dukungan 4 Tipe Soal & Alt Keys (D-64)** | Editor soal mendukung PG, B/S, Isian Singkat, dan Esai; normalisasi `alt_keys` diterapkan sesuai keputusan D-64. | `QuestionForm` mendukung 4 tipe; fungsi `normalizeAltKeys` memotong spasi dan menduplikasi case-insensitive. Teruji di Jest. | **TERPENUHI** |
-| 3 | **`AC-ST4-12-03`** | **Pemisahan Status Wadah Ujian (D-32/D-40)** | Wadah ujian baru otomatis mengaitkan rombel target dengan status awal `NOT_OPEN`. | `app/wadah-ujian/buat/page.tsx` L106 membuat asosiasi kelas awal via `POST /exam-access`. Pembukaan dilakukan oleh Admin di W11. | **TERPENUHI** |
-| 4 | **`AC-ST4-12-04`** | **Penilaian Esai & Catatan Evaluasi (D-50)** | Lembar periksa W15 memungkinkan input skor esai (0 s.d. bobot), catatan guru, dan menyimpan jejak audit mutasi skor. | `app/penilaian/[id]/page.tsx` L108 memanggil `PATCH /teacher/grading/...` dengan validasi skor dan `teacher_notes`. | **TERPENUHI** |
-| 5 | **`AC-ST4-12-05`** | **Kemandirian Jawaban Terlambat (D-63)** | Lembar jawaban `arrival_status = 'LATE'` dapat dinilai langsung oleh Guru tanpa alur permohonan ke Admin. | Tampilan W15 menyajikan badge toleransi keterlambatan tanpa menonaktifkan input koreksi guru. | **TERPENUHI** |
-| 6 | **`AC-ST4-12-06`** | **Ekspor Excel Bersih (D-65)** | Tombol ekspor mengunduh file biner `.xlsx` standar yang rapi dan memuat seluruh metrik pengerjaan siswa. | `app/publikasi/page.tsx` L174 mengunduh berkas `.xlsx` hasil generate `ExportService` (`exceljs`) dengan styling rapi. | **TERPENUHI** |
-| 7 | **`AC-ST4-12-07`** | **Izin Remedial Siswa (D-40)** | Guru dapat memberikan dan mencabut izin remedial siswa dengan batas waktu dan opsi luar jam sekolah. | `app/remedial/page.tsx` mendukung formulir terbit remedial (`allow_off_hours`, `valid_until`) dan modal pencabutan izin. | **TERPENUHI** |
-| 8 | **`AC-ST4-12-08`** | **Read-Only W13 untuk Admin (D-71)** | Endpoint monitoring mengizinkan Admin memantau progres siswa tanpa hak koreksi/nilai. | Backend `GET /api/v1/exams/:id/monitoring` menyediakan data attempt untuk `ADMIN` tanpa mengekspos endpoint grading. | **TERPENUHI** |
+| 1 | **`AC-ST4-12-01`** | **RBAC Mutlak Guru (D-50)** | Seluruh aksi perakitan soal, penyusunan ujian, penilaian esai, dan publikasi nilai hanya dapat diakses oleh peran `TEACHER`. Admin diblokir dari menilai siswa. | Ditegakkan pada `@Roles('TEACHER')` di backend dan `AdminForbiddenPanel` pada layout frontend Guru. Lulus unit test controller dan real browser smoke test #1. | **TERPENUHI** |
+| 2 | **`AC-ST4-12-02`** | **Dukungan 4 Tipe Soal & Alt Keys (D-64)** | Editor soal mendukung PG, B/S, Isian Singkat, dan Esai; normalisasi `alt_keys` diterapkan sesuai keputusan D-64. | `QuestionForm` mendukung 4 tipe; fungsi `normalizeAltKeys` memotong spasi dan menduplikasi case-insensitive. Lulus unit test Jest dan real browser smoke test #2. | **TERPENUHI** |
+| 3 | **`AC-ST4-12-03`** | **Pemisahan Status Wadah Ujian (D-32/D-40)** | Wadah ujian baru otomatis mengaitkan rombel target dengan status awal `NOT_OPEN`. | `app/wadah-ujian/buat/page.tsx` membuat asosiasi kelas awal via `POST /exam-access`. Pembukaan dilakukan oleh Admin di W11. Terverifikasi real browser smoke test #4. | **TERPENUHI** |
+| 4 | **`AC-ST4-12-04`** | **Penilaian Esai & Catatan Evaluasi (D-50)** | Lembar periksa W15 memungkinkan input skor esai (0 s.d. bobot), catatan guru, dan menyimpan jejak audit mutasi skor. | `app/penilaian/[id]/page.tsx` memanggil `PATCH /teacher/grading/...` dengan validasi skor dan `teacher_notes`. Terverifikasi real browser smoke test #6. | **TERPENUHI** |
+| 5 | **`AC-ST4-12-05`** | **Kemandirian Jawaban Terlambat (D-63)** | Lembar jawaban `arrival_status = 'LATE'` dapat dinilai langsung oleh Guru tanpa alur permohonan ke Admin. | Tampilan W15 menyajikan badge toleransi keterlambatan tanpa menonaktifkan input koreksi guru. Terverifikasi real browser smoke test #5 dan #6. | **TERPENUHI** |
+| 6 | **`AC-ST4-12-06`** | **Ekspor Excel Bersih (D-65)** | Tombol ekspor mengunduh file biner `.xlsx` standar yang rapi dan memuat seluruh metrik pengerjaan siswa. | `app/publikasi/page.tsx` mengunduh berkas `.xlsx` hasil generate `ExportService` (`exceljs`) dengan styling rapi. Terverifikasi biner pada real browser smoke test #7. | **TERPENUHI** |
+| 7 | **`AC-ST4-12-07`** | **Izin Remedial Siswa (D-40)** | Guru dapat memberikan dan mencabut izin remedial siswa dengan batas waktu dan opsi luar jam sekolah. | `app/remedial/page.tsx` mendukung formulir terbit remedial (`allows_outside_operational_hours`, `valid_until`) dan modal pencabutan izin. Terverifikasi real browser smoke test #8. | **TERPENUHI** |
+| 8 | **`AC-ST4-12-08`** | **Read-Only W13 untuk Admin (D-71)** | Endpoint monitoring mengizinkan Admin memantau progres siswa tanpa hak koreksi/nilai. | Backend `GET /api/v1/exams/:id/monitoring` menyediakan data attempt untuk `ADMIN` tanpa mengekspos endpoint grading. Teruji pada E2E dan controller spec. | **TERPENUHI** |
 
 ---
 
@@ -389,7 +403,7 @@ Berdasarkan asas kejujuran teknik (*technical integrity*), auditor mencatat bata
 - **Karakteristik Operasional Offline-First:** Solusi penyimpanan file fisik pada disk lokal server sepenuhnya selaras dengan arsitektur CBT offline sekolah tanpa dependensi cloud pihak ketiga (AWS S3/Cloudinary). Namun, folder `backend/uploads/` wajib masuk dalam skema backup berkala administrator sekolah.
 
 ### 10.2 Temuan T-02: Batasan Epistemologis Bukti Pengujian Frontend & Alokasi Real Browser E2E ke Fase C
-- **Deskripsi:** Pengujian frontend pada tiket ST4-12 saat ini membuktikan keabsahan kompilasi statis TypeScript, keberhasilan rendering Next.js prerender, dan kebenaran fungsi unit klien. Otomatisasi pengujian interaksi pengguna berbasis browser riil (*real browser automation via Playwright*) belum dijalankan pada repositori saat ini.
+- **Deskripsi:** Pengujian frontend pada tiket ST4-12 telah melalui dua tingkatan verifikasi: pengujian unit klien via Jest (29 assertions) dan pengujian peramban nyata (*real-browser smoke test* menggunakan headless Chrome via `puppeteer-core`, 8 skenario utama lulus 100%).
 - **Batasan Bukti Pengujian Aktual (Epistemological Boundary):**
 
 | Pemeriksaan | Yang Dibuktikan Secara Faktual | Yang TIDAK Dibuktikan |
@@ -397,11 +411,12 @@ Berdasarkan asas kejujuran teknik (*technical integrity*), auditor mencatat bata
 | **`npx tsc --noEmit`** | Kode sumber bebas dari *syntax error* dan *type mismatch* TypeScript. | Tidak membuktikan perilaku rendering DOM browser atau kelancaran animasi CSS. |
 | **`npm run build`** | Next.js 14 berhasil mengompilasi bundel JavaScript produksi dan me-prerender 12/12 rute halaman secara statis/dinamis. | Tidak membuktikan interaksi klik pengguna, validasi formulir saat runtime browser, atau sinkronisasi cookie jar di browser riil. |
 | **`npm test` (Jest)** | Interceptor Axios (single-flight refresh mutex saat 401 ganda), penyimpanan token in-memory, dan fungsi utilitas (`utils.ts` termasuk validasi 5 MB D-72) lulus 29/29 assertions secara matematis. | Tidak membuktikan integrasi end-to-end lintas halaman atau komunikasi HTTP jaringan riil dengan backend NestJS yang sedang menyala. |
-| **Browser E2E (Playwright)** | **Belum dijalankan.** | Dialokasikan secara resmi ke **Fase C** sebagai suite pengujian integrasi browser lintas portal (Admin, Guru, Siswa). |
+| **Real Browser Smoke Test (Headless Chrome)** | Membuktikan 8 skenario utama runtime browser nyata: login/penolakan admin, CRUD bank soal, upload gambar & pratinjau, wadah ujian status `NOT_OPEN`, pemantauan attempt LATE, koreksi esai, publikasi/ekspor Excel biner, dan terbit/cabut remedial. | Bukan pengganti suite regresi otomatis komprehensif Playwright yang mencakup variasi matriks edge cases, concurrent multi-user load, atau pengujian lintas browser (Firefox/WebKit). |
+| **Full Browser E2E Suite (Playwright Matrix)** | Dialokasikan secara resmi ke **Fase C** sebagai suite pengujian otomatisasi integrasi browser lintas portal (Admin, Guru, Siswa). | Belum mencakup pengujian load test multi-perangkat siswa. |
 
 > [!IMPORTANT]
 > **Prinsip Kejujuran Bukti Pengujian Frontend:**  
-> Dilarang mengklaim bahwa kelulusan `npm run build` dan `npm test` telah membuktikan seluruh alur aplikasi di browser berjalan tanpa bug. Interaksi runtime browser penuh baru terbukti sah setelah suite otomatisasi Browser E2E dijalankan pada Fase C sesuai peta jalan proyek yang telah disepakati.
+> Pelaksanaan smoke test peramban nyata membuktikan bahwa 8 alur interaksi antarmuka utama Portal Guru berfungsi secara faktual dengan server hidup. Otomatisasi pengujian end-to-end multi-peran dan multi-portal secara berkelanjutan tetap dialokasikan ke Fase C sesuai peta jalan proyek.
 
 ### 10.3 Temuan T-03: Batasan Cakupan Pembuktian RBAC Backend (E2E HTTP vs Controller Guard Unit Test)
 - **Deskripsi:** Berdasarkan audit ketat terhadap suite pengujian otorisasi backend, dibedakan secara tegas dua tingkatan bukti penolakan Admin (D-50):

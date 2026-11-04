@@ -256,12 +256,16 @@ export interface AttemptDetail {
 }
 
 export interface GradePayload {
-  score: number;
+  final_score: number;
+  score?: number;
   teacher_notes?: string;
 }
 
-export interface BatchGradeItem extends GradePayload {
+export interface BatchGradeItem {
   answer_id: string;
+  final_score: number;
+  score?: number;
+  teacher_notes?: string;
 }
 
 // ============================================================================
@@ -277,13 +281,17 @@ export interface RemedialGrant {
   student_name?: string;
   student_nis?: string;
   class_name?: string;
-  max_attempts: number;
+  allowed_attempt_number?: number;
+  max_attempts?: number;
+  expiry_mode?: 'END_OF_SCHOOL_DAY' | 'CUSTOM_DATETIME';
   valid_until: string | null;
-  allow_off_hours: boolean;
+  allows_outside_operational_hours?: boolean;
+  allow_off_hours?: boolean;
   status: RemedialStatus;
   note?: string | null;
   granted_by?: string;
   granted_by_name?: string;
+  granted_at?: string;
   created_at?: string;
   revoked_at?: string | null;
 }
@@ -291,9 +299,9 @@ export interface RemedialGrant {
 export interface RemedialPayload {
   exam_id: string;
   student_id: string;
-  max_attempts: number;
+  expiry_mode: 'END_OF_SCHOOL_DAY' | 'CUSTOM_DATETIME';
   valid_until?: string;
-  allow_off_hours: boolean;
+  allows_outside_operational_hours?: boolean;
   note?: string;
 }
 
