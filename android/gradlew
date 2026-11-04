@@ -1,0 +1,19 @@
+#!/bin/sh
+
+# Gradle wrapper bootstrap script
+DIRNAME=$(dirname "$0")
+WRAPPER_JAR="$DIRNAME/gradle/wrapper/gradle-wrapper.jar"
+
+if [ -f "$WRAPPER_JAR" ]; then
+    if [ -n "$JAVA_HOME" ]; then
+        JAVACMD="$JAVA_HOME/bin/java"
+    else
+        JAVACMD="java"
+    fi
+    exec "$JAVACMD" -jar "$WRAPPER_JAR" "$@"
+elif command -v gradle >/dev/null 2>&1; then
+    exec gradle "$@"
+else
+    echo "Error: Gradle wrapper jar not found at $WRAPPER_JAR and gradle is not installed." >&2
+    exit 1
+fi
