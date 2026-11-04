@@ -389,26 +389,83 @@ Semua endpoint di bawah ini dikunci secara mutlak hanya untuk peran `TEACHER`:
 - **Wewenang:** `TEACHER` mutlak.
 
 #### 29. `PATCH /api/v1/teacher/grading/attempts/:attemptId/answers/:answerId`
-- **Tujuan:** Memberi atau menyunting skor butir esai siswa beserta catatan evaluasi guru (`D-50`).
-- **Wewenang:** `TEACHER` mutlak.
-- **Request Body (`GradeAnswerDto`):**
+- **Tujuan:** Memberi atau menyunting skor koreksi butir esai siswa beserta catatan evaluasi guru (`D-50`).
+- **Path Parameters:**
+  - `attemptId`: UUID v4 (ID percobaan ujian berstatus `SUBMITTED`)
+  - `answerId`: UUID v4 (ID baris jawaban siswa yang dinilai)
+- **Headers:** `Authorization: Bearer <teacher_access_token>`, `Content-Type: application/json`
+- **Wewenang:** `TEACHER` mutlak (Admin ditolak HTTP 403 `INSUFFICIENT_PERMISSIONS`).
+- **Aturan DTO Backend (`GradeAnswerDto`):**
+  - `final_score`: number, desimal/integer $\ge 0$, wajib (`@IsNumber()`, `@Min(0)`, `@IsNotEmpty()`).
+  - `teacher_notes`: string, opsional (`@IsOptional()`, `@IsString()`).
+  - *Aturan Ketat ValidationPipe:* Sistem menerapkan `whitelist: true` dan `forbidNonWhitelisted: true`. Pengiriman atribut di luar skema (seperti `score`, `points`, atau `answer_id`) akan langsung ditolak **HTTP 400 Bad Request**.
+  - *Batas Bobot Soal:* Nilai `final_score` dilarang melebihi bobot maksimum butir soal ($0 \le \text{final\_score} \le \text{maxWeight}$). Jika melampaui bobot, backend mengembalikan **HTTP 400** dengan pesan `SCORE_EXCEEDS_MAX_WEIGHT`.
+  - *Status Sesi:* Attempt wajib berstatus `SUBMITTED` (attempt yang masih `IN_PROGRESS` ditolak HTTP 400 `ATTEMPT_NOT_SUBMITTED`).
+- **Contoh Request Body 1 (Lengkap dengan Catatan Guru):**
   ```json
   {
     "final_score": 4.5,
-    "teacher_notes": "Penjelasan siklus air sudah runtut, namun evaporasi belum disebutkan."
+    "teacher_notes": "Penjelasan siklus air sudah runtut dan jelas, namun istilah evaporasi belum disebutkan secara spesifik."
+  }
+  ```
+- **Contoh Request Body 2 (Minimal — Hanya Skor Tanpa Catatan):**
+  ```json
+  {
+    "final_score": 10
+  }
+  ```
+- **Contoh Respons Sukses (HTTP 200 OK):**
+  ```json
+  {
+    "success": true,
+    "message": "Nilai butir soal berhasil disimpan.",
+    "data": {
+      "answer_id": "a1b2c3d4-e5f6-4789-8012-3456789abcde",
+      "final_score": 4.5,
+      "teacher_notes": "Penjelasan siklus air sudah runtut dan jelas, namun istilah evaporasi belum disebutkan secara spesifik."
+    }
   }
   ```
 
 #### 30. `POST /api/v1/teacher/grading/attempts/:attemptId/batch-grade`
-- **Tujuan:** Menyimpan penilaian untuk beberapa butir esai sekaligus pada lembar attempt yang sama.
-- **Wewenang:** `TEACHER` mutlak.
-- **Request Body (`BatchGradeAnswersDto`):**
+- **Tujuan:** Menyimpan penilaian untuk beberapa butir esai sekaligus pada lembar attempt yang sama secara atomik dalam satu transaksi database.
+- **Path Parameters:**
+  - `attemptId`: UUID v4 (ID percobaan ujian berstatus `SUBMITTED`)
+- **Headers:** `Authorization: Bearer <teacher_access_token>`, `Content-Type: application/json`
+- **Wewenang:** `TEACHER` mutlak (Admin ditolak HTTP 403 `INSUFFICIENT_PERMISSIONS`).
+- **Aturan DTO Backend (`BatchGradeAnswersDto` & `GradeItemDto`):**
+  - Objek root **wajib membungkus array pada properti `grades`** (`@IsArray()`, `@ValidateNested({ each: true })`, `@Type(() => GradeItemDto)`). Dilarang mengirim array telanjang tanpa wrapper `grades`.
+  - Tiap elemen di dalam `grades` wajib mematuhi aturan `GradeItemDto`:
+    * `answer_id`: string format **UUID v4 kanonikal** (`@IsUUID('4')`, `@IsNotEmpty()`). Contoh lama seperti `"uuid-ans-1"` adalah TIDAK VALID dan akan ditolak validasi backend.
+    * `final_score`: number, desimal/integer $\ge 0$ dan $\le$ bobot butir soal (`@IsNumber()`, `@Min(0)`, `@IsNotEmpty()`).
+    * `teacher_notes`: string, opsional (`@IsOptional()`, `@IsString()`).
+  - *Aturan Ketat ValidationPipe:* `forbidNonWhitelisted: true` aktif. Properti tambahan apa pun pada root objek maupun pada tiap elemen array akan langsung memicu **HTTP 400 Bad Request**.
+  - *Sifat Transaksional:* Seluruh pembaruan nilai butir dieksekusi dalam transaksi atomik (`BEGIN` / `COMMIT`). Jika satu butir gagal validasi bobot, seluruh batch dibatalkan (`ROLLBACK`).
+- **Contoh Request Body Aktual (`BatchGradeAnswersDto`):**
   ```json
   {
     "grades": [
-      { "answer_id": "uuid-ans-1", "final_score": 5.0, "teacher_notes": "Sempurna." },
-      { "answer_id": "uuid-ans-2", "final_score": 3.0, "teacher_notes": "Cukup." }
+      {
+        "answer_id": "7b8a1c2d-3e4f-4a5b-9c0d-1e2f3a4b5c6d",
+        "final_score": 5.0,
+        "teacher_notes": "Jawaban sangat lengkap dan sesuai rubrik penilaian."
+      },
+      {
+        "answer_id": "8c9b2d3e-4f5a-4b6c-0d1e-2f3a4b5c6d7e",
+        "final_score": 3.5,
+        "teacher_notes": "Langkah pengerjaan benar, hasil akhir kurang teliti."
+      }
     ]
+  }
+  ```
+- **Contoh Respons Sukses (HTTP 200 OK):**
+  ```json
+  {
+    "success": true,
+    "message": "Nilai butir soal berhasil diperbarui secara massal.",
+    "data": {
+      "graded_count": 2
+    }
   }
   ```
 
@@ -422,7 +479,7 @@ Semua endpoint di bawah ini dikunci secara mutlak hanya untuk peran `TEACHER`:
 - **Request Body (`PublishExamDto`):**
   ```json
   {
-    "class_group_id": "uuid-class-5a"
+    "class_group_id": "b1a2c3d4-e5f6-4789-8012-3456789abcde"
   }
   ```
 
@@ -440,17 +497,60 @@ Semua endpoint di bawah ini dikunci secara mutlak hanya untuk peran `TEACHER`:
 - **Wewenang:** `TEACHER`, `ADMIN` (Admin mode hanya memantau).
 
 #### 35. `POST /api/v1/remedial-grants`
-- **Tujuan:** Guru memberikan izin remedial (attempt tambahan) kepada siswa tertentu (`D-40`). Backend secara otomatis menghitung `allowed_attempt_number` sebagai percobaan berikutnya (`max(existing, attempts) + 1`, minimal percobaan ke-2).
-- **Wewenang:** `TEACHER` mutlak (Admin ditolak).
-- **Request Body (`CreateRemedialGrantDto`):**
+- **Tujuan:** Guru menerbitkan izin remedial (1 siswa, 1 ujian, 1 percobaan tambahan sesuai `D-40` & `D-42`). Backend secara otomatis menghitung `allowed_attempt_number` sebagai percobaan berikutnya (`max(existing, attempts) + 1`, minimal percobaan ke-2).
+- **Headers:** `Authorization: Bearer <teacher_access_token>`, `Content-Type: application/json`
+- **Wewenang:** `TEACHER` mutlak (Admin ditolak HTTP 403 `INSUFFICIENT_PERMISSIONS`).
+- **Aturan DTO Backend (`CreateRemedialGrantDto`):**
+  - `student_id`: string format **UUID v4 kanonikal** (`@IsUUID()`, `@IsNotEmpty()`). Contoh lama `"uuid-student"` adalah TIDAK VALID.
+  - `exam_id`: string format **UUID v4 kanonikal** (`@IsUUID()`, `@IsNotEmpty()`). Contoh lama `"uuid-exam"` adalah TIDAK VALID.
+  - `expiry_mode`: enum string berisikan salah satu dari dua nilai: `'END_OF_SCHOOL_DAY'` atau `'CUSTOM_DATETIME'` (`@IsIn`).
+  - `valid_until`: string format ISO 8601 (`@IsDateString()`, `@IsOptional()`).
+    * **PENTING (Koreksi Rekonsiliasi):** Jika `expiry_mode: "END_OF_SCHOOL_DAY"`, field `valid_until` **TIDAK PERLU DIKIRIMKAN** oleh frontend. Backend secara otomatis menghitung batas kedaluwarsa hari itu berdasarkan jam operasional sekolah (`operational_sessions.lock_time`, misal 16:00:00 WITA).
+    * Jika `expiry_mode: "CUSTOM_DATETIME"`, field `valid_until` **WAJIB DIISI** dengan string timestamp ISO 8601 di masa depan.
+  - `allows_outside_operational_hours`: boolean, opsional (`@IsBoolean()`, `@IsOptional()`), bawaan (*default*) adalah `false`.
+  - `note`: string keterangan remedial, opsional (`@IsString()`, `@IsOptional()`).
+  - *Perhatian Khusus:* Field `allowed_attempt_number` **DILARANG DIKIRIM** oleh klien karena dikalkulasi secara deterministik oleh server (`max + 1`). Mengirim field ini akan ditolak HTTP 400 akibat aturan `forbidNonWhitelisted: true`.
+  - *Prasyarat Siswa:* Siswa wajib telah menyelesaikan Attempt 1 (`state = 'SUBMITTED'`). Jika siswa belum pernah mengikuti ujian reguler, request ditolak **HTTP 400 Bad Request** (`Siswa belum pernah mengikuti ujian reguler (Attempt 1)`).
+  - *Pencegahan Duplikasi:* Jika siswa masih memiliki izin remedial aktif untuk ujian tersebut, request ditolak **HTTP 400 Bad Request** (`Siswa masih memiliki izin remedial aktif yang belum digunakan`).
+- **Contoh Request Body A (Standar Operasional: `END_OF_SCHOOL_DAY` — Tanpa `valid_until`):**
   ```json
   {
-    "student_id": "uuid-student",
-    "exam_id": "uuid-exam",
+    "student_id": "c1a2b3c4-d5e6-4789-8012-3456789abcde",
+    "exam_id": "a1b2c3d4-e5f6-4789-8012-3456789abcde",
     "expiry_mode": "END_OF_SCHOOL_DAY",
-    "valid_until": "2026-11-04T17:00:00.000Z",
     "allows_outside_operational_hours": false,
-    "note": "Remedial Kompetensi Dasar 3.2"
+    "note": "Izin remedial ulangan harian siklus air bab 3."
+  }
+  ```
+- **Contoh Request Body B (Jadwal Khusus: `CUSTOM_DATETIME` — Wajib Menyertakan `valid_until`):**
+  ```json
+  {
+    "student_id": "c1a2b3c4-d5e6-4789-8012-3456789abcde",
+    "exam_id": "a1b2c3d4-e5f6-4789-8012-3456789abcde",
+    "expiry_mode": "CUSTOM_DATETIME",
+    "valid_until": "2026-11-05T20:00:00.000Z",
+    "allows_outside_operational_hours": true,
+    "note": "Izin remedial susulan malam hari di rumah bagi siswa yang sempat sakit."
+  }
+  ```
+- **Contoh Respons Sukses (HTTP 201 Created):**
+  ```json
+  {
+    "success": true,
+    "message": "Izin remedial berhasil diterbitkan.",
+    "data": {
+      "id": "e2a3b4c5-d6e7-4890-a1b2-c3d4e5f6a7b8",
+      "student_id": "c1a2b3c4-d5e6-4789-8012-3456789abcde",
+      "exam_id": "a1b2c3d4-e5f6-4789-8012-3456789abcde",
+      "allowed_attempt_number": 2,
+      "granted_by": "f1a2b3c4-d5e6-4789-8012-3456789abcde",
+      "status": "ACTIVE",
+      "expiry_mode": "END_OF_SCHOOL_DAY",
+      "valid_until": "2026-11-04T16:00:00.000+08:00",
+      "allows_outside_operational_hours": false,
+      "granted_at": "2026-11-04T09:30:00.000Z",
+      "note": "Izin remedial ulangan harian siklus air bab 3."
+    }
   }
   ```
 

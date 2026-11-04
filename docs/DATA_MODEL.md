@@ -14,7 +14,7 @@ Legenda: **[DITETAPKAN]**, **[REKOMENDASI]**, **[KONFIRMASI]**, **[TERBUKA]** (l
 ## 2. Entitas inti dari baseline **[DITETAPKAN]** + tambahan yang disetujui
 
 Baseline: `User`, `ClassGroup`, `Student`, `Subject`, `Question`, `QuestionOption`, `Exam`, `ExamQuestion`, `ExamAttempt`, `Answer`, `RemedialGrant`, `Notification`, `SecurityEvent`, `OperationalSession`, `AuditLog`.
-Tambahan yang disetujui: `SchoolProfile` dan `ExamClassAccess` (`R-09`). `FileAsset` **ditunda untuk MVP** (`R-09`); referensi berkas tetap disimpan pada `Question` dan kontrol akses didokumentasikan. (Catatan: `AnswerExceptionRequest` / `R-12` telah superseded oleh penanda teknis `arrival_status = 'LATE'` dan penilaian langsung oleh Guru sesuai `D-63` dan `D-50`).
+Tambahan yang disetujui: `SchoolProfile` dan `ExamClassAccess` (`R-09`). `FileAsset` **ditunda untuk MVP** (`R-09`, `D-72`); referensi berkas gambar soal disimpan pada `Question.attachment_ref` (maksimum 5 MB, MIME JPEG/PNG/WebP per `D-72`) dan kontrol akses didokumentasikan. (Catatan: `AnswerExceptionRequest` / `R-12` telah superseded oleh penanda teknis `arrival_status = 'LATE'` dan penilaian langsung oleh Guru sesuai `D-63` dan `D-50`).
 
 ### 2.1 `SchoolProfile` **[DITETAPKAN, disetujui R-09, OQ-02, OQ-29, D-55, D-61]**
 Tujuan: menyimpan profil sekolah terpisah dari identitas aplikasi `appName` (**EdUji**, `D-61`).
@@ -41,8 +41,8 @@ Aturan **[DITETAPKAN, D-51, D-58]**:
 ### 2.5 `Subject` **[DITETAPKAN]**
 `id`, `name`, `is_active`. Satu sistem mata pelajaran saja (tidak ada duplikat).
 
-### 2.6 `Question` dan `QuestionOption` **[DITETAPKAN]**
-`Question`: `id`, `subject_id`?, `type` (`MULTIPLE_CHOICE`|`TRUE_FALSE`|`SHORT_ANSWER`|`ESSAY`), `text`, `weight`, `answer_key` sesuai tipe (jangan terkirim ke siswa), `attachment_ref` opsional (referensi berkas, bukan biner; `FileAsset` ditunda), `created_by`, metadata. Aturan normalisasi jawaban singkat: OQ-15.
+### 2.6 `Question` dan `QuestionOption` **[DITETAPKAN, D-72]**
+`Question`: `id`, `subject_id`?, `type` (`MULTIPLE_CHOICE`|`TRUE_FALSE`|`SHORT_ANSWER`|`ESSAY`), `text`, `weight`, `answer_key` sesuai tipe (jangan terkirim ke siswa), `attachment_ref` opsional (referensi berkas gambar soal pada disk lokal, bukan biner; ukuran berkas maksimum 5 MB dan format MIME yang diizinkan JPEG/PNG/WebP per `D-72`; entitas `FileAsset` ditunda), `created_by`, metadata. Aturan normalisasi jawaban singkat: OQ-15.
 `QuestionOption`: `id`, `question_id`, `text`, `is_correct`/posisi, `order`. Urutan tampilan bukan identitas.
 Satu model untuk dua alur pembuatan (bank soal dan pembuatan wadah ujian).
 Pertanyaan: apakah soal yang sudah dipakai ujian boleh diedit (versi/snapshot)? **OQ-25**.
@@ -105,7 +105,7 @@ Field kandidat: `id`, `exam_attempt_id`, `student_id`, `event_type` (mis. perpin
 Mencatat perubahan penting: status akses kelas ujian (`ExamClassAccess`), tindakan khusus pada `COMPLETED`, konfigurasi sesi operasional, pemberian/pencabutan remedial, koreksi nilai, akun, dan profil sekolah. Field kandidat: `id`, `actor_user_id`, `action`, `entity_type`, `entity_id`, `reason`?, `before`/`after`, `occurred_at`. Append-only.
 
 ### 2.16 `FileAsset` **[DITUNDA untuk MVP, R-09, D-37, D-72]**
-Ditunda. Untuk MVP referensi berkas gambar soal disimpan pada `Question.attachment_ref`; database tidak menyimpan biner **[DITETAPKAN]**. Sesuai Opsi A D-37 yang disetujui Pemilik Proyek, berkas disimpan pada disk lokal server dengan batasan ukuran maksimum 5 MB dan MIME JPEG/PNG/WebP per `D-72`, serta dilayani via URL statis lokal (`express.static`) dengan mitigasi entropi nama berkas acak, no-directory-listing, dan AP Client Isolation (D-60). Kontrol akses dinamis berbasis token/sesi ujian didokumentasikan untuk pengembangan pasca-MVP. Entitas terpisah dapat ditambahkan nanti melalui keputusan baru dan migration.
+Ditunda. Untuk MVP referensi berkas gambar soal disimpan pada `Question.attachment_ref`; database tidak menyimpan biner **[DITETAPKAN]**. Sesuai Opsi A D-37 yang disetujui Pemilik Proyek, berkas disimpan pada disk lokal server (`uploads/questions/`) dengan batasan ukuran maksimum 5 MB (5 * 1024 * 1024 byte) dan format MIME yang diizinkan JPEG (`image/jpeg`), PNG (`image/png`), serta WebP (`image/webp`) per `D-72`, serta dilayani via URL statis lokal (`express.static`) dengan mitigasi entropi nama berkas acak, no-directory-listing, dan AP Client Isolation (D-60). Berkas berukuran di bawah dan tepat 5 MB diterima; berkas di atas 5 MB ditolak secara tegas di sisi klien dan server. Kontrol akses dinamis berbasis token/sesi ujian didokumentasikan untuk pengembangan pasca-MVP. Entitas terpisah dapat ditambahkan nanti melalui keputusan baru dan migration.
 
 
 ### 2.17 Penanganan Jawaban Terlambat (LATE) **[DITETAPKAN D-63, D-50, D-33]**
