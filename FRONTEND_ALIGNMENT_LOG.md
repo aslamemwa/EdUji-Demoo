@@ -53,7 +53,7 @@ Semua langkah eksekusi wajib tunduk pada 4 batasan keras berikut:
 
 | Kode Layar | Nama Layar di Prototype Stage 3 | Path Berkas Sumber Prototype | Path Berkas Target Next.js | Status |
 | :--- | :--- | :--- | :--- | :--- |
-| **W01** | Login Guru & Admin | `prototype/web/pages-1.js:14-140` | `frontend/teacher/src/app/login/page.tsx` | Pending |
+| **W01** | Login Guru & Admin | `prototype/web/pages-1.js:14-140` | `frontend/teacher/src/app/login/page.tsx` | **SELESAI (Visual 1:1, Auth API Utuh)** |
 | **W03** | App Shell, Sidebar Icon-Rail, Header | `prototype/web/web-core.js` + `pages-1.js` | `frontend/teacher/src/components/layout/*` | Pending |
 | **W04** | Dashboard Guru Utama | `prototype/web/pages-1.js:180-250` | `frontend/teacher/src/app/page.tsx` | Pending |
 | **W06** | Bank Soal & Daftar Paket | `prototype/web/pages-2.js:1-120` | `frontend/teacher/src/app/bank-soal/page.tsx` | Pending |
@@ -87,7 +87,7 @@ Untuk mencegah kekacauan penamaan di masa depan, berikut kamus pemetaan resmi an
 | :---: | :--- | :--- | :---: | :---: |
 | **0** | **Inisiasi Log & Checkpoint** | Git clean check, tag snapshot `checkpoint-pre-frontend-alignment`, pembuatan file log | **SELESAI** | Tag verified, log file aktif |
 | **1** | **Pondasi Desain & Font** | Porting `tokens.css` & `web.css` ke `globals.css`, pasang Geist & Inter, hapus emerald | **SELESAI** | Build lolos (Next 14), 29/29 unit test lolos |
-| **2** | **Layar W01 (Login)** | Porting split-screen, EdUji 3-bar logo SVG, teacher room SVG, form `.nucleus-field` | PENDING | Menunggu eksekusi |
+| **2** | **Layar W01 (Login)** | Porting split-screen, EdUji 3-bar logo SVG, school tag, form `.nucleus-field`, button `#0D1526` | **SELESAI** | Build lolos (Next 14), 29 unit test lolos, visual W01 identik 1:1 |
 | **3** | **Layar W03 (App Shell)** | Porting Collapsible Icon-Rail 60px/240px, header WITA, status chip | PENDING | Menunggu eksekusi |
 | **4** | **Layar W04 (Dashboard)** | Porting Clean Slate dashboard, kartu per kelas, status aksi | PENDING | Menunggu eksekusi |
 | **5** | **Layar W06-W09 (Bank Soal)**| Porting tabel operasional, floating toolbar, editor 4 tipe soal & Arab | PENDING | Menunggu eksekusi |
@@ -105,5 +105,6 @@ Untuk mencegah kekacauan penamaan di masa depan, berikut kamus pemetaan resmi an
 | 2 | 2026-11-04 19:01 | `frontend/teacher/src/app/layout.tsx` | Integrasi `Inter` via `next/font/google` dengan variabel `--font-sans` | Langkah 1: Tipografi resmi offline-safe ter-bundle | Build lolos |
 | 3 | 2026-11-04 19:01 | `frontend/teacher/src/app/globals.css` | Transplantasi token `tokens.css`, pembersihan warna emerald/indigo, porting tombol & form Nucleus UI | Langkah 1: Fondasi Slate/Zinc Clean Slate | Build lolos, CSS valid |
 | 4 | 2026-11-04 19:01 | `frontend/teacher/tailwind.config.js` | Penyelarasan palet warna Slate, surface, border, dan font family Stage 3 | Langkah 1: Sinkronisasi Tailwind ke token CSS Stage 3 | Build lolos |
+| 5 | 2026-11-04 19:08 | `frontend/teacher/src/app/login/page.tsx` | Transplantasi total tampilan W01: Logo SVG 3-balok EdUji, tag sekolah SDIT Al-Farih, judul & deskripsi, input `.nucleus-field`, checkbox ingat saya, button `#0D1526`, status note, hapus gradient hijau & topi wisuda | Langkah 2: Layar W01 Login 1:1 identik Stage 3 | Build Next 14 lolos, 29 unit test lolos |
 
 *(Setiap berkas yang diedit selanjutnya akan dicatat secara berurutan di tabel ini)*
