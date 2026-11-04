@@ -81,7 +81,7 @@ fun SplashScreen(
             Spacer(modifier = Modifier.height(8.dp))
 
             Text(
-                text = state.schoolProfile?.name ?: "SDIT Al-Farih",
+                text = state.schoolProfile?.schoolName ?: "SDIT Al-Farih",
                 fontSize = 20.sp,
                 fontWeight = FontWeight.Medium,
                 color = EdujiTextSecondary
