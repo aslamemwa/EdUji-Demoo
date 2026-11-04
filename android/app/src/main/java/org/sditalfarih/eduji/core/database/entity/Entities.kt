@@ -44,17 +44,20 @@ data class LocalOptionEntity(
     val displayOrder: Int
 )
 
-@Entity(tableName = "local_answers")
+@Entity(
+    tableName = "local_answers",
+    primaryKeys = ["attemptId", "questionId"]
+)
 data class LocalAnswerEntity(
-    @PrimaryKey val questionId: String,
     val attemptId: String,
+    val questionId: String,
     val answerValue: String?,
     val baseRevision: Int = 0,
     val localMutationSeq: Int = 0,
     val clientRecordedAt: String,
     val isDoubtful: Boolean = false,
     val isSynced: Boolean = false,
-    val syncStatus: String = "LOCAL_ONLY", // LOCAL_ONLY, SYNCING, SYNCED, SYNC_FAILED
+    val syncStatus: String = "LOCAL_ONLY", // LOCAL_ONLY, SYNCING, SYNCED, CONFLICT
     val updatedAt: Long = System.currentTimeMillis()
 )
 

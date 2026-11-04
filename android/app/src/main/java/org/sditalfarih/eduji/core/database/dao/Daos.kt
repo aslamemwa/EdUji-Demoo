@@ -60,6 +60,10 @@ interface AnswerDao {
     @Query("SELECT * FROM local_answers WHERE attemptId = :attemptId")
     fun getAnswersForAttempt(attemptId: String): Flow<List<LocalAnswerEntity>>
 
+    @Query("SELECT * FROM local_answers WHERE attemptId = :attemptId AND questionId = :questionId LIMIT 1")
+    suspend fun getAnswer(attemptId: String, questionId: String): LocalAnswerEntity?
+
+    @Deprecated("Gunakan getAnswer(attemptId, questionId) untuk composite primary key (attemptId, questionId)")
     @Query("SELECT * FROM local_answers WHERE questionId = :questionId LIMIT 1")
     suspend fun getAnswerByQuestionId(questionId: String): LocalAnswerEntity?
 
@@ -72,11 +76,23 @@ interface AnswerDao {
     @Query("SELECT * FROM local_answers WHERE attemptId = :attemptId AND isSynced = 0")
     suspend fun getUnsyncedAnswers(attemptId: String): List<LocalAnswerEntity>
 
-    @Query("UPDATE local_answers SET isSynced = 1, syncStatus = 'SYNCED', baseRevision = :serverRevision WHERE questionId = :questionId")
-    suspend fun markAnswerSynced(questionId: String, serverRevision: Int)
+    @Query("""
+        UPDATE local_answers 
+        SET isSynced = 1, syncStatus = 'SYNCED', baseRevision = :serverRevision 
+        WHERE attemptId = :attemptId AND questionId = :questionId AND localMutationSeq = :expectedMutationSeq
+    """)
+    suspend fun markAnswerSynced(
+        attemptId: String,
+        questionId: String,
+        serverRevision: Int,
+        expectedMutationSeq: Int
+    ): Int
 
-    @Query("UPDATE local_answers SET syncStatus = :status WHERE questionId IN (:questionIds)")
-    suspend fun updateSyncStatus(questionIds: List<String>, status: String)
+    @Query("UPDATE local_answers SET syncStatus = :status WHERE attemptId = :attemptId AND questionId IN (:questionIds)")
+    suspend fun updateSyncStatus(attemptId: String, questionIds: List<String>, status: String)
+
+    @Query("UPDATE local_answers SET syncStatus = :status WHERE attemptId = :attemptId AND questionId = :questionId")
+    suspend fun updateAnswerStatus(attemptId: String, questionId: String, status: String)
 
     @Query("DELETE FROM local_answers WHERE attemptId = :attemptId")
     suspend fun clearAnswersForAttempt(attemptId: String)

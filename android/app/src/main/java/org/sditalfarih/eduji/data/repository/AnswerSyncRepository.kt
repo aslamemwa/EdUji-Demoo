@@ -33,6 +33,10 @@ class AnswerSyncRepository(
         return answerDao.getAnswersForAttempt(attemptId)
     }
 
+    suspend fun getAnswer(attemptId: String, questionId: String): LocalAnswerEntity? {
+        return answerDao.getAnswer(attemptId, questionId)
+    }
+
     suspend fun getAnswer(questionId: String): LocalAnswerEntity? {
         return answerDao.getAnswerByQuestionId(questionId)
     }
@@ -43,14 +47,14 @@ class AnswerSyncRepository(
         answerValue: String?,
         isDoubtful: Boolean? = null
     ) {
-        val existing = answerDao.getAnswerByQuestionId(questionId)
+        val existing = answerDao.getAnswer(attemptId, questionId)
         val mutationSeq = (existing?.localMutationSeq ?: 0) + 1
         val baseRev = existing?.baseRevision ?: 0
         val doubtful = isDoubtful ?: (existing?.isDoubtful ?: false)
 
         val updated = LocalAnswerEntity(
-            questionId = questionId,
             attemptId = attemptId,
+            questionId = questionId,
             answerValue = answerValue,
             baseRevision = baseRev,
             localMutationSeq = mutationSeq,
@@ -64,7 +68,7 @@ class AnswerSyncRepository(
     }
 
     suspend fun toggleDoubtful(questionId: String, attemptId: String, isDoubtful: Boolean) {
-        val existing = answerDao.getAnswerByQuestionId(questionId)
+        val existing = answerDao.getAnswer(attemptId, questionId)
         if (existing != null) {
             val updated = existing.copy(
                 isDoubtful = isDoubtful,
@@ -73,8 +77,8 @@ class AnswerSyncRepository(
             answerDao.insertOrUpdateAnswer(updated)
         } else {
             val updated = LocalAnswerEntity(
-                questionId = questionId,
                 attemptId = attemptId,
+                questionId = questionId,
                 answerValue = null,
                 baseRevision = 0,
                 localMutationSeq = 1,
@@ -92,12 +96,12 @@ class AnswerSyncRepository(
         val toRestore = mutableListOf<LocalAnswerEntity>()
         for (q in questions) {
             if (q.currentAnswer != null) {
-                val existing = answerDao.getAnswerByQuestionId(q.id)
+                val existing = answerDao.getAnswer(attemptId, q.id)
                 if (existing == null) {
                     toRestore.add(
                         LocalAnswerEntity(
-                            questionId = q.id,
                             attemptId = attemptId,
+                            questionId = q.id,
                             answerValue = q.currentAnswer,
                             baseRevision = q.serverRevision,
                             localMutationSeq = 0,
@@ -127,7 +131,8 @@ class AnswerSyncRepository(
         }
 
         val questionIds = dirtyAnswers.map { it.questionId }
-        answerDao.updateSyncStatus(questionIds, "SYNCING")
+        val sentMutationMap = dirtyAnswers.associate { it.questionId to it.localMutationSeq }
+        answerDao.updateSyncStatus(attemptId, questionIds, "SYNCING")
 
         val items = dirtyAnswers.map {
             AnswerItemDto(
@@ -156,18 +161,28 @@ class AnswerSyncRepository(
             if (response.isSuccessful && response.body()?.data != null) {
                 val data = response.body()!!.data!!
                 for (res in data.results) {
-                    answerDao.markAnswerSynced(res.questionId, res.serverRevision)
+                    val expectedSeq = sentMutationMap[res.questionId]
+                    if (res.status == "SAVED" && expectedSeq != null) {
+                        answerDao.markAnswerSynced(
+                            attemptId = attemptId,
+                            questionId = res.questionId,
+                            serverRevision = res.serverRevision,
+                            expectedMutationSeq = expectedSeq
+                        )
+                    } else if (res.status == "CONFLICT") {
+                        answerDao.updateAnswerStatus(attemptId, res.questionId, "CONFLICT")
+                    }
                 }
                 Result.success(data)
             } else if (response.code() == 409) {
-                answerDao.updateSyncStatus(questionIds, "CONFLICT")
+                answerDao.updateSyncStatus(attemptId, questionIds, "CONFLICT")
                 Result.failure(SessionConflictException("Pengerjaan ujianmu telah dialihkan ke perangkat lain."))
             } else {
-                answerDao.updateSyncStatus(questionIds, "LOCAL_ONLY")
+                answerDao.updateSyncStatus(attemptId, questionIds, "LOCAL_ONLY")
                 Result.failure(Exception(response.body()?.message ?: "Gagal menyinkronkan jawaban (HTTP ${response.code()})"))
             }
         } catch (e: Exception) {
-            answerDao.updateSyncStatus(questionIds, "LOCAL_ONLY")
+            answerDao.updateSyncStatus(attemptId, questionIds, "LOCAL_ONLY")
             Result.failure(e)
         }
     }
@@ -193,9 +208,18 @@ class AnswerSyncRepository(
                 val dirty = answerDao.getUnsyncedAnswers(attemptId)
                 if (dirty.isNotEmpty()) {
                     val ids = dirty.map { it.questionId }
-                    answerDao.updateSyncStatus(ids, "SYNCED")
+                    answerDao.updateSyncStatus(attemptId, ids, "SYNCED")
                 }
                 Result.success(data)
+            } else if (response.code() == 409) {
+                Result.failure(SessionConflictException("Pengerjaan ujian telah dialihkan ke perangkat lain."))
+            } else {
+                Result.failure(Exception(response.body()?.message ?: "Gagal mengumpulkan lembar jawaban (HTTP ${response.code()})"))
+            }
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
             } else if (response.code() == 409) {
                 Result.failure(SessionConflictException("Pengerjaan ujian telah dialihkan ke perangkat lain."))
             } else {

@@ -35,50 +35,71 @@ import org.sditalfarih.eduji.data.repository.SessionConflictException
 import retrofit2.Response
 
 class FakeAnswerDao : AnswerDao {
-    val table = mutableMapOf<String, LocalAnswerEntity>()
+    val table = mutableMapOf<Pair<String, String>, LocalAnswerEntity>()
 
     override fun getAnswersForAttempt(attemptId: String): Flow<List<LocalAnswerEntity>> {
         return flowOf(table.values.filter { it.attemptId == attemptId })
     }
 
+    override suspend fun getAnswer(attemptId: String, questionId: String): LocalAnswerEntity? {
+        return table[Pair(attemptId, questionId)]
+    }
+
     override suspend fun getAnswerByQuestionId(questionId: String): LocalAnswerEntity? {
-        return table[questionId]
+        return table.values.firstOrNull { it.questionId == questionId }
     }
 
     override suspend fun insertOrUpdateAnswer(answer: LocalAnswerEntity) {
-        table[answer.questionId] = answer
+        table[Pair(answer.attemptId, answer.questionId)] = answer
     }
 
     override suspend fun insertOrUpdateAnswers(answers: List<LocalAnswerEntity>) {
-        answers.forEach { table[it.questionId] = it }
+        answers.forEach { table[Pair(it.attemptId, it.questionId)] = it }
     }
 
     override suspend fun getUnsyncedAnswers(attemptId: String): List<LocalAnswerEntity> {
         return table.values.filter { it.attemptId == attemptId && !it.isSynced }
     }
 
-    override suspend fun markAnswerSynced(questionId: String, serverRevision: Int) {
-        val existing = table[questionId]
-        if (existing != null) {
-            table[questionId] = existing.copy(
+    override suspend fun markAnswerSynced(
+        attemptId: String,
+        questionId: String,
+        serverRevision: Int,
+        expectedMutationSeq: Int
+    ): Int {
+        val key = Pair(attemptId, questionId)
+        val existing = table[key]
+        if (existing != null && existing.localMutationSeq == expectedMutationSeq) {
+            table[key] = existing.copy(
                 isSynced = true,
                 syncStatus = "SYNCED",
                 baseRevision = serverRevision
             )
+            return 1
         }
+        return 0
     }
 
-    override suspend fun updateSyncStatus(questionIds: List<String>, status: String) {
+    override suspend fun updateSyncStatus(attemptId: String, questionIds: List<String>, status: String) {
         questionIds.forEach { id ->
-            val existing = table[id]
+            val key = Pair(attemptId, id)
+            val existing = table[key]
             if (existing != null) {
-                table[id] = existing.copy(syncStatus = status)
+                table[key] = existing.copy(syncStatus = status)
             }
         }
     }
 
+    override suspend fun updateAnswerStatus(attemptId: String, questionId: String, status: String) {
+        val key = Pair(attemptId, questionId)
+        val existing = table[key]
+        if (existing != null) {
+            table[key] = existing.copy(syncStatus = status)
+        }
+    }
+
     override suspend fun clearAnswersForAttempt(attemptId: String) {
-        table.entries.removeIf { it.value.attemptId == attemptId }
+        table.entries.removeIf { it.key.first == attemptId }
     }
 }
 
@@ -224,5 +245,70 @@ class AnswerSyncRepositoryTest {
 
         val ans = fakeDao.getAnswerByQuestionId(qId)
         assertEquals("CONFLICT", ans!!.syncStatus)
+    }
+
+    @Test
+    fun testCompositePrimaryKey_twoAttemptsWithSameQuestionDoNotOverwrite() = runBlocking {
+        val qId = "q-uuid-common"
+        val attempt1 = "att-1"
+        val attempt2 = "att-2"
+
+        // Simpan jawaban untuk attempt 1
+        repository.saveAnswerLocally(qId, attempt1, "A")
+        // Simpan jawaban untuk attempt 2 dengan soal yang sama
+        repository.saveAnswerLocally(qId, attempt2, "B")
+
+        val ans1 = fakeDao.getAnswer(attempt1, qId)
+        val ans2 = fakeDao.getAnswer(attempt2, qId)
+
+        assertNotNull(ans1)
+        assertNotNull(ans2)
+        assertEquals("A", ans1!!.answerValue)
+        assertEquals("B", ans2!!.answerValue)
+        assertEquals(attempt1, ans1.attemptId)
+        assertEquals(attempt2, ans2.attemptId)
+    }
+
+    @Test
+    fun testSyncDirtyAnswers_mutationDuringInFlightSyncDoesNotMarkSynced() = runBlocking {
+        val qId = "q-uuid-concurrent"
+        val attemptId = "att-concurrent"
+        val attemptToken = "tok-123"
+
+        // 1. Jawaban awal: "A" (localMutationSeq = 1, LOCAL_ONLY)
+        repository.saveAnswerLocally(qId, attemptId, "A")
+        val initial = fakeDao.getAnswer(attemptId, qId)
+        assertEquals(1, initial!!.localMutationSeq)
+        assertEquals("LOCAL_ONLY", initial.syncStatus)
+
+        // 2. Mock API disiapkan untuk menyimulasikan interupsi/mutasi sebelum respons kembali
+        // Siswa mengubah jawaban menjadi "B" di lokal saat request sedang diproses
+        val concurrentApi = object : FakeEdujiApiService() {
+            override suspend fun autosaveAnswers(
+                attemptId: String,
+                authHeader: String,
+                idempotencyKey: String,
+                request: AutosaveAnswersRequest
+            ): Response<ApiResponse<AutosaveResponseData>> {
+                // Simulasikan siswa mengklik opsi "B" saat autosave untuk "A" sedang berlangsung
+                runBlocking {
+                    repository.saveAnswerLocally(qId, attemptId, "B")
+                }
+                return super.autosaveAnswers(attemptId, authHeader, idempotencyKey, request)
+            }
+        }
+
+        val concurrentRepo = AnswerSyncRepository(concurrentApi, fakeDao)
+        val result = concurrentRepo.syncDirtyAnswers(attemptId, attemptToken, "dev-1")
+
+        assertTrue(result.isSuccess)
+
+        // 3. Verifikasi: jawaban "B" (localMutationSeq = 2) TIDAK boleh ditandai SYNCED oleh respons mutasi 1!
+        val afterSync = fakeDao.getAnswer(attemptId, qId)
+        assertNotNull(afterSync)
+        assertEquals("B", afterSync!!.answerValue)
+        assertEquals(2, afterSync.localMutationSeq)
+        assertFalse(afterSync.isSynced)
+        assertEquals("LOCAL_ONLY", afterSync.syncStatus)
     }
 }

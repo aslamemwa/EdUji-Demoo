@@ -24,7 +24,7 @@ import org.sditalfarih.eduji.core.database.entity.StudentSessionEntity
         LocalAnswerEntity::class,
         MediaCacheEntity::class
     ],
-    version = 1,
+    version = 2,
     exportSchema = false
 )
 abstract class EdujiDatabase : RoomDatabase() {
