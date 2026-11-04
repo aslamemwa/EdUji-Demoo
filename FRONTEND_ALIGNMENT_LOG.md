@@ -56,8 +56,8 @@ Semua langkah eksekusi wajib tunduk pada 4 batasan keras berikut:
 | **W01** | Login Guru & Admin | `prototype/web/pages-1.js:14-140` | `frontend/teacher/src/app/login/page.tsx` | **SELESAI (Visual 1:1, Auth API Utuh)** |
 | **W03** | App Shell, Sidebar Icon-Rail, Header | `prototype/web/web-core.js` + `pages-1.js` | `frontend/teacher/src/components/layout/*` | **SELESAI (Icon-Rail 60px/264px, Header 52px, Two-Pane Scroll)** |
 | **W04/W05** | Dashboard Guru Utama | `prototype/web/pages-3.js:250-440` | `frontend/teacher/src/app/page.tsx` | **SELESAI (Grid Kartu Kelas 4 Baris, Todo Items, Clean Slate Metrik)** |
-| **W06** | Bank Soal & Daftar Paket | `prototype/web/pages-2.js:1-120` | `frontend/teacher/src/app/bank-soal/page.tsx` | Pending |
-| **W07** | Editor Soal (4 Tipe & RTL Arab) | `prototype/web/pages-2.js:121-350` | `frontend/teacher/src/app/bank-soal/[id]/page.tsx` | Pending |
+| **W06** | Bank Soal & Daftar Paket | `prototype/web/pages-2.js:1-120` | `frontend/teacher/src/app/bank-soal/page.tsx` | **SELESAI (Filter Clean Slate, Tabel Operasional, OQ-25)** |
+| **W07** | Editor Soal (4 Tipe & RTL Arab) | `prototype/web/pages-2.js:121-350` | `frontend/teacher/src/app/bank-soal/[id]/page.tsx` | **SELESAI (Form 4 Tipe Soal, Arab RTL, Upload Lokal)** |
 | **W10** | Wadah Ujian (Paket & Penjadwalan) | `prototype/web/pages-2.js:400-580` | `frontend/teacher/src/app/wadah-ujian/page.tsx` | Pending |
 | **W14** | Pemantauan Ujian Real-Time | `prototype/web/pages-3.js:1-180` | `frontend/teacher/src/app/pemantauan/page.tsx` | Pending |
 | **W18** | Penilaian Esai & Verifikasi Nilai | `prototype/web/pages-3.js:250-450` | `frontend/teacher/src/app/penilaian/page.tsx` | Pending |
@@ -90,7 +90,7 @@ Untuk mencegah kekacauan penamaan di masa depan, berikut kamus pemetaan resmi an
 | **2** | **Layar W01 (Login)** | Porting split-screen, EdUji 3-bar logo SVG, school tag, form `.nucleus-field`, button `#0D1526` | **SELESAI** | Build lolos (Next 14), 29 unit test lolos, visual W01 identik 1:1 |
 | **3** | **Layar W03 (App Shell)** | Porting Collapsible Icon-Rail 60px/240px, header WITA, status chip | **SELESAI** | Build lolos (Next 14), 29 unit test lolos, toggle icon-rail aktif dengan localStorage |
 | **4** | **Layar W04/W05 (Dashboard)** | Porting Clean Slate dashboard, kartu per kelas 4 baris, antrean aksi (.todo) | **SELESAI** | Build lolos (Next 14), 29 unit test lolos, kartu per kelas dan todo queue aktif |
-| **5** | **Layar W06-W09 (Bank Soal)**| Porting tabel operasional, floating toolbar, editor 4 tipe soal & Arab | PENDING | Menunggu eksekusi |
+| **5** | **Layar W06-W09 (Bank Soal)**| Porting tabel operasional, floating toolbar, editor 4 tipe soal & Arab | **SELESAI** | Build lolos (Next 14), 29 unit test lolos, form 4 tipe & Arab RTL aktif |
 | **6** | **Layar W10-W11 (Wadah Ujian)**| Porting konfigurasi jadwal, alokasi kelas, token aktivasi | PENDING | Menunggu eksekusi |
 | **7** | **Layar W14-W20 (Pantau & Nilai)**| Porting live grid monitor ujian & split-pane penilaian esai cepat | PENDING | Menunggu eksekusi |
 | **8** | **Verifikasi Akhir Berdampingan**| Side-by-side smoke test port 3002 vs 8080, TypeScript build, unit test | PENDING | Menunggu eksekusi |
@@ -111,5 +111,10 @@ Untuk mencegah kekacauan penamaan di masa depan, berikut kamus pemetaan resmi an
 | 8 | 2026-11-04 19:17 | `frontend/teacher/src/components/layout/teacher-layout.tsx` | Wadah layout h-screen dua panel (two-pane scroll independen), persistensi status sidebar di localStorage | Langkah 3: Arsitektur App Shell W03 | Build lolos |
 | 9 | 2026-11-04 19:28 | `frontend/teacher/src/app/globals.css` | Penambahan kelas CSS Dashboard Stage 3 (`.acc`, `.acc-h`, `.cls-grid`, `.cls-card`, `.pbar`, `.todo`, `.donut-dot`) | Langkah 4: Fondasi CSS Dashboard Guru & Admin | Build lolos, CSS valid |
 | 10 | 2026-11-04 19:29 | `frontend/teacher/src/app/page.tsx` | Transplantasi total Dashboard W05: Bagian 'Perlu Tindakan' (.todo), Grid Kartu Kelas 4 Baris (.cls-grid, .pbar), dan 4 metrik Clean Slate (hapus emerald) | Langkah 4: Dashboard Guru W05 1:1 identik Stage 3 | Build Next 14 lolos, 29 unit test lolos |
+| 11 | 2026-11-04 19:37 | `frontend/teacher/src/components/ui/states.tsx` | Pembersihan warna emerald pada PageHeader, Alert variant token, dan Badge Stage 3 | Langkah 5: Standarisasi elemen notifikasi & header | Build lolos |
+| 12 | 2026-11-04 19:37 | `frontend/teacher/src/app/bank-soal/page.tsx` | Penyelarasan tombol primary, tabel operasional Clean Slate, dan empty state W06 | Langkah 5: Daftar Bank Soal W06 1:1 Stage 3 | Build lolos |
+| 13 | 2026-11-04 19:38 | `frontend/teacher/src/components/question-form.tsx` | Radio tab seleksi tipe soal #0D1526, deteksi teks Arab otomatis (RTL & font-arabic), upload gambar lokal | Langkah 5: Formulir Pembuat Soal W07 Stage 3 | Build lolos |
+| 14 | 2026-11-04 19:38 | `frontend/teacher/src/components/question-preview.tsx` | Pratinjau keterbacaan siswa W08 (font 16px, Arab RTL), warna kunci jawaban #15803D (tone-positive) | Langkah 5: Pratinjau Soal W08 Stage 3 | Build lolos |
+| 15 | 2026-11-04 19:39 | `frontend/teacher/src/app/bank-soal/[id]/page.tsx` & `buat/page.tsx` | Penyelarasan tombol aksi Edit Soal dan tombol kembali sekunder | Langkah 5: Navigasi Editor & Detail Soal W07/W08 | Build lolos |
 
 *(Setiap berkas yang diedit selanjutnya akan dicatat secara berurutan di tabel ini)*

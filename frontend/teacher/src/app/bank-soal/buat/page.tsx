@@ -41,7 +41,11 @@ function BuatSoalContent() {
         code="W07"
         title="Buat Soal"
         description="Formulir dan model data yang sama digunakan dari Bank Soal dan Wadah Ujian"
-        actions={<Link href="/bank-soal" className="btn btn-secondary"><ArrowLeft className="h-4 w-4" /> Kembali ke Bank Soal</Link>}
+        actions={
+          <Link href="/bank-soal" className="btn secondary">
+            <ArrowLeft className="h-4 w-4" /> Kembali ke Bank Soal
+          </Link>
+        }
       />
       {error ? (
         <ErrorState message={error} onRetry={loadSubjects} />

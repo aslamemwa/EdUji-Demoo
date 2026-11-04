@@ -58,9 +58,15 @@ function DetailSoalContent() {
         description={isEditing ? 'Perbarui isi, bobot, atau kunci jawaban' : 'Simulasi keterbacaan soal seperti yang tampil pada perangkat siswa'}
         actions={
           <>
-            <Link href="/bank-soal" className="btn btn-secondary"><ArrowLeft className="h-4 w-4" /> Kembali ke Bank Soal</Link>
+            <Link href="/bank-soal" className="btn secondary">
+              <ArrowLeft className="h-4 w-4" /> Kembali ke Bank Soal
+            </Link>
             {question && !isEditing && (
-              <button type="button" className="btn btn-primary" onClick={() => setIsEditing(true)}>
+              <button
+                type="button"
+                className="btn primary"
+                onClick={() => setIsEditing(true)}
+              >
                 <Pencil className="h-4 w-4" /> Edit Soal
               </button>
             )}

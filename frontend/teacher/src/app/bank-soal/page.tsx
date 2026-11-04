@@ -87,7 +87,7 @@ function BankSoalContent() {
         title="Bank Soal"
         description="Repositori soal lintas mata pelajaran yang dapat dipakai ulang"
         actions={
-          <Link href="/bank-soal/buat" className="btn btn-primary">
+          <Link href="/bank-soal/buat" className="btn primary">
             <Plus className="h-4 w-4" /> Buat Soal
           </Link>
         }
@@ -128,7 +128,14 @@ function BankSoalContent() {
         hasFilter ? (
           <EmptyState title="Tidak ada soal yang cocok dengan filter." action={<button className="btn btn-secondary" onClick={resetFilter}>Hapus Filter</button>} />
         ) : (
-          <EmptyState title="Bank soal masih kosong. Buat soal pertama." action={<Link href="/bank-soal/buat" className="btn btn-primary"><Plus className="h-4 w-4" /> Buat Soal</Link>} />
+          <EmptyState
+            title="Bank soal masih kosong. Buat soal pertama."
+            action={
+              <Link href="/bank-soal/buat" className="btn primary">
+                <Plus className="h-4 w-4" /> Buat Soal
+              </Link>
+            }
+          />
         )
       ) : (
         <div className="card overflow-x-auto">

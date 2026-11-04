@@ -2,7 +2,7 @@
 
 import { ImageIcon } from 'lucide-react';
 import { Badge } from '@/components/ui/states';
-import { QUESTION_TYPE_LABELS, formatScore } from '@/lib/utils';
+import { QUESTION_TYPE_LABELS, formatScore, cn } from '@/lib/utils';
 import type { Question } from '@/types';
 
 function trueFalseLabel(key: string | null | undefined): string {
@@ -33,7 +33,15 @@ export function QuestionPreview({ question }: { question: Question }) {
             <img src={question.attachment_ref} alt="Lampiran soal" className="max-h-80 w-full object-contain" />
           </div>
         )}
-        <p className="question-reading whitespace-pre-wrap">{question.content}</p>
+        <p
+          dir={/[\u0600-\u06FF]/.test(question.content) ? 'rtl' : 'ltr'}
+          className={cn(
+            'question-reading whitespace-pre-wrap',
+            /[\u0600-\u06FF]/.test(question.content) && 'font-arabic text-xl leading-loose',
+          )}
+        >
+          {question.content}
+        </p>
 
         <div className="mt-5 space-y-2">
           {question.question_type === 'MULTIPLE_CHOICE' &&
@@ -77,7 +85,7 @@ export function QuestionPreview({ question }: { question: Question }) {
         {question.question_type === 'MULTIPLE_CHOICE' && (
           <div>
             <p className="text-xs text-slate-500">Kunci jawaban</p>
-            <p className="font-semibold text-emerald-700">
+            <p className="font-semibold text-[#15803D]">
               {options.find((o) => o.is_correct)?.option_label ?? question.answer_key ?? '-'}
             </p>
           </div>
@@ -85,14 +93,14 @@ export function QuestionPreview({ question }: { question: Question }) {
         {question.question_type === 'TRUE_FALSE' && (
           <div>
             <p className="text-xs text-slate-500">Jawaban benar</p>
-            <p className="font-semibold text-emerald-700">{trueFalseLabel(question.answer_key)}</p>
+            <p className="font-semibold text-[#15803D]">{trueFalseLabel(question.answer_key)}</p>
           </div>
         )}
         {question.question_type === 'SHORT_ANSWER' && (
           <div>
             <p className="text-xs text-slate-500">Jawaban yang diterima</p>
             <ul className="mt-1 list-inside list-disc text-sm text-slate-700">
-              {question.answer_key && <li className="font-semibold text-emerald-700">{question.answer_key}</li>}
+              {question.answer_key && <li className="font-semibold text-[#15803D]">{question.answer_key}</li>}
               {(question.alt_keys ?? []).map((k) => (
                 <li key={k}>{k}</li>
               ))}

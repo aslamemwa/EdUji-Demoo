@@ -10,6 +10,7 @@ import {
   validateMediaFile,
   ALLOWED_MEDIA_MIME_TYPES,
   MAX_MEDIA_FILE_SIZE,
+  cn,
 } from '@/lib/utils';
 import { Alert, Spinner } from '@/components/ui/states';
 import type { Question, QuestionOption, QuestionPayload, QuestionType, Subject, UploadedMedia } from '@/types';
@@ -177,8 +178,10 @@ export function QuestionForm({
           {(Object.keys(QUESTION_TYPE_LABELS) as QuestionType[]).map((type) => (
             <label
               key={type}
-              className={`cursor-pointer rounded-lg border px-3 py-2 text-sm ${
-                questionType === type ? 'border-emerald-500 bg-emerald-50 text-emerald-800' : 'border-slate-300 text-slate-600'
+              className={`cursor-pointer rounded-lg border px-3.5 py-2 text-sm transition-colors ${
+                questionType === type
+                  ? 'border-[#0D1526] bg-[#0D1526] text-white font-semibold'
+                  : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
               }`}
             >
               <input
@@ -212,8 +215,26 @@ export function QuestionForm({
       </div>
 
       <div>
-        <label htmlFor="content" className="label">Pertanyaan</label>
-        <textarea id="content" rows={5} className="input question-reading" value={content} onChange={(e) => setContent(e.target.value)} placeholder="Tulis teks pertanyaan…" />
+        <div className="flex items-center justify-between mb-1">
+          <label htmlFor="content" className="label mb-0">Pertanyaan</label>
+          {/[\u0600-\u06FF]/.test(content) && (
+            <span className="text-[11px] font-semibold text-slate-500 bg-slate-100 border border-slate-200 rounded px-1.5 py-0.5">
+              Teks Arab (RTL aktif)
+            </span>
+          )}
+        </div>
+        <textarea
+          id="content"
+          rows={5}
+          dir={/[\u0600-\u06FF]/.test(content) ? 'rtl' : 'ltr'}
+          className={cn(
+            'input question-reading',
+            /[\u0600-\u06FF]/.test(content) && 'font-arabic text-lg leading-loose',
+          )}
+          value={content}
+          onChange={(e) => setContent(e.target.value)}
+          placeholder="Tulis teks pertanyaan… (mendukung teks Arab/PAI)"
+        />
       </div>
 
       <div>
@@ -246,8 +267,15 @@ export function QuestionForm({
               <div key={i} className="flex items-center gap-2">
                 <span className="w-6 text-sm font-semibold text-slate-600">{OPTION_LABELS[i]}</span>
                 <input className="input" value={opt.content} onChange={(e) => updateOption(i, { content: e.target.value })} placeholder={`Pilihan ${OPTION_LABELS[i]}`} />
-                <label className="flex items-center gap-1 whitespace-nowrap text-xs text-slate-600">
-                  <input type="radio" name="correct" checked={opt.is_correct} onChange={() => updateOption(i, { is_correct: true })} /> Kunci
+                <label className="flex items-center gap-1.5 whitespace-nowrap text-xs text-slate-700 font-medium">
+                  <input
+                    type="radio"
+                    name="correct"
+                    className="accent-[#0D1526]"
+                    checked={opt.is_correct}
+                    onChange={() => updateOption(i, { is_correct: true })}
+                  />{' '}
+                  Kunci
                 </label>
                 {options.length > 2 && (
                   <button type="button" className="text-slate-400 hover:text-rose-600" aria-label="Hapus pilihan" onClick={() => setOptions((prev) => prev.filter((_, idx) => idx !== i))}>
@@ -310,9 +338,13 @@ export function QuestionForm({
         )}
       </div>
 
-      <div className="flex justify-end gap-2">
-        {onCancel && <button type="button" className="btn btn-secondary" onClick={onCancel}>Batal</button>}
-        <button type="submit" className="btn btn-primary" disabled={isSubmitting || isUploading}>
+      <div className="flex justify-end gap-2.5 pt-3 border-t border-[var(--border)]">
+        {onCancel && (
+          <button type="button" className="btn secondary" onClick={onCancel}>
+            Batal
+          </button>
+        )}
+        <button type="submit" className="btn primary" disabled={isSubmitting || isUploading}>
           {isSubmitting ? <Spinner /> : <Save className="h-4 w-4" />} {submitLabel}
         </button>
       </div>

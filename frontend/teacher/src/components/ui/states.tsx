@@ -22,12 +22,12 @@ export function PageHeader({
     <div className="mb-6 flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
       <div>
         {code && (
-          <span className="mb-1 inline-block rounded bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700">
+          <span className="mb-1.5 inline-block rounded bg-slate-100 border border-slate-300 px-1.5 py-0.5 text-[10.5px] font-mono font-semibold text-slate-600">
             {code}
           </span>
         )}
-        <h1 className="text-2xl font-bold text-slate-900">{title}</h1>
-        {description && <p className="mt-1 text-sm text-slate-500">{description}</p>}
+        <h1 className="text-2xl font-bold text-slate-900 tracking-tight">{title}</h1>
+        {description && <p className="mt-1 text-xs text-slate-500">{description}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </div>
@@ -92,10 +92,10 @@ export function ErrorState({ message, onRetry }: { message: string; onRetry?: ()
 type AlertVariant = 'success' | 'error' | 'info' | 'warning';
 
 const ALERT_STYLES: Record<AlertVariant, string> = {
-  success: 'border-emerald-200 bg-emerald-50 text-emerald-800',
-  error: 'border-rose-200 bg-rose-50 text-rose-800',
-  info: 'border-sky-200 bg-sky-50 text-sky-800',
-  warning: 'border-amber-200 bg-amber-50 text-amber-800',
+  success: 'border-[#BBF7D0] bg-[#F0FDF4] text-[#15803D]',
+  error: 'border-[#FECACA] bg-[#FEF2F2] text-[#B91C1C]',
+  info: 'border-[#BFDBFE] bg-[#EFF6FF] text-[#1D4ED8]',
+  warning: 'border-[#FDE68A] bg-[#FFFBEB] text-[#B45309]',
 };
 
 const ALERT_ICONS: Record<AlertVariant, React.ReactNode> = {
@@ -138,12 +138,12 @@ export function Alert({
 type BadgeTone = 'slate' | 'emerald' | 'amber' | 'rose' | 'sky' | 'indigo';
 
 const BADGE_TONES: Record<BadgeTone, string> = {
-  slate: 'bg-slate-100 text-slate-700',
-  emerald: 'bg-emerald-100 text-emerald-800',
-  amber: 'bg-amber-100 text-amber-800',
-  rose: 'bg-rose-100 text-rose-800',
-  sky: 'bg-sky-100 text-sky-800',
-  indigo: 'bg-indigo-100 text-indigo-800',
+  slate: 'bg-slate-100 text-slate-700 border border-slate-200',
+  emerald: 'bg-[#F0FDF4] text-[#15803D] border border-[#BBF7D0]',
+  amber: 'bg-[#FFFBEB] text-[#B45309] border border-[#FDE68A]',
+  rose: 'bg-[#FEF2F2] text-[#B91C1C] border border-[#FECACA]',
+  sky: 'bg-[#EFF6FF] text-[#1D4ED8] border border-[#BFDBFE]',
+  indigo: 'bg-slate-100 text-slate-800 border border-slate-300 font-semibold',
 };
 
 export function Badge({ tone = 'slate', children }: { tone?: BadgeTone; children: React.ReactNode }) {
