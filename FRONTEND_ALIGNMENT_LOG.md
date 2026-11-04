@@ -1,0 +1,106 @@
+# BUKU CATATAN PENYELARASAN FRONTEND EDUJI (STAGE 3 -> NEXT.JS)
+
+**Proyek**: EdUji — Sistem Ujian Digital Sekolah (CBT Offline-First) untuk SDIT Al-Farih  
+**Acuan Desain**: `PROJECT_BASELINE.md` §21–§24 (*Clean Slate & Calm Precision*)  
+**Dokumen Pendukung**: `UI_UX_GUIDELINES.md`, `prototype/assets/tokens.css`, `prototype/assets/web.css`  
+**Base Commit Snapshot**: `ae2e581`  
+**Git Checkpoint Tag**: `checkpoint-pre-frontend-alignment`  
+**Status**: AKTIF & TERKUNCI  
+
+---
+
+## 1. ATURAN BATASAN KERAS (GUARDRAILS)
+
+Semua langkah eksekusi wajib tunduk pada 4 batasan keras berikut:
+1. **Aturan 1 (Backend Freeze)**:  
+   Direktori `backend/` dilarang disentuh atau diubah. Skema database PostgreSQL, endpoint REST API, controller, DTO, dan auth guard tidak boleh dimodifikasi.
+2. **Aturan 2 (Zero CDN / 100% Offline-Safe)**:  
+   Dilarang memanggil resource eksternal via URL `http://` atau `https://` di browser runtime (font web Google dibundle lokal via `next/font`, icon Lucide lokal, zero eksternal script). Sistem wajib bisa dibuka di LAN sekolah tanpa internet publik.
+3. **Aturan 3 (No Arbitrary Template Classes)**:  
+   Dilarang menambahkan kelas Tailwind generik dekoratif (seperti `bg-emerald-*`, gradien warna-warni, topi wisuda). Semua token visual wajib bersumber dari `tokens.css` dan `web.css`.
+4. **Aturan 4 (Double Verification Gate)**:  
+   Layar yang dikerjakan tidak boleh dinyatakan selesai sebelum:
+   - **Verifikasi Visual**: Tampilan Next.js (port 3002) identik 1:1 dengan Prototype Stage 3 (port 8080).
+   - **Verifikasi Fungsional**: `npx.cmd tsc --noEmit` dan unit test lolos tanpa error kompilasi/type.
+
+---
+
+## 2. INVENTARISASI BERKAS SUMBER VS BERKAS TARGET
+
+### A. Berkas Sumber Patokan (Stage 3 — Read-Only / Acuan Absolut)
+* `prototype/assets/tokens.css` (Definisi palet Slate/Zinc, semantik status, font-family, radius, shadow)
+* `prototype/assets/web.css` (Master styling CSS 3.368 baris: button, nucleus-field, table, layout, status)
+* `prototype/web/pages-1.js` (Layar W01 Login, W02 Aktivasi, W03 Shell Layout, W04-W05 Dashboard)
+* `prototype/web/pages-2.js` (Layar W06-W13 Bank Soal, Wadah Ujian, Pengaturan Sesi)
+* `prototype/web/pages-3.js` (Layar W14-W24 Pemantauan Realtime, Penilaian Esai, Rekap Nilai)
+* `prototype/web/web-core.js` (State switcher, sidebar icon-rail toggle, breadcrumb runner)
+
+### B. Berkas Target di Next.js (`frontend/teacher/`)
+* `src/app/layout.tsx` (Pemasangan font Geist & Inter)
+* `src/app/globals.css` (Penampungan token CSS & komponen Clean Slate)
+* `tailwind.config.js` (Penyelarasan palet warna & font ke token Stage 3)
+* `src/app/login/page.tsx` (Implementasi W01 Login Split-Screen & Logo EdUji 3-balok)
+* `src/components/layout/sidebar.tsx` (W03 Collapsible Icon-Rail 60px/240px)
+* `src/components/layout/header.tsx` (W03 Operational Header, WITA time, dynamic breadcrumb)
+* `src/app/bank-soal/` (W06-W09 Bank Soal & Editor 4 Tipe Soal)
+* `src/app/wadah-ujian/` (W10-W11 Wadah & Jadwal Ujian)
+* `src/app/pemantauan/` (W14-W17 Live Monitoring Ujian)
+* `src/app/penilaian/` (W18-W20 Penilaian Cepat & Esai)
+
+---
+
+## 3. MATRIKS PEMETAAN LAYAR (STAGE 3 PROTOTYPE -> NEXT.JS)
+
+| Kode Layar | Nama Layar di Prototype Stage 3 | Path Berkas Sumber Prototype | Path Berkas Target Next.js | Status |
+| :--- | :--- | :--- | :--- | :--- |
+| **W01** | Login Guru & Admin | `prototype/web/pages-1.js:14-140` | `frontend/teacher/src/app/login/page.tsx` | Pending |
+| **W03** | App Shell, Sidebar Icon-Rail, Header | `prototype/web/web-core.js` + `pages-1.js` | `frontend/teacher/src/components/layout/*` | Pending |
+| **W04** | Dashboard Guru Utama | `prototype/web/pages-1.js:180-250` | `frontend/teacher/src/app/page.tsx` | Pending |
+| **W06** | Bank Soal & Daftar Paket | `prototype/web/pages-2.js:1-120` | `frontend/teacher/src/app/bank-soal/page.tsx` | Pending |
+| **W07** | Editor Soal (4 Tipe & RTL Arab) | `prototype/web/pages-2.js:121-350` | `frontend/teacher/src/app/bank-soal/[id]/page.tsx` | Pending |
+| **W10** | Wadah Ujian (Paket & Penjadwalan) | `prototype/web/pages-2.js:400-580` | `frontend/teacher/src/app/wadah-ujian/page.tsx` | Pending |
+| **W14** | Pemantauan Ujian Real-Time | `prototype/web/pages-3.js:1-180` | `frontend/teacher/src/app/pemantauan/page.tsx` | Pending |
+| **W18** | Penilaian Esai & Verifikasi Nilai | `prototype/web/pages-3.js:250-450` | `frontend/teacher/src/app/penilaian/page.tsx` | Pending |
+
+---
+
+## 4. KAMUS KONTRAK DATA & PENAMAAN (GLOSSARY OF IDS & DATA CONTRACTS)
+
+Untuk mencegah kekacauan penamaan di masa depan, berikut kamus pemetaan resmi antara Database Backend, TypeScript Frontend, dan Tampilan UI:
+
+| Entitas Data | Kolom Database Backend (PostgreSQL) | Tipe Data TypeScript (`src/types/index.ts`) | Variabel Simulasi Prototype (DILARANG DIPAKAI DI NEXT.JS) | Representasi Label UI Resmi |
+| :--- | :--- | :--- | :--- | :--- |
+| **Tipe Soal** | `question_type` (Enum) | `QuestionType`: `'MULTIPLE_CHOICE'` \| `'SHORT_ANSWER'` \| `'TRUE_FALSE'` \| `'MATCHING'` | `q.t: "pg"` / `"is"` | Pilihan Ganda, Isian Singkat, Benar / Salah, Menjodohkan |
+| **ID Soal** | `id` (UUID v4) | `string` | `q.id` | Kode Soal (format tabular) |
+| **ID Kelas** | `class_group_id` (UUID v4) | `string` | `s.cls: "4A"` | Rombel / Kelas (contoh: "Kelas 4A") |
+| **ID Siswa** | `student_id` (UUID v4) | `string` | `s.sid: "SD-1001"` | Nomor Induk Siswa (NIS / NISN) |
+| **Status Ujian** | `status` (Enum) | `ExamStatus`: `'DRAFT'` \| `'SCHEDULED'` \| `'ONGOING'` \| `'COMPLETED'` \| `'ARCHIVED'` | `st: "aktif"` | Draf, Terjadwal, Sedang Berlangsung, Selesai |
+| **Status Siswa**| `attendance_status` | `StudentExamStatus`: `'NOT_STARTED'` \| `'WORKING'` \| `'SUBMITTED'` \| `'DISCONNECTED'` | `s.st` | Belum Mulai, Mengerjakan, Terkumpul, Terputus |
+
+> **Prinsip Penting**: Kode Next.js **SELALU** menggunakan kolom resmi TypeScript/Backend (`question_type`, `class_group_id`, dll.). Prototype Stage 3 hanya dijadikan acuan untuk **struktur HTML, CSS selector, SVG, dan tata letak visual**.
+
+---
+
+## 5. TABEL PELACAKAN STATUS TAHAPAN
+
+| No. Tahap | Nama Tahapan | Rincian Pekerjaan | Status | Verifikasi |
+| :---: | :--- | :--- | :---: | :---: |
+| **0** | **Inisiasi Log & Checkpoint** | Git clean check, tag snapshot `checkpoint-pre-frontend-alignment`, pembuatan file log | **SELESAI** | Tag verified, log file aktif |
+| **1** | **Pondasi Desain & Font** | Porting `tokens.css` & `web.css` ke `globals.css`, pasang Geist & Inter, hapus emerald | PENDING | Menunggu eksekusi |
+| **2** | **Layar W01 (Login)** | Porting split-screen, EdUji 3-bar logo SVG, teacher room SVG, form `.nucleus-field` | PENDING | Menunggu eksekusi |
+| **3** | **Layar W03 (App Shell)** | Porting Collapsible Icon-Rail 60px/240px, header WITA, status chip | PENDING | Menunggu eksekusi |
+| **4** | **Layar W04 (Dashboard)** | Porting Clean Slate dashboard, kartu per kelas, status aksi | PENDING | Menunggu eksekusi |
+| **5** | **Layar W06-W09 (Bank Soal)**| Porting tabel operasional, floating toolbar, editor 4 tipe soal & Arab | PENDING | Menunggu eksekusi |
+| **6** | **Layar W10-W11 (Wadah Ujian)**| Porting konfigurasi jadwal, alokasi kelas, token aktivasi | PENDING | Menunggu eksekusi |
+| **7** | **Layar W14-W20 (Pantau & Nilai)**| Porting live grid monitor ujian & split-pane penilaian esai cepat | PENDING | Menunggu eksekusi |
+| **8** | **Verifikasi Akhir Berdampingan**| Side-by-side smoke test port 3002 vs 8080, TypeScript build, unit test | PENDING | Menunggu eksekusi |
+
+---
+
+## 6. LOG PERUBAHAN BERKAS (CHANGE REGISTER)
+
+| No | Waktu (WITA) | File Path | Bagian yang Diubah | Alasan Perubahan | Hasil Verifikasi |
+| :---: | :---: | :--- | :--- | :--- | :--- |
+| 1 | 2026-11-04 18:55 | `FRONTEND_ALIGNMENT_LOG.md` | Inisiasi awal dokumen log dan registrasi guardrails | Langkah 0: Registrasi acuan resmi dan pengamanan checkpoint | Berkas dibuat, Git tag tersimpan |
+
+*(Setiap berkas yang diedit selanjutnya akan dicatat secara berurutan di tabel ini)*
