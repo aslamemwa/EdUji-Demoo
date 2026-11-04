@@ -86,7 +86,7 @@ Untuk mencegah kekacauan penamaan di masa depan, berikut kamus pemetaan resmi an
 | No. Tahap | Nama Tahapan | Rincian Pekerjaan | Status | Verifikasi |
 | :---: | :--- | :--- | :---: | :---: |
 | **0** | **Inisiasi Log & Checkpoint** | Git clean check, tag snapshot `checkpoint-pre-frontend-alignment`, pembuatan file log | **SELESAI** | Tag verified, log file aktif |
-| **1** | **Pondasi Desain & Font** | Porting `tokens.css` & `web.css` ke `globals.css`, pasang Geist & Inter, hapus emerald | PENDING | Menunggu eksekusi |
+| **1** | **Pondasi Desain & Font** | Porting `tokens.css` & `web.css` ke `globals.css`, pasang Geist & Inter, hapus emerald | **SELESAI** | Build lolos (Next 14), 29/29 unit test lolos |
 | **2** | **Layar W01 (Login)** | Porting split-screen, EdUji 3-bar logo SVG, teacher room SVG, form `.nucleus-field` | PENDING | Menunggu eksekusi |
 | **3** | **Layar W03 (App Shell)** | Porting Collapsible Icon-Rail 60px/240px, header WITA, status chip | PENDING | Menunggu eksekusi |
 | **4** | **Layar W04 (Dashboard)** | Porting Clean Slate dashboard, kartu per kelas, status aksi | PENDING | Menunggu eksekusi |
@@ -102,5 +102,8 @@ Untuk mencegah kekacauan penamaan di masa depan, berikut kamus pemetaan resmi an
 | No | Waktu (WITA) | File Path | Bagian yang Diubah | Alasan Perubahan | Hasil Verifikasi |
 | :---: | :---: | :--- | :--- | :--- | :--- |
 | 1 | 2026-11-04 18:55 | `FRONTEND_ALIGNMENT_LOG.md` | Inisiasi awal dokumen log dan registrasi guardrails | Langkah 0: Registrasi acuan resmi dan pengamanan checkpoint | Berkas dibuat, Git tag tersimpan |
+| 2 | 2026-11-04 19:01 | `frontend/teacher/src/app/layout.tsx` | Integrasi `Inter` via `next/font/google` dengan variabel `--font-sans` | Langkah 1: Tipografi resmi offline-safe ter-bundle | Build lolos |
+| 3 | 2026-11-04 19:01 | `frontend/teacher/src/app/globals.css` | Transplantasi token `tokens.css`, pembersihan warna emerald/indigo, porting tombol & form Nucleus UI | Langkah 1: Fondasi Slate/Zinc Clean Slate | Build lolos, CSS valid |
+| 4 | 2026-11-04 19:01 | `frontend/teacher/tailwind.config.js` | Penyelarasan palet warna Slate, surface, border, dan font family Stage 3 | Langkah 1: Sinkronisasi Tailwind ke token CSS Stage 3 | Build lolos |
 
 *(Setiap berkas yang diedit selanjutnya akan dicatat secara berurutan di tabel ini)*

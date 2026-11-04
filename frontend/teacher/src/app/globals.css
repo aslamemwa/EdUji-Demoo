@@ -2,86 +2,412 @@
 @tailwind components;
 @tailwind utilities;
 
+/*
+ * Token Desain Tahap 3 — "Clean Slate & Calm Precision" (UI_UX_GUIDELINES §12, D-48)
+ * Mencakup token bersama untuk Website Admin/Guru (Slate/Zinc SaaS) dan kompatibilitas penuh Android Siswa.
+ */
 :root {
-  --background: #f8fafc;
-  --foreground: #0f172a;
-  --brand: #059669;
-  --brand-dark: #047857;
-  --accent: #4f46e5;
+  /* Skala Netral Slate / Zinc */
+  --slate-50: #F8FAFC;
+  --slate-100: #F1F5F9;
+  --slate-200: #E2E8F0;
+  --slate-300: #CBD5E1;
+  --slate-400: #94A3B8;
+  --slate-500: #64748B;
+  --slate-600: #475569;
+  --slate-700: #334155;
+  --slate-800: #1E293B;
+  --slate-900: #0F172A;
+  --slate-950: #09090B;
+
+  /* Permukaan & Teks */
+  --bg-canvas: #F3F5F9;
+  --bg-surface: #FFFFFF;
+  --bg-subtle: #F8FAFC;
+  --bg-muted: #F1F5F9;
+  --text-primary: #0F172A;
+  --text-secondary: #475569;
+  --text-muted: #64748B;
+
+  /* Batas & Fokus */
+  --border: #E3E8F0;
+  --border-strong: #CBD5E1;
+  --focus: #2563EB;
+  --ring-web: #3B5BDB;
+
+  /* Aksi Utama (Kompatibilitas Android & Web) */
+  --primary: #1D4ED8;
+  --primary-hover: #1E40AF;
+  --web-primary: #3B5BDB;
+  --web-primary-hover: #2B44B8;
+  --danger: #B91C1C;
+  --danger-hover: #991B1B;
+
+  /* Token Semantik Status (Tenang, Terukur, Terpisah per Sumbu) */
+  --neutral-fg: #334155;
+  --neutral-bg: #F8FAFC;
+  --neutral-bd: #E2E8F0;
+
+  --positive-fg: #15803D;
+  --positive-bg: #F0FDF4;
+  --positive-bd: #BBF7D0;
+
+  --caution-fg: #B45309;
+  --caution-bg: #FFFBEB;
+  --caution-bd: #FDE68A;
+
+  --info-fg: #1D4ED8;
+  --info-bg: #EFF6FF;
+  --info-bd: #BFDBFE;
+
+  --critical-fg: #B91C1C;
+  --critical-bg: #FEF2F2;
+  --critical-bd: #FECACA;
+
+  /* Tipografi SaaS Profesional: Geist Sans utama, Inter alternatif langsung, System Fallback aman */
+  --font-sans: var(--font-sans), "Geist", "Geist Sans", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "Geist Mono", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --font-arabic-sakkal: "Sakkal Majalla", "Amiri", "Noto Naskh Arabic", "Traditional Arabic", Tahoma, sans-serif;
+  --font-arabic-amiri: "Amiri", "Sakkal Majalla", "Noto Naskh Arabic", serif;
+  --font-arabic-noto: "Noto Naskh Arabic", "Amiri", "Sakkal Majalla", sans-serif;
+
+  /* Radius & Bayangan Terkendali */
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 12px;
+  --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(15, 23, 42, 0.03);
+  --shadow-sm: 0 2px 8px -1px rgba(15, 23, 42, 0.06), 0 1px 3px rgba(15, 23, 42, 0.04);
+  --shadow-lg: 0 14px 32px -4px rgba(15, 23, 42, 0.14), 0 4px 12px -2px rgba(15, 23, 42, 0.06);
+
+  /* Variabel kompatibilitas Tailwind */
+  --background: var(--bg-canvas);
+  --foreground: var(--text-primary);
 }
 
-html,
-body {
-  background: var(--background);
-  color: var(--foreground);
+*, *::before, *::after {
+  box-sizing: border-box;
 }
 
-body {
-  font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 20px;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
 }
 
-/* Angka tabular agar kolom skor rata. */
-.num {
+/* Angka tabular agar kolom skor rata (W08, D-52) */
+.num, .mono {
+  font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
 }
+
+/* Utilitas Tonal Semantik Stage 3 */
+.tone-neutral { color: var(--neutral-fg); background: var(--neutral-bg); border-color: var(--neutral-bd); }
+.tone-positive { color: var(--positive-fg); background: var(--positive-bg); border-color: var(--positive-bd); }
+.tone-caution { color: var(--caution-fg); background: var(--caution-bg); border-color: var(--caution-bd); }
+.tone-info { color: var(--info-fg); background: var(--info-bg); border-color: var(--info-bd); }
+.tone-critical { color: var(--critical-fg); background: var(--critical-bg); border-color: var(--critical-bd); }
 
 @layer components {
   /* Tipografi baca soal setara tampilan siswa (minimal 16px, W08). */
   .question-reading {
-    @apply text-base leading-relaxed text-slate-900;
     font-size: max(16px, 1rem);
+    line-height: 1.625;
+    color: var(--text-primary);
   }
 
-  .card {
-    @apply rounded-xl border border-slate-200 bg-white shadow-sm;
-  }
-
+  /* Sistem Tombol Clean Slate (Stage 3 & shadcn/ui style) */
   .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    border: 1px solid var(--border-strong);
+    background: var(--bg-surface);
+    color: var(--slate-900);
+    border-radius: var(--radius-sm);
+    padding: 0 13px;
+    height: 36px;
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1;
+    box-shadow: var(--shadow-xs);
+    transition: background 0.12s, border-color 0.12s, color 0.12s;
+    white-space: nowrap;
+    cursor: pointer;
   }
 
-  .btn-primary {
-    @apply bg-emerald-600 text-white hover:bg-emerald-700;
+  .btn:hover:not(:disabled) {
+    background: var(--slate-50);
+    border-color: var(--slate-400);
   }
 
-  .btn-secondary {
-    @apply border border-slate-300 bg-white text-slate-700 hover:bg-slate-50;
+  .btn-primary, .btn.primary {
+    background: #0D1526;
+    border-color: #0D1526;
+    color: #FFFFFF;
   }
 
-  .btn-danger {
-    @apply bg-rose-600 text-white hover:bg-rose-700;
+  .btn-primary:hover:not(:disabled), .btn.primary:hover:not(:disabled) {
+    background: #1E293B;
+    border-color: #1E293B;
   }
 
-  .btn-ghost {
-    @apply text-slate-600 hover:bg-slate-100;
+  .btn-secondary, .btn.secondary {
+    background: var(--slate-100);
+    border-color: var(--slate-200);
+    color: var(--slate-900);
+    box-shadow: none;
   }
 
-  .input {
-    @apply w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 disabled:bg-slate-100;
+  .btn-secondary:hover:not(:disabled), .btn.secondary:hover:not(:disabled) {
+    background: var(--slate-200);
+  }
+
+  .btn-danger, .btn.danger {
+    background: var(--danger);
+    border-color: var(--danger-hover);
+    color: #FFFFFF;
+  }
+
+  .btn-danger:hover:not(:disabled), .btn.danger:hover:not(:disabled) {
+    background: var(--danger-hover);
+  }
+
+  .btn-ghost, .btn.ghost {
+    height: 30px;
+    padding: 0 9px;
+    font-size: 12.5px;
+    font-weight: 500;
+    border-color: var(--border);
+    background: var(--bg-surface);
+    color: var(--slate-700);
+    box-shadow: none;
+  }
+
+  .btn-ghost:hover:not(:disabled), .btn.ghost:hover:not(:disabled) {
+    background: var(--slate-100);
+    color: var(--slate-900);
+    border-color: var(--border-strong);
+  }
+
+  .btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+    pointer-events: none;
+  }
+
+  /* Form & Input Modern Nucleus UI */
+  .nucleus-field, .input {
+    width: 100%;
+    height: 44px;
+    padding: 0 14px;
+    font-size: 14px;
+    background: #FFFFFF;
+    border: 1px solid #CBD5E1;
+    border-radius: 8px;
+    color: #0D1526;
+    box-sizing: border-box;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+
+  .nucleus-field:focus, .input:focus {
+    outline: none;
+    background: #FFFFFF;
+    border-color: #0D1526;
+    box-shadow: 0 0 0 3px rgba(13, 21, 38, 0.12);
+  }
+
+  .nucleus-field:hover, .input:hover {
+    border-color: var(--slate-400);
   }
 
   .label {
-    @apply mb-1 block text-sm font-medium text-slate-700;
+    display: block;
+    font-size: 11.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #334155;
+    margin-bottom: 6px;
+  }
+
+  /* Kartu & Panel Clean Slate */
+  .card, .panel {
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-xs);
   }
 
   .badge {
-    @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    border-radius: var(--radius-xs);
+    border: 1px solid var(--border);
+    padding: 2px 8px;
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.3;
   }
 
-  .table-base {
-    @apply min-w-full divide-y divide-slate-200 text-sm;
+  /* Tabel Operasional (Gaya Supabase Studio / Linear) */
+  .table-base, .tb {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 13.5px;
+    line-height: 1.4;
   }
 
-  .table-base th {
-    @apply bg-slate-50 px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500;
+  .table-base th, .tb th {
+    background: var(--slate-50);
+    padding: 8px 12px;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--slate-600);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    border-bottom: 1px solid var(--border);
+    text-align: left;
   }
 
-  .table-base td {
-    @apply px-4 py-3 text-slate-700;
+  .table-base td, .tb td {
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    color: var(--slate-800);
+    vertical-align: middle;
+  }
+
+  .table-base tr:hover td, .tb tbody tr:hover td {
+    background: var(--slate-50);
   }
 
   .skeleton {
-    @apply animate-pulse rounded-md bg-slate-200;
+    animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+    border-radius: var(--radius-xs);
+    background-color: var(--slate-200);
+  }
+
+  /* Pola Layar Login W01 Stage 3 */
+  .auth-shell {
+    display: block;
+    width: 100%;
+    max-width: 420px;
+    margin: 0 auto;
+    box-sizing: border-box;
+  }
+
+  .auth-card {
+    background: #FFFFFF !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    padding: 8px 4px !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  .login-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .eduji-wordmark {
+    font-size: 26px;
+    font-weight: 800;
+    color: #0D1526;
+    letter-spacing: -0.03em;
+    line-height: 1;
+  }
+
+  .login-school-tag {
+    margin-top: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #475569;
+  }
+
+  .login-label {
+    display: block;
+    font-size: 11.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #334155;
+  }
+
+  .login-forgot {
+    font-size: 12px;
+    font-weight: 600;
+    color: #334155;
+    cursor: help;
+  }
+
+  .login-remember {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 500;
+    color: #475569;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .login-remember input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    accent-color: #0D1526;
+    border-radius: 4px;
+    margin: 0;
+  }
+
+  .login-btn-main {
+    background: #0D1526 !important;
+    border-color: #0D1526 !important;
+    color: #FFFFFF !important;
+    font-size: 14px;
+    font-weight: 600;
+    height: 44px;
+    border-radius: 8px;
+    transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+    box-sizing: border-box;
+  }
+
+  .login-btn-main:hover:not(:disabled) {
+    background: #1E293B !important;
+    border-color: #1E293B !important;
+  }
+
+  .login-btn-main:active:not(:disabled) {
+    transform: translateY(1px);
+  }
+
+  .login-btn-secondary {
+    background: #FFFFFF !important;
+    border: 1px solid #CBD5E1 !important;
+    color: #0D1526 !important;
+    font-size: 13.5px;
+    font-weight: 600;
+    height: 42px;
+    border-radius: 8px;
+    transition: background 0.15s ease, border-color 0.15s ease;
+    box-sizing: border-box;
+  }
+
+  .login-btn-secondary:hover:not(:disabled) {
+    background: #F8FAFC !important;
+    border-color: #94A3B8 !important;
+    color: #0F172A !important;
   }
 }
