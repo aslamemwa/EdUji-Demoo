@@ -60,25 +60,25 @@ export class StudentsService {
   }
 
   /**
-   * Mencatat kegagalan verifikasi kredensial untuk rate limiting 5x / 2 menit (Poin 11).
+   * Mencatat kegagalan verifikasi kredensial untuk rate limiting 5 percobaan per 60 detik sesuai SECURITY.md (Poin 11).
    */
   private recordFailedAttempt(trackerKey: string): void {
-    const current = this.failedAttempts.get(trackerKey) ?? {
-      count: 0,
-      lockedUntil: 0,
-      lastAttemptAt: Date.now(),
-    };
-    const newCount = current.count + 1;
     const now = Date.now();
-    if (newCount >= 5) {
+    const current = this.failedAttempts.get(trackerKey);
+
+    // Reset hitungan jika percobaan sebelumnya sudah lewat dari 60 detik yang lalu (sliding window 60 detik)
+    const isWindowExpired = !current || (now - current.lastAttemptAt > 60 * 1000);
+    const count = isWindowExpired ? 1 : current.count + 1;
+
+    if (count >= 5) {
       this.failedAttempts.set(trackerKey, {
         count: 0,
-        lockedUntil: now + 2 * 60 * 1000, // 2-minute cooldown
+        lockedUntil: now + 60 * 1000, // Cooldown 60 detik (5 percobaan per menit per SECURITY.md)
         lastAttemptAt: now,
       });
     } else {
       this.failedAttempts.set(trackerKey, {
-        count: newCount,
+        count: count,
         lockedUntil: 0,
         lastAttemptAt: now,
       });

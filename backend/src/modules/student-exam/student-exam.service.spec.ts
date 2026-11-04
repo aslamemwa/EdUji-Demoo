@@ -528,7 +528,7 @@ describe('StudentExamService', () => {
     it('returns exams list with evaluation, status badge, and session status', async () => {
       // operational_sessions
       db.query.mockResolvedValueOnce({
-        rows: [{ status: 'OPEN', is_manually_closed: false, lock_time: '16:00:00' }],
+        rows: [{ status: 'OPEN', is_manually_closed: false, lock_time: '23:59:59' }],
       });
       // exam_class_accesses + exams
       db.query.mockResolvedValueOnce({

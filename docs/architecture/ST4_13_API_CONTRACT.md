@@ -151,7 +151,7 @@ Komunikasi antara aplikasi Android Siswa dan Backend EdUji menerapkan prinsip **
 
 ### 3.4 Endpoint 4: `POST /api/v1/students/verify-identity`
 - **Tujuan:** Memvalidasi tuplet `(class_group_id, student_id, full_name)` dan menerbitkan `identity_token` (`D-58`).
-- **Wewenang:** Publik (Dibatasi proteksi brute-force: maksimal 5 kali kegagalan, cooldown 2 menit).
+- **Wewenang:** Publik (Dibatasi proteksi brute-force: rate limiting 5 percobaan per 60 detik sesuai SECURITY.md).
 - **Headers:** `Content-Type: application/json`
 - **Request Body (`VerifyIdentityDto`):**
   ```json
@@ -178,7 +178,7 @@ Komunikasi antara aplikasi Android Siswa dan Backend EdUji menerapkan prinsip **
   - `400 Bad Request` (`NAME_MISMATCH`): Nama tidak cocok dengan rekaman SATU ID permanen.
   - `403 Forbidden` (`STUDENT_DEACTIVATED`): Siswa dalam status dinonaktifkan (`D-62`).
   - `404 Not Found` (`STUDENT_NOT_FOUND`): ID siswa tidak ditemukan pada rombel tersebut.
-  - `429 Too Many Requests` (`TOO_MANY_ATTEMPTS`): Melebihi 5x salah ketik, cooling down 120 detik.
+  - `429 Too Many Requests` (`TOO_MANY_ATTEMPTS`): Melebihi 5x salah ketik, cooling down 60 detik (5 percobaan per menit sesuai SECURITY.md).
 
 ---
 
@@ -459,7 +459,7 @@ Komunikasi antara aplikasi Android Siswa dan Backend EdUji menerapkan prinsip **
 | **404** | `STUDENT_NOT_FOUND` | Kombinasi kelas dan SATU ID tidak ditemukan. | Periksa input di A05. |
 | **409** | `DEVICE_SESSION_CONFLICT` | Pengerjaan telah diambil alih oleh perangkat lain (F-01). | Tampilkan dialog transisi perangkat; hentikan pengiriman lokal. |
 | **422** | `IDEMPOTENCY_KEY_PAYLOAD_MISMATCH` | Idempotency key yang sama dikirimkan dengan payload yang berbeda. | Generate UUID v4 baru untuk payload baru. |
-| **429** | `TOO_MANY_ATTEMPTS` | Salah ketik ID siswa $\ge 5$ kali dalam 1 rombel. | Kunci input selama 120 detik dengan hitung mundur di A05. |
+| **429** | `TOO_MANY_ATTEMPTS` | Salah ketik ID siswa $\ge 5$ kali dalam 1 rombel. | Kunci input selama 60 detik (5 percobaan per menit sesuai SECURITY.md) dengan hitung mundur di A05. |
 
 ---
 *Dokumen ini dibekukan sebagai acuan definitif untuk penyusunan cetak biru teknis dan implementasi Fase 2 ST4-13.*

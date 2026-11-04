@@ -119,7 +119,7 @@ describe('Students Identity Verification (e2e)', () => {
     }
   });
 
-  it('enforces 2-minute cooldown (HTTP 429) after 5 failed verification attempts with mismatched names (Poin 11)', async () => {
+  it('enforces 1-minute cooldown (HTTP 429) after 5 failed verification attempts with mismatched names per SECURITY.md (Poin 11)', async () => {
     const targetStudentId = 'STD-2026-3A02';
 
     // 5 percobaan nama salah
@@ -146,10 +146,10 @@ describe('Students Identity Verification (e2e)', () => {
 
     expect(res.body.message).toBe('TOO_MANY_ATTEMPTS');
     expect(res.body.retry_after_seconds).toBeGreaterThan(0);
-    expect(res.body.retry_after_seconds).toBeLessThanOrEqual(120);
+    expect(res.body.retry_after_seconds).toBeLessThanOrEqual(60);
   });
 
-  it('enforces 2-minute cooldown (HTTP 429) after 5 failed verification attempts with non-existent student ID (Poin 11)', async () => {
+  it('enforces 1-minute cooldown (HTTP 429) after 5 failed verification attempts with non-existent student ID per SECURITY.md (Poin 11)', async () => {
     const unknownId = 'STD-UNKNOWN-BRUTEFORCE';
 
     // 5 percobaan ID tidak dikenal
@@ -176,6 +176,6 @@ describe('Students Identity Verification (e2e)', () => {
 
     expect(res.body.message).toBe('TOO_MANY_ATTEMPTS');
     expect(res.body.retry_after_seconds).toBeGreaterThan(0);
-    expect(res.body.retry_after_seconds).toBeLessThanOrEqual(120);
+    expect(res.body.retry_after_seconds).toBeLessThanOrEqual(60);
   });
 });

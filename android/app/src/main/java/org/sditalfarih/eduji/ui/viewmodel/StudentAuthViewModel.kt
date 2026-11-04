@@ -175,11 +175,11 @@ class StudentAuthViewModel(
                     else -> {
                         val newFails = state.failedAttempts + 1
                         if (newFails >= 5) {
-                            startLockoutTimer(120)
+                            startLockoutTimer(60)
                             _uiState.value = _uiState.value.copy(
                                 isLoading = false,
                                 failedAttempts = newFails,
-                                errorMessage = "Terlalu banyak kesalahan ID Siswa (5x). Tunggu 2 menit sebelum mencoba lagi."
+                                errorMessage = "Terlalu banyak kesalahan ID Siswa (5x). Tunggu 1 menit sebelum mencoba lagi."
                             )
                         } else {
                             _uiState.value = _uiState.value.copy(
