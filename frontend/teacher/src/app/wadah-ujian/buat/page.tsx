@@ -142,8 +142,20 @@ function BuatWadahContent() {
           <span className="label">Kelas target</span>
           <div className="flex flex-wrap gap-2">
             {classes.map((c) => (
-              <label key={c.id} className={`cursor-pointer rounded-lg border px-3 py-1.5 text-sm ${classIds.includes(c.id) ? 'border-emerald-500 bg-emerald-50 text-emerald-800' : 'border-slate-300 text-slate-600'}`}>
-                <input type="checkbox" className="sr-only" checked={classIds.includes(c.id)} onChange={() => toggleClass(c.id)} />
+              <label
+                key={c.id}
+                className={`cursor-pointer rounded-lg border px-3 py-1.5 text-sm transition-colors ${
+                  classIds.includes(c.id)
+                    ? 'border-[#0D1526] bg-[#0D1526] text-white font-semibold'
+                    : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
+                }`}
+              >
+                <input
+                  type="checkbox"
+                  className="sr-only"
+                  checked={classIds.includes(c.id)}
+                  onChange={() => toggleClass(c.id)}
+                />
                 {c.name}
               </label>
             ))}
@@ -163,10 +175,26 @@ function BuatWadahContent() {
                 <input className="input pl-9" placeholder="Cari soal…" value={bankSearch} onChange={(e) => setBankSearch(e.target.value)} />
               </div>
               <div className="max-h-96 space-y-2 overflow-y-auto">
-                {filteredBank.length === 0 && <p className="text-sm text-slate-500">Tidak ada soal tersedia. <Link href="/bank-soal/buat" className="text-emerald-700 underline">Buat soal baru</Link>.</p>}
+                {filteredBank.length === 0 && (
+                  <p className="text-sm text-slate-500">
+                    Tidak ada soal tersedia.{' '}
+                    <Link href="/bank-soal/buat" className="text-slate-900 font-semibold underline">
+                      Buat soal baru
+                    </Link>
+                    .
+                  </p>
+                )}
                 {filteredBank.map((q) => (
-                  <button type="button" key={q.id} onClick={() => setSelected((prev) => [...prev, q])} className="w-full rounded-lg border border-slate-200 p-3 text-left text-sm hover:border-emerald-400 hover:bg-emerald-50">
-                    <div className="mb-1 flex gap-2"><Badge tone="indigo">{QUESTION_TYPE_LABELS[q.question_type]}</Badge><Badge>bobot {formatScore(q.weight)}</Badge></div>
+                  <button
+                    type="button"
+                    key={q.id}
+                    onClick={() => setSelected((prev) => [...prev, q])}
+                    className="w-full rounded-lg border border-slate-200 p-3 text-left text-sm transition-colors hover:border-slate-400 hover:bg-slate-50"
+                  >
+                    <div className="mb-1 flex gap-2">
+                      <Badge tone="indigo">{QUESTION_TYPE_LABELS[q.question_type]}</Badge>
+                      <Badge>bobot {formatScore(q.weight)}</Badge>
+                    </div>
                     <p className="line-clamp-2 text-slate-700">{q.content}</p>
                   </button>
                 ))}
@@ -203,9 +231,11 @@ function BuatWadahContent() {
         <br />Status awal tiap kelas: <strong>Belum Dibuka</strong>. Hanya Admin yang membuka akses melalui Kontrol Akses (D-32, D-40).
       </Alert>
 
-      <div className="flex justify-end gap-2">
-        <Link href="/wadah-ujian" className="btn btn-secondary">Batal</Link>
-        <button type="submit" className="btn btn-primary" disabled={isSaving}>
+      <div className="flex justify-end gap-2.5 pt-2">
+        <Link href="/wadah-ujian" className="btn secondary">
+          Batal
+        </Link>
+        <button type="submit" className="btn primary" disabled={isSaving}>
           {isSaving ? <Spinner /> : <Save className="h-4 w-4" />} Simpan Wadah Ujian
         </button>
       </div>
@@ -220,7 +250,11 @@ export default function BuatWadahPage() {
         code="W10"
         title="Buat Wadah Ujian"
         description="Isi judul, pilih kelas target, lalu susun soal dari Bank Soal"
-        actions={<Link href="/wadah-ujian" className="btn btn-secondary"><ArrowLeft className="h-4 w-4" /> Kembali</Link>}
+        actions={
+          <Link href="/wadah-ujian" className="btn secondary">
+            <ArrowLeft className="h-4 w-4" /> Kembali
+          </Link>
+        }
       />
       <BuatWadahContent />
     </TeacherLayout>

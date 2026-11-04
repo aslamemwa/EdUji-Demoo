@@ -91,7 +91,7 @@ Untuk mencegah kekacauan penamaan di masa depan, berikut kamus pemetaan resmi an
 | **3** | **Layar W03 (App Shell)** | Porting Collapsible Icon-Rail 60px/240px, header WITA, status chip | **SELESAI** | Build lolos (Next 14), 29 unit test lolos, toggle icon-rail aktif dengan localStorage |
 | **4** | **Layar W04/W05 (Dashboard)** | Porting Clean Slate dashboard, kartu per kelas 4 baris, antrean aksi (.todo) | **SELESAI** | Build lolos (Next 14), 29 unit test lolos, kartu per kelas dan todo queue aktif |
 | **5** | **Layar W06-W09 (Bank Soal)**| Porting tabel operasional, floating toolbar, editor 4 tipe soal & Arab | **SELESAI** | Build lolos (Next 14), 29 unit test lolos, form 4 tipe & Arab RTL aktif |
-| **6** | **Layar W10-W11 (Wadah Ujian)**| Porting konfigurasi jadwal, alokasi kelas, token aktivasi | PENDING | Menunggu eksekusi |
+| **6** | **Layar W10-W11 (Wadah Ujian)**| Porting konfigurasi jadwal, alokasi kelas, token aktivasi | **SELESAI** | Build lolos (Next 14), 29 unit test lolos, seleksi kelas & wadah Clean Slate |
 | **7** | **Layar W14-W20 (Pantau & Nilai)**| Porting live grid monitor ujian & split-pane penilaian esai cepat | PENDING | Menunggu eksekusi |
 | **8** | **Verifikasi Akhir Berdampingan**| Side-by-side smoke test port 3002 vs 8080, TypeScript build, unit test | PENDING | Menunggu eksekusi |
 
@@ -116,5 +116,8 @@ Untuk mencegah kekacauan penamaan di masa depan, berikut kamus pemetaan resmi an
 | 13 | 2026-11-04 19:38 | `frontend/teacher/src/components/question-form.tsx` | Radio tab seleksi tipe soal #0D1526, deteksi teks Arab otomatis (RTL & font-arabic), upload gambar lokal | Langkah 5: Formulir Pembuat Soal W07 Stage 3 | Build lolos |
 | 14 | 2026-11-04 19:38 | `frontend/teacher/src/components/question-preview.tsx` | Pratinjau keterbacaan siswa W08 (font 16px, Arab RTL), warna kunci jawaban #15803D (tone-positive) | Langkah 5: Pratinjau Soal W08 Stage 3 | Build lolos |
 | 15 | 2026-11-04 19:39 | `frontend/teacher/src/app/bank-soal/[id]/page.tsx` & `buat/page.tsx` | Penyelarasan tombol aksi Edit Soal dan tombol kembali sekunder | Langkah 5: Navigasi Editor & Detail Soal W07/W08 | Build lolos |
+| 16 | 2026-11-04 19:48 | `frontend/teacher/src/app/wadah-ujian/page.tsx` | Penggantian tombol `.btn.primary`, `.btn.ghost`, `.btn.secondary`, tabel wadah ujian Clean Slate, modal jadwal presisi | Langkah 6: Daftar Wadah Ujian W10 Stage 3 | Build Next 14 lolos, 29 unit test lolos |
+| 17 | 2026-11-04 19:49 | `frontend/teacher/src/app/wadah-ujian/buat/page.tsx` | Pembersihan warna emerald pada seleksi kelas target (`#0D1526`), hover list butir soal, dan tombol navigasi wizard | Langkah 6: Pembuat Wadah Ujian W10 Stage 3 | Build Next 14 lolos, 29 unit test lolos |
+| 18 | 2026-11-04 19:50 | `frontend/teacher/src/app/wadah-ujian/[id]/page.tsx` | Penyelarasan tombol detail wadah, modal penjadwalan W11, tautan bank soal Clean Slate tanpa teks emerald | Langkah 6: Detail Wadah & Penjadwalan W11 Stage 3 | Build Next 14 lolos, 29 unit test lolos |
 
 *(Setiap berkas yang diedit selanjutnya akan dicatat secara berurutan di tabel ini)*

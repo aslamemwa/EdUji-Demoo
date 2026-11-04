@@ -72,7 +72,11 @@ function WadahUjianContent() {
         code="W09"
         title="Wadah Ujian"
         description="Paket ujian yang disiapkan Guru. Pembukaan akses kelas dilakukan Admin di Kontrol Akses (W11)."
-        actions={<Link href="/wadah-ujian/buat" className="btn btn-primary"><Plus className="h-4 w-4" /> Buat Wadah Ujian</Link>}
+        actions={
+          <Link href="/wadah-ujian/buat" className="btn primary">
+            <Plus className="h-4 w-4" /> Buat Wadah Ujian
+          </Link>
+        }
       />
 
       {notice && <Alert variant={notice.variant} className="mb-4" onClose={() => setNotice(null)}>{notice.text}</Alert>}
@@ -95,7 +99,13 @@ function WadahUjianContent() {
       ) : exams.length === 0 ? (
         <EmptyState
           title={showArchived ? 'Belum ada wadah ujian yang diarsipkan.' : 'Belum ada wadah ujian.'}
-          action={!showArchived && <Link href="/wadah-ujian/buat" className="btn btn-primary"><Plus className="h-4 w-4" /> Buat Wadah Ujian</Link>}
+          action={
+            !showArchived && (
+              <Link href="/wadah-ujian/buat" className="btn primary">
+                <Plus className="h-4 w-4" /> Buat Wadah Ujian
+              </Link>
+            )
+          }
         />
       ) : (
         <div className="card overflow-x-auto">
@@ -121,8 +131,14 @@ function WadahUjianContent() {
                     <td className="text-xs text-slate-500">{formatWitaDate(exam.created_at)}</td>
                     <td>{exam.is_archived ? <Badge><Archive className="h-3 w-3" /> Diarsipkan</Badge> : <Badge tone="emerald">Aktif</Badge>}</td>
                     <td className="whitespace-nowrap text-right">
-                      <Link href={`/wadah-ujian/${exam.id}`} className="btn btn-ghost py-1 text-xs"><Eye className="h-4 w-4" /> Detail</Link>
-                      <button type="button" className="btn btn-ghost py-1 text-xs text-rose-600" onClick={() => setToDelete(exam)}>
+                      <Link href={`/wadah-ujian/${exam.id}`} className="btn ghost py-1 text-xs">
+                        <Eye className="h-4 w-4" /> Detail
+                      </Link>
+                      <button
+                        type="button"
+                        className="btn ghost py-1 text-xs text-rose-600"
+                        onClick={() => setToDelete(exam)}
+                      >
                         <Trash2 className="h-4 w-4" /> Hapus
                       </button>
                     </td>
@@ -141,8 +157,10 @@ function WadahUjianContent() {
         onClose={() => setToDelete(null)}
         footer={
           <>
-            <button className="btn btn-secondary" onClick={() => setToDelete(null)}>Batal</button>
-            <button className="btn btn-danger" onClick={confirmDelete} disabled={isDeleting}>
+            <button className="btn secondary" onClick={() => setToDelete(null)}>
+              Batal
+            </button>
+            <button className="btn danger" onClick={confirmDelete} disabled={isDeleting}>
               {isDeleting ? <Spinner /> : <Trash2 className="h-4 w-4" />} Hapus Permanen
             </button>
           </>

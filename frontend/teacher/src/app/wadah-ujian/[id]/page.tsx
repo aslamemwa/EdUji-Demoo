@@ -261,12 +261,12 @@ function DetailWadahContent() {
         }
         actions={
           <div className="flex flex-wrap gap-2">
-            <Link href="/wadah-ujian" className="btn btn-secondary">
+            <Link href="/wadah-ujian" className="btn secondary">
               <ArrowLeft className="h-4 w-4" /> Kembali
             </Link>
             <button
               type="button"
-              className="btn btn-secondary"
+              className="btn secondary"
               onClick={() => {
                 setEditTitle(exam.title);
                 setIsEditTitleOpen(true);
@@ -276,13 +276,13 @@ function DetailWadahContent() {
             </button>
             <button
               type="button"
-              className="btn btn-secondary"
+              className="btn secondary"
               onClick={handleToggleArchive}
             >
               <Archive className="h-4 w-4" />
               {exam.is_archived ? 'Buka Arsip' : 'Arsipkan (D-53)'}
             </button>
-            <Link href={`/pemantauan?exam_id=${exam.id}`} className="btn btn-primary">
+            <Link href={`/pemantauan?exam_id=${exam.id}`} className="btn primary">
               <Unlock className="h-4 w-4" /> Pantau / Hasil Ujian
             </Link>
           </div>
@@ -311,7 +311,7 @@ function DetailWadahContent() {
               </div>
               <button
                 type="button"
-                className="btn btn-primary text-xs"
+                className="btn primary text-xs"
                 onClick={() => setIsAddQuestionOpen(true)}
               >
                 <Plus className="h-4 w-4" /> Tambah Soal dari Bank
@@ -325,7 +325,7 @@ function DetailWadahContent() {
                 action={
                   <button
                     type="button"
-                    className="btn btn-primary"
+                    className="btn primary"
                     onClick={() => setIsAddQuestionOpen(true)}
                   >
                     <Plus className="h-4 w-4" /> Tambah Soal
@@ -352,7 +352,7 @@ function DetailWadahContent() {
                           {q?.id && (
                             <Link
                               href={`/bank-soal/${q.id}`}
-                              className="text-xs text-emerald-700 underline hover:text-emerald-800"
+                              className="text-xs text-slate-900 underline font-semibold hover:text-slate-700"
                             >
                               Lihat di Bank Soal
                             </Link>
@@ -404,7 +404,7 @@ function DetailWadahContent() {
               {availableClasses.length > 0 && (
                 <button
                   type="button"
-                  className="btn btn-secondary py-1 text-xs"
+                  className="btn secondary py-1 text-xs"
                   onClick={() => setIsAddClassOpen(true)}
                 >
                   <Plus className="h-3 w-3" /> Tautkan Kelas
@@ -465,7 +465,7 @@ function DetailWadahContent() {
         footer={
           <button
             type="button"
-            className="btn btn-secondary"
+            className="btn secondary"
             onClick={() => setIsAddQuestionOpen(false)}
           >
             Tutup
@@ -506,7 +506,7 @@ function DetailWadahContent() {
                     type="button"
                     disabled={isAddingQuestion}
                     onClick={() => handleAddQuestionToExam(q.id)}
-                    className="btn btn-primary shrink-0 py-1 text-xs"
+                    className="btn primary shrink-0 py-1 text-xs"
                   >
                     <Plus className="h-3.5 w-3.5" /> Pasang
                   </button>
@@ -527,7 +527,7 @@ function DetailWadahContent() {
           <>
             <button
               type="button"
-              className="btn btn-secondary"
+              className="btn secondary"
               onClick={() => setIsAddClassOpen(false)}
             >
               Batal
@@ -536,7 +536,7 @@ function DetailWadahContent() {
               type="button"
               disabled={!selectedClassId || isAddingClass}
               onClick={handleAddClassAccess}
-              className="btn btn-primary"
+              className="btn primary"
             >
               {isAddingClass ? <Spinner /> : <Plus className="h-4 w-4" />} Tautkan
             </button>
@@ -573,7 +573,7 @@ function DetailWadahContent() {
           <>
             <button
               type="button"
-              className="btn btn-secondary"
+              className="btn secondary"
               onClick={() => setIsEditTitleOpen(false)}
             >
               Batal
@@ -582,7 +582,7 @@ function DetailWadahContent() {
               type="button"
               disabled={!editTitle.trim() || isSavingTitle}
               onClick={handleSaveTitle}
-              className="btn btn-primary"
+              className="btn primary"
             >
               {isSavingTitle ? <Spinner /> : 'Simpan'}
             </button>
