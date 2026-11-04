@@ -66,7 +66,7 @@ android/
         │   │   ├── values/ (colors.xml, strings.xml, themes.xml - Calm & Friendly Space)
         │   │   └── xml/ (network_security_config.xml - D-60 kontrol domain LAN)
         │   └── java/org/sditalfarih/eduji/
-        │       ├── EdujiApp.kt (Application singleton & service locator repository)
+        │       ├── EdujiApplication.kt (Application singleton & service locator repository)
         │       ├── MainActivity.kt (Host ComponentActivity & inisialisasi ViewModel)
         │       ├── core/
         │       │   ├── database/
@@ -155,18 +155,18 @@ Sesuai dengan cetak biru arsitektur `ST4_13_PRE_CODING_HANDOFF.md`, berikut adal
 
 Seluruh 10 endpoint API siswa pada [`ST4_13_API_CONTRACT.md`](file:///c:/Users/Aslam%20Azlan/OneDrive/Documents/Proyek/Aplikasi/EduExamm/docs/architecture/ST4_13_API_CONTRACT.md) telah terhubung secara presisi pada aplikasi Android:
 
-| No | Endpoint API Backend | Method | Fungsi Utama | Konsumsi Android Client | Berkas Kode Android |
-|:---:|:---|:---:|:---|:---|:---|
-| 1 | `/api/v1/school-profile` | GET | Profil nama & logo sekolah | Pemuatan awal splash screen (A01) | `EdujiApiService.kt` L30 |
-| 2 | `/api/v1/students/classes` | GET | Daftar 8 rombel resmi SDIT Al-Farih (`D-70`) | Seleksi tingkat kelas & rombel (A02, A03) | `EdujiApiService.kt` L34 |
-| 3 | `/api/v1/students/roster` | GET | Roster nama siswa per rombel | Seleksi nama siswa tanpa ketik (A03B) | `EdujiApiService.kt` L38 |
-| 4 | `/api/v1/students/verify-identity` | POST | Verifikasi SATU ID permanen (`D-58`) | Autentikasi siswa & penerbitan token sesi (A05) | `EdujiApiService.kt` L44 |
-| 5 | `/api/v1/student-exam/exams` | GET | Daftar paket ujian yang dapat diakses | Tampilan daftar ujian & status kartu (A04) | `EdujiApiService.kt` L50 |
-| 6 | `/api/v1/student-exam/exams/:id/start` | POST | Inisiasi attempt baru siswa | Mulai ujian, unduh paket soal & media (A06 $\rightarrow$ A07) | `EdujiApiService.kt` L56 |
-| 7 | `/api/v1/student-exam/attempts/:id/resume` | POST | Sambung pengerjaan attempt aktif (`F-01`) | Pemulihan pengerjaan setelah crash/reboot (A15) | `EdujiApiService.kt` L64 |
-| 8 | `/api/v1/student-exam/attempts/:id/answers` | PUT | Autosave jawaban bertahap (`Idempotency-Key`) | Sinkronisasi dirty answers dari SQLite Room (A07) | `EdujiApiService.kt` L72 |
-| 9 | `/api/v1/student-exam/attempts/:id/submit` | POST | Pengumpulan lembar jawaban resmi | Kumpulkan ujian & rekam status kedatangan (A09/A10) | `EdujiApiService.kt` L81 |
-| 10 | `/api/v1/student-exam/attempts/:id/result` | GET | Nilai sementara & hasil publikasi (`D-54`) | Tanda terima pengumpulan & rekap nilai (A10) | `EdujiApiService.kt` L90 |
+| No | Endpoint API Backend | Method | Token yang Digunakan | Fungsi Utama & Guard Backend | Konsumsi Android Client | Berkas Kode Android |
+|:---:|:---|:---:|:---:|:---|:---|:---|
+| 1 | `/api/v1/school-profile` | GET | Tanpa Token | Profil nama & logo sekolah (Publik) | Pemuatan awal splash screen (A01) | `EdujiApiService.kt` L30 |
+| 2 | `/api/v1/students/classes` | GET | Tanpa Token | 8 rombel resmi SDIT Al-Farih D-70 (Publik) | Seleksi tingkat kelas & rombel (A02, A03) | `EdujiApiService.kt` L34 |
+| 3 | `/api/v1/students/roster` | GET | Tanpa Token | Roster nama siswa per rombel (Publik) | Seleksi nama siswa tanpa ketik (A03B) | `EdujiApiService.kt` L38 |
+| 4 | `/api/v1/students/verify-identity` | POST | Tanpa Token | Verifikasi SATU ID permanen D-58 (Publik) | Autentikasi siswa & terbitkan `identity_token` | `EdujiApiService.kt` L44 |
+| 5 | `/api/v1/student-exam/exams` | GET | `identity_token` | Daftar ujian siswa (`StudentAuthGuard`) | Tampilan daftar ujian & status kartu (A04) | `EdujiApiService.kt` L50 |
+| 6 | `/api/v1/student-exam/exams/:id/start` | POST | `identity_token` | Inisiasi attempt baru (`StudentAuthGuard`), terbitkan `attempt_token` | Mulai ujian, unduh paket soal (A06 $\rightarrow$ A07) | `EdujiApiService.kt` L56 |
+| 7 | `/api/v1/student-exam/attempts/:id/resume` | POST | `identity_token` | Sambung attempt F-01 (`StudentAuthGuard`), perbarui `attempt_token` | Pemulihan pengerjaan setelah crash/reboot (A15) | `EdujiApiService.kt` L64 |
+| 8 | `/api/v1/student-exam/attempts/:id/answers` | PUT | `attempt_token` | Autosave bertahap (`AttemptAuthGuard` + `Idempotency-Key`) | Sinkronisasi dirty answers dari SQLite Room (A07) | `EdujiApiService.kt` L72 |
+| 9 | `/api/v1/student-exam/attempts/:id/submit` | POST | `attempt_token` | Pengumpulan lembar jawaban (`AttemptAuthGuard`) | Kumpulkan ujian & rekam status kedatangan (A09/A10) | `EdujiApiService.kt` L81 |
+| 10 | `/api/v1/student-exam/attempts/:id/result` | GET | `identity_token` | Nilai sementara & publikasi D-54 (`StudentAuthGuard`) | Tanda terima pengumpulan & rekap nilai (A10) | `EdujiApiService.kt` L90 |
 
 ---
 

@@ -7,10 +7,10 @@ import org.sditalfarih.eduji.data.repository.AnswerSyncRepository
 import org.sditalfarih.eduji.data.repository.ExamRepository
 import org.sditalfarih.eduji.data.repository.StudentRepository
 
-class EdujiApp : Application() {
+class EdujiApplication : Application() {
 
     val database by lazy { EdujiDatabase.getDatabase(this) }
-    val apiService by lazy { ApiClient.apiService }
+    val apiService by lazy { ApiClient.getApiService() }
 
     val studentRepository by lazy {
         StudentRepository(apiService, database.studentSessionDao())
@@ -30,7 +30,7 @@ class EdujiApp : Application() {
     }
 
     companion object {
-        lateinit var instance: EdujiApp
+        lateinit var instance: EdujiApplication
             private set
     }
 }

@@ -89,7 +89,7 @@ class AnswerSyncRepository(
 
     suspend fun syncDirtyAnswers(
         attemptId: String,
-        identityToken: String,
+        attemptToken: String,
         deviceSessionId: String
     ): Result<AutosaveResponseData> {
         val dirtyAnswers = answerDao.getUnsyncedAnswers(attemptId)
@@ -119,7 +119,7 @@ class AnswerSyncRepository(
         return try {
             val response = api.autosaveAnswers(
                 attemptId = attemptId,
-                authHeader = "Bearer $identityToken",
+                authHeader = "Bearer $attemptToken",
                 idempotencyKey = idempotencyKey,
                 request = request
             )
@@ -145,7 +145,7 @@ class AnswerSyncRepository(
 
     suspend fun submitAttempt(
         attemptId: String,
-        identityToken: String,
+        attemptToken: String,
         deviceSessionId: String
     ): Result<SubmitResponseData> {
         val idempotencyKey = UUID.randomUUID().toString()
@@ -154,7 +154,7 @@ class AnswerSyncRepository(
         return try {
             val response = api.submitAttempt(
                 attemptId = attemptId,
-                authHeader = "Bearer $identityToken",
+                authHeader = "Bearer $attemptToken",
                 idempotencyKey = idempotencyKey,
                 request = request
             )

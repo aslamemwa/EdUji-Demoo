@@ -51,6 +51,7 @@ class ExamTakingViewModel(
 
     private var deviceSessionId: String = UUID.randomUUID().toString()
     private var identityToken: String = ""
+    private var attemptToken: String = ""
     private var autosaveDebounceJob: Job? = null
     private var answersObserveJob: Job? = null
 
@@ -74,6 +75,7 @@ class ExamTakingViewModel(
 
             result.onSuccess { data ->
                 val attemptId = data.attemptId
+                attemptToken = data.attemptToken
                 _uiState.value = _uiState.value.copy(
                     attemptId = attemptId,
                     isLoading = false
@@ -112,6 +114,7 @@ class ExamTakingViewModel(
             )
 
             result.onSuccess { data ->
+                attemptToken = data.attemptToken
                 _uiState.value = _uiState.value.copy(isLoading = false)
                 KioskManager.enterKioskMode(activity)
                 loadQuestionsAndOptions(data.attemptId, attemptId)
@@ -258,12 +261,14 @@ class ExamTakingViewModel(
         _uiState.value = _uiState.value.copy(isLoading = true, showSubmitConfirmDialog = false)
 
         viewModelScope.launch {
-            // Sinkronkan sisa jawaban lokal sebelum pengumpulan
-            answerSyncRepository.syncDirtyAnswers(attemptId, identityToken, deviceSessionId)
+            // Sinkronkan sisa jawaban lokal sebelum pengumpulan menggunakan token pengerjaan (attemptToken)
+            if (attemptToken.isNotBlank()) {
+                answerSyncRepository.syncDirtyAnswers(attemptId, attemptToken, deviceSessionId)
+            }
 
             val result = answerSyncRepository.submitAttempt(
                 attemptId = attemptId,
-                identityToken = identityToken,
+                attemptToken = attemptToken,
                 deviceSessionId = deviceSessionId
             )
 
@@ -294,10 +299,12 @@ class ExamTakingViewModel(
 
     private fun triggerSync() {
         val attemptId = _uiState.value.attemptId ?: return
+        if (attemptToken.isBlank()) return
+
         viewModelScope.launch {
             val result = answerSyncRepository.syncDirtyAnswers(
                 attemptId = attemptId,
-                identityToken = identityToken,
+                attemptToken = attemptToken,
                 deviceSessionId = deviceSessionId
             )
             result.onFailure { err ->

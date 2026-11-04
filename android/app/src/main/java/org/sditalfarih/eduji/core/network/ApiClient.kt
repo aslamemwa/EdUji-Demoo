@@ -44,6 +44,9 @@ object ApiClient {
 
     fun getBaseUrl(): String = baseUrl
 
+    val apiService: EdujiApiService
+        get() = getApiService()
+
     fun getApiService(): EdujiApiService {
         return apiServiceInstance ?: synchronized(this) {
             val retrofit = Retrofit.Builder()

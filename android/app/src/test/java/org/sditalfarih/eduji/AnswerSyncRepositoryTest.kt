@@ -85,13 +85,16 @@ class FakeAnswerDao : AnswerDao {
 class FakeEdujiApiService(
     var shouldReturnConflict: Boolean = false
 ) : EdujiApiService {
+    var lastAutosaveAuthHeader: String? = null
+    var lastSubmitAuthHeader: String? = null
+
     override suspend fun getSchoolProfile() = Response.success(ApiResponse(true, "OK", SchoolProfileDto("SDIT Al-Farih", "https://logo.png")))
     override suspend fun getClasses() = Response.success(ApiResponse(true, "OK", emptyList<ClassGroupDto>()))
     override suspend fun getRoster(classGroupId: String) = Response.success(ApiResponse(true, "OK", emptyList<StudentRosterItemDto>()))
     override suspend fun verifyIdentity(request: VerifyIdentityRequest) = Response.success(ApiResponse(true, "OK", VerifyIdentityData("uid-1", "001", "Ahmad", "3A", "tok-1")))
     override suspend fun getAvailableExams(authHeader: String) = Response.success(ApiResponse(true, "OK", ExamListResponseData(emptyList())))
-    override suspend fun startAttempt(examId: String, authHeader: String, request: StartAttemptRequest) = Response.success(ApiResponse(true, "OK", StartAttemptResponseData("att-1", "tok-2", "dev-1", 1)))
-    override suspend fun resumeAttempt(attemptId: String, authHeader: String, request: ResumeAttemptRequest) = Response.success(ApiResponse(true, "OK", StartAttemptResponseData("att-1", "tok-2", "dev-1", 1)))
+    override suspend fun startAttempt(examId: String, authHeader: String, request: StartAttemptRequest) = Response.success(ApiResponse(true, "OK", StartAttemptResponseData("att-1", "attempt-jwt-start", "dev-1", 1)))
+    override suspend fun resumeAttempt(attemptId: String, authHeader: String, request: ResumeAttemptRequest) = Response.success(ApiResponse(true, "OK", StartAttemptResponseData("att-1", "attempt-jwt-resume", "dev-1", 1)))
 
     override suspend fun autosaveAnswers(
         attemptId: String,
@@ -99,6 +102,7 @@ class FakeEdujiApiService(
         idempotencyKey: String,
         request: AutosaveAnswersRequest
     ): Response<ApiResponse<AutosaveResponseData>> {
+        lastAutosaveAuthHeader = authHeader
         if (shouldReturnConflict) {
             return Response.error(409, "{\"error\": \"DEVICE_SESSION_CONFLICT\"}".toResponseBody("application/json".toMediaTypeOrNull()))
         }
@@ -114,6 +118,7 @@ class FakeEdujiApiService(
         idempotencyKey: String,
         request: SubmitAttemptRequest
     ): Response<ApiResponse<SubmitResponseData>> {
+        lastSubmitAuthHeader = authHeader
         if (shouldReturnConflict) {
             return Response.error(409, "{\"error\": \"DEVICE_SESSION_CONFLICT\"}".toResponseBody("application/json".toMediaTypeOrNull()))
         }
@@ -179,17 +184,30 @@ class AnswerSyncRepositoryTest {
     }
 
     @Test
-    fun testSyncDirtyAnswers_successMarksAnswersSynced() = runBlocking {
+    fun testSyncDirtyAnswers_passesAttemptTokenCorrectly() = runBlocking {
         val qId = "q-uuid-103"
         val attemptId = "att-uuid-202"
+        val expectedAttemptToken = "attempt-token-sample-xyz"
 
         repository.saveAnswerLocally(qId, attemptId, "D")
-        val syncResult = repository.syncDirtyAnswers(attemptId, "token-abc", "device-session-xyz")
+        val syncResult = repository.syncDirtyAnswers(attemptId, expectedAttemptToken, "device-session-xyz")
 
         assertTrue(syncResult.isSuccess)
+        assertEquals("Bearer $expectedAttemptToken", fakeApi.lastAutosaveAuthHeader)
         val ans = fakeDao.getAnswerByQuestionId(qId)
         assertTrue(ans!!.isSynced)
         assertEquals("SYNCED", ans.syncStatus)
+    }
+
+    @Test
+    fun testSubmitAttempt_passesAttemptTokenCorrectly() = runBlocking {
+        val attemptId = "att-uuid-205"
+        val expectedAttemptToken = "attempt-token-submit-123"
+
+        val submitResult = repository.submitAttempt(attemptId, expectedAttemptToken, "device-session-xyz")
+
+        assertTrue(submitResult.isSuccess)
+        assertEquals("Bearer $expectedAttemptToken", fakeApi.lastSubmitAuthHeader)
     }
 
     @Test
@@ -200,7 +218,7 @@ class AnswerSyncRepositoryTest {
         fakeApi.shouldReturnConflict = true
         repository.saveAnswerLocally(qId, attemptId, "A")
 
-        val syncResult = repository.syncDirtyAnswers(attemptId, "token-abc", "device-session-xyz")
+        val syncResult = repository.syncDirtyAnswers(attemptId, "attempt-token-abc", "device-session-xyz")
         assertTrue(syncResult.isFailure)
         assertTrue(syncResult.exceptionOrNull() is SessionConflictException)
 
