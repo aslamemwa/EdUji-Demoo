@@ -9,8 +9,12 @@ import retrofit2.Retrofit
 import java.util.concurrent.TimeUnit
 
 object ApiClient {
-    // Default URL: 10.0.2.2 untuk Android emulator ke host backend port 3000
-    private var baseUrl: String = "http://10.0.2.2:3000/api/v1/"
+    // Default URL: 10.0.2.2:3000 untuk Android emulator (debug) atau HTTPS produksi (release) per D-60
+    private var baseUrl: String = if (org.sditalfarih.eduji.BuildConfig.DEBUG) {
+        "http://10.0.2.2:3000/api/v1/"
+    } else {
+        "https://eduji.sditalfarih.sch.id/api/v1/"
+    }
 
     private val json = Json {
         ignoreUnknownKeys = true
@@ -48,12 +52,17 @@ object ApiClient {
     @Volatile
     private var apiServiceInstance: EdujiApiService? = null
 
-    fun setServerBaseUrl(ipOrHost: String) {
+    fun setServerBaseUrl(ipOrHost: String, isDebug: Boolean = org.sditalfarih.eduji.BuildConfig.DEBUG) {
         val cleanHost = ipOrHost.trim().removeSuffix("/")
         baseUrl = if (cleanHost.startsWith("http://") || cleanHost.startsWith("https://")) {
             "$cleanHost/api/v1/"
         } else {
-            "http://$cleanHost:3000/api/v1/"
+            // Sesuai D-60: Default release mewajibkan HTTPS internet, debug menggunakan HTTP LAN port 3000
+            if (isDebug) {
+                "http://$cleanHost:3000/api/v1/"
+            } else {
+                "https://$cleanHost/api/v1/"
+            }
         }
         apiServiceInstance = null
     }
