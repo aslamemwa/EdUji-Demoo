@@ -166,7 +166,7 @@ Meskipun backend telah selesai dan prototype memiliki desain lengkap, berikut ad
 
 ### 1. Disparitas Visual Frontend Next.js vs Prototype (Masalah Utama)
 * **Kerapatan & Spasi Melenceng:** Pada `frontend/teacher`, pembuatan UI menggunakan class Tailwind utilitas menghasilkan proporsi padding, font-size, dan shadow yang tidak 1:1 dengan `web.css` milik prototype.
-* **Sisa Elemen Template ST4-12:** Struktur kartu, tabel, dan warna pada portal guru masih terasa beraroma "template bawaan", belum sepenuhnya memancarkan estetika tenang ala Stage 3 (*Clean Slate*).
+* **Sisa Elemen Template Pra-Rework:** Struktur kartu, tabel, dan warna pada portal guru implementasi lama masih terasa beraroma "template bawaan", belum sepenuhnya memancarkan estetika tenang ala Stage 3 (*Clean Slate*). Rework Stage 4 Rencana Kedua merekonstruksi ulang seluruh antarmuka ini.
 
 ### 2. Klien Siswa Android Native (`android/`):
 * Berkas native Android di folder `android/` belum tuntas dihubungkan secara end-to-end dengan backend NestJS port 3000 melalui protokol jaringan offline LAN sekolah. Saat ini pengerjaan siswa baru berupa simulasi di `prototype/android/`.

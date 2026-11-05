@@ -8,7 +8,7 @@
 
 ## TUJUAN DOKUMEN
 Dokumen ini menetapkan standar teknis baku yang mengikat secara hukum kode sumber di seluruh lapisan sistem (Database PostgreSQL 16, Backend NestJS 11, Frontend Next.js 14, dan Android Native Kotlin Room).  
-**Tujuan Mutlak:** Menjamin bahwa tahap implementasi lanjutan (**Stage 4 Backend, Stage 5 Web Portal, Stage 6 Integrasi Android, dan Stage 7 Uji Beban & Deployment**) berjalan serasi, tidak saling bertentangan, dan bebas dari bongkar-pasang kode di masa depan.
+**Tujuan Mutlak:** Menjamin bahwa tahap implementasi lanjutan (**Stage 4 Frontend Web Admin & Guru [Rework Rencana Kedua], Stage 5 Backend NestJS & DB PostgreSQL, Stage 6 Integrasi Penuh Client-Server, dan Stage 7 Aplikasi Siswa Android CBT Kiosk**) berjalan serasi, tidak saling bertentangan, dan bebas dari bongkar-pasang kode di masa depan.
 
 ---
 
