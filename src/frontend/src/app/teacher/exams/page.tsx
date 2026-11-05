@@ -1,56 +1,98 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { AppShell } from '@/components/layout/app-shell';
 import { DataTable } from '@/components/ui/data-table';
 import { StatusBadge } from '@/components/ui/status-badge';
 import { ModalDialog } from '@/components/ui/modal-dialog';
-import { ExamItem, MOCK_EXAMS } from '@/lib/mock-exams';
+import { ExamPreviewModal } from '@/components/exam-editor/exam-preview-modal';
+import { formatExamSummary } from '@/lib/exam-utils';
+import {
+  ExamItem,
+  getMockExams,
+  archiveMockExam,
+  deleteMockExam,
+} from '@/lib/mock-exams';
 import {
   Plus,
   Search,
   BookOpen,
   Eye,
-  Edit,
+  Edit3,
   Trash2,
   Archive,
   Activity,
   Info,
   CheckCircle,
-  AlertTriangle,
 } from 'lucide-react';
 
 export default function TeacherExamsPage() {
   const masterClasses = ['3A', '3B', '4A', '4B', '5A', '5B', '6A', '6B'];
 
-  const [exams, setExams] = useState<ExamItem[]>(MOCK_EXAMS);
+  const [exams, setExams] = useState<ExamItem[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedClass, setSelectedClass] = useState('Semua');
   const [selectedStatus, setSelectedStatus] = useState('Semua');
   const [selectedIds, setSelectedIds] = useState<Record<string, boolean>>({});
 
-  // Modals
+  // Modals & Preview State
   const [archiveTarget, setArchiveTarget] = useState<ExamItem | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<ExamItem | null>(null);
-  const [isBlockedModalOpen, setIsBlockedModalOpen] = useState(false);
-  const [blockedExamTitle, setBlockedExamTitle] = useState('');
+  const [isBulkArchiveModalOpen, setIsBulkArchiveModalOpen] = useState(false);
+  const [isBulkDeleteModalOpen, setIsBulkDeleteModalOpen] = useState(false);
+  const [blockedModalData, setBlockedModalData] = useState<{ title: string; classes: string[] } | null>(null);
+  const [previewExam, setPreviewExam] = useState<ExamItem | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    setExams(getMockExams());
+  }, []);
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
     setTimeout(() => setToastMessage(null), 3000);
   };
 
+  const getOpenClasses = (e: ExamItem): string[] => {
+    return Object.keys(e.accessMap || {}).filter(
+      (cls) => e.accessMap[cls]?.status === 'OPEN'
+    );
+  };
+
+  // Filter Logika Sesuai Prototype pages-3.js (line 469-478)
   const filteredExams = exams.filter((e) => {
+    // 1. Filter Arsip: Jika status BUKAN 'ARCHIVED', sembunyikan ujian yang diarsipkan
+    if (selectedStatus === 'ARCHIVED') {
+      if (!e.archived) return false;
+    } else {
+      if (e.archived) return false;
+    }
+
+    // 2. Filter Kelas
     if (selectedClass !== 'Semua' && !e.classes.includes(selectedClass)) return false;
+
+    // 3. Filter Status Ujian
     if (selectedStatus === 'DRAFT' && e.prep !== 'DRAFT') return false;
     if (selectedStatus === 'READY' && e.prep !== 'READY') return false;
-    if (selectedStatus === 'ARCHIVED' && !e.archived) return false;
     if (selectedStatus === 'OPEN') {
-      const hasOpen = Object.values(e.accessMap).some((acc) => acc.status === 'OPEN');
+      const hasOpen = e.prep === 'READY' && Object.values(e.accessMap || {}).some((acc) => acc.status === 'OPEN');
       if (!hasOpen) return false;
     }
+    if (selectedStatus === 'NOT_OPEN') {
+      const hasNotOpen = e.prep === 'READY' && Object.values(e.accessMap || {}).some((acc) => acc.status === 'NOT_OPEN');
+      if (!hasNotOpen) return false;
+    }
+    if (selectedStatus === 'CLOSED') {
+      const hasClosed =
+        e.prep === 'READY' &&
+        Object.values(e.accessMap || {}).some(
+          (acc) => acc.status === 'ACCESS_CLOSED' || acc.status === 'COMPLETED'
+        );
+      if (!hasClosed) return false;
+    }
+
+    // 4. Pencarian Judul & Mata Pelajaran
     if (
       searchQuery &&
       !e.title.toLowerCase().includes(searchQuery.toLowerCase()) &&
@@ -75,14 +117,11 @@ export default function TeacherExamsPage() {
     }
   };
 
+  // T-03: Single Archive Check
   const handleArchiveClick = (exam: ExamItem) => {
-    // Cek apakah ada kelas yang sedang OPEN
-    const openClasses = Object.keys(exam.accessMap).filter(
-      (c) => exam.accessMap[c].status === 'OPEN'
-    );
-    if (openClasses.length > 0) {
-      setBlockedExamTitle(`${exam.title} (sedang berlangsung di Kelas ${openClasses.join(', ')})`);
-      setIsBlockedModalOpen(true);
+    const openCls = getOpenClasses(exam);
+    if (openCls.length > 0) {
+      setBlockedModalData({ title: exam.title, classes: openCls });
       return;
     }
     setArchiveTarget(exam);
@@ -90,21 +129,17 @@ export default function TeacherExamsPage() {
 
   const handleConfirmArchive = () => {
     if (!archiveTarget) return;
-    setExams(
-      exams.map((e) => (e.id === archiveTarget.id ? { ...e, archived: true } : e))
-    );
+    archiveMockExam(archiveTarget.id);
+    setExams(getMockExams());
+    showToast(`SIMULASI: 1 ujian diarsipkan. Nilai dan riwayat tetap tersimpan.`);
     setArchiveTarget(null);
-    showToast(`Paket ujian "${archiveTarget.title}" berhasil diarsipkan.`);
   };
 
+  // T-03: Single Delete Check
   const handleDeleteClick = (exam: ExamItem) => {
-    // Cek apakah ada kelas yang sedang OPEN
-    const openClasses = Object.keys(exam.accessMap).filter(
-      (c) => exam.accessMap[c].status === 'OPEN'
-    );
-    if (openClasses.length > 0) {
-      setBlockedExamTitle(`${exam.title} (sedang berlangsung di Kelas ${openClasses.join(', ')})`);
-      setIsBlockedModalOpen(true);
+    const openCls = getOpenClasses(exam);
+    if (openCls.length > 0) {
+      setBlockedModalData({ title: exam.title, classes: openCls });
       return;
     }
     setDeleteTarget(exam);
@@ -112,43 +147,52 @@ export default function TeacherExamsPage() {
 
   const handleConfirmDelete = () => {
     if (!deleteTarget) return;
-    setExams(exams.filter((e) => e.id !== deleteTarget.id));
+    deleteMockExam(deleteTarget.id);
+    setExams(getMockExams());
+    showToast(`SIMULASI: 1 ujian dan data terkaitnya dihapus permanen.`);
     setDeleteTarget(null);
-    showToast(`Paket ujian "${deleteTarget.title}" dihapus permanen.`);
   };
 
-  const handleBulkArchive = () => {
+  // T-03: Bulk Archive Check
+  const handleBulkArchiveClick = () => {
     const selectedList = exams.filter((e) => selectedIds[e.id]);
-    const blocked = selectedList.filter((e) =>
-      Object.values(e.accessMap).some((acc) => acc.status === 'OPEN')
-    );
-    if (blocked.length > 0) {
-      setBlockedExamTitle(blocked.map((b) => b.title).join(', '));
-      setIsBlockedModalOpen(true);
+    const blocked = selectedList.find((e) => getOpenClasses(e).length > 0);
+    if (blocked) {
+      setBlockedModalData({ title: blocked.title, classes: getOpenClasses(blocked) });
       return;
     }
-    setExams(
-      exams.map((e) => (selectedIds[e.id] ? { ...e, archived: true } : e))
-    );
-    const count = selectedList.length;
-    setSelectedIds({});
-    showToast(`${count} paket ujian berhasil diarsipkan.`);
+    setIsBulkArchiveModalOpen(true);
   };
 
-  const handleBulkDelete = () => {
+  const handleConfirmBulkArchive = () => {
     const selectedList = exams.filter((e) => selectedIds[e.id]);
-    const blocked = selectedList.filter((e) =>
-      Object.values(e.accessMap).some((acc) => acc.status === 'OPEN')
-    );
-    if (blocked.length > 0) {
-      setBlockedExamTitle(blocked.map((b) => b.title).join(', '));
-      setIsBlockedModalOpen(true);
-      return;
-    }
-    setExams(exams.filter((e) => !selectedIds[e.id]));
+    selectedList.forEach((e) => archiveMockExam(e.id));
+    setExams(getMockExams());
     const count = selectedList.length;
     setSelectedIds({});
-    showToast(`${count} paket ujian berhasil dihapus.`);
+    setIsBulkArchiveModalOpen(false);
+    showToast(`SIMULASI: ${count} ujian diarsipkan. Nilai dan riwayat tetap tersimpan.`);
+  };
+
+  // T-03: Bulk Delete Check
+  const handleBulkDeleteClick = () => {
+    const selectedList = exams.filter((e) => selectedIds[e.id]);
+    const blocked = selectedList.find((e) => getOpenClasses(e).length > 0);
+    if (blocked) {
+      setBlockedModalData({ title: blocked.title, classes: getOpenClasses(blocked) });
+      return;
+    }
+    setIsBulkDeleteModalOpen(true);
+  };
+
+  const handleConfirmBulkDelete = () => {
+    const selectedList = exams.filter((e) => selectedIds[e.id]);
+    selectedList.forEach((e) => deleteMockExam(e.id));
+    setExams(getMockExams());
+    const count = selectedList.length;
+    setSelectedIds({});
+    setIsBulkDeleteModalOpen(false);
+    showToast(`SIMULASI: ${count} ujian dan data terkaitnya dihapus permanen.`);
   };
 
   return (
@@ -161,19 +205,19 @@ export default function TeacherExamsPage() {
           </div>
         )}
 
-        {/* Page Header */}
+        {/* Page Header (Layar W09) */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-4 border-b border-[#E3E8F0] gap-3">
           <div>
             <div className="flex items-center gap-2 text-[12.5px] text-[#64748B] mb-1 font-medium">
               <Link href="/teacher/dashboard" className="hover:text-[#0D1526]">EdUji</Link>
               <span className="text-[#CBD5E1]">›</span>
-              <span className="text-[#0F172A]">Ujian &amp; Soal (W11)</span>
+              <span className="text-[#0F172A] font-semibold">Ujian dan Soal (W09)</span>
             </div>
             <h1 className="text-xl font-bold tracking-tight text-[#0D1526]">
-              Wadah Ujian &amp; Jadwal Pelaksanaan
+              Ujian dan Soal
             </h1>
             <p className="text-[13.5px] text-[#475569] mt-0.5">
-              Kelola draf naskah, alokasi waktu ujian, rombel sasaran, dan pemantauan pengerjaan pada satu tempat.
+              Kelola draf, ujian mendatang, ujian aktif, dan soal pada satu tempat <span className="sample-badge text-[10.5px] uppercase font-mono font-semibold px-1.5 py-0.5 rounded bg-[#EFF6FF] text-[#1D4ED8] border border-[#BFDBFE]">CONTOH VISUAL</span>
             </p>
           </div>
 
@@ -196,7 +240,7 @@ export default function TeacherExamsPage() {
           </div>
         </div>
 
-        {/* Filter Bar */}
+        {/* Filter Controls Bar */}
         <div className="flex flex-wrap items-center justify-between gap-3 bg-white p-3.5 rounded-[8px] border border-[#E3E8F0]">
           <div className="flex flex-wrap items-center gap-3 flex-1 min-w-[280px]">
             <div className="relative flex-1 max-w-xs">
@@ -216,8 +260,9 @@ export default function TeacherExamsPage() {
                 value={selectedClass}
                 onChange={(e) => setSelectedClass(e.target.value)}
                 className="px-2.5 py-1.5 text-[12.5px] border border-[#CBD5E1] rounded-[6px] focus:outline-none focus:border-[#0D1526] bg-white font-medium"
+                aria-label="Filter kelas"
               >
-                <option value="Semua">Semua Kelas</option>
+                <option value="Semua">Semua kelas</option>
                 {masterClasses.map((c) => (
                   <option key={c} value={c}>
                     Kelas {c}
@@ -232,10 +277,13 @@ export default function TeacherExamsPage() {
                 value={selectedStatus}
                 onChange={(e) => setSelectedStatus(e.target.value)}
                 className="px-2.5 py-1.5 text-[12.5px] border border-[#CBD5E1] rounded-[6px] focus:outline-none focus:border-[#0D1526] bg-white font-medium"
+                aria-label="Filter status ujian"
               >
-                <option value="Semua">Semua Status</option>
-                <option value="OPEN">Sedang Berlangsung</option>
-                <option value="READY">Siap Digunakan</option>
+                <option value="Semua">Semua status</option>
+                <option value="OPEN">Sedang berlangsung</option>
+                <option value="NOT_OPEN">Belum dimulai</option>
+                <option value="CLOSED">Akses ditutup atau selesai</option>
+                <option value="READY">Siap digunakan</option>
                 <option value="DRAFT">Draf</option>
                 <option value="ARCHIVED">Diarsipkan</option>
               </select>
@@ -257,11 +305,11 @@ export default function TeacherExamsPage() {
           </div>
 
           <div className="text-[12.5px] text-[#64748B] font-medium">
-            Total: <span className="font-mono font-bold text-[#0D1526]">{filteredExams.length}</span> paket ujian
+            Total: <span className="font-mono font-bold text-[#0D1526]">{filteredExams.length}</span> ujian terdaftar (contoh)
           </div>
         </div>
 
-        {/* Bulk Action Bar jika ada yang dipilih */}
+        {/* Bulk Action Bar Sesuai Prototype lines 541-549 */}
         {selectedCount > 0 && (
           <div className="flex flex-wrap items-center justify-between p-3 bg-[#F8FAFC] border border-[#CBD5E1] rounded-[8px] gap-2">
             <div className="text-[13px] font-semibold text-[#0D1526]">
@@ -270,7 +318,7 @@ export default function TeacherExamsPage() {
             <div className="flex items-center gap-2">
               <button
                 type="button"
-                onClick={handleBulkArchive}
+                onClick={handleBulkArchiveClick}
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 text-[12px] font-medium text-[#334155] bg-white border border-[#CBD5E1] rounded-[4px] hover:bg-[#F8FAFC] transition-colors"
               >
                 <Archive className="w-3.5 h-3.5 text-[#64748B]" />
@@ -279,7 +327,7 @@ export default function TeacherExamsPage() {
 
               <button
                 type="button"
-                onClick={handleBulkDelete}
+                onClick={handleBulkDeleteClick}
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 text-[12px] font-semibold text-[#DC2626] bg-white border border-[#FCA5A5] rounded-[4px] hover:bg-[#FEF2F2] transition-colors"
               >
                 <Trash2 className="w-3.5 h-3.5 text-[#DC2626]" />
@@ -297,43 +345,45 @@ export default function TeacherExamsPage() {
           </div>
         )}
 
-        {/* Informasi Kepatuhan D-40 */}
+        {/* Info Box Kepatuhan Baseline D-40 & D-39 */}
         <div className="p-3.5 rounded-[8px] bg-[#F8FAFC] border border-[#E2E8F0] text-[12.5px] text-[#475569] flex items-start gap-2.5">
           <Info className="w-4 h-4 text-[#1D4ED8] shrink-0 mt-0.5" />
           <div>
-            <span className="font-semibold text-[#0D1526]">Pemberitahuan Sistem (Baseline D-40 &amp; D-39):</span>
-            <p className="mt-0.5 text-[#64748B]">
-              Menyimpan draf atau menandai ujian <b>Siap Digunakan</b> tidak langsung membuka akses pengerjaan bagi siswa. Pembukaan akses jaringan server LAN bagi setiap rombel kelas diatur secara terpusat oleh akun Admin Sekolah di menu Kontrol Akses Ujian.
+            <p className="text-[#334155]">
+              Menyimpan draf atau menandai ujian <b>siap digunakan</b> tidak membuka akses siswa. Admin yang membuka akses per kelas.
             </p>
           </div>
         </div>
 
-        {/* Tabel Wadah Ujian */}
+        {/* Tabel Wadah Ujian (Sentence Case Headers) */}
         <DataTable
           headers={[
             <input
               key="select-all"
               type="checkbox"
               onChange={(e) => handleSelectAll(e.target.checked)}
-              aria-label="Pilih semua ujian"
+              aria-label="Pilih semua ujian pada daftar"
               className="w-4 h-4 text-[#0D1526] rounded border-[#CBD5E1]"
             />,
-            'UJIAN',
-            'MATA PELAJARAN',
-            'TANGGAL',
-            'KESIAPAN',
-            'KELAS & AKSES',
-            'AKSI',
+            'Ujian',
+            'Mata pelajaran',
+            'Tanggal',
+            'Kesiapan',
+            'Kelas & akses',
+            'Aksi',
           ]}
           isEmpty={filteredExams.length === 0}
-          emptyMessage="Tidak ada paket ujian yang cocok dengan filter."
+          emptyMessage="Tidak ada ujian yang cocok dengan filter. Coba kata kunci atau filter status lain."
         >
           {filteredExams.map((e) => {
             const isChecked = !!selectedIds[e.id];
-            const hasOpenClass = Object.values(e.accessMap).some((acc) => acc.status === 'OPEN');
+            const openCls = getOpenClasses(e);
+            const hasOpenClass = openCls.length > 0;
+            const summaryStr = formatExamSummary(e.questions || []);
 
             return (
               <tr key={e.id} className="hover:bg-[#F8FAFC] transition-colors">
+                {/* Checkbox */}
                 <td className="px-3.5 py-3.5 w-10">
                   <input
                     type="checkbox"
@@ -346,10 +396,11 @@ export default function TeacherExamsPage() {
                   />
                 </td>
 
+                {/* Title & Info Subtitle */}
                 <td className="px-3.5 py-3.5 max-w-sm">
                   <div className="font-bold text-[13.5px] text-[#0D1526]">{e.title}</div>
-                  <div className="text-[12px] text-[#64748B] flex items-center gap-2 mt-0.5">
-                    <span>{e.questionsCount} Butir Soal</span>
+                  <div className="text-[12px] text-[#64748B] flex items-center gap-2 mt-0.5 flex-wrap">
+                    <span>{summaryStr}</span>
                     <span>·</span>
                     <span className="font-mono">{e.durationMinutes} Menit</span>
                     <span>·</span>
@@ -357,14 +408,17 @@ export default function TeacherExamsPage() {
                   </div>
                 </td>
 
+                {/* Subject */}
                 <td className="px-3.5 py-3.5 whitespace-nowrap text-[13px] text-[#334155] font-medium">
                   {e.subject}
                 </td>
 
+                {/* Date */}
                 <td className="px-3.5 py-3.5 whitespace-nowrap text-[12px] text-[#64748B]">
                   {e.created}
                 </td>
 
+                {/* Kesiapan Badge */}
                 <td className="px-3.5 py-3.5 whitespace-nowrap">
                   {e.archived ? (
                     <StatusBadge tone="neutral" label="Diarsipkan" />
@@ -375,67 +429,157 @@ export default function TeacherExamsPage() {
                   )}
                 </td>
 
+                {/* Kelas & Akses */}
                 <td className="px-3.5 py-3.5">
-                  <div className="flex flex-col gap-1.5">
-                    {e.classes.map((cls) => {
-                      const acc = e.accessMap[cls] || { status: 'NOT_OPEN' };
-                      return (
-                        <div key={cls} className="flex items-center gap-1.5 text-[11.5px]">
-                          <span className="px-1.5 py-0.5 font-mono font-semibold bg-white border border-[#CBD5E1] rounded text-[#334155]">
-                            Kelas {cls}
-                          </span>
-                          {acc.status === 'OPEN' && (
-                            <span className="text-[#15803D] font-semibold">● Berlangsung</span>
-                          )}
-                          {acc.status === 'NOT_OPEN' && (
-                            <span className="text-[#64748B]">○ Belum Dibuka</span>
-                          )}
-                          {acc.status === 'ACCESS_CLOSED' && (
-                            <span className="text-[#B91C1C]">✕ Ditutup</span>
-                          )}
-                        </div>
-                      );
-                    })}
-                  </div>
+                  {e.prep === 'DRAFT' ? (
+                    <div className="flex flex-col gap-0.5">
+                      <span className="text-[12px] text-[#64748B] italic">Belum bisa dibuka</span>
+                      {e.classes.length > 0 && (
+                        <span className="text-[11.5px] text-[#64748B]">
+                          Target: {e.classes.map((c) => `Kelas ${c}`).join(', ')}
+                        </span>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="flex flex-col gap-1.5">
+                      {e.classes.map((cls) => {
+                        const acc = e.accessMap[cls] || { status: 'NOT_OPEN' };
+                        let tone: 'positive' | 'neutral' | 'critical' | 'info' = 'neutral';
+                        let label = 'Belum Dibuka';
+
+                        if (acc.status === 'OPEN') {
+                          tone = 'positive';
+                          label = 'Sedang Berlangsung';
+                        } else if (acc.status === 'ACCESS_CLOSED') {
+                          tone = 'critical';
+                          label = 'Akses Ditutup';
+                        } else if (acc.status === 'COMPLETED') {
+                          tone = 'info';
+                          label = 'Selesai';
+                        }
+
+                        return (
+                          <div key={cls} className="flex items-center gap-1.5 text-[11.5px]">
+                            <span className="px-1.5 py-0.5 font-mono font-semibold bg-white border border-[#CBD5E1] rounded text-[#334155]">
+                              Kelas {cls}
+                            </span>
+                            <StatusBadge tone={tone} label={label} />
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
                 </td>
 
+                {/* Aksi Sesuai Prototype lines 500-505 */}
                 <td className="px-3.5 py-3.5 whitespace-nowrap">
                   <div className="flex items-center gap-1.5">
-                    {hasOpenClass && (
-                      <Link
-                        href={`/teacher/monitoring?exam=${e.id}&class=${e.classes[0]}`}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 text-[12px] font-semibold text-[#15803D] bg-[#F0FDF4] border border-[#BBF7D0] hover:bg-[#DCFCE7] rounded transition-colors"
-                      >
-                        <Activity className="w-3.5 h-3.5" />
-                        <span>Pantau</span>
-                      </Link>
+                    {e.archived ? (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => setPreviewExam(e)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 text-[12px] font-medium text-[#334155] bg-white border border-[#CBD5E1] hover:bg-[#F8FAFC] rounded transition-colors"
+                        >
+                          <Eye className="w-3.5 h-3.5 text-[#64748B]" />
+                          <span>Pratinjau</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteClick(e)}
+                          className="p-1 text-[#DC2626] hover:bg-[#FEF2F2] rounded transition-colors"
+                          title="Hapus Permanen"
+                          aria-label={`Hapus ${e.title}`}
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </>
+                    ) : e.prep === 'DRAFT' ? (
+                      <>
+                        <Link
+                          href={`/teacher/exams/new?id=${e.id}`}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 text-[12px] font-medium text-[#334155] bg-white border border-[#CBD5E1] hover:bg-[#F8FAFC] rounded transition-colors"
+                        >
+                          <Edit3 className="w-3.5 h-3.5 text-[#64748B]" />
+                          <span>Lanjutkan</span>
+                        </Link>
+                        <button
+                          type="button"
+                          onClick={() => setPreviewExam(e)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 text-[12px] font-medium text-[#334155] bg-white border border-[#CBD5E1] hover:bg-[#F8FAFC] rounded transition-colors"
+                        >
+                          <Eye className="w-3.5 h-3.5 text-[#64748B]" />
+                          <span>Pratinjau</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleArchiveClick(e)}
+                          className="p-1 text-[#64748B] hover:text-[#0D1526] hover:bg-[#F1F5F9] rounded transition-colors"
+                          title="Arsipkan Ujian"
+                          aria-label={`Arsipkan ${e.title}`}
+                        >
+                          <Archive className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteClick(e)}
+                          className="p-1 text-[#DC2626] hover:bg-[#FEF2F2] rounded transition-colors"
+                          title="Hapus Ujian"
+                          aria-label={`Hapus ${e.title}`}
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </>
+                    ) : (
+                      <>
+                        {e.classes.length > 0 && (
+                          <Link
+                            href={`/teacher/monitoring?exam=${e.id}&class=${e.classes[0]}`}
+                            className={`inline-flex items-center gap-1 px-2.5 py-1 text-[12px] font-semibold rounded transition-colors ${
+                              hasOpenClass
+                                ? 'text-[#15803D] bg-[#F0FDF4] border border-[#BBF7D0] hover:bg-[#DCFCE7]'
+                                : 'text-[#334155] bg-white border border-[#CBD5E1] hover:bg-[#F8FAFC]'
+                            }`}
+                          >
+                            <Activity className="w-3.5 h-3.5" />
+                            <span>Pantau</span>
+                          </Link>
+                        )}
+                        <Link
+                          href={`/teacher/exams/new?id=${e.id}`}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 text-[12px] font-medium text-[#334155] bg-white border border-[#CBD5E1] hover:bg-[#F8FAFC] rounded transition-colors"
+                        >
+                          <Edit3 className="w-3.5 h-3.5 text-[#64748B]" />
+                          <span>Kelola Soal</span>
+                        </Link>
+                        <button
+                          type="button"
+                          onClick={() => setPreviewExam(e)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 text-[12px] font-medium text-[#334155] bg-white border border-[#CBD5E1] hover:bg-[#F8FAFC] rounded transition-colors"
+                        >
+                          <Eye className="w-3.5 h-3.5 text-[#64748B]" />
+                          <span>Pratinjau</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleArchiveClick(e)}
+                          className="p-1 text-[#64748B] hover:text-[#0D1526] hover:bg-[#F1F5F9] rounded transition-colors"
+                          title="Arsipkan Ujian"
+                          aria-label={`Arsipkan ${e.title}`}
+                        >
+                          <Archive className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteClick(e)}
+                          className="p-1 text-[#DC2626] hover:bg-[#FEF2F2] rounded transition-colors"
+                          title="Hapus Ujian"
+                          aria-label={`Hapus ${e.title}`}
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </>
                     )}
-
-                    <Link
-                      href="/teacher/exams/new"
-                      className="inline-flex items-center gap-1 px-2.5 py-1 text-[12px] font-medium text-[#334155] bg-white border border-[#CBD5E1] hover:bg-[#F8FAFC] rounded transition-colors"
-                    >
-                      <Edit className="w-3.5 h-3.5 text-[#64748B]" />
-                      <span>{e.prep === 'DRAFT' ? 'Lanjutkan' : 'Kelola'}</span>
-                    </Link>
-
-                    <button
-                      type="button"
-                      onClick={() => handleArchiveClick(e)}
-                      className="p-1 text-[#64748B] hover:text-[#0D1526] hover:bg-white rounded transition-colors"
-                      title="Arsipkan Ujian"
-                    >
-                      <Archive className="w-3.5 h-3.5" />
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => handleDeleteClick(e)}
-                      className="p-1 text-[#DC2626] hover:bg-[#FEF2F2] rounded transition-colors"
-                      title="Hapus Ujian"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
                   </div>
                 </td>
               </tr>
@@ -443,25 +587,25 @@ export default function TeacherExamsPage() {
           })}
         </DataTable>
 
-        {/* Modal Peringatan Pemblokiran Tindakan jika Ujian Sedang Berlangsung */}
-        {isBlockedModalOpen && (
+        {/* T-03: Modal Blokir jika Ujian Sedang Berlangsung */}
+        {blockedModalData && (
           <ModalDialog
             isOpen={true}
-            onClose={() => setIsBlockedModalOpen(false)}
+            onClose={() => setBlockedModalData(null)}
             title="Tindakan Belum Dapat Dilakukan"
             maxWidth="max-w-md"
           >
             <div className="space-y-3">
               <p className="text-[13px] text-[#334155]">
-                Ujian <b>{blockedExamTitle}</b> sedang berlangsung.
+                Ujian <b>{blockedModalData.title}</b> sedang berlangsung di Kelas <b>{blockedModalData.classes.join(', ')}</b>.
               </p>
               <div className="p-3 bg-[#FFFBEB] rounded-[6px] border border-[#FDE68A] text-[12.5px] text-[#B45309]">
-                Ujian yang sedang dikerjakan siswa tidak boleh diarsipkan atau dihapus. Silakan minta Admin menutup atau menyelesaikan akses ujian terlebih dahulu di Kontrol Akses Ujian.
+                <b>Aturan Keamanan (Baseline T-03):</b> Ujian yang sedang dikerjakan siswa tidak boleh diarsipkan atau dihapus. Minta Admin menutup atau menyelesaikan akses ujian terlebih dahulu.
               </div>
               <div className="flex justify-end pt-2">
                 <button
                   type="button"
-                  onClick={() => setIsBlockedModalOpen(false)}
+                  onClick={() => setBlockedModalData(null)}
                   className="px-4 py-1.5 rounded-[6px] bg-[#0D1526] text-white text-[13px] font-semibold hover:bg-[#1E293B]"
                 >
                   Mengerti
@@ -471,20 +615,23 @@ export default function TeacherExamsPage() {
           </ModalDialog>
         )}
 
-        {/* Modal Konfirmasi Arsipkan */}
+        {/* Modal Konfirmasi Arsipkan Tunggal */}
         {archiveTarget && (
           <ModalDialog
             isOpen={true}
             onClose={() => setArchiveTarget(null)}
-            title="Arsipkan Paket Ujian?"
+            title="Arsipkan Ujian?"
             maxWidth="max-w-md"
           >
             <div className="space-y-3">
               <p className="text-[13px] text-[#334155]">
-                Ujian <b>&ldquo;{archiveTarget.title}&rdquo;</b> akan disembunyikan dari daftar aktif Guru dan Admin.
+                <b>{archiveTarget.title}</b>
               </p>
-              <div className="p-3 bg-[#F8FAFC] rounded-[6px] border border-[#E2E8F0] text-[12px] text-[#64748B]">
-                <b>Catatan Keamanan Data:</b> Seluruh nilai, lembar jawaban, dan riwayat pengerjaan siswa <b>tetap aman tersimpan</b> dan dapat dilihat kembali melalui filter status &quot;Diarsipkan&quot;.
+              <p className="text-[12.5px] text-[#334155] leading-relaxed">
+                Ujian disembunyikan dari daftar aktif Guru dan Admin serta tidak lagi ditawarkan kepada siswa. Nilai, jawaban, dan riwayat <b>tetap tersimpan</b>. Ujian dapat dilihat lewat filter <b>Diarsipkan</b>.
+              </p>
+              <div className="p-2.5 bg-[#F8FAFC] rounded-[6px] border border-[#E2E8F0] text-[11.5px] text-[#64748B]">
+                Pengarsipan tidak menghapus data. Untuk menghapus, gunakan Hapus Permanen.
               </div>
               <div className="flex items-center justify-end gap-2 pt-2">
                 <button
@@ -506,7 +653,51 @@ export default function TeacherExamsPage() {
           </ModalDialog>
         )}
 
-        {/* Modal Konfirmasi Hapus Permanen */}
+        {/* Modal Konfirmasi Arsipkan Massal */}
+        {isBulkArchiveModalOpen && (
+          <ModalDialog
+            isOpen={true}
+            onClose={() => setIsBulkArchiveModalOpen(false)}
+            title={`Arsipkan ${selectedCount} Ujian?`}
+            maxWidth="max-w-md"
+          >
+            <div className="space-y-3">
+              <p className="text-[13px] text-[#334155]">
+                Daftar ujian yang akan diarsipkan ({selectedCount}):
+              </p>
+              <ul className="list-disc list-inside text-[12.5px] text-[#475569] space-y-1 max-h-36 overflow-y-auto">
+                {exams
+                  .filter((e) => selectedIds[e.id])
+                  .map((e) => (
+                    <li key={e.id}>
+                      <b>{e.title}</b> ({e.subject})
+                    </li>
+                  ))}
+              </ul>
+              <p className="text-[12.5px] text-[#334155] leading-relaxed">
+                Ujian disembunyikan dari daftar aktif Guru dan Admin serta tidak lagi ditawarkan kepada siswa. Nilai, jawaban, dan riwayat <b>tetap tersimpan</b>. Ujian dapat dilihat lewat filter <b>Diarsipkan</b>.
+              </p>
+              <div className="flex items-center justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setIsBulkArchiveModalOpen(false)}
+                  className="px-3.5 py-1.5 rounded-[6px] border border-[#CBD5E1] bg-white text-[13px] font-medium text-[#334155] hover:bg-[#F8FAFC]"
+                >
+                  Batal
+                </button>
+                <button
+                  type="button"
+                  onClick={handleConfirmBulkArchive}
+                  className="px-4 py-1.5 rounded-[6px] bg-[#0D1526] text-white text-[13px] font-semibold hover:bg-[#1E293B]"
+                >
+                  Konfirmasi Arsipkan ({selectedCount})
+                </button>
+              </div>
+            </div>
+          </ModalDialog>
+        )}
+
+        {/* Modal Konfirmasi Hapus Tunggal (T-03 Detail Sesuai Prototype lines 671-674) */}
         {deleteTarget && (
           <ModalDialog
             isOpen={true}
@@ -515,11 +706,22 @@ export default function TeacherExamsPage() {
             maxWidth="max-w-md"
           >
             <div className="space-y-3">
-              <p className="text-[13px] text-[#334155]">
-                Apakah Anda yakin ingin menghapus ujian <b>&ldquo;{deleteTarget.title}&rdquo;</b>?
+              <p className="text-[13.5px] font-bold text-[#0D1526]">
+                {deleteTarget.title}
               </p>
-              <div className="p-3 bg-[#FEF2F2] rounded-[6px] border border-[#FECACA] text-[12px] text-[#B91C1C]">
-                <b>Peringatan:</b> Tindakan ini akan menghapus naskah ujian dan pengaturan akses. Tindakan ini tidak dapat dibatalkan. Jika ingin menyimpan riwayat nilai, gunakan opsi <b>Arsipkan</b>.
+              <div>
+                <p className="text-[12.5px] text-[#334155] font-medium mb-1.5">
+                  Yang akan ikut terhapus secara permanen:
+                </p>
+                <ul className="list-disc list-inside text-[12px] text-[#64748B] space-y-1">
+                  <li>Naskah soal, kunci jawaban, dan pengaturan ujian</li>
+                  <li>Pengaturan akses untuk <b>{deleteTarget.classes.length}</b> kelas</li>
+                  <li>Percobaan siswa beserta seluruh jawaban dan nilainya</li>
+                  <li>Izin remedial untuk ujian ini</li>
+                </ul>
+              </div>
+              <div className="p-2.5 bg-[#FEF2F2] rounded-[6px] border border-[#FECACA] text-[11.5px] text-[#B91C1C]">
+                Catatan audit tetap disimpan. Tindakan ini tidak dapat dibatalkan. Untuk hanya menyembunyikan ujian dengan nilai tetap tersimpan, gunakan <b>Arsipkan</b>.
               </div>
               <div className="flex items-center justify-end gap-2 pt-2">
                 <button
@@ -539,6 +741,62 @@ export default function TeacherExamsPage() {
               </div>
             </div>
           </ModalDialog>
+        )}
+
+        {/* Modal Konfirmasi Hapus Massal */}
+        {isBulkDeleteModalOpen && (
+          <ModalDialog
+            isOpen={true}
+            onClose={() => setIsBulkDeleteModalOpen(false)}
+            title={`Hapus ${selectedCount} Ujian Secara Permanen?`}
+            maxWidth="max-w-md"
+          >
+            <div className="space-y-3">
+              <p className="text-[13px] text-[#334155]">
+                Daftar ujian yang akan dihapus permanen ({selectedCount}):
+              </p>
+              <ul className="list-disc list-inside text-[12.5px] text-[#475569] space-y-1 max-h-36 overflow-y-auto">
+                {exams
+                  .filter((e) => selectedIds[e.id])
+                  .map((e) => (
+                    <li key={e.id}>
+                      <b>{e.title}</b> ({e.subject})
+                    </li>
+                  ))}
+              </ul>
+              <div className="p-2.5 bg-[#FEF2F2] rounded-[6px] border border-[#FECACA] text-[11.5px] text-[#B91C1C]">
+                <b>Peringatan:</b> Seluruh butir soal, kunci jawaban, dan riwayat nilai siswa pada ujian terpilih akan terhapus permanen. Tindakan tidak dapat dibatalkan.
+              </div>
+              <div className="flex items-center justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setIsBulkDeleteModalOpen(false)}
+                  className="px-3.5 py-1.5 rounded-[6px] border border-[#CBD5E1] bg-white text-[13px] font-medium text-[#334155] hover:bg-[#F8FAFC]"
+                >
+                  Batal
+                </button>
+                <button
+                  type="button"
+                  onClick={handleConfirmBulkDelete}
+                  className="px-4 py-1.5 rounded-[6px] bg-[#DC2626] text-white text-[13px] font-semibold hover:bg-[#B91C1C]"
+                >
+                  Konfirmasi Hapus Permanen ({selectedCount})
+                </button>
+              </div>
+            </div>
+          </ModalDialog>
+        )}
+
+        {/* Modal Pratinjau Ujian (exPreview) */}
+        {previewExam && (
+          <ExamPreviewModal
+            isOpen={true}
+            onClose={() => setPreviewExam(null)}
+            title={previewExam.title}
+            shuffleQ={previewExam.settings?.shuffleQ}
+            shuffleOpt={previewExam.settings?.shuffleOpt}
+            questions={previewExam.questions || []}
+          />
         )}
       </div>
     </AppShell>

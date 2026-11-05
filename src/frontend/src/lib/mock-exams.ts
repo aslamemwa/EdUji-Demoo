@@ -1,40 +1,7 @@
-export interface ExamAccessInfo {
-  status: 'NOT_OPEN' | 'OPEN' | 'ACCESS_CLOSED' | 'COMPLETED';
-}
+import { ExamAccessInfo, ExamItem, ExamParticipant, ExamSettings } from '@/types/exam';
+import { MOCK_QUESTIONS } from './mock-questions';
 
-export interface ExamItem {
-  id: string;
-  title: string;
-  subject: string;
-  prep: 'DRAFT' | 'READY';
-  created: string;
-  teacherName: string;
-  durationMinutes: number;
-  lateToleranceMinutes: number;
-  settings: {
-    shuffleQ: boolean;
-    shuffleOpt: boolean;
-  };
-  classes: string[];
-  accessMap: Record<string, ExamAccessInfo>;
-  questionsCount: number;
-  totalPoints: number;
-  archived?: boolean;
-}
-
-export interface ExamParticipant {
-  id: string;
-  studentId: string;
-  studentName: string;
-  classGroup: string;
-  status: 'IN_PROGRESS' | 'SUBMITTED' | 'DISCONNECTED' | 'NOT_STARTED';
-  answeredCount: number;
-  totalQuestions: number;
-  securityEvent?: string | null;
-  submittedAt?: string | null;
-  isLate?: boolean;
-  needsReview?: boolean;
-}
+export type { ExamAccessInfo, ExamItem, ExamParticipant, ExamSettings };
 
 export const MOCK_EXAMS: ExamItem[] = [
   {
@@ -55,14 +22,15 @@ export const MOCK_EXAMS: ExamItem[] = [
       '4A': { status: 'OPEN' },
       '4B': { status: 'NOT_OPEN' },
     },
-    questionsCount: 20,
-    totalPoints: 100,
+    questionsCount: 2,
+    totalPoints: 4,
     archived: false,
+    questions: [MOCK_QUESTIONS[0], MOCK_QUESTIONS[4]],
   },
   {
     id: 'e2',
-    title: 'Ulangan IPAS Siklus Air & Cuaca',
-    subject: 'IPAS (IPA & IPS)',
+    title: 'Ulangan IPA Siklus Air & Cuaca',
+    subject: 'IPA',
     prep: 'READY',
     created: 'Kemarin 09:30 WITA',
     teacherName: 'Ustadzah Siti Nurhaliza, S.Si.',
@@ -76,9 +44,10 @@ export const MOCK_EXAMS: ExamItem[] = [
     accessMap: {
       '5A': { status: 'OPEN' },
     },
-    questionsCount: 15,
-    totalPoints: 75,
+    questionsCount: 2,
+    totalPoints: 2,
     archived: false,
+    questions: [MOCK_QUESTIONS[1], MOCK_QUESTIONS[5]],
   },
   {
     id: 'e3',
@@ -97,33 +66,120 @@ export const MOCK_EXAMS: ExamItem[] = [
     accessMap: {
       '6B': { status: 'NOT_OPEN' },
     },
-    questionsCount: 25,
-    totalPoints: 100,
+    questionsCount: 1,
+    totalPoints: 5,
     archived: false,
+    questions: [MOCK_QUESTIONS[6]],
   },
   {
     id: 'e4',
-    title: 'Draf Penilaian Harian PPKn Hak & Kewajiban',
-    subject: 'Pendidikan Pancasila (PPKn)',
+    title: 'Draf Penilaian Harian IPS Tokoh Nasional',
+    subject: 'IPS',
     prep: 'DRAFT',
     created: '3 hari lalu',
     teacherName: 'Ustadzah Rahmawati, S.Pd.',
     durationMinutes: 40,
     lateToleranceMinutes: 10,
     settings: {
-      shuffleQ: true,
-      shuffleOpt: true,
+      shuffleQ: false,
+      shuffleOpt: false,
     },
     classes: ['3A', '3B'],
     accessMap: {
       '3A': { status: 'NOT_OPEN' },
       '3B': { status: 'NOT_OPEN' },
     },
-    questionsCount: 10,
-    totalPoints: 50,
+    questionsCount: 1,
+    totalPoints: 2,
     archived: false,
+    questions: [MOCK_QUESTIONS[2]],
+  },
+  {
+    id: 'e5',
+    title: 'Penilaian Akhir Semester Bahasa Indonesia',
+    subject: 'Bahasa Indonesia',
+    prep: 'READY',
+    created: '4 hari lalu',
+    teacherName: 'Ustadzah Rahmawati, S.Pd.',
+    durationMinutes: 60,
+    lateToleranceMinutes: 15,
+    settings: {
+      shuffleQ: true,
+      shuffleOpt: true,
+    },
+    classes: ['3B', '4A'],
+    accessMap: {
+      '3B': { status: 'ACCESS_CLOSED' },
+      '4A': { status: 'COMPLETED' },
+    },
+    questionsCount: 1,
+    totalPoints: 5,
+    archived: false,
+    questions: [MOCK_QUESTIONS[3]],
+  },
+  {
+    id: 'e6',
+    title: 'Ujian Arsip PAI Fikih Ibadah & Thaharah',
+    subject: 'PAI & Budi Pekerti',
+    prep: 'READY',
+    created: '1 minggu lalu',
+    teacherName: 'Ustadz Ahmad Fauzi, S.Pd.',
+    durationMinutes: 45,
+    lateToleranceMinutes: 10,
+    settings: {
+      shuffleQ: false,
+      shuffleOpt: false,
+    },
+    classes: ['5B'],
+    accessMap: {
+      '5B': { status: 'COMPLETED' },
+    },
+    questionsCount: 1,
+    totalPoints: 2,
+    archived: true,
+    questions: [MOCK_QUESTIONS[1]],
   },
 ];
+
+export function getMockExams(): ExamItem[] {
+  return [...MOCK_EXAMS];
+}
+
+export function getMockExamById(id: string): ExamItem | undefined {
+  return MOCK_EXAMS.find((e) => e.id === id);
+}
+
+export function addMockExam(item: ExamItem): void {
+  MOCK_EXAMS.unshift(item);
+}
+
+export function updateMockExam(id: string, updated: Partial<ExamItem>): void {
+  const idx = MOCK_EXAMS.findIndex((e) => e.id === id);
+  if (idx !== -1) {
+    MOCK_EXAMS[idx] = { ...MOCK_EXAMS[idx], ...updated };
+  }
+}
+
+export function deleteMockExam(id: string): void {
+  const idx = MOCK_EXAMS.findIndex((e) => e.id === id);
+  if (idx !== -1) {
+    MOCK_EXAMS.splice(idx, 1);
+  }
+}
+
+export function archiveMockExam(id: string): void {
+  const idx = MOCK_EXAMS.findIndex((e) => e.id === id);
+  if (idx !== -1) {
+    MOCK_EXAMS[idx] = { ...MOCK_EXAMS[idx], archived: true };
+  }
+}
+
+export function restoreMockExam(id: string): void {
+  const idx = MOCK_EXAMS.findIndex((e) => e.id === id);
+  if (idx !== -1) {
+    MOCK_EXAMS[idx] = { ...MOCK_EXAMS[idx], archived: false };
+  }
+}
 
 export const MOCK_PARTICIPANTS_4A: ExamParticipant[] = [
   {
