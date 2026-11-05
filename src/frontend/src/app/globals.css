@@ -111,3 +111,41 @@ body {
 .tone-caution { color: var(--caution-fg); background: var(--caution-bg); border-color: var(--caution-bd); }
 .tone-info { color: var(--info-fg); background: var(--info-bg); border-color: var(--info-bd); }
 .tone-critical { color: var(--critical-fg); background: var(--critical-bg); border-color: var(--critical-bd); }
+
+/* Note Component */
+.note {
+  border-width: 1px;
+  border-style: solid;
+  border-radius: var(--radius-sm);
+  padding: 10px 14px;
+  margin: 10px 0;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+/* Badge tags */
+.wf {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--slate-600);
+  background: var(--slate-100);
+  border: 1px solid var(--slate-200);
+  border-radius: 4px;
+  padding: 1px 6px;
+  line-height: 16px;
+  vertical-align: middle;
+}
+
+.sample {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 500;
+  color: var(--slate-600);
+  background: var(--slate-100);
+  border: 1px solid var(--slate-200);
+  border-radius: 4px;
+  padding: 1px 6px;
+  line-height: 16px;
+}
