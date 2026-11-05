@@ -134,6 +134,20 @@ export default function TeacherQuestionBanksPage() {
                 ))}
               </select>
             </div>
+
+            {(searchQuery || selectedType !== 'Semua' || selectedSubject !== 'Semua') && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchQuery('');
+                  setSelectedType('Semua');
+                  setSelectedSubject('Semua');
+                }}
+                className="text-[12px] text-[#1D4ED8] hover:underline font-medium ml-1"
+              >
+                Reset Filter
+              </button>
+            )}
           </div>
 
           <div className="text-[12.5px] text-[#64748B] font-medium">
