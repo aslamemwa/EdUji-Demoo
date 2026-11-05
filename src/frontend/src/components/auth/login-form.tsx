@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Eye, EyeOff, Loader2 } from 'lucide-react';
+import { Eye, EyeOff, Loader2, ShieldAlert, X } from 'lucide-react';
 import { EdujiLogo } from '@/components/layout/header';
 
 export type LoginDemoState = 'normal' | 'loading' | 'error' | 'nonaktif' | 'offline';
@@ -20,6 +20,7 @@ export function LoginForm({ schoolName = 'SDIT Al-Farih' }: LoginFormProps) {
   const [demoState, setDemoState] = useState<LoginDemoState>('normal');
   const [validationError, setValidationError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [showForgotModal, setShowForgotModal] = useState(false);
 
   const chips: [LoginDemoState, string][] = [
     ['normal', 'Normal'],
@@ -58,13 +59,13 @@ export function LoginForm({ schoolName = 'SDIT Al-Farih' }: LoginFormProps) {
     setIsSubmitting(true);
     setTimeout(() => {
       setIsSubmitting(false);
-      // Simulasi berhasil masuk ke dashboard sesuai peran
-      router.push(role === 'admin' ? '/?role=admin' : '/?role=teacher');
-    }, 500);
+      // Masuk langsung ke dashboard operasional resmi sesuai peran
+      router.push(role === 'admin' ? '/admin/dashboard' : '/teacher/dashboard');
+    }, 450);
   };
 
   return (
-    <div className="w-full max-w-[420px] mx-auto select-none">
+    <div className="w-full select-none">
       <div className="bg-white p-2 sm:p-2.5">
         {/* Brand & Tag Header */}
         <div className="flex items-start justify-between mb-1">
@@ -154,12 +155,14 @@ export function LoginForm({ schoolName = 'SDIT Al-Farih' }: LoginFormProps) {
               >
                 KATA SANDI
               </label>
-              <span
-                className="text-[12px] font-semibold text-[#334155] cursor-help"
-                title="Hubungi Admin sekolah. Tidak ada reset mandiri (OQ-07)."
+              <button
+                type="button"
+                onClick={() => setShowForgotModal(true)}
+                className="text-[12px] font-semibold text-[#334155] hover:text-[#0D1526] transition-colors cursor-pointer"
+                title="Bantuan lupa kata sandi (OQ-07)"
               >
                 Lupa Kata Sandi?
-              </span>
+              </button>
             </div>
 
             <div className="relative">
@@ -228,13 +231,12 @@ export function LoginForm({ schoolName = 'SDIT Al-Farih' }: LoginFormProps) {
             Masuk sebagai Guru (simulasi)
           </button>
 
-          {/* Simulasi Ganti Sandi Sementara (mt-1.5 = 6px) */}
+          {/* Tombol Tersier: Simulasi login pertama sandi sementara (W02) */}
           <button
             type="button"
-            onClick={() => {
-              setValidationError('Simulasi: alur ganti sandi sementara siap diintegrasikan pada W02.');
-            }}
-            className="w-full mt-1.5 py-1 text-[12px] text-[#475569] hover:text-[#0D1526] text-center transition-colors"
+            disabled={isDisabled}
+            onClick={() => router.push('/change-password')}
+            className="w-full mt-1.5 py-1.5 text-[12px] text-[#475569] hover:text-[#0D1526] hover:bg-[#F1F5F9] rounded-[6px] transition-colors flex items-center justify-center cursor-pointer"
           >
             Simulasi: login pertama dengan sandi sementara (W02)
           </button>
@@ -269,11 +271,58 @@ export function LoginForm({ schoolName = 'SDIT Al-Farih' }: LoginFormProps) {
               ))}
             </div>
             <p className="text-[11.5px] text-[#94A3B8] text-center mt-1.5">
-              Simulasi antarmuka tanpa autentikasi nyata. Angka timeout sesi belum ditetapkan (OQ-07).
+              Simulasi uji antarmuka kredensial. Reset kata sandi terpusat di Admin (OQ-07).
             </p>
           </div>
         </form>
       </div>
+
+      {/* Modal Dialog Bantuan Lupa Kata Sandi (Kepatuhan OQ-07) */}
+      {showForgotModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs select-none"
+          onClick={() => setShowForgotModal(false)}
+          role="dialog"
+          aria-modal="true"
+        >
+          <div
+            className="w-full max-w-[460px] bg-white border border-[#CBD5E1] rounded-[10px] shadow-lg p-5 flex flex-col gap-3"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between pb-2 border-b border-[#E3E8F0]">
+              <div className="inline-flex items-center gap-2 text-[15px] font-semibold text-[#0D1526]">
+                <ShieldAlert className="w-4 h-4 text-[#3B5BDB]" />
+                <span>Bantuan Reset Kata Sandi</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowForgotModal(false)}
+                className="text-[#64748B] hover:text-[#0D1526] p-1 rounded hover:bg-[#F1F5F9]"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <p className="text-[13.5px] text-[#334155] leading-relaxed">
+              Sesuai dengan kebijakan operasional sekolah <b>{schoolName}</b> (aturan teknis <code>OQ-07</code>), sistem <b>tidak menyediakan fitur reset kata sandi mandiri via email</b> untuk mencegah potensi manipulasi akun penguji.
+            </p>
+
+            <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-[6px] p-3 text-[13px] text-[#475569]">
+              <b>Prosedur Resmi:</b> Silakan hubungi <b>Administrator Sekolah</b> di ruang server/TU untuk melakukan verifikasi identitas dan penerbitan kata sandi sementara baru.
+            </div>
+
+            <div className="flex justify-end pt-2">
+              <button
+                type="button"
+                onClick={() => setShowForgotModal(false)}
+                className="btn primary h-9 px-4 text-[13px]"
+              >
+                Saya Mengerti
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
