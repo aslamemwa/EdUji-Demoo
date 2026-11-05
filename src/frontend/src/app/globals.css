@@ -291,3 +291,320 @@ input:focus, textarea:focus, select:focus {
   padding: 1px 6px;
   line-height: 16px;
 }
+
+/* =====================================================================
+   KOMPONEN KARTU SESI & AKORDEON PORTAL STAGE 3
+   ===================================================================== */
+.ses-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+  flex-wrap: wrap;
+  padding: 14px 18px;
+  margin-bottom: 16px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-xs);
+}
+
+.ses-info {
+  display: flex;
+  align-items: center;
+  gap: 8px 10px;
+  flex-wrap: wrap;
+  min-width: 0;
+  flex: 1 1 260px;
+}
+
+.acc {
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-xs);
+  margin: 0 0 14px;
+  overflow: hidden;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.acc:hover {
+  border-color: var(--border-strong);
+}
+
+.acc-h {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  background: var(--bg-surface);
+  border: 0;
+  padding: 14px 18px;
+  text-align: left;
+  cursor: pointer;
+  color: var(--slate-900);
+  transition: background 0.12s ease;
+}
+
+.acc-h:hover {
+  background: var(--bg-subtle);
+}
+
+.acc-h:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.acc-t {
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--slate-900);
+}
+
+.acc-n {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent-hover);
+  background: var(--accent-soft);
+  border: 1px solid #DBE4FF;
+  border-radius: 999px;
+  padding: 1px 9px;
+  line-height: 18px;
+}
+
+.acc-sum {
+  color: var(--text-muted);
+  font-size: 13px;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.acc-chev {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  background: var(--slate-100);
+  color: var(--slate-600);
+  transition: transform 0.18s ease, background 0.12s ease, color 0.12s ease;
+  flex: none;
+}
+
+.acc-h:hover .acc-chev {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.acc-h[aria-expanded="true"] .acc-chev {
+  transform: rotate(90deg);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.acc-b {
+  padding: 14px 18px 18px;
+  border-top: 1px solid var(--border);
+  background: var(--bg-surface);
+}
+
+.cls-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: 16px;
+  margin-top: 2px;
+}
+
+.cls-card,
+.cls-card.cls-exam {
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-xs);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  overflow: hidden;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.cls-card:hover {
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-sm);
+}
+
+.cls-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.cls-tag-clean {
+  background: var(--slate-100);
+  color: var(--slate-700);
+  border-radius: 6px;
+  padding: 2px 8px;
+  font-size: 12px;
+  font-weight: 500;
+  border: 0;
+  display: inline-flex;
+  align-items: center;
+  line-height: 18px;
+}
+
+.cls-card-title-block {
+  margin-top: 10px;
+}
+
+.cls-exam-t {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--slate-900);
+  line-height: 22px;
+  min-width: 0;
+}
+
+.cls-exam-sub {
+  font-size: 12.5px;
+  color: var(--text-muted);
+  line-height: 18px;
+  margin-top: 2px;
+  font-weight: 400;
+}
+
+.cls-prog-box {
+  background: var(--slate-50);
+  border-radius: 8px;
+  padding: 10px 12px;
+  margin-top: 10px;
+  border: 0;
+}
+
+.cls-prog-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--slate-800);
+  flex-wrap: wrap;
+}
+
+.cls-prog-box .pbar {
+  width: 100%;
+  max-width: 100%;
+  height: 6px;
+  margin: 8px 0;
+  background: var(--slate-200);
+  border-radius: 99px;
+  overflow: hidden;
+}
+
+.cls-prog-box .pbar i {
+  display: block;
+  height: 100%;
+  background: var(--positive-fg);
+  border-radius: 99px;
+  transition: width 0.25s ease;
+}
+
+.cls-prog-bot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 11.5px;
+  color: var(--text-secondary);
+  flex-wrap: wrap;
+}
+
+.cls-prog-stat {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.cls-exam-act {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.todo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 2px;
+  border-top: 1px solid var(--slate-100);
+  font-size: 13px;
+  color: var(--slate-800);
+}
+
+.todo:first-child {
+  border-top: 0;
+}
+
+.todo-ic {
+  display: inline-flex;
+  color: var(--accent);
+}
+
+.todo > span:nth-child(2) {
+  flex: 1;
+  min-width: 0;
+}
+
+.todo-empty {
+  padding: 10px 2px;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.td-acts {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+label.f {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--slate-700);
+  margin-bottom: 6px;
+}
+
+p.meta, span.meta {
+  font-size: 12px;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+.open {
+  border: 1px solid var(--slate-200);
+  border-left: 3px solid var(--slate-500);
+  background: var(--slate-50);
+  border-radius: var(--radius-sm);
+  padding: 10px 14px;
+  margin: 12px 0;
+  font-size: 12.5px;
+  line-height: 18px;
+  color: var(--slate-600);
+}
+
+.open b.t {
+  display: block;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  color: var(--slate-700);
+  margin-bottom: 2px;
+}

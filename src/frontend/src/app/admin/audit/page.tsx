@@ -4,106 +4,151 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { AppShell } from '@/components/layout/app-shell';
 import { DataTable } from '@/components/ui/data-table';
-import { StatusBadge } from '@/components/ui/status-badge';
-import { ShieldAlert, FileText, Search, Info } from 'lucide-react';
+import { StatusBadge, StatusTone } from '@/components/ui/status-badge';
+import { Search, ArrowLeft } from 'lucide-react';
+
+interface AuditLogItem {
+  id: string;
+  serverTime: string;
+  actor: string;
+  action: string;
+  entity: string;
+  detail: string;
+}
+
+interface SecurityEventItem {
+  id: string;
+  receivedTime: string;
+  student: string;
+  classGroup: string;
+  examTitle: string;
+  event: string;
+  tone: StatusTone;
+  note: string;
+}
+
+const AUDIT_LOGS_SAMPLE: AuditLogItem[] = [
+  {
+    id: 'a1',
+    serverTime: '2026-11-06 08:31:00 WITA',
+    actor: 'Admin Sekolah (Ust. Aslam)',
+    action: 'Konfigurasi jam penguncian operasional',
+    entity: 'OperationalSession',
+    detail: 'Penyesuaian jam penguncian 16.00 WITA (D-07)',
+  },
+  {
+    id: 'a2',
+    serverTime: '2026-11-06 09:12:35 WITA',
+    actor: 'Admin Sekolah (Ust. Aslam)',
+    action: 'Buka akses ujian kelas',
+    entity: 'ExamClassAccess',
+    detail: 'Ujian Ulangan Harian dibuka untuk Kelas 4A',
+  },
+  {
+    id: 'a3',
+    serverTime: '2026-11-06 09:45:10 WITA',
+    actor: 'Admin Sekolah (Ust. Aslam)',
+    action: 'Pemindahan rombel siswa (T-04)',
+    entity: 'Student',
+    detail: 'Pemindahan siswa Ahmad Fauzi dari Kelas 3A ke 3B',
+  },
+  {
+    id: 'a4',
+    serverTime: '2026-11-06 11:20:10 WITA',
+    actor: 'Admin Sekolah (Ust. Aslam)',
+    action: 'Penerbitan akun guru baru',
+    entity: 'User (Teacher)',
+    detail: 'Akun guru Ustadzah Halimah dibuat dengan sandi sementara (R-07)',
+  },
+  {
+    id: 'a5',
+    serverTime: '2026-11-06 14:45:00 WITA',
+    actor: 'Ustadzah Maryam, S.Pd.',
+    action: 'Pemeriksaan & simpan skor esai',
+    entity: 'Answer',
+    detail: 'Pemeriksaan manual soal nomor #9 lembar jawaban siswa',
+  },
+];
+
+const SECURITY_EVENTS_SAMPLE: SecurityEventItem[] = [
+  {
+    id: 's1',
+    receivedTime: '2026-11-06 09:20:14 WITA',
+    student: 'Siswa Contoh A',
+    classGroup: '4A',
+    examTitle: 'Latihan Matematika Bab Pecahan',
+    event: 'Perpindahan Aplikasi',
+    tone: 'caution',
+    note: 'Indikasi perpindahan fokus layar, bukan bukti pasti kecurangan',
+  },
+  {
+    id: 's2',
+    receivedTime: '2026-11-06 09:35:50 WITA',
+    student: 'Siswa Contoh D',
+    classGroup: '5B',
+    examTitle: 'Penilaian Harian IPAS Siklus Air',
+    event: 'Perpindahan Aplikasi',
+    tone: 'caution',
+    note: 'Indikasi keluar dari aplikasi selama 4 detik (mis. notifikasi sistem HP)',
+  },
+  {
+    id: 's3',
+    receivedTime: '2026-11-06 10:02:11 WITA',
+    student: 'Siswa Contoh C',
+    classGroup: '6A',
+    examTitle: 'Try Out Ujian Madrasah',
+    event: 'Jawaban Terlambat',
+    tone: 'neutral',
+    note: 'Jawaban diterima server setelah batas waktu lokal berakhir, dicatat dengan timestamp server',
+  },
+];
 
 export default function AdminAuditPage() {
   const [activeTab, setActiveTab] = useState<'audit' | 'security'>('audit');
   const [searchQuery, setSearchQuery] = useState('');
 
-  const auditLogs = [
-    {
-      id: 'a1',
-      serverTime: '2026-11-05 16:02:14 WITA',
-      actor: 'Admin Sekolah (Aslam)',
-      action: 'Penyesuaian jam penguncian operasional',
-      entity: 'OperationalSession',
-      detail: 'Jam penguncian diubah dari 15.30 ke 16.00 WITA',
-    },
-    {
-      id: 'a2',
-      serverTime: '2026-11-05 14:45:00 WITA',
-      actor: 'Ustadz Ahmad Fauzi, S.Pd.',
-      action: 'Pemeriksaan skor esai',
-      entity: 'Answer',
-      detail: 'Pemeriksaan manual soal nomor #9 lembar jawaban siswa',
-    },
-    {
-      id: 'a3',
-      serverTime: '2026-11-05 11:20:10 WITA',
-      actor: 'Admin Sekolah (Aslam)',
-      action: 'Penerbitan akun guru baru',
-      entity: 'User (Teacher)',
-      detail: 'Akun guru Ustadzah Halimah berhasil dibuat dengan sandi sementara',
-    },
-    {
-      id: 'a4',
-      serverTime: '2026-11-05 09:12:35 WITA',
-      actor: 'Ustadzah Siti Nurhaliza, S.Si.',
-      action: 'Aktivasi jadwal ujian',
-      entity: 'ExamClassAccess',
-      detail: 'Ujian Ulangan IPAS dibuka untuk Kelas 5A',
-    },
-  ];
-
-  const securityEvents = [
-    {
-      id: 's1',
-      receivedTime: '2026-11-05 09:42:15 WITA',
-      student: 'Siswa Contoh A',
-      classGroup: '4A',
-      examTitle: 'Latihan Matematika Bab Pecahan',
-      event: 'Perpindahan Aplikasi (Split Screen / Home)',
-      tone: 'caution' as const,
-      note: 'Indikasi perpindahan jendela fokus layar, bukan bukti pasti kecurangan.',
-    },
-    {
-      id: 's2',
-      receivedTime: '2026-11-05 08:55:04 WITA',
-      student: 'Siswa Contoh D',
-      classGroup: '5A',
-      examTitle: 'Ulangan IPAS Siklus Air',
-      event: 'Jawaban Terlambat (Late Receipt)',
-      tone: 'neutral' as const,
-      note: 'Jawaban diterima server setelah batas waktu lokal berakhir, dicatat dengan timestamp server.',
-    },
-  ];
-
-  const filteredAudit = auditLogs.filter(
+  const filteredAudit = AUDIT_LOGS_SAMPLE.filter(
     (l) =>
       l.actor.toLowerCase().includes(searchQuery.toLowerCase()) ||
       l.action.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      l.entity.toLowerCase().includes(searchQuery.toLowerCase())
+      l.entity.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      l.detail.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
-  const filteredSecurity = securityEvents.filter(
+  const filteredSecurity = SECURITY_EVENTS_SAMPLE.filter(
     (s) =>
       s.student.toLowerCase().includes(searchQuery.toLowerCase()) ||
       s.classGroup.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      s.examTitle.toLowerCase().includes(searchQuery.toLowerCase())
+      s.examTitle.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      s.note.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
   return (
-    <AppShell initialRole="admin" currentPath="/admin/settings">
+    <AppShell initialRole="admin" currentPath="/admin/audit">
       <div className="space-y-6">
-        {/* Page Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-4 border-b border-[#E3E8F0] gap-3">
+        {/* Page Header (H.head W21) */}
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-3 border-b border-[#E3E8F0] gap-3">
           <div>
-            <div className="flex items-center gap-2 text-[12.5px] text-[#64748B] mb-1 font-medium">
-              <Link href="/admin/dashboard" className="hover:text-[#0D1526]">EdUji</Link>
-              <span className="text-[#CBD5E1]">›</span>
-              <span className="text-[#0F172A]">Log Audit &amp; Keamanan (W07)</span>
+            <div className="flex items-center gap-2 mb-1">
+              <span className="wf">W21</span>
+              <span className="sample">SIMULASI</span>
             </div>
-            <h1 className="text-xl font-bold tracking-tight text-[#0D1526]">
-              Audit Log &amp; Peristiwa Keamanan Sistem
+            <h1 className="text-[22px] font-bold tracking-tight text-[#0D1526]">
+              Audit Log &amp; Peristiwa Keamanan
             </h1>
-            <p className="text-[13.5px] text-[#475569] mt-0.5">
-              Jejak audit operasional append-only dan indikasi peristiwa keamanan ujian.
+            <p className="text-[13px] text-[#64748B] mt-0.5">
+              Jejak audit operasional dan indikasi keamanan pengerjaan ujian
             </p>
           </div>
 
-          <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[6px] bg-[#F1F5F9] border border-[#E2E8F0] text-[12px] font-mono text-[#475569]">
-            <span>Mode: Append-Only (Tidak Dapat Diubah)</span>
+          <div className="flex items-center gap-2.5 flex-wrap">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[6px] bg-[#F1F5F9] border border-[#E2E8F0] text-[12px] font-mono text-[#475569]">
+              <span>Mode: Append-Only (Hanya Tambah)</span>
+            </div>
+            <Link href="/admin/settings" className="btn ghost">
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>Pengaturan</span>
+            </Link>
           </div>
         </div>
 
@@ -155,7 +200,7 @@ export default function AdminAuditPage() {
         {activeTab === 'audit' && (
           <div className="space-y-3">
             <DataTable
-              headers={['WAKTU SERVER', 'AKTOR', 'TINDAKAN', 'ENTITAS', 'ALASAN / DETAIL']}
+              headers={['Waktu Server', 'Aktor', 'Tindakan', 'Entitas', 'Alasan / Detail']}
               isEmpty={filteredAudit.length === 0}
             >
               {filteredAudit.map((log) => (
@@ -171,8 +216,8 @@ export default function AdminAuditPage() {
               ))}
             </DataTable>
 
-            <p className="text-[12px] text-[#64748B]">
-              Catatan log audit bersifat append-only. Seluruh tindakan perubahan konfigurasi, reset kata sandi, dan perubahan nilai dicatat secara permanen untuk integritas sekolah.
+            <p className="meta" style={{ marginTop: '8px' }}>
+              AuditLog bersifat append-only (hanya tambah, tidak dapat dihapus atau diubah melalui antarmuka).
             </p>
           </div>
         )}
@@ -181,7 +226,7 @@ export default function AdminAuditPage() {
         {activeTab === 'security' && (
           <div className="space-y-3">
             <DataTable
-              headers={['WAKTU TERIMA', 'SISWA', 'KELAS', 'UJIAN', 'PERISTIWA', 'KETERANGAN']}
+              headers={['Waktu Terima', 'Siswa', 'Kelas', 'Ujian', 'Peristiwa', 'Keterangan']}
               isEmpty={filteredSecurity.length === 0}
             >
               {filteredSecurity.map((ev) => (
@@ -200,11 +245,9 @@ export default function AdminAuditPage() {
               ))}
             </DataTable>
 
-            <div className="p-3.5 rounded-[8px] bg-[#FFFBEB] border border-[#FDE68A] text-[12.5px] text-[#B45309] flex items-start gap-2.5">
-              <Info className="w-4 h-4 shrink-0 mt-0.5" />
-              <span>
-                <b>Prinsip Keamanan D-15:</b> Indikasi perpindahan jendela (mis. pembukaan aplikasi kalkulator atau notifikasi sistem di HP siswa) dicatat sebagai <i>SecurityEvent</i> dengan nada kehati-hatian (*caution*), bukan bukti pasti kecurangan yang langsung membatalkan ujian siswa.
-              </span>
+            <div className="open">
+              <b className="t">TERBUKA · OQ-17</b>
+              Mekanisme teknis deteksi perpindahan aplikasi pada Android belum ditetapkan. Indikasi ini dicatat untuk telaah pengawas/guru dan bukan bukti pasti kecurangan yang langsung membatalkan ujian.
             </div>
           </div>
         )}
