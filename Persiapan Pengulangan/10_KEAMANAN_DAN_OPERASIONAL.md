@@ -32,7 +32,7 @@
    Siswa memilih **Rombel Kelas** $\rightarrow$ Siswa memilih **Nama Lengkap** dari daftar roster aktif $\rightarrow$ Siswa memasukkan **SATU ID Permanen** miliknya.
 2. **Validasi Backend Mutlak:**  
    Backend memvalidasi kecocokan data terhadap tuple 3-variabel:
-   $$\text{Tuple Validasi} = (\text{class\_id}, \text{student\_id}, \text{full\_name})$$
+   $$\text{Tuple Validasi} = (\text{class\_group\_id}, \text{student\_id}, \text{full\_name})$$
 3. **Penyelesaian Nama Ganda Deterministik (`OQ-31`, `D-58`):**  
    Jika di kelas yang sama terdapat lebih dari satu siswa bernama sama (misal "Muhammad Faiz"), sistem membedakannya secara deterministik semata-mata berdasarkan SATU ID permanen ini. Sistem dilarang memilihkan identitas secara diam-diam (`D-45`).
 4. **Proteksi Rate Limiting Ketat (`D-73`, `OQ-27`):**  
@@ -220,7 +220,7 @@ gunzip -c /backup/eduexam_backup.sql.gz | psql -U postgres -d eduexam_db
      - `GRANT_REMEDIAL` (Guru menerbitkan izin remedial bagi siswa)
      - `REVOKE_REMEDIAL` (Guru mencabut izin remedial)
      - `DEACTIVATE_STUDENT` (Admin menonaktifkan siswa bersyarat)
-   - `target_entity`: Nama tabel objek yang diubah (`exam_class_access`, `student_answers`, `remedial_grants`, dll.).
+   - `target_entity`: Nama tabel objek yang diubah (`exam_class_accesses`, `answers`, `remedial_grants`, dll.).
    - `target_id`: ID rekaman yang dipengaruhi.
    - `changes`: Payload JSON yang mencatat **nilai lama (`before`)** dan **nilai baru (`after`)**.
    - `ip_address` & `user_agent`: Bukti jejak perangkat pelaku.
