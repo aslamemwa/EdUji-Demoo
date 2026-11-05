@@ -117,6 +117,40 @@ export default function TeacherExamsPage() {
     showToast(`Paket ujian "${deleteTarget.title}" dihapus permanen.`);
   };
 
+  const handleBulkArchive = () => {
+    const selectedList = exams.filter((e) => selectedIds[e.id]);
+    const blocked = selectedList.filter((e) =>
+      Object.values(e.accessMap).some((acc) => acc.status === 'OPEN')
+    );
+    if (blocked.length > 0) {
+      setBlockedExamTitle(blocked.map((b) => b.title).join(', '));
+      setIsBlockedModalOpen(true);
+      return;
+    }
+    setExams(
+      exams.map((e) => (selectedIds[e.id] ? { ...e, archived: true } : e))
+    );
+    const count = selectedList.length;
+    setSelectedIds({});
+    showToast(`${count} paket ujian berhasil diarsipkan.`);
+  };
+
+  const handleBulkDelete = () => {
+    const selectedList = exams.filter((e) => selectedIds[e.id]);
+    const blocked = selectedList.filter((e) =>
+      Object.values(e.accessMap).some((acc) => acc.status === 'OPEN')
+    );
+    if (blocked.length > 0) {
+      setBlockedExamTitle(blocked.map((b) => b.title).join(', '));
+      setIsBlockedModalOpen(true);
+      return;
+    }
+    setExams(exams.filter((e) => !selectedIds[e.id]));
+    const count = selectedList.length;
+    setSelectedIds({});
+    showToast(`${count} paket ujian berhasil dihapus.`);
+  };
+
   return (
     <AppShell initialRole="teacher" currentPath="/teacher/exams">
       <div className="space-y-6">
@@ -229,15 +263,33 @@ export default function TeacherExamsPage() {
 
         {/* Bulk Action Bar jika ada yang dipilih */}
         {selectedCount > 0 && (
-          <div className="flex items-center justify-between p-3 bg-[#F8FAFC] border border-[#CBD5E1] rounded-[8px]">
+          <div className="flex flex-wrap items-center justify-between p-3 bg-[#F8FAFC] border border-[#CBD5E1] rounded-[8px] gap-2">
             <div className="text-[13px] font-semibold text-[#0D1526]">
-              {selectedCount} ujian dipilih
+              <b>{selectedCount}</b> ujian dipilih
             </div>
             <div className="flex items-center gap-2">
               <button
                 type="button"
+                onClick={handleBulkArchive}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-[12px] font-medium text-[#334155] bg-white border border-[#CBD5E1] rounded-[4px] hover:bg-[#F8FAFC] transition-colors"
+              >
+                <Archive className="w-3.5 h-3.5 text-[#64748B]" />
+                <span>Arsipkan ({selectedCount})</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handleBulkDelete}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-[12px] font-semibold text-[#DC2626] bg-white border border-[#FCA5A5] rounded-[4px] hover:bg-[#FEF2F2] transition-colors"
+              >
+                <Trash2 className="w-3.5 h-3.5 text-[#DC2626]" />
+                <span>Hapus Permanen ({selectedCount})</span>
+              </button>
+
+              <button
+                type="button"
                 onClick={() => setSelectedIds({})}
-                className="px-3 py-1 text-[12px] font-medium text-[#334155] bg-white border border-[#CBD5E1] rounded hover:bg-[#F8FAFC]"
+                className="px-3 py-1.5 text-[12px] font-medium text-[#64748B] hover:text-[#0D1526] transition-colors"
               >
                 Batal Pilihan
               </button>
