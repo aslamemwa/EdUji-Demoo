@@ -1,94 +1,213 @@
-# AUDIT TEKNIS STAGE 3 DAN KONDISI AWAL
-**Proyek: EdUji — Sistem Ujian Digital Sekolah (SDIT Al-Farih)**  
-**Folder Dokumen: `Persiapan Pengulangan`**  
-**Tanggal Audit: 5 November 2026**
+# DOKUMEN AUDIT MASTER: STAGE 3 DAN KONDISI AKTUAL PROYEK
+**Proyek: EdUji — Sistem Ujian Digital Sekolah (CBT Offline-First SDIT Al-Farih)**  
+**Lokasi Berkas: `Persiapan Pengulangan/AUDIT_STAGE_3_DAN_KONDISI_AWAL.md`**  
+**Tanggal Audit: 5 November 2026**  
+**Status: Dokumen Resmi Persiapan Pengulangan & Rekonstruksi Frontend**
 
 ---
 
-## 1. STATUS INTEGRITAS PROTOTYPE ASLI
+## 1. KONDISI AKTUAL STAGE 3 (ACUAN RESMI / GOLDEN MASTER)
 
-> [!IMPORTANT]
-> **Prototype asli di direktori `prototype/` berstatus 100% AMAN, UTUH, dan TIDAK PERNAH TERSENTUH.**
-> * Bukti Git: Terakhir kali berkas di `prototype/` disentuh adalah pada **Minggu, 1 November 2026 pukul 20:45 WITA** (Commit: `b7835d06ab8bdc497ed8edac65061241acb0cfd2`).
-> * Verifikasi diff (`git diff b7835d06ab8bdc497ed8edac65061241acb0cfd2 -- prototype/`): **0 berkas berubah, 0 baris terhapus/tertimpa**.
+Stage 3 adalah fase perancangan visual, tata letak, dan purwarupa interaktif yang diselesaikan pada **1 November 2026** dengan konsep desain **"Clean Slate & Calm Precision"** (Slate/Zinc `#0D1526`, border halus `#E3E8F0`, tipografi ramah anak dan guru).
 
----
+### A. Komponen Prototype yang Tersedia di `prototype/`
+1. **Prototype Web Guru & Admin (`prototype/web/`):**
+   * Menggabungkan 24 alur kerja (Layar **W01 hingga W24**) dalam satu aplikasi Single Page Application (SPA) mandiri.
+   * Dilengkapi fitur pengubah peran (*Role Switcher*) di header demo: peran `Admin` atau `Teacher` (Guru), yang secara dinamis menampilkan hak akses menu, tombol aksi, dan pesan penolakan (*denied message*).
+   * Memiliki simulasi state global (5 status wajib: *Normal, Loading, Empty, Error, Denied*).
+2. **Prototype Android Siswa (`prototype/android/`):**
+   * Berkas `index.html`, `android.js`, dan `android.css` yang mereplikasi tampilan tablet/HP siswa: layar login PIN & NIS, panduan ujian, lembar pengerjaan butir soal, navigasi daftar soal, dialog konfirmasi kirim, dan penguncian sesi.
+3. **Simulasi Penyimpanan Data (`prototype/assets/sim-store.js`):**
+   * Memuat data contoh lengkap SDIT Al-Farih: 8 rombel kelas (3A sampai 6B), daftar mata pelajaran (PAI, Bahasa Arab, Matematika, IPAS, PJOK), bank soal contoh (PG, Isian, Benar/Salah, Esai Arab/Indonesia), serta riwayat sesi ujian.
+4. **Kumpulan Skenario Uji Visual (`prototype/tests/`):**
+   * Terdapat 8 berkas HTML pengujian mandiri: `stage3-tests.html`, `uat-scenarios.html`, `editor-visual-showcase.html`, `test-editor-features.html`, `test-fn01-d62.html`, `test-fn02-d64.html`, `test-fn03-d50.html`, dan `test-fn04-d63.html`.
 
-## 2. AUDIT TEKNOLOGI PROTOTYPE STAGE 3
-
-Berikut adalah rincian fakta teknis dari arsitektur yang digunakan di dalam `prototype/`:
-
-| Parameter | Kondisi di Prototype Stage 3 | Fakta & Penjelasan Detail |
-| :--- | :--- | :--- |
-| **Framework** | **TIDAK ADA (Vanilla HTML5 Murni)** | Prototype tidak menggunakan framework apa pun (Bukan React, Bukan Next.js, Bukan Vue). Halaman web berjalan sebagai Single Page Application (SPA) sederhana dengan router hash buatan tangan (`web-core.js`). |
-| **Bahasa Pemrograman** | **Vanilla JavaScript (ES5 / ES6 Polos)** | Tidak ada TypeScript. Manipulasi tampilan dilakukan murni menggunakan script JavaScript dasar yang menggabungkan string HTML (`"<div>" + content + "</div>"`). |
-| **Styling / CSS** | **Custom CSS Murni (~70 KB)** | **TIDAK MEMAKAI Tailwind CSS**. Seluruh tampilan, warna, spasi, dan layout diatur oleh dua berkas CSS kustom buatan tangan:<br>1. `prototype/assets/tokens.css` (108 baris variabel CSS warna Slate/Zinc)<br>2. `prototype/assets/web.css` (**3.368 baris** CSS spesifik). |
-| **shadcn/ui** | **TIDAK MEMAKAI Library shadcn/ui** | Di baris awal berkas `web.css` tertulis:<br>*"Referensi prinsip: Supabase Studio, Vercel, Linear, Plain, Cal.com, shadcn/ui, Lucide Icons. Arsitektur: HTML/CSS/JS statis murni tanpa framework eksternal."*<br>Artinya, prototype **hanya meniru gaya/estetika desainnya saja**, bukan memasang package/library komponen shadcn/ui. |
-| **Library Eksternal** | **0 Dependency (Zero npm package)** | Tidak ada `package.json`, tidak ada `node_modules`, dan tidak ada bundler (Vite/Webpack) di dalam prototype. Berkas HTML langsung dibuka oleh peramban. |
-| **Ikonografi** | **Inline SVG String** | Ikon tidak diimpor dari package icon, melainkan di-render dari fungsi JavaScript yang mengeluarkan kode SVG manual (berpedoman pada bentuk Lucide Icons). |
-| **Database & Auth** | **Simulasi di Memori (`sim-store.js`)** | Tidak terhubung ke database dan tidak ada backend nyata. Semua data guru, siswa, soal, dan riwayat ujian hanyalah variabel memori peramban yang otomatis ter-reset saat halaman di-refresh. |
-
----
-
-## 3. PERBANDINGAN: PROTOTYPE VS WEBSITE NYATA (`frontend/teacher`)
-
-Tabel perbandingan ini menjelaskan mengapa hasil pengerjaan sebelumnya terasa "tidak sesuai / tidak klop":
-
-| Aspek | Prototype Stage 3 (`prototype/web`) | Website Nyata (`frontend/teacher`) |
-| :--- | :--- | :--- |
-| **Kategori** | Prototipe Simulasi Visual Statis | Aplikasi Web Produksi Nyata |
-| **Framework & Engine** | Vanilla HTML5 + JS DOM | **Next.js 14 (App Router) + React 18** |
-| **Bahasa** | JavaScript Polos | **TypeScript 5.6** (Strict Type Safety) |
-| **Mesin CSS** | **Custom CSS Murni (`web.css` 3.368 baris)** | **Tailwind CSS 3.4 (Utility-first classes)** |
-| **Komponen UI** | String HTML gabungan | Komponen Modular JSX/TSX |
-| **Aliran Data** | Mock lokal di memori browser | **NestJS REST API + PostgreSQL 16** via Axios |
-
-### Mengapa Hasil Transplantasi Sebelumnya Meleset dari Rasa Aslinya?
-1. **Perbedaan Mesin CSS (Custom CSS vs Tailwind Utility):**
-   * Di dalam Prototype, setiap elemen (misalnya kartu ujian `.cls-card`, antrean `.todo`, tombol `.btn.primary`, dan tabel `.table-base`) memiliki **ukuran padding pixel-perfect, line-height, border khusus, dan transisi** yang ditulis spesifik di `web.css`.
-   * Pada pengerjaan sebelumnya di `frontend/teacher`, pengembang mencoba meniru tampilan tersebut dengan menggabungkan class utilitas bawaan Tailwind (misal: `px-4 py-2 border rounded-lg`). Karena dirangkai dengan pendekatan perkiraan (*approximation*), **proporsi spasi, bayangan, kerapatan visual, dan rasa (feel) aslinya tidak sama persis dengan prototipe**.
-2. **Sisa Template Lama ST4-12:**
-   * Pondasi awal `frontend/teacher` dari ST4-12 menggunakan template yang memuat class-class generik asing, gradasi warna yang tidak pas, dan font yang belum terkalibrasi dengan baik.
+### B. Matriks 24 Layar Prototype Stage 3 (W01–W24)
+* **W01:** Login Guru / Admin (Nucleus layout, logo 3-balok EdUji `#0D1526`, input `.nucleus-field`).
+* **W02:** Ganti Kata Sandi Pertama Kali (Wajib ganti password dev).
+* **W03:** Kerangka Aplikasi (Two-pane scroll, Collapsible Icon-Rail 60px $\leftrightarrow$ 264px, Header 52px, Jam WITA).
+* **W04:** Dashboard Utama Administrator (Ringkasan operasional ujian sekolah lintas kelas).
+* **W05:** Dashboard Utama Guru (Kartu metrik Slate, antrean tugas esai `.todo`, kartu kelas 4 baris `.cls-card`).
+* **W06:** Bank Soal (Repositori butir soal guru, pencarian, filter mapel).
+* **W07:** Pembuat Soal (Editor 4 tipe soal: Pilihan Ganda, Benar/Salah, Isian Singkat, Esai Panjang).
+* **W08:** Pratinjau Keterbacaan Siswa (Font 16px, dukungan deteksi teks Arab RTL & font Amiri).
+* **W09:** Wadah Ujian (Paket ujian guru, status draf, aktif, diarsipkan).
+* **W10:** Wizard Buat Wadah Ujian Baru (Pengisian judul, pilihan kelas target, alokasi butir soal).
+* **W11:** Kontrol Akses Ujian Admin (Buka/tutup akses kelas, token aktivasi dinamis).
+* **W12:** Pemantauan Langsung Ujian (Live monitoring per kelas & per ujian).
+* **W13:** Rekap Nilai & Hasil Ujian (Nilai otomatis server, indikator keterlambatan LATE).
+* **W14:** Rincian Lembar Jawaban Siswa (Pemeriksaan per butir, kunci rujukan staf).
+* **W15:** Pemeriksaan Manual Esai (Fast Grading: penilaian skor cepat dan catatan evaluasi).
+* **W16:** Ringkasan / Berita Acara Ujian & Kartu Peserta.
+* **W17:** Publikasi Hasil Ujian (Kewenangan guru mempublikasikan nilai per rombel ke siswa).
+* **W18:** Pengelolaan Izin Remedial (Guru menerbitkan/mencabut izin remedial tanpa izin admin).
+* **W19:** Data Master Sekolah Admin (Kelola akun guru, roster siswa 8 kelas 3A-6B, mapel).
+* **W20:** Pengaturan Operasional & Profil Sekolah (Jam kunci sesi operasional sekolah).
+* **W21:** Audit Log & Peristiwa Keamanan (Indikasi perpindahan tab, deviasi waktu, audit jejak staf).
+* **W22:** Pusat Notifikasi Operasional (Pemberitahuan lembar jawaban masuk, esai butuh periksa).
+* **W23:** Pengaturan Akun Pribadi (Profil pengguna dan pembaruan kata sandi).
+* **W24:** Galeri 5 State Global (Visualisasi Empty State, Loading, Error State, Denied).
 
 ---
 
-## 4. APA YANG DIPERTAHANKAN DAN APA YANG PERLU DISIAPKAN?
+## 2. TEKNOLOGI YANG DIGUNAKAN DI SETIAP SUBSISTEM
 
-### A. Komponen yang WAJIB DIPERTAHANKAN:
-1. **Folder `prototype/` (Golden Reference):**
-   * Merupakan acuan visual mutlak (1:1) yang tidak boleh diubah.
-2. **Backend NestJS & Database PostgreSQL (`backend/`):**
-   * Seluruh fungsionalitas server, tabel PostgreSQL 16, autentikasi sesi JWT/Cookie, sistem kalkulasi nilai, dan endpoint API di `backend/` **sudah bekerja 100% dan harus dipertahankan seutuhnya**. Tidak ada yang perlu dibongkar di backend.
-3. **Kontrak Tipe Data TypeScript (`frontend/teacher/src/types/index.ts`):**
-   * Antarmuka data DTO antara frontend dan backend sudah sinkron dan siap pakai.
+Berikut adalah pemetaan teknologi secara detail di setiap bagian repository EduExamm:
 
-### B. Komponen yang PERLU DISIAPKAN untuk Pengulangan:
-1. **Keputusan Arsitektur CSS Frontend:**
-   * **Pilihan 1 (Transplantasi CSS Murni Stage 3 — Paling Aman & 100% Identik):**
-     Memasukkan langsung berkas `tokens.css` dan `web.css` ke dalam Next.js, sehingga komponen React tinggal merender class CSS yang sama persis (`.cls-card`, `.btn.primary`, `.table-base`) tanpa menebak-nebak utilitas Tailwind.
-   * **Pilihan 2 (Pemasangan shadcn/ui Resmi):**
-     Menginisialisasi framework komponen `shadcn/ui` asli pada Next.js (`npx shadcn@latest init`), lalu mengonfigurasi palet warna Slate/Zinc `#0D1526`.
-2. **Lingkungan Pengujian Visual Berdampingan (Side-by-Side):**
-   * Menyiapkan terminal yang menjalankan:
-     * Port **8080**: Prototipe asli (untuk dilihat sebagai acuan).
-     * Port **3002**: Website Next.js yang sedang dibangun.
-3. **Metode Eksekusi Bertahap (Layar per Layar):**
-   * Pengerjaan tidak boleh diborong sekaligus. Setiap menyelesaikan 1 layar (misal: W01 Login saja), hasilnya harus dicek dan disetujui visualnya oleh pengguna sebelum melangkah ke layar berikutnya.
+```
+EduExamm/
+├── prototype/          → Vanilla HTML5, Vanilla JS, Custom CSS murni (~70KB), Google Fonts CDN
+├── backend/            → NestJS 11, TypeScript 5.6, PostgreSQL 16, pg Driver, bcryptjs, JWT
+├── frontend/teacher/   → Next.js 14 (App Router), React 18, TypeScript, Tailwind CSS 3.4
+├── frontend/admin/     → Next.js 14 (App Router), React 18, TypeScript, Tailwind CSS 3.4
+└── android/            → Android Native, Kotlin, Gradle Kotlin DSL, Room SQLite
+```
 
----
+### Rincian Perbandingan Teknologi:
 
-## 5. BAGAIMANA CARA MELINDUNGI PROTOTYPE ASLI?
-
-Agar berkas prototipe asli terlindungi secara mutlak selama proses pengulangan:
-
-1. **Penguncian dengan Git Tag Permanen:**
-   * Membuat tag permanen khusus: `git tag golden-prototype-stage3` yang mengunci kondisi commit `b7835d0`. Kapan pun dibutuhkan, versi asli ini dapat dipanggil ulang tanpa risiko kehilangan riwayat.
-2. **Aturan Read-Only Absolut (Guardrail Strict):**
-   * Direktori `prototype/` ditetapkan sebagai zona terlarang untuk penulisan (*read-only*).
-   * Tidak boleh ada perintah build, script pembersih, atau agen coding yang memodifikasi isi berkas di dalam `prototype/`.
-3. **Pemisahan Jalur Server:**
-   * Server untuk prototipe dijalankan hanya membaca file statis secara pasif di port terpisah (port 8080), terisolasi dari proses build Next.js di port 3002.
+| Parameter | 1. Prototype Stage 3 (`prototype/`) | 2. Backend Produksi (`backend/`) | 3. Portal Guru (`frontend/teacher/`) | 4. Portal Admin (`frontend/admin/`) | 5. Klien Siswa (`android/`) |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **Framework** | **TIDAK ADA** (Vanilla HTML5) | **NestJS 11** (Express Platform) | **Next.js 14.2.15** (App Router) | **Next.js 14** (App Router) | **Android SDK** (Gradle Native) |
+| **Bahasa** | Vanilla JS (ES5 / ES6 Polos) | **TypeScript 5.6** (Strict Mode) | **TypeScript 5.6.3** | **TypeScript 5.6** | **Kotlin** |
+| **Mesin UI / Styling** | **Custom CSS Murni** (`tokens.css` + `web.css` 3.368 baris) | N/A (Headless REST API) | **Tailwind CSS 3.4.14** | **Tailwind CSS 3.4** | XML Layout / Material Design |
+| **Komponen shadcn/ui**| **TIDAK PAKAI** (Hanya inspirasi desain) | N/A | **TIDAK PAKAI** (Hanya class Tailwind kustom) | **TIDAK PAKAI** | N/A |
+| **Database / Storage** | In-Memory Object (`sim-store.js`) | **PostgreSQL 16** via `pg` Pool (Port 5432) | In-Memory Token + HttpOnly Cookie | In-Memory Token + HttpOnly Cookie | **Room SQLite** (Offline-First) |
+| **Autentikasi** | Simulasi switch variabel `S.role` | **JWT Dual-Token** (Access 15m, Refresh 7d) | Axios Interceptor + Single-flight refresh | Axios Interceptor | Session Token Siswa |
+| **Ikonografi** | Inline SVG String | N/A | `lucide-react 0.453` | `lucide-react` | Vector Drawables Android |
+| **Validasi & Form** | Validasi manual JavaScript | `class-validator` + `class-transformer` | `react-hook-form` + `zod 3.23` | `react-hook-form` + `zod` | Kotlin Data Validation |
+| **Dependensi Eksternal**| **0 npm package** (Murni browser) | 16 packages (`exceljs`, `bcryptjs`, dll.) | 10 packages (`axios`, `clsx`, dll.) | 10 packages | Android Jetpack Libraries |
 
 ---
 
-*Dokumen ini dibuat sebagai dasar pijakan teknis yang objektif dan transparan sebelum memulai persiapan pengulangan.*
+## 3. STRUKTUR PROYEK (TREE DIRECTORY & INTERKONEKSI)
+
+```text
+c:\Users\Aslam Azlan\OneDrive\Documents\Proyek\Aplikasi\EduExamm\
+├── android/                             # Proyek Asli Aplikasi Android Siswa (Kotlin / Gradle)
+│   ├── app/src/main/                    # Kode sumber Kotlin, Room Database, UI Siswa
+│   └── build.gradle.kts                 # Konfigurasi build sistem Android
+├── backend/                             # Server REST API EdUji (NestJS + PostgreSQL 16)
+│   ├── src/
+│   │   ├── auth/                        # Modul Autentikasi JWT, Passport, Refresh Cookie
+│   │   ├── database/                    # Runner migrasi, seeder akun dev, pg pool
+│   │   ├── exams/                       # Manajemen wadah ujian & pembukaan akses rombel
+│   │   ├── grading/                     # Kalkulasi nilai otomatis & batch grade esai guru
+│   │   ├── questions/                   # Bank soal guru (4 tipe soal & media)
+│   │   ├── remedial-grants/             # Penerbitan dan pencabutan izin remedial
+│   │   ├── operational-session/         # Penguncian jam operasional sekolah harian
+│   │   └── export/                      # Pembuat berkas Excel (.xlsx) standar D-65
+│   └── package.json                     # Port: 3000 (Prefix: /api/v1)
+├── frontend/
+│   ├── teacher/                         # Portal Guru Next.js (Port: 3002)
+│   │   ├── src/app/                     # Halaman: Login, Dashboard, Bank Soal, Wadah, Pantau, Nilai, Remedial
+│   │   ├── src/components/              # Layout shell, sidebar icon-rail, header, form soal
+│   │   └── src/lib/                     # api-client Axios, auth-context, utils
+│   └── admin/                           # Portal Administrator Next.js (Port: 3001)
+│       └── src/app/                     # Halaman: Login, Dashboard Admin, Master Siswa, Staf, Sesi, Audit
+├── prototype/                           # GOLDEN REFERENCE (Arsip Visual Stage 3 - Terkunci)
+│   ├── assets/                          # tokens.css, web.css, sim-store.js, config.js
+│   ├── web/                             # index.html, web-core.js, pages-1/2/3.js (W01-W24)
+│   ├── android/                         # index.html, android.js, android.css (Simulasi Siswa)
+│   └── tests/                           # 8 berkas HTML uji visual & skenario UAT
+├── database/                            # Skrip SQL DDL & Seeder Referensi Sekolah
+│   ├── schema/                          # DDL skema database PostgreSQL
+│   └── seeds/                           # Data awal akun, kelas SDIT Al-Farih, mapel
+├── docs/                                # Dokumentasi Lengkap Proyek (PRD, Arsitektur, Kontrak)
+└── Persiapan Pengulangan/               # DOKUMEN AUDIT & PERSIAPAN REKONSTRUKSI
+    └── AUDIT_STAGE_3_DAN_KONDISI_AWAL.md
+```
+
+### Jalur Interkoneksi Subsistem:
+1. **Frontend Guru (`localhost:3002`)** $\rightarrow$ Request API proxy `/api/v1/*` ke **Backend NestJS (`localhost:3000`)**.
+2. **Frontend Admin (`localhost:3001`)** $\rightarrow$ Request API proxy `/api/v1/*` ke **Backend NestJS (`localhost:3000`)**.
+3. **Backend NestJS (`localhost:3000`)** $\rightarrow$ Eksekusi query database via TCP socket `127.0.0.1:5432` ke **PostgreSQL 16**.
+4. **Prototype (`prototype/web/`)** $\rightarrow$ Berjalan independen di browser (port 8080 statis) sebagai pembanding visual.
+
+---
+
+## 4. FITUR YANG SUDAH ADA DAN BERFUNGSI PENUH
+
+### A. Fitur pada Backend NestJS (`backend/`):
+* **Autentikasi & Keamanan Sesi (OQ-07, D-07):**
+  * Login identifier (username atau email), verifikasi kata sandi bcrypt (12 rounds).
+  * Pengiriman short-lived Access Token (15 menit) dan HttpOnly Refresh Token Cookie (7 hari).
+  * Silent refresh token endpoint (`/api/v1/auth/refresh`) dan logout instan.
+* **Data Master Sekolah & Roster Siswa (W19):**
+  * Manajemen 8 rombel kelas (Kelas 3A sampai 6B), mata pelajaran, akun guru, dan data siswa.
+* **Manajemen Bank Soal Guru (W06–W08):**
+  * CRUD butir soal mendukung 4 tipe: Pilihan Ganda (PG), Benar/Salah (BS), Isian Singkat (IS), dan Esai (ES).
+  * Dukungan bobot soal kustom dan penyimpanan media gambar lokal.
+* **Wadah Ujian & Kontrol Akses (W09–W11):**
+  * Pembuatan wadah ujian oleh Guru, penautan butir soal bank, dan pemilihan kelas target.
+  * Otorisasi pembukaan/penutupan jadwal ujian per kelas khusus akun Administrator (D-32, D-40).
+* **Mesin Penilaian Otomatis & Penilaian Esai Manual (W13–W15):**
+  * Nilai sementara otomatis dihitung langsung oleh server untuk butir PG, B/S, dan Isian.
+  * Endpoint `/batch-grade` untuk penyimpanan massal nilai esai guru beserta catatan evaluasi.
+  * Pencatatan timestamp server untuk deteksi lembar jawaban terlambat (status `LATE` - D-63).
+* **Publikasi Hasil & Ekspor Excel Bersih (W17, D-65):**
+  * Endpoint publikasi nilai per rombel ke portal siswa.
+  * Generator berkas Excel `.xlsx` standar menggunakan `exceljs` yang memuat NIS, Nama, Skor Otomatis, Status Koreksi, dan Nilai Akhir.
+* **Pengelolaan Izin Remedial (W18, D-40):**
+  * Hak prerogatif Guru menerbitkan izin remedial per siswa tanpa persetujuan Admin.
+* **Penguncian Sesi Operasional Sekolah (D-33):**
+  * Scheduler otomatis mengunci aktivitas ujian di luar jam operasional harian sekolah.
+
+### B. Fitur pada Prototype Stage 3 (`prototype/`):
+* 24 Layar visual interaktif lengkap (W01–W24) dengan tata letak presisi.
+* Collapsible Icon-Rail 60px / 264px dengan tooltip mengambang dan transisi halus.
+* Format tipografi Arab RTL otomatis untuk soal PAI/Bahasa Arab SDIT Al-Farih.
+* Skenario alur UAT lengkap untuk simulasi pengerjaan siswa hingga pemeriksaan guru.
+
+---
+
+## 5. BAGIAN YANG BELUM SELESAI / GAP AKTUAL
+
+Meskipun backend telah selesai dan prototype memiliki desain lengkap, berikut adalah celah (*gap*) yang masih tersisa dan menjadi sumber ketidaksesuaian saat ini:
+
+### 1. Disparitas Visual Frontend Next.js vs Prototype (Masalah Utama)
+* **Kerapatan & Spasi Melenceng:** Pada `frontend/teacher`, pembuatan UI menggunakan class Tailwind utilitas menghasilkan proporsi padding, font-size, dan shadow yang tidak 1:1 dengan `web.css` milik prototype.
+* **Sisa Elemen Template ST4-12:** Struktur kartu, tabel, dan warna pada portal guru masih terasa beraroma "template bawaan", belum sepenuhnya memancarkan estetika tenang ala Stage 3 (*Clean Slate*).
+
+### 2. Klien Siswa Android Native (`android/`):
+* Berkas native Android di folder `android/` belum tuntas dihubungkan secara end-to-end dengan backend NestJS port 3000 melalui protokol jaringan offline LAN sekolah. Saat ini pengerjaan siswa baru berupa simulasi di `prototype/android/`.
+
+### 3. Pemisahan Aplikasi Admin vs Guru:
+* Prototype menggabungkan Guru dan Admin dalam satu shell menggunakan tombol switch demo.
+* Di kodingan nyata, aplikasi terpecah menjadi `frontend/admin` (port 3001) dan `frontend/teacher` (port 3002). Layar admin (W04 Dashboard Admin, W11 Kontrol Akses, W19 Master Data, W20 Profil Sekolah, W21 Audit Log) belum diselaraskan ke standar Stage 3.
+
+### 4. Template Cetak Fisik / Kartu Ujian (W16):
+* Berkas cetak fisik kartu peserta ujian dan berita acara belum memiliki stylesheet `@media print` resmi di frontend.
+
+### 5. Pengujian Beban Bersamaan (Concurrent Load Test):
+* Belum dilakukan simulasi beban nyata (*stress test*) untuk 100+ koneksi siswa serentak pada perangkat server Mini PC offline.
+
+---
+
+## 6. BUKTI AUDIT & MASALAH YANG MASIH TERSISA
+
+### A. Bukti Audit Empiris (Empirical Evidence)
+1. **Bukti Integritas Git Tag Prototype:**
+   * Commit acuan resmi prototype: `b7835d06ab8bdc497ed8edac65061241acb0cfd2` (1 Nov 2026).
+   * Tag pelindung yang telah terpasang: `golden-prototype-stage3`.
+   * Perintah `git diff golden-prototype-stage3 -- prototype/` menghasilkan **0 baris perbedaan** (100% utuh).
+2. **Bukti Keutuhan Backend (Backend Freeze):**
+   * Perintah `git diff checkpoint-pre-frontend-alignment -- backend/` menghasilkan output **KOSONG** (0 byte berubah). Seluruh kode backend, skema PostgreSQL, dan API contracts tidak ada yang terganggu selama pengerjaan frontend.
+3. **Bukti Zero External CDN:**
+   * Pemindaian seluruh file di `frontend/teacher/src/` membuktikan **tidak ada satu pun pemanggilan URL CDN eksternal** (`http://` atau `https://`). Seluruh font dan ikon berjalan secara lokal (memenuhi syarat CBT Offline-First).
+4. **Bukti Kesiapan Database & Backend:**
+   * Layanan Windows `postgresql-x64-16` berstatus **Running**.
+   * Backend NestJS pada port 3000 berhasil melakukan autentikasi login untuk akun `guru` dan `admin` dengan status respons HTTP `200 OK (success: true)`.
+
+### B. Masalah yang Masih Tersisa (Remaining Issues) & Catatan Kritis
+1. **Perbedaan Mesin Styling (Akar Masalah):**
+   * Mengonversi 3.368 baris CSS kustom (`web.css`) ke class Tailwind utilitas secara tebak-tebakan terbukti menghasilkan tampilan yang tidak memuaskan pengguna.
+   * **Rekomendasi Teknis:** Pada persiapan pengulangan, pendekatan terbaik adalah **mengimpor langsung berkas `tokens.css` dan `web.css` milik prototype ke dalam Next.js**, sehingga komponen React merender class CSS yang sama persis tanpa distorsi.
+2. **Ketergantungan Sesi Dev Server:**
+   * Saat proses build atau server restart, sesi browser lokal di port 3002 ter-reset sehingga pengguna harus memasukkan kembali akun `guru` / `GuruEduJi2026!`.
+3. **Metodologi Pengerjaan yang Harus Diubah:**
+   * Pengerjaan massal (banyak layar sekaligus) menimbulkan risiko ketidaksesuaian yang sulit dikontrol.
+   * **Solusi Pengulangan:** Pengerjaan wajib dilakukan **1 layar demi 1 layar**, diuji berdampingan dengan prototipe port 8080, dan diverifikasi langsung oleh pengguna sebelum lanjut ke layar berikutnya.
+
+---
+
+*Dokumen ini menyajikan kondisi faktual apa adanya, tanpa klaim palsu, sebagai landasan resmi sebelum langkah pengulangan dimulai.*
