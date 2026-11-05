@@ -6,6 +6,7 @@ import { AppShell } from '@/components/layout/app-shell';
 import { DataTable } from '@/components/ui/data-table';
 import { StatusBadge } from '@/components/ui/status-badge';
 import { ModalDialog } from '@/components/ui/modal-dialog';
+import { MasterDataTabs } from '@/components/admin/master-data-tabs';
 import { UserPlus, Search, KeyRound, UserX, CheckCircle } from 'lucide-react';
 
 interface TeacherItem {
@@ -141,6 +142,9 @@ export default function AdminTeachersPage() {
             <span>+ Tambah Akun Guru</span>
           </button>
         </div>
+
+        {/* Master Data Sub-Navigation Tabs */}
+        <MasterDataTabs activeTab="teachers" />
 
         {/* Filter & Search Bar */}
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-white p-3 rounded-[8px] border border-[#E3E8F0]">

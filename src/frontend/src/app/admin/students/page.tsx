@@ -1,11 +1,12 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { AppShell } from '@/components/layout/app-shell';
 import { DataTable } from '@/components/ui/data-table';
 import { StatusBadge } from '@/components/ui/status-badge';
 import { ModalDialog } from '@/components/ui/modal-dialog';
+import { MasterDataTabs } from '@/components/admin/master-data-tabs';
 import { UserPlus, Search, ArrowRightLeft, UserMinus, AlertTriangle, CheckCircle } from 'lucide-react';
 
 interface StudentItem {
@@ -17,8 +18,10 @@ interface StudentItem {
   hasExamHistory?: boolean;
 }
 
+const MASTER_CLASSES = ['3A', '3B', '4A', '4B', '5A', '5B', '6A', '6B'];
+
 export default function AdminStudentsPage() {
-  const masterClasses = ['3A', '3B', '4A', '4B', '5A', '5B', '6A', '6B'];
+  const masterClasses = MASTER_CLASSES;
 
   const [students, setStudents] = useState<StudentItem[]>([
     { uid: 'u1', studentId: 'SD-1001', name: 'Ahmad Raihan Pratama', classGroup: '4A', isActive: true, hasExamHistory: true },
@@ -52,6 +55,15 @@ export default function AdminStudentsPage() {
     setToastMessage(msg);
     setTimeout(() => setToastMessage(null), 3000);
   };
+
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const p = new URLSearchParams(window.location.search).get('class');
+      if (p && MASTER_CLASSES.includes(p)) {
+        setSelectedClass(p);
+      }
+    }
+  }, []);
 
   // Filter siswa
   const visibleStudents = students.filter((s) => {
@@ -184,6 +196,9 @@ export default function AdminStudentsPage() {
             </button>
           </div>
         </div>
+
+        {/* Master Data Sub-Navigation Tabs */}
+        <MasterDataTabs activeTab="students" />
 
         {/* Filters Bar */}
         <div className="flex flex-wrap items-center justify-between gap-3 bg-white p-3.5 rounded-[8px] border border-[#E3E8F0]">

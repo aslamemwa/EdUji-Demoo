@@ -6,6 +6,7 @@ import { AppShell } from '@/components/layout/app-shell';
 import { DataTable } from '@/components/ui/data-table';
 import { StatusBadge } from '@/components/ui/status-badge';
 import { ModalDialog } from '@/components/ui/modal-dialog';
+import { MasterDataTabs } from '@/components/admin/master-data-tabs';
 import { School, Users, Plus, CheckCircle, ArrowRight } from 'lucide-react';
 
 interface ClassGroup {
@@ -94,6 +95,9 @@ export default function AdminClassesPage() {
             <span>+ Tambah Rombel</span>
           </button>
         </div>
+
+        {/* Master Data Sub-Navigation Tabs */}
+        <MasterDataTabs activeTab="classes" />
 
         {/* Ringkasan Rombel */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">

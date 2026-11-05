@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { AppShell } from '@/components/layout/app-shell';
 import { StatusBadge } from '@/components/ui/status-badge';
-import { Users, GraduationCap, FileCheck, Clock, AlertCircle, ArrowRight, ShieldCheck } from 'lucide-react';
+import { Users, GraduationCap, FileCheck, Clock, AlertCircle, ArrowRight, ShieldCheck, KeyRound, ShieldAlert } from 'lucide-react';
 
 export default function AdminDashboardPage() {
   const [sessionStatus] = useState<'OPEN' | 'LOCKED'>('OPEN');
@@ -73,6 +73,66 @@ export default function AdminDashboardPage() {
               <ShieldCheck className="w-3.5 h-3.5 text-white" />
               <span>Log Audit</span>
             </Link>
+          </div>
+        </div>
+
+        {/* Operational Session Banner (.ses-card) */}
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between p-3.5 bg-white border border-[#E3E8F0] rounded-[8px] gap-3">
+          <div className="flex items-center gap-2.5 flex-wrap">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[4px] bg-[#F0FDF4] text-[#15803D] border border-[#BBF7D0] text-[12px] font-semibold">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#15803D]" />
+              <span>Sesi Operasional Terbuka (16.00 WITA)</span>
+            </span>
+            <span className="text-[12.5px] text-[#64748B]">
+              Berlaku untuk seluruh kelas · tidak memutus siswa yang sedang mengerjakan (D-07, D-43)
+            </span>
+          </div>
+          <Link
+            href="/admin/settings"
+            className="inline-flex items-center gap-1 px-3 py-1 rounded-[6px] border border-[#CBD5E1] bg-white text-[12.5px] font-medium text-[#334155] hover:bg-[#F8FAFC] self-start sm:self-auto shrink-0 transition-colors"
+          >
+            Pengaturan sesi
+          </Link>
+        </div>
+
+        {/* Perlu Tindakan Operasional (.todo) */}
+        <div className="bg-white border border-[#E3E8F0] rounded-[10px] p-4 shadow-xs">
+          <div className="flex items-center justify-between pb-3 border-b border-[#F1F5F9]">
+            <div className="flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-[#B45309]" />
+              <h2 className="text-[13.5px] font-bold text-[#0D1526]">Perlu Tindakan Operasional</h2>
+            </div>
+            <span className="text-[12px] text-[#64748B]">2 butir operasional menunggu tindak lanjut</span>
+          </div>
+          <div className="divide-y divide-[#F1F5F9]">
+            <div className="py-2.5 flex items-center justify-between gap-3 text-[13px]">
+              <div className="flex items-center gap-2.5 text-[#334155]">
+                <span className="w-7 h-7 rounded-[6px] bg-[#EFF6FF] border border-[#BFDBFE] text-[#1D4ED8] flex items-center justify-center shrink-0">
+                  <KeyRound className="w-3.5 h-3.5" />
+                </span>
+                <span>1 ujian sudah disiapkan Guru dan menunggu dibuka aksesnya (Kelas 6B)</span>
+              </div>
+              <Link
+                href="/admin/classes"
+                className="px-2.5 py-1 text-[12px] font-medium text-[#1D4ED8] bg-[#EFF6FF] hover:bg-[#DBEAFE] rounded-[4px] shrink-0 transition-colors"
+              >
+                Atur akses
+              </Link>
+            </div>
+            <div className="py-2.5 flex items-center justify-between gap-3 text-[13px]">
+              <div className="flex items-center gap-2.5 text-[#334155]">
+                <span className="w-7 h-7 rounded-[6px] bg-[#FFFBEB] border border-[#FDE68A] text-[#B45309] flex items-center justify-center shrink-0">
+                  <ShieldAlert className="w-3.5 h-3.5" />
+                </span>
+                <span>1 indikasi keamanan ujian tercatat (indikasi perpindahan aplikasi, bukan bukti pasti kecurangan)</span>
+              </div>
+              <Link
+                href="/admin/audit"
+                className="px-2.5 py-1 text-[12px] font-medium text-[#B45309] bg-[#FFFBEB] hover:bg-[#FEF3C7] rounded-[4px] shrink-0 transition-colors"
+              >
+                Lihat catatan
+              </Link>
+            </div>
           </div>
         </div>
 
