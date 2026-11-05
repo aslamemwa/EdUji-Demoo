@@ -12,9 +12,10 @@
 * **UI Engine:** **Jetpack Compose (Material 3)**
   * Menghadirkan antarmuka super enteng dan tajam. Konsumsi RAM HP siswa di bawah 80 MB, bebas panas, dan navigasi 50 butir soal berjalan mulus 60–120 FPS tanpa jeda (*zero lag*).
 * **Penyimpanan Lokal:** **Room SQLite (Offline-First)**
-  * Seluruh jawaban siswa tersimpan detik per detik ke chip memori fisik HP. Jika HP mendadak mati, seluruh jawaban dan sisa waktu timer ujian tetap utuh 100%.
-* **Sistem Anti-Curang Mutlak:** **Kiosk / Lock-Task Mode**
-  * Memanggil API resmi Android `startLockTask()`: tombol Home, Back, notifikasi chat, dan Split-Screen terkunci total selama ujian berlangsung.
+  * Seluruh jawaban siswa tersimpan detik per detik ke chip memori fisik HP. Jika HP mendadak mati, seluruh jawaban dan progres pengerjaan tetap utuh 100% di memori lokal (`D-13`, `D-43`). Ujian diatur oleh jam operasional sekolah tanpa timer durasi individu (`D-07`, `Baseline` §7).
+* **Sistem Pengamanan Layar Siswa:** **Kiosk Mode & SecurityEvent Listener**
+  * Memanggil API resmi Android `startLockTask()` untuk mengunci tombol navigasi dan layar ujian.
+  * Dilengkapi deteksi perpindahan aplikasi yang secara otomatis mengirimkan `SecurityEvent` (`APP_SWITCHED`) ke server jika siswa mencoba membuka aplikasi lain (`D-22`, `OQ-17`, `Baseline` §5.11).
 
 ---
 
