@@ -1,13 +1,13 @@
 'use client';
 
 import React from 'react';
-import { ExamParticipant } from '@/lib/mock-exams';
+import { StudentParticipant } from '@/lib/mock-monitoring';
 import { DataTable } from '@/components/ui/data-table';
 import { StatusBadge } from '@/components/ui/status-badge';
 import { ShieldAlert, FileCheck, Clock, CheckCircle } from 'lucide-react';
 
 interface StudentMonitorTableProps {
-  participants: ExamParticipant[];
+  participants: StudentParticipant[];
   tab: 'all' | 'working' | 'submitted';
 }
 
@@ -20,7 +20,7 @@ export function StudentMonitorTable({ participants, tab }: StudentMonitorTablePr
 
   return (
     <DataTable
-      headers={['NAMA SISWA', 'STATUS PENGERJAAN', 'SOAL TERJAWAB', 'WAKTU TERIMA', 'CATATAN KEAMANAN / PEMERIKSAAN']}
+      headers={['Siswa', 'Status pengerjaan', 'Soal terjawab', 'Waktu terima', 'Catatan & indikasi']}
       isEmpty={filtered.length === 0}
       emptyMessage="Tidak ada siswa pada kelompok filter ini."
     >

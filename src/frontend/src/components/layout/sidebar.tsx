@@ -49,9 +49,9 @@ export function Sidebar({
     {
       id: 'admin-mon',
       label: 'Pemantauan dan Hasil Ujian',
-      href: '/admin/monitoring',
+      href: '/teacher/monitoring?role=admin',
       iconName: 'chart',
-      match: ['/admin/monitoring', '/monitoring', '/results', '/grading'],
+      match: ['/teacher/monitoring', '/monitoring'],
     },
     {
       id: 'admin-master',
@@ -87,9 +87,9 @@ export function Sidebar({
     {
       id: 'teacher-mon',
       label: 'Hasil dan Penilaian',
-      href: '/teacher/results',
+      href: '/teacher/monitoring',
       iconName: 'checkSq',
-      match: ['/teacher/results', '/teacher/grading', '/teacher/results/detail', '/remedial', '/monitoring'],
+      match: ['/teacher/monitoring', '/teacher/results', '/teacher/grading', '/teacher/results/detail', '/remedial', '/monitoring'],
     },
     {
       id: 'teacher-pub',

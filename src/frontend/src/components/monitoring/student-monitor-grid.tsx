@@ -1,12 +1,13 @@
 'use client';
 
 import React from 'react';
-import { ExamParticipant } from '@/lib/mock-exams';
-import { ShieldAlert, CheckCircle, WifiOff, FileCheck, Clock } from 'lucide-react';
+import { StudentParticipant } from '@/lib/mock-monitoring';
+import { StatusBadge } from '@/components/ui/status-badge';
+import { ShieldAlert, CheckCircle2, WifiOff } from 'lucide-react';
 
 interface StudentMonitorGridProps {
-  participants: ExamParticipant[];
-  onSelectStudent?: (student: ExamParticipant) => void;
+  participants: StudentParticipant[];
+  onSelectStudent?: (student: StudentParticipant) => void;
 }
 
 export function StudentMonitorGrid({ participants, onSelectStudent }: StudentMonitorGridProps) {
@@ -15,37 +16,23 @@ export function StudentMonitorGrid({ participants, onSelectStudent }: StudentMon
       {participants.map((p) => {
         const pct = Math.round((p.answeredCount / p.totalQuestions) * 100);
 
-        const statusBadge = () => {
-          switch (p.status) {
-            case 'IN_PROGRESS':
-              return (
-                <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[4px] bg-[#F0FDF4] text-[#15803D] border border-[#BBF7D0] text-[11.5px] font-semibold">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#15803D] animate-pulse" />
-                  <span>Sedang Mengerjakan</span>
-                </span>
-              );
-            case 'SUBMITTED':
-              return (
-                <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[4px] bg-[#EFF6FF] text-[#1D4ED8] border border-[#BFDBFE] text-[11.5px] font-semibold">
-                  <CheckCircle className="w-3.5 h-3.5 text-[#1D4ED8]" />
-                  <span>Selesai Mengirim</span>
-                </span>
-              );
-            case 'DISCONNECTED':
-              return (
-                <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[4px] bg-[#F8FAFC] text-[#64748B] border border-[#CBD5E1] text-[11.5px] font-semibold">
-                  <WifiOff className="w-3.5 h-3.5 text-[#64748B]" />
-                  <span>Koneksi Terputus</span>
-                </span>
-              );
-            default:
-              return (
-                <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[4px] bg-[#F8FAFC] text-[#64748B] border border-[#E2E8F0] text-[11.5px] font-medium">
-                  <span>Belum Memulai</span>
-                </span>
-              );
-          }
-        };
+        const statusTone =
+          p.status === 'IN_PROGRESS'
+            ? 'positive'
+            : p.status === 'SUBMITTED'
+            ? 'info'
+            : p.status === 'DISCONNECTED'
+            ? 'neutral'
+            : 'neutral';
+
+        const statusLabel =
+          p.status === 'IN_PROGRESS'
+            ? 'Sedang Mengerjakan'
+            : p.status === 'SUBMITTED'
+            ? 'Selesai Mengirim'
+            : p.status === 'DISCONNECTED'
+            ? 'Koneksi Terputus'
+            : 'Belum Memulai';
 
         return (
           <div
@@ -64,7 +51,7 @@ export function StudentMonitorGrid({ participants, onSelectStudent }: StudentMon
                 <span className="font-mono text-[11.5px] text-[#64748B] font-semibold">
                   {p.studentId}
                 </span>
-                {statusBadge()}
+                <StatusBadge tone={statusTone} label={statusLabel} />
               </div>
 
               <h4 className="font-bold text-[13.5px] text-[#0D1526] line-clamp-1 mb-1">
@@ -90,34 +77,12 @@ export function StudentMonitorGrid({ participants, onSelectStudent }: StudentMon
               </div>
             </div>
 
-            {/* Badges Peringatan / Keterangan Tambahan */}
+            {/* Indikator Keamanan */}
             <div className="mt-3 pt-2.5 border-t border-[#F1F5F9] space-y-1">
               {p.securityEvent && (
                 <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[#B45309] bg-[#FFFBEB] px-2 py-0.5 rounded border border-[#FDE68A]">
                   <ShieldAlert className="w-3.5 h-3.5 shrink-0" />
                   <span className="truncate">{p.securityEvent}</span>
-                </div>
-              )}
-
-              {p.needsReview && (
-                <div className="flex items-center gap-1.5 text-[11px] font-medium text-[#1D4ED8] bg-[#EFF6FF] px-2 py-0.5 rounded border border-[#BFDBFE]">
-                  <FileCheck className="w-3.5 h-3.5 shrink-0" />
-                  <span>Esai menunggu skor (D-16)</span>
-                </div>
-              )}
-
-              {p.isLate && (
-                <div className="flex items-center gap-1.5 text-[11px] font-medium text-[#64748B] bg-[#F8FAFC] px-2 py-0.5 rounded border border-[#CBD5E1]">
-                  <Clock className="w-3.5 h-3.5 shrink-0" />
-                  <span>Diterima terlambat (LATE)</span>
-                </div>
-              )}
-
-              {!p.securityEvent && !p.needsReview && !p.isLate && (
-                <div className="text-[11px] text-[#94A3B8] italic">
-                  {p.status === 'SUBMITTED'
-                    ? `Terkumpul ${p.submittedAt || ''}`
-                    : 'Pengerjaan normal'}
                 </div>
               )}
             </div>

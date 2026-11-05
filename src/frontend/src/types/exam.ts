@@ -2,6 +2,10 @@ import { QuestionItem } from './question';
 
 export interface ExamAccessInfo {
   status: 'NOT_OPEN' | 'OPEN' | 'ACCESS_CLOSED' | 'COMPLETED';
+  at?: string;
+  autoOpen?: string;
+  autoClose?: string;
+  ov?: 'FORCE_OPEN' | 'LOCKED_CLOSED' | null;
 }
 
 export interface ExamSettings {

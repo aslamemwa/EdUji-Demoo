@@ -19,8 +19,17 @@ export const MOCK_EXAMS: ExamItem[] = [
     },
     classes: ['4A', '4B'],
     accessMap: {
-      '4A': { status: 'OPEN' },
-      '4B': { status: 'NOT_OPEN' },
+      '4A': {
+        status: 'OPEN',
+        at: '08:00 WITA',
+        autoOpen: '2026-05-10T08:00',
+        autoClose: '2026-05-10T10:00',
+        ov: 'FORCE_OPEN',
+      },
+      '4B': {
+        status: 'NOT_OPEN',
+        at: '',
+      },
     },
     questionsCount: 2,
     totalPoints: 4,
@@ -109,8 +118,8 @@ export const MOCK_EXAMS: ExamItem[] = [
     },
     classes: ['3B', '4A'],
     accessMap: {
-      '3B': { status: 'ACCESS_CLOSED' },
-      '4A': { status: 'COMPLETED' },
+      '3B': { status: 'ACCESS_CLOSED', at: '3 hari lalu' },
+      '4A': { status: 'COMPLETED', at: '4 hari lalu' },
     },
     questionsCount: 1,
     totalPoints: 5,
