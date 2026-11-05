@@ -35,6 +35,11 @@ const config: Config = {
           strong: '#CBD5E1',
         },
         focus: '#2563EB',
+        accent: {
+          DEFAULT: '#3B5BDB',
+          hover: '#2B44B8',
+          soft: '#EDF2FF',
+        },
         primary: {
           DEFAULT: '#1D4ED8',
           hover: '#1E40AF',
@@ -85,8 +90,9 @@ const config: Config = {
         lg: '0 14px 32px -4px rgba(15, 23, 42, 0.14), 0 4px 12px -2px rgba(15, 23, 42, 0.06)',
       },
       fontFamily: {
-        sans: ['"Inter"', '-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'Roboto', '"Helvetica Neue"', 'Arial', 'sans-serif'],
-        mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace'],
+        sans: ['var(--font-inter)', '"Inter"', '-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'Roboto', '"Helvetica Neue"', 'Arial', 'sans-serif'],
+        mono: ['var(--font-jetbrains-mono)', '"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace'],
+        arabic: ['var(--font-amiri)', '"Amiri"', '"Noto Naskh Arabic"', 'serif'],
       },
     },
   },

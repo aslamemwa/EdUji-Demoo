@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { PanelLeft, School, Bell, User } from 'lucide-react';
+import { PanelLeft, School, Bell, User, LockOpen } from 'lucide-react';
 import { UserRole } from '@/types/navigation';
 
 export function EdujiLogo({ className = 'w-7 h-6' }: { className?: string }) {
@@ -75,12 +75,15 @@ export function Header({
         </div>
       </div>
 
-      {/* Sisi Kanan: Status Sesi, Bell Notifikasi, Profil Akun */}
-      <div className="flex items-center gap-2 flex-none">
+      {/* Sisi Kanan: Status Sesi Operasional (Format .st Bersih — ICONS.lockOpen), Bell Notifikasi, Profil Akun */}
+      <div className="flex items-center gap-3 flex-none">
         {role === 'admin' && (
-          <div className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[6px] text-[12px] font-medium bg-[#F0FDF4] text-[#15803D] border border-[#BBF7D0]">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#15803D]" />
-            <span>Sesi: Aktif</span>
+          <div className="hidden sm:inline-flex items-center gap-1.5 text-[13px] font-medium text-[#0F172A]">
+            <LockOpen className="w-3.5 h-3.5 text-[#15803D] flex-none" />
+            <span>Sesi operasional aktif</span>
+            <small className="text-[#64748B] text-[11.5px] font-normal hidden lg:inline">
+              · kunci 16.00 WITA (contoh)
+            </small>
           </div>
         )}
 

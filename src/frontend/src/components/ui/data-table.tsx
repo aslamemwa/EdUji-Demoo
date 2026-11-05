@@ -34,7 +34,7 @@ export function DataTable({
             {headers.map((h, i) => (
               <th
                 key={i}
-                className="px-3.5 py-2.5 text-[11.5px] font-bold uppercase tracking-[0.04em] text-[#475569] whitespace-nowrap"
+                className="px-3.5 py-2.5 text-[12px] font-medium text-[#475569] tracking-[0.01em] whitespace-nowrap"
               >
                 {h}
               </th>

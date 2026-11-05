@@ -42,9 +42,9 @@ export function Sidebar({
     {
       id: 'admin-access',
       label: 'Kontrol Akses Ujian',
-      href: '/admin/access',
+      href: '/admin/monitoring',
       iconName: 'lockOpen',
-      match: ['/admin/access', '/exams/access'],
+      match: ['/admin/monitoring', '/admin/access', '/exams/access'],
     },
     {
       id: 'admin-mon',
@@ -110,8 +110,8 @@ export function Sidebar({
 
   const items = role === 'admin' ? adminNavItems : teacherNavItems;
 
-  const renderIcon = (name: NavItem['iconName']) => {
-    const iconClass = 'w-4 h-4 flex-none';
+  const renderIcon = (name: NavItem['iconName'], isActive: boolean) => {
+    const iconClass = cn('w-4 h-4 flex-none', isActive ? 'text-[#3B5BDB]' : 'text-[#64748B]');
     switch (name) {
       case 'home':
         return <Home className={iconClass} />;
@@ -142,7 +142,7 @@ export function Sidebar({
     <aside
       className={cn(
         'h-full flex flex-col justify-between bg-white border-r border-[#E3E8F0] p-2 transition-all duration-150 select-none overflow-y-auto overflow-x-hidden',
-        collapsed ? 'w-[60px] items-center' : 'w-[264px]'
+        collapsed ? 'w-[60px] items-center' : 'w-[240px]'
       )}
       aria-label="Navigasi utama"
     >
@@ -163,18 +163,15 @@ export function Sidebar({
                 'flex items-center gap-2.5 w-full rounded-[6px] text-[13.5px] leading-5 transition-colors font-medium text-left',
                 collapsed ? 'justify-center p-2 h-9 w-[42px] mx-auto' : 'px-2.5 py-1.5',
                 isActive
-                  ? 'bg-[#F1F5F9] text-[#0F172A] font-semibold'
+                  ? 'bg-[#EDF2FF] text-[#2B44B8] font-semibold shadow-[inset_3px_0_0_#3B5BDB]'
                   : 'text-[#475569] hover:bg-[#F1F5F9] hover:text-[#0F172A]'
               )}
             >
               <span
-                className={cn(
-                  'flex items-center justify-center flex-none',
-                  isActive ? 'text-[#0F172A]' : 'text-[#64748B]'
-                )}
+                className="flex items-center justify-center flex-none"
                 aria-hidden="true"
               >
-                {renderIcon(item.iconName)}
+                {renderIcon(item.iconName, isActive)}
               </span>
 
               {!collapsed && (
@@ -182,7 +179,7 @@ export function Sidebar({
               )}
 
               {!collapsed && item.badge !== undefined && item.badge > 0 && (
-                <span className="font-mono text-[11px] font-semibold bg-[#F1F5F9] text-[#334155] border border-[#E2E8F0] rounded-full px-1.5 leading-4">
+                <span className="font-mono text-[11px] font-semibold bg-[#EDF2FF] text-[#2B44B8] border border-[#BFDBFE] rounded-full px-1.5 leading-4">
                   {item.badge}
                 </span>
               )}

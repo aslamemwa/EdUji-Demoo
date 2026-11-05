@@ -1,6 +1,13 @@
 'use client';
 
 import React from 'react';
+import {
+  CheckCircle2,
+  AlertTriangle,
+  Info,
+  AlertCircle,
+  Circle,
+} from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 export type StatusTone = 'neutral' | 'positive' | 'caution' | 'info' | 'critical';
@@ -10,39 +17,55 @@ interface StatusBadgeProps {
   label: string;
   icon?: React.ReactNode;
   className?: string;
+  note?: string;
 }
 
-export function StatusBadge({ tone, label, icon, className }: StatusBadgeProps) {
-  const toneClasses: Record<StatusTone, string> = {
-    neutral: 'bg-[#F8FAFC] text-[#334155] border-[#E2E8F0]',
-    positive: 'bg-[#F0FDF4] text-[#15803D] border-[#BBF7D0]',
-    caution: 'bg-[#FFFBEB] text-[#B45309] border-[#FDE68A]',
-    info: 'bg-[#EFF6FF] text-[#1D4ED8] border-[#BFDBFE]',
-    critical: 'bg-[#FEF2F2] text-[#B91C1C] border-[#FECACA]',
+/**
+ * StatusBadge (Format Asli Prototype Stage 3: .st)
+ * Kepatuhan: "Status .st tetap [ikon SVG] + teks tanpa kotak/border"
+ * Anti-AI Slop: Menghilangkan border kotak tebal dan titik bulat generik.
+ */
+export function StatusBadge({ tone, label, icon, className, note }: StatusBadgeProps) {
+  const toneIconColors: Record<StatusTone, string> = {
+    neutral: 'text-[#64748B]',
+    positive: 'text-[#15803D]',
+    caution: 'text-[#B45309]',
+    info: 'text-[#1D4ED8]',
+    critical: 'text-[#B91C1C]',
   };
 
-  const dotClasses: Record<StatusTone, string> = {
-    neutral: 'bg-[#64748B]',
-    positive: 'bg-[#15803D]',
-    caution: 'bg-[#B45309]',
-    info: 'bg-[#1D4ED8]',
-    critical: 'bg-[#B91C1C]',
+  const defaultIcons: Record<StatusTone, React.ReactNode> = {
+    neutral: <Circle className="w-3.5 h-3.5" />,
+    positive: <CheckCircle2 className="w-3.5 h-3.5" />,
+    caution: <AlertTriangle className="w-3.5 h-3.5" />,
+    info: <Info className="w-3.5 h-3.5" />,
+    critical: <AlertCircle className="w-3.5 h-3.5" />,
   };
 
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[4px] border text-[12px] font-medium leading-4 select-none',
-        toneClasses[tone],
+        'inline-flex items-center gap-1.5 text-[13px] font-medium leading-[18px] text-[#0F172A] whitespace-nowrap select-none',
         className
       )}
     >
-      {icon ? (
-        <span className="flex-none">{icon}</span>
-      ) : (
-        <span className={cn('w-1.5 h-1.5 rounded-full flex-none', dotClasses[tone])} />
-      )}
+      <span
+        className={cn(
+          'flex-none inline-flex items-center justify-center',
+          toneIconColors[tone]
+        )}
+      >
+        {icon ?? defaultIcons[tone]}
+      </span>
       <span>{label}</span>
+      {note && (
+        <small className="text-[#64748B] text-[11.5px] font-normal leading-none ml-0.5">
+          {note}
+        </small>
+      )}
     </span>
   );
 }
+
+// Alias untuk kompatibilitas pemanggilan komponen status
+export const StatusIndicator = StatusBadge;
