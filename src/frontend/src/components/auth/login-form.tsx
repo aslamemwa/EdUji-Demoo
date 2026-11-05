@@ -58,14 +58,14 @@ export function LoginForm({ schoolName = 'SDIT Al-Farih' }: LoginFormProps) {
     setIsSubmitting(true);
     setTimeout(() => {
       setIsSubmitting(false);
-      // Simulasi berhasil masuk ke dashboard
+      // Simulasi berhasil masuk ke dashboard sesuai peran
       router.push(role === 'admin' ? '/?role=admin' : '/?role=teacher');
-    }, 600);
+    }, 500);
   };
 
   return (
     <div className="w-full max-w-[420px] mx-auto select-none">
-      <div className="bg-white p-2 sm:p-3">
+      <div className="bg-white p-2 sm:p-2.5">
         {/* Brand & Tag Header */}
         <div className="flex items-start justify-between mb-1">
           <div className="inline-flex items-center gap-3">
@@ -89,10 +89,10 @@ export function LoginForm({ schoolName = 'SDIT Al-Farih' }: LoginFormProps) {
         </div>
 
         {/* Title & Subtitle */}
-        <h1 className="text-[24px] leading-tight font-bold text-[#0D1526] tracking-[-0.02em] mt-5 mb-2">
+        <h1 className="text-[24px] leading-tight font-bold text-[#0D1526] tracking-[-0.02em] mt-[22px] mb-2">
           Masuk ke Akun Anda
         </h1>
-        <p className="text-[13.5px] leading-relaxed text-[#64748B] mb-5">
+        <p className="text-[13.5px] leading-relaxed text-[#64748B] mb-[22px]">
           Silakan masukkan email dan kata sandi Anda untuk mengakses dashboard{' '}
           <b className="font-semibold text-[#0D1526]">{schoolName}</b>.
         </p>
@@ -123,9 +123,9 @@ export function LoginForm({ schoolName = 'SDIT Al-Farih' }: LoginFormProps) {
         )}
 
         {/* Form Body */}
-        <form onSubmit={(e) => e.preventDefault()} className="space-y-4">
-          {/* Field Email */}
-          <div>
+        <form onSubmit={(e) => e.preventDefault()}>
+          {/* Field Email (mb-4 = 16px) */}
+          <div className="mb-4">
             <label
               htmlFor="em"
               className="block text-[11.5px] font-bold uppercase tracking-[0.04em] text-[#334155] mb-1.5"
@@ -145,8 +145,8 @@ export function LoginForm({ schoolName = 'SDIT Al-Farih' }: LoginFormProps) {
             />
           </div>
 
-          {/* Field Password */}
-          <div>
+          {/* Field Password (mb-3.5 = 14px) */}
+          <div className="mb-3.5">
             <div className="flex items-center justify-between mb-1.5">
               <label
                 htmlFor="pw"
@@ -186,20 +186,22 @@ export function LoginForm({ schoolName = 'SDIT Al-Farih' }: LoginFormProps) {
             </div>
           </div>
 
-          {/* Checkbox Ingat Saya */}
-          <label className="inline-flex items-center gap-2 text-[13px] font-medium text-[#475569] cursor-pointer">
-            <input
-              type="checkbox"
-              checked={rememberMe}
-              onChange={(e) => setRememberMe(e.target.checked)}
-              className="w-4 h-4 rounded text-[#0D1526] accent-[#0D1526] cursor-pointer"
-            />
-            <span>
-              Ingat Saya <span className="text-[12px] text-[#64748B]">(Tetap masuk di perangkat ini)</span>
-            </span>
-          </label>
+          {/* Checkbox Ingat Saya (mb-[18px] = 18px) */}
+          <div className="mb-[18px]">
+            <label className="inline-flex items-center gap-2 text-[13px] font-medium text-[#475569] cursor-pointer">
+              <input
+                type="checkbox"
+                checked={rememberMe}
+                onChange={(e) => setRememberMe(e.target.checked)}
+                className="w-4 h-4 rounded text-[#0D1526] accent-[#0D1526] cursor-pointer"
+              />
+              <span>
+                Ingat Saya <span className="text-[12px] text-[#64748B]">(Tetap masuk di perangkat ini)</span>
+              </span>
+            </label>
+          </div>
 
-          {/* Tombol Masuk Admin (Utama) */}
+          {/* Tombol Masuk Admin (Utama, h-[44px]) */}
           <button
             type="button"
             disabled={isDisabled}
@@ -216,35 +218,35 @@ export function LoginForm({ schoolName = 'SDIT Al-Farih' }: LoginFormProps) {
             )}
           </button>
 
-          {/* Tombol Masuk Guru (Sekunder) */}
+          {/* Tombol Masuk Guru (Sekunder, mt-2 = 8px, h-[42px]) */}
           <button
             type="button"
             disabled={isDisabled}
             onClick={() => handleLogin('teacher')}
-            className="w-full h-[42px] rounded-[8px] bg-white border border-[#CBD5E1] text-[#0D1526] font-semibold text-[13.5px] flex items-center justify-center transition-all hover:bg-[#F8FAFC] hover:border-[#94A3B8] disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
+            className="w-full h-[42px] mt-2 rounded-[8px] bg-white border border-[#CBD5E1] text-[#0D1526] font-semibold text-[13.5px] flex items-center justify-center transition-all hover:bg-[#F8FAFC] hover:border-[#94A3B8] disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
           >
             Masuk sebagai Guru (simulasi)
           </button>
 
-          {/* Simulasi Ganti Sandi Sementara */}
+          {/* Simulasi Ganti Sandi Sementara (mt-1.5 = 6px) */}
           <button
             type="button"
             onClick={() => {
               setValidationError('Simulasi: alur ganti sandi sementara siap diintegrasikan pada W02.');
             }}
-            className="w-full py-1.5 text-[12px] text-[#475569] hover:text-[#0D1526] text-center transition-colors"
+            className="w-full mt-1.5 py-1 text-[12px] text-[#475569] hover:text-[#0D1526] text-center transition-colors"
           >
             Simulasi: login pertama dengan sandi sementara (W02)
           </button>
 
-          {/* Catatan Bantuan Admin */}
-          <div className="text-center pt-2 text-[12.5px] text-[#64748B]">
+          {/* Catatan Bantuan Admin (mt-[22px] = 22px) */}
+          <div className="text-center mt-[22px] text-[12.5px] text-[#64748B]">
             Butuh bantuan?{' '}
             <b className="font-semibold text-[#0D1526]">Hubungi Admin Sekolah</b>{' '}
             <span className="text-[11.5px] text-[#94A3B8]">(tanpa reset mandiri, OQ-07)</span>
           </div>
 
-          {/* Bar Kontrol State Demo */}
+          {/* Bar Kontrol State Demo (mt-5 = 20px, pt-3.5 = 14px) */}
           <div className="border-t border-dashed border-[#E2E8F0] pt-3.5 mt-5">
             <div className="flex items-center gap-1.5 flex-wrap">
               <span className="text-[12px] text-[#64748B] font-medium mr-1">State:</span>
@@ -266,7 +268,7 @@ export function LoginForm({ schoolName = 'SDIT Al-Farih' }: LoginFormProps) {
                 </button>
               ))}
             </div>
-            <p className="text-[11.5px] text-[#94A3B8] text-center mt-2">
+            <p className="text-[11.5px] text-[#94A3B8] text-center mt-1.5">
               Simulasi antarmuka tanpa autentikasi nyata. Angka timeout sesi belum ditetapkan (OQ-07).
             </p>
           </div>

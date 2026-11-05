@@ -13,9 +13,9 @@ export function EdujiLogo({ className = 'w-7 h-6' }: { className?: string }) {
       xmlns="http://www.w3.org/2000/svg"
       aria-hidden="true"
     >
-      <rect x="0" y="1" width="28" height="5.5" rx="1.5" fill="#0D1526" />
-      <rect x="0" y="10.25" width="17.5" height="5.5" rx="1.5" fill="#0D1526" />
-      <rect x="0" y="19.5" width="12.5" height="5.5" rx="1.5" fill="#0D1526" />
+      <rect x="0" y="1" width="28" height="5.5" rx="1" fill="#0D1526" />
+      <rect x="0" y="10.25" width="17.5" height="5.5" rx="1" fill="#0D1526" />
+      <rect x="0" y="19.5" width="12.5" height="5.5" rx="1" fill="#0D1526" />
     </svg>
   );
 }

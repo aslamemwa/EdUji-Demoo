@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Header } from './header';
 import { Sidebar } from './sidebar';
 import { UserRole } from '@/types/navigation';
@@ -21,6 +21,17 @@ export function AppShell({
   const [collapsed, setCollapsed] = useState<boolean>(false);
   const [mobileDrawer, setMobileDrawer] = useState<boolean>(false);
   const [activePath, setActivePath] = useState<string>(currentPath);
+
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      const roleParam = params.get('role');
+      if (roleParam === 'teacher' || roleParam === 'admin') {
+        setRole(roleParam);
+        setActivePath(roleParam === 'admin' ? '/admin/dashboard' : '/teacher/dashboard');
+      }
+    }
+  }, []);
 
   const handleToggleSidebar = () => {
     if (typeof window !== 'undefined' && window.innerWidth < 1024) {
