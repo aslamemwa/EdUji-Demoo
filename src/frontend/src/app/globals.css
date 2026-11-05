@@ -1,0 +1,113 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/*
+ * Token Desain Tahap 3 — "Clean Slate & Calm Precision" (UI_UX_GUIDELINES §12, D-48)
+ * Mencakup token bersama untuk Website Admin/Guru (Slate/Zinc SaaS)
+ */
+:root {
+  /* Skala Netral Slate / Zinc */
+  --slate-50: #F8FAFC;
+  --slate-100: #F1F5F9;
+  --slate-200: #E2E8F0;
+  --slate-300: #CBD5E1;
+  --slate-400: #94A3B8;
+  --slate-500: #64748B;
+  --slate-600: #475569;
+  --slate-700: #334155;
+  --slate-800: #1E293B;
+  --slate-900: #0F172A;
+  --slate-950: #09090B;
+
+  /* Permukaan & Teks */
+  --bg-canvas: #F3F5F9;
+  --bg-surface: #FFFFFF;
+  --bg-subtle: #F8FAFC;
+  --bg-muted: #F1F5F9;
+  --text-primary: #0F172A;
+  --text-secondary: #475569;
+  --text-muted: #64748B;
+
+  /* Batas & Fokus */
+  --border: #E3E8F0;
+  --border-strong: #CBD5E1;
+  --focus: #2563EB;
+  --ring-web: #3B5BDB;
+
+  /* Aksi Utama */
+  --brand: #0D1526;
+  --primary: #1D4ED8;
+  --primary-hover: #1E40AF;
+  --web-primary: #3B5BDB;
+  --web-primary-hover: #2B44B8;
+  --danger: #B91C1C;
+  --danger-hover: #991B1B;
+
+  /* Token Semantik Status */
+  --neutral-fg: #334155;
+  --neutral-bg: #F8FAFC;
+  --neutral-bd: #E2E8F0;
+
+  --positive-fg: #15803D;
+  --positive-bg: #F0FDF4;
+  --positive-bd: #BBF7D0;
+
+  --caution-fg: #B45309;
+  --caution-bg: #FFFBEB;
+  --caution-bd: #FDE68A;
+
+  --info-fg: #1D4ED8;
+  --info-bg: #EFF6FF;
+  --info-bd: #BFDBFE;
+
+  --critical-fg: #B91C1C;
+  --critical-bg: #FEF2F2;
+  --critical-bd: #FECACA;
+
+  /* Radius & Bayangan Terkendali */
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 12px;
+  --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(15, 23, 42, 0.03);
+  --shadow-sm: 0 2px 8px -1px rgba(15, 23, 42, 0.06), 0 1px 3px rgba(15, 23, 42, 0.04);
+  --shadow-lg: 0 14px 32px -4px rgba(15, 23, 42, 0.14), 0 4px 12px -2px rgba(15, 23, 42, 0.06);
+
+  /* Tipografi */
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+}
+
+body {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--text-primary);
+  background: var(--bg-canvas);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+.num, .mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Tone helper classes */
+.tone-neutral { color: var(--neutral-fg); background: var(--neutral-bg); border-color: var(--neutral-bd); }
+.tone-positive { color: var(--positive-fg); background: var(--positive-bg); border-color: var(--positive-bd); }
+.tone-caution { color: var(--caution-fg); background: var(--caution-bg); border-color: var(--caution-bd); }
+.tone-info { color: var(--info-fg); background: var(--info-bg); border-color: var(--info-bd); }
+.tone-critical { color: var(--critical-fg); background: var(--critical-bg); border-color: var(--critical-bd); }
