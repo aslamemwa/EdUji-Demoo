@@ -5,7 +5,7 @@ export const MOCK_QUESTIONS: QuestionItem[] = [
     id: 'q1',
     type: 'pg',
     subject: 'Matematika',
-    text: 'Berapa hasil dari 12 × 4?',
+    text: 'Berapa hasil dari 12 × 4? (contoh)',
     points: 2,
     required: true,
     options: ['36', '48', '52', '44'],
@@ -16,8 +16,8 @@ export const MOCK_QUESTIONS: QuestionItem[] = [
   {
     id: 'q2',
     type: 'bs',
-    subject: 'IPAS (IPA & IPS)',
-    text: 'Bumi mengelilingi Matahari dalam proses revolusi.',
+    subject: 'IPA',
+    text: 'Bumi mengelilingi Matahari. (contoh)',
     points: 1,
     required: true,
     correctBool: true,
@@ -27,8 +27,8 @@ export const MOCK_QUESTIONS: QuestionItem[] = [
   {
     id: 'q3',
     type: 'js',
-    subject: 'IPAS (IPA & IPS)',
-    text: 'Sebutkan nama ibu kota provinsi tempat sekolah SDIT Al-Farih berada.',
+    subject: 'IPS',
+    text: 'Sebutkan ibu kota provinsi tempat sekolah ini berada. (contoh)',
     points: 2,
     required: true,
     keys: ['Makassar', 'Ujung Pandang', 'Kota Makassar'],
@@ -39,7 +39,7 @@ export const MOCK_QUESTIONS: QuestionItem[] = [
     id: 'q4',
     type: 'es',
     subject: 'Bahasa Indonesia',
-    text: 'Ceritakan pengalamanmu saat kegiatan liburan sekolah bersama keluarga dalam 2 paragraf.',
+    text: 'Ceritakan pengalamanmu saat liburan. (contoh)',
     points: 5,
     required: true,
     rubric: 'Penilaian didasarkan pada kelengkapan alur cerita, kesesuaian tema liburan, serta penggunaan ejaan bahasa Indonesia yang baik.',
@@ -50,7 +50,7 @@ export const MOCK_QUESTIONS: QuestionItem[] = [
     id: 'q5',
     type: 'pg',
     subject: 'Matematika',
-    text: 'Hasil pengurangan dari 100 − 37 adalah...',
+    text: 'Hasil 100 − 37 adalah… (contoh)',
     points: 2,
     required: true,
     options: ['67', '73', '63', '57'],
@@ -61,8 +61,8 @@ export const MOCK_QUESTIONS: QuestionItem[] = [
   {
     id: 'q6',
     type: 'bs',
-    subject: 'IPAS (IPA & IPS)',
-    text: 'Air murni mendidih pada suhu 100°C di bawah tekanan udara 1 atmosfer.',
+    subject: 'IPA',
+    text: 'Air mendidih pada suhu 100°C. (contoh)',
     points: 1,
     required: true,
     correctBool: true,
@@ -82,3 +82,29 @@ export const MOCK_QUESTIONS: QuestionItem[] = [
     createdAt: '2026-11-05',
   },
 ];
+
+export function getMockQuestions(): QuestionItem[] {
+  return [...MOCK_QUESTIONS];
+}
+
+export function getMockQuestionById(id: string): QuestionItem | undefined {
+  return MOCK_QUESTIONS.find((q) => q.id === id);
+}
+
+export function addMockQuestion(item: QuestionItem): void {
+  MOCK_QUESTIONS.unshift(item);
+}
+
+export function updateMockQuestion(id: string, updated: Partial<QuestionItem>): void {
+  const idx = MOCK_QUESTIONS.findIndex((q) => q.id === id);
+  if (idx !== -1) {
+    MOCK_QUESTIONS[idx] = { ...MOCK_QUESTIONS[idx], ...updated };
+  }
+}
+
+export function deleteMockQuestion(id: string): void {
+  const idx = MOCK_QUESTIONS.findIndex((q) => q.id === id);
+  if (idx !== -1) {
+    MOCK_QUESTIONS.splice(idx, 1);
+  }
+}

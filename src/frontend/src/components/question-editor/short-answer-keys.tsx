@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { Plus, Trash2, Info } from 'lucide-react';
+import { Plus, Trash2 } from 'lucide-react';
 
 interface ShortAnswerKeysProps {
   keys: string[];
@@ -30,10 +30,10 @@ export function ShortAnswerKeys({ keys, onChange }: ShortAnswerKeysProps) {
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between">
-        <label className="text-[13px] font-semibold text-[#0D1526]">
-          Kunci Jawaban &amp; Alternatif yang Diterima (D-64)
+        <label className="f m-0" htmlFor="qjs">
+          Jawaban singkat yang diterima (D-64)
         </label>
-        <span className="text-[11.5px] text-[#64748B]">
+        <span className="meta">
           {currentKeys.length} variasi kunci
         </span>
       </div>
@@ -54,11 +54,12 @@ export function ShortAnswerKeys({ keys, onChange }: ShortAnswerKeysProps) {
               </span>
 
               <input
+                id={isPrimary ? 'qjs' : undefined}
                 type="text"
                 value={keyVal}
                 onChange={(e) => handleKeyChange(idx, e.target.value)}
                 placeholder={isPrimary ? 'Ketik jawaban baku utama...' : 'Ketik variasi penulisan alternatif...'}
-                className="flex-1 px-3 py-1.5 text-[13px] border border-[#CBD5E1] rounded-[6px] focus:outline-none focus:border-[#0D1526] focus:ring-1 focus:ring-[#0D1526] font-medium"
+                className="flex-1 px-3 py-1.5 text-[13px] border border-[#CBD5E1] rounded-[6px] focus:outline-none focus:border-[#0D1526] font-medium"
               />
 
               {!isPrimary && (
@@ -79,20 +80,16 @@ export function ShortAnswerKeys({ keys, onChange }: ShortAnswerKeysProps) {
       <button
         type="button"
         onClick={handleAddKey}
-        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[6px] border border-[#CBD5E1] bg-white text-[12.5px] font-medium text-[#334155] hover:bg-[#F8FAFC] transition-colors"
+        className="btn ghost text-[12.5px] h-[32px]"
       >
-        <Plus className="w-3.5 h-3.5 text-[#64748B]" />
-        <span>+ Tambah Alternatif Jawaban</span>
+        <Plus className="w-3.5 h-3.5" />
+        <span>+ Tambah variasi</span>
       </button>
 
-      <div className="p-3 rounded-[6px] bg-[#F8FAFC] border border-[#E2E8F0] text-[12px] text-[#475569] flex items-start gap-2">
-        <Info className="w-4 h-4 text-[#1D4ED8] shrink-0 mt-0.5" />
-        <div>
-          <span className="font-semibold text-[#0D1526]">Aturan Penilaian Otomatis (D-64):</span>
-          <p className="mt-0.5 text-[#64748B]">
-            Sistem membandingkan huruf kecil/besar tanpa spasi awal/akhir (<em>trim + case-insensitive</em>). Tanda baca dipertahankan. Jika jawaban siswa cocok dengan salah satu alternatif di atas, otomatis dinilai penuh. Jika tidak cocok, lembar masuk ke antrean verifikasi manual guru.
-          </p>
-        </div>
+      {/* Catatan Terbuka / Regulasi D-64 */}
+      <div className="open">
+        <b className="t">TERBUKA / BASELINE · D-64</b>
+        Penilaian otomatis menggunakan normalisasi <em>trim + case-insensitive</em> dengan tanda baca dipertahankan. Guru dapat memasukkan beberapa alternatif jawaban benar (D-64). Jawaban yang tidak cocok masuk ke antrean pemeriksaan guru.
       </div>
     </div>
   );

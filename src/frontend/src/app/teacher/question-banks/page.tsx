@@ -1,19 +1,19 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { AppShell } from '@/components/layout/app-shell';
 import { DataTable } from '@/components/ui/data-table';
-import { StatusBadge } from '@/components/ui/status-badge';
+import { StatusBadge, StatusTone } from '@/components/ui/status-badge';
 import { ModalDialog } from '@/components/ui/modal-dialog';
-import { QuestionPreviewCard } from '@/components/question-editor/question-preview-card';
+import { QuestionPreviewModal } from '@/components/question-editor/question-preview-modal';
 import { QuestionItem, QuestionType, QUESTION_TYPE_LABELS, SUBJECT_OPTIONS } from '@/types/question';
-import { MOCK_QUESTIONS } from '@/lib/mock-questions';
+import { getMockQuestions, deleteMockQuestion } from '@/lib/mock-questions';
 import { isArabicText } from '@/lib/arabic';
-import { Plus, Search, Eye, Edit, Trash2, Info, BookOpen, CheckCircle } from 'lucide-react';
+import { Plus, Search, Eye, Edit, Trash2, CheckCircle } from 'lucide-react';
 
 export default function TeacherQuestionBanksPage() {
-  const [questions, setQuestions] = useState<QuestionItem[]>(MOCK_QUESTIONS);
+  const [questions, setQuestions] = useState<QuestionItem[]>(() => getMockQuestions());
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedType, setSelectedType] = useState<string>('Semua');
   const [selectedSubject, setSelectedSubject] = useState<string>('Semua');
@@ -22,6 +22,10 @@ export default function TeacherQuestionBanksPage() {
   const [previewQuestion, setPreviewQuestion] = useState<QuestionItem | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<QuestionItem | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    setQuestions(getMockQuestions());
+  }, []);
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
@@ -43,12 +47,13 @@ export default function TeacherQuestionBanksPage() {
 
   const handleDeleteQuestion = () => {
     if (!deleteTarget) return;
-    setQuestions(questions.filter((q) => q.id !== deleteTarget.id));
+    deleteMockQuestion(deleteTarget.id);
+    setQuestions(getMockQuestions());
     setDeleteTarget(null);
     showToast(`Butir soal berhasil dihapus dari Bank Soal.`);
   };
 
-  const typeToneMap: Record<QuestionType, 'info' | 'positive' | 'caution' | 'neutral'> = {
+  const typeToneMap: Record<QuestionType, StatusTone> = {
     pg: 'info',
     bs: 'positive',
     js: 'caution',
@@ -57,7 +62,7 @@ export default function TeacherQuestionBanksPage() {
 
   return (
     <AppShell initialRole="teacher" currentPath="/teacher/question-banks">
-      <div className="space-y-6">
+      <div className="space-y-4">
         {toastMessage && (
           <div className="fixed top-4 right-4 z-50 px-4 py-2.5 rounded-[8px] bg-[#0D1526] text-white text-[13px] font-medium shadow-lg flex items-center gap-2">
             <CheckCircle className="w-4 h-4 text-[#BBF7D0]" />
@@ -65,48 +70,49 @@ export default function TeacherQuestionBanksPage() {
           </div>
         )}
 
-        {/* Page Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-4 border-b border-[#E3E8F0] gap-3">
+        {/* Page Header (H.head W06) */}
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-3 border-b border-[#E3E8F0] gap-3">
           <div>
-            <div className="flex items-center gap-2 text-[12.5px] text-[#64748B] mb-1 font-medium">
-              <Link href="/teacher/dashboard" className="hover:text-[#0D1526]">EdUji</Link>
-              <span className="text-[#CBD5E1]">›</span>
-              <span className="text-[#0F172A]">Bank Soal (W09)</span>
+            <div className="flex items-center gap-2 mb-1">
+              <span className="wf">W06</span>
+              <span className="sample">SIMULASI</span>
             </div>
-            <h1 className="text-xl font-bold tracking-tight text-[#0D1526]">
-              Bank Soal Guru SDIT Al-Farih
+            <h1 className="text-[22px] font-bold tracking-tight text-[#0D1526]">
+              Bank Soal
             </h1>
-            <p className="text-[13.5px] text-[#475569] mt-0.5">
-              Repositori soal lintas mata pelajaran yang dapat dipakai ulang pada berbagai paket ujian (OQ-25).
+            <p className="text-[13px] text-[#64748B] mt-0.5">
+              Repositori soal lintas mata pelajaran yang dapat dipakai ulang <span className="sample-pill">CONTOH VISUAL</span>
             </p>
           </div>
 
           <Link
             href="/teacher/question-banks/new"
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[6px] bg-[#0D1526] text-white text-[13px] font-semibold hover:bg-[#1E293B] transition-colors self-start sm:self-auto cursor-pointer shadow-xs"
+            className="btn primary"
           >
-            <Plus className="w-4 h-4 text-white" />
-            <span>+ Buat Soal Baru</span>
+            <Plus className="w-3.5 h-3.5" />
+            <span>+ Buat Soal</span>
           </Link>
         </div>
 
         {/* Filter Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-3 bg-white p-3.5 rounded-[8px] border border-[#E3E8F0]">
+        <div className="flex flex-wrap items-center justify-between gap-3 bg-white p-3 rounded-[8px] border border-[#E3E8F0]">
           <div className="flex flex-wrap items-center gap-3 flex-1 min-w-[280px]">
             <div className="relative flex-1 max-w-xs">
-              <Search className="w-4 h-4 text-[#94A3B8] absolute left-3 top-1/2 -translate-y-1/2" />
+              <Search className="w-3.5 h-3.5 text-[#94A3B8] absolute left-2.5 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Cari teks pertanyaan atau mapel..."
-                className="w-full pl-9 pr-3.5 py-1.5 text-[13px] border border-[#CBD5E1] rounded-[6px] focus:outline-none focus:border-[#0D1526]"
+                placeholder="Cari teks pertanyaan…"
+                aria-label="Cari soal"
+                className="w-full pl-8 pr-3 py-1.5 text-[13px] border border-[#CBD5E1] rounded-[6px] focus:outline-none focus:border-[#0D1526]"
               />
             </div>
 
             <div className="flex items-center gap-1.5">
               <span className="text-[12px] font-semibold text-[#64748B]">Tipe:</span>
               <select
+                aria-label="Filter Tipe Soal"
                 value={selectedType}
                 onChange={(e) => setSelectedType(e.target.value)}
                 className="px-2.5 py-1.5 text-[12.5px] border border-[#CBD5E1] rounded-[6px] focus:outline-none focus:border-[#0D1526] bg-white font-medium"
@@ -122,6 +128,7 @@ export default function TeacherQuestionBanksPage() {
             <div className="flex items-center gap-1.5">
               <span className="text-[12px] font-semibold text-[#64748B]">Mapel:</span>
               <select
+                aria-label="Filter Mata Pelajaran"
                 value={selectedSubject}
                 onChange={(e) => setSelectedSubject(e.target.value)}
                 className="px-2.5 py-1.5 text-[12.5px] border border-[#CBD5E1] rounded-[6px] focus:outline-none focus:border-[#0D1526] bg-white font-medium max-w-[180px]"
@@ -145,28 +152,29 @@ export default function TeacherQuestionBanksPage() {
                 }}
                 className="text-[12px] text-[#1D4ED8] hover:underline font-medium ml-1"
               >
-                Reset Filter
+                Hapus Filter
               </button>
             )}
           </div>
 
-          <div className="text-[12.5px] text-[#64748B] font-medium">
-            Menampilkan <span className="font-mono font-bold text-[#0D1526]">{filteredQuestions.length}</span> dari {questions.length} butir soal
+          <div className="text-[12px] text-[#64748B]">
+            Menampilkan <span className="font-mono font-bold text-[#0D1526]">{filteredQuestions.length}</span> dari{' '}
+            <span className="font-mono font-bold text-[#0D1526]">{questions.length}</span> soal (contoh)
           </div>
         </div>
 
-        {/* Tabel Data Bank Soal */}
+        {/* Tabel Data Bank Soal (Sentence Case Headers sesuai Prototipe W06) */}
         <DataTable
-          headers={['PERTANYAAN', 'TIPE SOAL', 'MATA PELAJARAN', 'POIN', 'DIPAKAI DI', 'AKSI']}
+          headers={['Pertanyaan', 'Tipe Soal', 'Mata Pelajaran', 'Poin', 'Dipakai di', 'Aksi']}
           isEmpty={filteredQuestions.length === 0}
-          emptyMessage="Tidak ada butir soal yang cocok dengan filter pencarian saat ini."
+          emptyMessage="Tidak ada soal yang cocok dengan filter. Coba kata kunci lain atau tampilkan seluruh tipe soal."
         >
           {filteredQuestions.map((q) => {
             const isArabic = isArabicText(q.text);
             return (
               <tr key={q.id} className="hover:bg-[#F8FAFC] transition-colors">
-                <td className="px-3.5 py-3.5 max-w-md">
-                  <div className="flex flex-col gap-1">
+                <td className="px-3.5 py-3 max-w-md">
+                  <div className="flex flex-col gap-0.5">
                     <span
                       dir={isArabic ? 'rtl' : 'ltr'}
                       className={`text-[13.5px] font-medium text-[#0D1526] line-clamp-2 ${
@@ -183,32 +191,31 @@ export default function TeacherQuestionBanksPage() {
                   </div>
                 </td>
 
-                <td className="px-3.5 py-3.5 whitespace-nowrap">
+                <td className="px-3.5 py-3 whitespace-nowrap">
                   <StatusBadge
                     tone={typeToneMap[q.type]}
                     label={QUESTION_TYPE_LABELS[q.type]}
                   />
                 </td>
 
-                <td className="px-3.5 py-3.5 whitespace-nowrap text-[13px] text-[#334155] font-medium">
+                <td className="px-3.5 py-3 whitespace-nowrap text-[13px] text-[#334155] font-medium">
                   {q.subject}
                 </td>
 
-                <td className="px-3.5 py-3.5 whitespace-nowrap font-mono font-bold text-[13.5px] text-[#0D1526]">
+                <td className="px-3.5 py-3 whitespace-nowrap font-mono font-bold text-[13px] text-[#0D1526]">
                   {q.points} pt
                 </td>
 
-                <td className="px-3.5 py-3.5 whitespace-nowrap text-[12.5px] text-[#64748B]">
+                <td className="px-3.5 py-3 whitespace-nowrap text-[12.5px] text-[#475569]">
                   <span className="font-mono font-semibold text-[#0D1526]">{q.usedInExamsCount}</span> ujian
                 </td>
 
-                <td className="px-3.5 py-3.5 whitespace-nowrap">
-                  <div className="flex items-center gap-1.5">
+                <td className="px-3.5 py-3 whitespace-nowrap">
+                  <div className="td-acts">
                     <button
                       type="button"
                       onClick={() => setPreviewQuestion(q)}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 text-[12px] font-medium text-[#1D4ED8] bg-[#EFF6FF] hover:bg-[#DBEAFE] rounded transition-colors"
-                      title="Pratinjau tampilan siswa"
+                      className="btn ghost text-[12px] h-[28px] px-2.5 inline-flex items-center gap-1"
                     >
                       <Eye className="w-3.5 h-3.5" />
                       <span>Pratinjau</span>
@@ -216,17 +223,16 @@ export default function TeacherQuestionBanksPage() {
 
                     <Link
                       href={`/teacher/question-banks/${q.id}/edit`}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 text-[12px] font-medium text-[#334155] bg-white border border-[#CBD5E1] hover:bg-[#F8FAFC] rounded transition-colors"
-                      title="Edit butir soal"
+                      className="btn ghost text-[12px] h-[28px] px-2.5 inline-flex items-center gap-1"
                     >
-                      <Edit className="w-3.5 h-3.5 text-[#64748B]" />
+                      <Edit className="w-3.5 h-3.5" />
                       <span>Edit</span>
                     </Link>
 
                     <button
                       type="button"
                       onClick={() => setDeleteTarget(q)}
-                      className="p-1 text-[#DC2626] hover:bg-[#FEF2F2] rounded transition-colors"
+                      className="btn ghost text-[12px] h-[28px] px-2 text-[#DC2626] hover:bg-[#FEF2F2]"
                       title="Hapus butir soal"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
@@ -238,79 +244,59 @@ export default function TeacherQuestionBanksPage() {
           })}
         </DataTable>
 
-        {/* Informasi Baseline OQ-25 */}
-        <div className="p-4 rounded-[8px] bg-[#F8FAFC] border border-[#E2E8F0] text-[12.5px] text-[#475569] flex items-start gap-2.5">
-          <Info className="w-4 h-4 text-[#1D4ED8] shrink-0 mt-0.5" />
-          <div>
-            <span className="font-semibold text-[#0D1526]">Aturan Penggunaan Butir Soal (Baseline OQ-25):</span>
-            <p className="mt-0.5 text-[#64748B]">
-              Soal pada Bank Soal dapat dilampirkan ke berbagai wadah ujian. Soal yang telah digunakan pada ujian aktif memiliki label counter &quot;Dipakai di N ujian&quot; untuk mencegah modifikasi yang berpotensi merusak validitas lembar jawaban siswa yang sedang berjalan.
-            </p>
-          </div>
+        {/* Catatan Terbuka OQ-25 */}
+        <div className="open">
+          <b className="t">TERBUKA · OQ-25</b>
+          Aturan edit soal yang sudah dipakai ujian dan snapshot versi belum ditetapkan. Hanya penanda “Dipakai di N ujian” yang ditampilkan.
         </div>
 
-        {/* Modal Pratinjau Keterbacaan Siswa */}
-        {previewQuestion && (
-          <ModalDialog
-            isOpen={true}
-            onClose={() => setPreviewQuestion(null)}
-            title={`Pratinjau Butir Soal — ${previewQuestion.subject}`}
-            maxWidth="max-w-2xl"
-          >
-            <div className="space-y-4">
-              <QuestionPreviewCard question={previewQuestion} />
-              <div className="flex justify-end pt-2">
-                <button
-                  type="button"
-                  onClick={() => setPreviewQuestion(null)}
-                  className="px-4 py-2 rounded-[6px] bg-[#0D1526] text-white text-[13px] font-semibold hover:bg-[#1E293B]"
-                >
-                  Tutup Pratinjau
-                </button>
-              </div>
-            </div>
-          </ModalDialog>
-        )}
-
         {/* Modal Konfirmasi Hapus Soal */}
-        {deleteTarget && (
-          <ModalDialog
-            isOpen={true}
-            onClose={() => setDeleteTarget(null)}
-            title="Hapus Butir Soal dari Bank Soal?"
-            maxWidth="max-w-md"
-          >
-            <div className="space-y-3">
-              <p className="text-[13px] text-[#334155]">
-                Apakah Anda yakin ingin menghapus butir soal berikut dari katalog repositori:
-              </p>
-              <div className="p-3 bg-[#F8FAFC] rounded-[6px] border border-[#E2E8F0] text-[13px] font-medium text-[#0D1526]">
+        <ModalDialog
+          isOpen={deleteTarget !== null}
+          onClose={() => setDeleteTarget(null)}
+          title="Hapus Butir Soal?"
+          actions={
+            <>
+              <button
+                type="button"
+                onClick={() => setDeleteTarget(null)}
+                className="btn"
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                onClick={handleDeleteQuestion}
+                className="btn danger"
+              >
+                Hapus Soal
+              </button>
+            </>
+          }
+        >
+          <div className="space-y-2 text-[13px] text-[#334155]">
+            <p>
+              Apakah Anda yakin ingin menghapus butir soal ini dari Bank Soal?
+            </p>
+            {deleteTarget && (
+              <div className="p-3 rounded-[6px] bg-[#F8FAFC] border border-[#CBD5E1] font-medium text-[#0D1526]">
                 &ldquo;{deleteTarget.text}&rdquo;
               </div>
-              {deleteTarget.usedInExamsCount > 0 && (
-                <div className="p-2.5 bg-[#FFFBEB] border border-[#FDE68A] text-[#B45309] rounded-[6px] text-[12px]">
-                  Peringatan: Butir soal ini tercatat digunakan pada {deleteTarget.usedInExamsCount} paket ujian.
-                </div>
-              )}
-              <div className="flex items-center justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setDeleteTarget(null)}
-                  className="px-3.5 py-1.5 rounded-[6px] border border-[#CBD5E1] bg-white text-[13px] font-medium text-[#334155] hover:bg-[#F8FAFC]"
-                >
-                  Batal
-                </button>
-                <button
-                  type="button"
-                  onClick={handleDeleteQuestion}
-                  className="px-3.5 py-1.5 rounded-[6px] bg-[#DC2626] text-white text-[13px] font-semibold hover:bg-[#B91C1C]"
-                >
-                  Ya, Hapus Soal
-                </button>
-              </div>
-            </div>
-          </ModalDialog>
-        )}
+            )}
+            {deleteTarget && deleteTarget.usedInExamsCount > 0 && (
+              <p className="text-[12px] text-[#B45309] font-medium">
+                Peringatan: Butir soal ini tercatat telah digunakan pada {deleteTarget.usedInExamsCount} paket ujian.
+              </p>
+            )}
+          </div>
+        </ModalDialog>
+
+        {/* Modal Pratinjau Keterbacaan Soal (W08) */}
+        <QuestionPreviewModal
+          isOpen={previewQuestion !== null}
+          onClose={() => setPreviewQuestion(null)}
+          question={previewQuestion}
+        />
       </div>
     </AppShell>
   );

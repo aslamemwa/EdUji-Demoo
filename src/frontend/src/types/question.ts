@@ -29,13 +29,12 @@ export const QUESTION_TYPE_LABELS: Record<QuestionType, string> = {
   es: 'Esai',
 };
 
+// 6 Mata Pelajaran Kanonis Sesuai Data Master Sekolah (W19 / Baseline §19)
 export const SUBJECT_OPTIONS = [
   'Matematika',
-  'IPAS (IPA & IPS)',
-  'Bahasa Arab',
-  'Pendidikan Agama Islam (PAI)',
+  'IPA',
+  'IPS',
   'Bahasa Indonesia',
-  'Pendidikan Pancasila (PPKn)',
-  'Bahasa Inggris',
-  'Seni Budaya & Prakarya',
+  'Bahasa Arab',
+  'PAI & Budi Pekerti',
 ];

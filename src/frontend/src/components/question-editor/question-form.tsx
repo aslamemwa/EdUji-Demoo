@@ -1,10 +1,11 @@
 'use client';
 
-import React, { useRef } from 'react';
-import { QuestionItem, QuestionType, QUESTION_TYPE_LABELS, SUBJECT_OPTIONS } from '@/types/question';
+import React, { useRef, useState } from 'react';
+import { QuestionItem, QuestionType, SUBJECT_OPTIONS } from '@/types/question';
 import { ShortAnswerKeys } from './short-answer-keys';
+import { QuestionPreviewModal } from './question-preview-modal';
 import { isArabicText } from '@/lib/arabic';
-import { Image as ImageIcon, Trash2, Plus, AlertCircle, Sparkles } from 'lucide-react';
+import { Image as ImageIcon, Trash2, Plus, Eye } from 'lucide-react';
 
 interface QuestionFormProps {
   question: Partial<QuestionItem>;
@@ -22,6 +23,8 @@ export function QuestionForm({
   isEdit = false,
 }: QuestionFormProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [isPreviewOpen, setIsPreviewOpen] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
 
   const currentType = question.type || 'pg';
   const isArabic = isArabicText(question.text || '');
@@ -76,11 +79,12 @@ export function QuestionForm({
   };
 
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setUploadError(null);
     const files = e.target.files;
     if (!files || files.length === 0) return;
     const file = files[0];
 
-    // Validasi ganda ukuran 5 MB (D-72, D-37)
+    // Validasi ukuran berkas 5 MB (Baseline D-72)
     if (file.size > 5 * 1024 * 1024) {
       alert('Ukuran berkas melebihi batas 5 MB (Baseline D-72). Silakan gunakan gambar yang lebih kecil.');
       return;
@@ -101,286 +105,278 @@ export function QuestionForm({
   };
 
   return (
-    <div className="bg-white border border-[#E3E8F0] rounded-[10px] p-5 shadow-xs space-y-5">
-      {/* 1. Pemilihan Tipe Soal */}
-      <div className="pb-4 border-b border-[#E3E8F0]">
-        <label className="text-[13px] font-bold text-[#0D1526] block mb-2">
-          Tipe Butir Soal:
+    <div className="bg-white border border-[#E3E8F0] rounded-[10px] shadow-xs p-5 space-y-5">
+      {/* 1. Baris Pemilihan Tipe Soal (Radio Group W07) */}
+      <div className="pb-3 border-b border-[#E3E8F0]">
+        <label className="f" style={{ marginTop: 0 }}>
+          Tipe Soal
         </label>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-          {(Object.keys(QUESTION_TYPE_LABELS) as QuestionType[]).map((t) => {
-            const isSelected = currentType === t;
-            return (
-              <label
-                key={t}
-                className={`flex items-center gap-2 p-2.5 rounded-[6px] border cursor-pointer transition-all select-none ${
-                  isSelected
-                    ? 'border-[#0D1526] bg-[#0D1526] text-white font-semibold shadow-xs'
-                    : 'border-[#CBD5E1] bg-white text-[#334155] hover:bg-[#F8FAFC]'
-                }`}
-              >
-                <input
-                  type="radio"
-                  name="qtype"
-                  value={t}
-                  checked={isSelected}
-                  onChange={() => handleTypeChange(t)}
-                  className="sr-only"
-                />
-                <span
-                  className={`w-3.5 h-3.5 rounded-full border flex items-center justify-center shrink-0 ${
-                    isSelected ? 'border-white bg-white' : 'border-[#94A3B8]'
-                  }`}
-                >
-                  {isSelected && <span className="w-1.5 h-1.5 rounded-full bg-[#0D1526]" />}
-                </span>
-                <span className="text-[12.5px] leading-tight">{QUESTION_TYPE_LABELS[t]}</span>
-              </label>
-            );
-          })}
+        <div className="flex flex-wrap items-center gap-6 pt-1">
+          {[
+            { id: 'pg', label: 'Pilihan Ganda' },
+            { id: 'bs', label: 'Benar/Salah' },
+            { id: 'js', label: 'Jawaban Singkat' },
+            { id: 'es', label: 'Esai' },
+          ].map((t) => (
+            <label
+              key={t.id}
+              className="inline-flex items-center gap-2 cursor-pointer select-none text-[13.5px] font-medium text-[#0D1526]"
+            >
+              <input
+                type="radio"
+                name="questionType"
+                value={t.id}
+                checked={currentType === t.id}
+                onChange={() => handleTypeChange(t.id as QuestionType)}
+                className="w-4 h-4 text-[#0D1526] accent-[#0D1526] focus:ring-0"
+              />
+              <span>{t.label}</span>
+            </label>
+          ))}
         </div>
       </div>
 
-      {/* 2. Metadata: Mata Pelajaran, Bobot Poin & Wajib Diisi */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pb-4 border-b border-[#E3E8F0]">
-        <div>
-          <label className="text-[12.5px] font-semibold text-[#0D1526] block mb-1">
-            Mata Pelajaran
+      {/* 2. Baris Metadata: Mata Pelajaran, Bobot Nilai, Wajib Diisi */}
+      <div className="flex flex-wrap items-center gap-4">
+        <div className="flex-1 min-w-[200px] max-w-xs">
+          <label className="f" htmlFor="qsubj" style={{ marginTop: 0 }}>
+            Mata Pelajaran (Kanonis)
           </label>
           <select
+            id="qsubj"
             value={question.subject || 'Matematika'}
             onChange={(e) => onChange({ ...question, subject: e.target.value })}
-            className="w-full px-3 py-1.5 text-[13px] border border-[#CBD5E1] rounded-[6px] focus:outline-none focus:border-[#0D1526] bg-white font-medium"
+            className="w-full px-3 py-1.5 border border-[#CBD5E1] rounded-[6px] text-[13px] bg-white focus:outline-none focus:border-[#0D1526] font-medium"
           >
-            {SUBJECT_OPTIONS.map((subj) => (
-              <option key={subj} value={subj}>
-                {subj}
+            {SUBJECT_OPTIONS.map((s) => (
+              <option key={s} value={s}>
+                {s}
               </option>
             ))}
           </select>
         </div>
 
-        <div>
-          <label className="text-[12.5px] font-semibold text-[#0D1526] block mb-1">
-            Bobot Nilai (Poin)
+        <div className="w-28">
+          <label className="f" htmlFor="qw" style={{ marginTop: 0 }}>
+            Poin
           </label>
           <input
+            id="qw"
             type="number"
             min={1}
             max={100}
             value={question.points ?? 5}
             onChange={(e) => onChange({ ...question, points: Math.max(1, parseInt(e.target.value) || 1) })}
-            className="w-full px-3 py-1.5 text-[13px] border border-[#CBD5E1] rounded-[6px] focus:outline-none focus:border-[#0D1526] font-mono font-bold"
+            className="w-full px-3 py-1.5 border border-[#CBD5E1] rounded-[6px] text-[13px] font-mono focus:outline-none focus:border-[#0D1526]"
           />
         </div>
 
-        <div className="flex items-end pb-1.5">
-          <label className="inline-flex items-center gap-2 cursor-pointer select-none text-[13px] text-[#334155] font-medium">
+        <div className="pt-5">
+          <label className="inline-flex items-center gap-2 cursor-pointer select-none text-[13px] font-medium text-[#334155]">
             <input
               type="checkbox"
               checked={question.required !== false}
               onChange={(e) => onChange({ ...question, required: e.target.checked })}
-              className="w-4 h-4 rounded border-[#CBD5E1] text-[#0D1526] focus:ring-[#0D1526]"
+              className="w-4 h-4 rounded text-[#0D1526] accent-[#0D1526]"
             />
             <span>Wajib diisi siswa</span>
           </label>
         </div>
       </div>
 
-      {/* 3. Teks Pertanyaan */}
-      <div>
-        <div className="flex items-center justify-between mb-1">
-          <label className="text-[13px] font-semibold text-[#0D1526]">
-            Teks Pertanyaan Soal
+      {/* 3. Teks Pertanyaan (dengan auto-detect RTL Arab) */}
+      <div className="space-y-1">
+        <div className="flex items-center justify-between">
+          <label className="f m-0" htmlFor="qtext">
+            Teks Pertanyaan
           </label>
           {isArabic && (
-            <span className="text-[11.5px] font-semibold text-[#15803D] bg-[#F0FDF4] px-2 py-0.5 rounded border border-[#BBF7D0]">
-              Aksara Arab Terdeteksi (Mode RTL Aktif)
+            <span className="text-[11.5px] font-semibold text-[#15803D]">
+              Aksara Arab Terdeteksi (RTL)
             </span>
           )}
         </div>
-
         <textarea
+          id="qtext"
           rows={3}
           dir={isArabic ? 'rtl' : 'ltr'}
           value={question.text || ''}
           onChange={(e) => onChange({ ...question, text: e.target.value })}
-          placeholder="Tuliskan pertanyaan dengan kalimat yang jelas untuk siswa tingkat sekolah dasar..."
-          className={`w-full p-3 text-[14px] border border-[#CBD5E1] rounded-[6px] focus:outline-none focus:border-[#0D1526] focus:ring-1 focus:ring-[#0D1526] ${
-            isArabic ? 'font-serif text-[17px] leading-[30px]' : ''
+          placeholder="Tuliskan pertanyaan dengan kalimat yang jelas untuk siswa SD…"
+          className={`w-full p-3 text-[13.5px] border border-[#CBD5E1] rounded-[6px] focus:outline-none focus:border-[#0D1526] ${
+            isArabic ? 'font-serif text-[16px] leading-[28px]' : ''
           }`}
+          required
         />
       </div>
 
-      {/* 4. Lampiran Gambar (Batas 5 MB lokal D-72) */}
-      <div className="p-3.5 rounded-[8px] bg-[#F8FAFC] border border-[#E2E8F0] space-y-2">
-        <div className="flex items-center justify-between">
-          <label className="text-[12.5px] font-semibold text-[#0D1526] flex items-center gap-1.5">
-            <ImageIcon className="w-4 h-4 text-[#64748B]" />
-            <span>Lampiran Gambar Soal (Opsional · Maks 5 MB)</span>
+      {/* 4. Lampiran Gambar (D-18 / D-72) */}
+      <div className="space-y-2">
+        <label className="f m-0">
+          Lampiran Gambar Stimulus (Opsional)
+        </label>
+        <div className="flex flex-wrap items-center gap-3">
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/*"
+            onChange={handleImageUpload}
+            className="hidden"
+            id="qImgFile"
+          />
+          <label
+            htmlFor="qImgFile"
+            className="btn ghost text-[12.5px] h-[32px] cursor-pointer inline-flex items-center gap-1.5"
+          >
+            <ImageIcon className="w-3.5 h-3.5" />
+            <span>Pilih Berkas…</span>
           </label>
-          <span className="text-[11px] text-[#64748B]">Baseline D-72 / D-37</span>
-        </div>
 
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept="image/png,image/jpeg,image/webp,image/gif"
-          onChange={handleImageUpload}
-          className="hidden"
-        />
+          <button
+            type="button"
+            onClick={() => setUploadError('Gambar belum terunggah. Periksa koneksi jaringan lalu coba lagi. (simulasi)')}
+            className="btn ghost text-[12.5px] h-[32px]"
+          >
+            Simulasi gagal unggah
+          </button>
 
-        {question.attachmentRef ? (
-          <div className="flex items-center gap-3">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={question.attachmentRef}
-              alt="Lampiran"
-              className="w-16 h-16 object-cover rounded border border-[#CBD5E1]"
-            />
-            <div className="flex-1 text-[12px] text-[#475569]">
-              <span className="font-semibold text-[#0D1526]">Gambar berhasil diunggah</span>
-              <p className="text-[11.5px] text-[#64748B]">Disimpan lokal pada storage server (database hanya menyimpan referensi).</p>
-            </div>
+          {question.attachmentRef && (
             <button
               type="button"
               onClick={handleRemoveImage}
-              className="px-2.5 py-1.5 text-[12px] text-[#DC2626] border border-[#FCA5A5] rounded-[4px] hover:bg-[#FEF2F2] transition-colors"
+              className="btn ghost text-[12.5px] h-[32px] text-[#B91C1C] inline-flex items-center gap-1.5"
             >
-              Hapus Gambar
+              <Trash2 className="w-3.5 h-3.5" />
+              <span>Hapus Gambar</span>
             </button>
+          )}
+
+          <span className="meta">
+            Maks. 5 MB (D-72). Disimpan di media storage; database hanya menyimpan referensi (D-18).
+          </span>
+        </div>
+
+        {uploadError && (
+          <div className="err text-[12.5px] text-[#B91C1C] font-medium pt-1" role="alert">
+            {uploadError}
           </div>
-        ) : (
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[6px] border border-[#CBD5E1] bg-white text-[12.5px] font-medium text-[#334155] hover:bg-[#F8FAFC] transition-colors"
-            >
-              <Plus className="w-3.5 h-3.5 text-[#64748B]" />
-              <span>Pilih Berkas Gambar...</span>
-            </button>
-            <span className="text-[11.5px] text-[#64748B]">PNG, JPG, WebP (maksimal 5 MB)</span>
+        )}
+
+        {question.attachmentRef && (
+          <div className="p-2 border border-[#CBD5E1] rounded-[6px] bg-[#F8FAFC] max-w-xs mt-2">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={question.attachmentRef}
+              alt="Lampiran Soal"
+              className="max-h-36 w-full object-contain rounded"
+            />
           </div>
         )}
       </div>
 
-      {/* 5. Kontrol Jawaban Dinamis Sesuai Tipe */}
-      <div className="pt-2">
-        {/* TIPE PILIHAN GANDA */}
+      {/* 5. Bagian Spesifik Sesuai Tipe Soal */}
+      <div className="pt-2 border-t border-[#F1F5F9]">
+        {/* PILIHAN GANDA (pg) */}
         {currentType === 'pg' && (
           <div className="space-y-3">
             <div className="flex items-center justify-between">
-              <label className="text-[13px] font-semibold text-[#0D1526]">
-                Pilihan Jawaban (Tandai satu lingkaran sebagai kunci jawaban):
+              <label className="f m-0">
+                Pilihan Jawaban (Tandai satu kunci jawaban yang benar)
               </label>
-              <span className="text-[11.5px] text-[#64748B]">
-                {(question.options || []).length} pilihan
-              </span>
+              {(question.options || []).length < 5 && (
+                <button
+                  type="button"
+                  onClick={handleAddOption}
+                  className="btn ghost text-[12px] h-[28px]"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Tambah Opsi ({optLetters[(question.options || []).length]})</span>
+                </button>
+              )}
             </div>
 
-            <div className="space-y-2.5">
-              {(question.options || ['', '', '', '']).map((opt, i) => {
-                const isKey = question.correctOptionIndex === i;
-                const optIsArabic = isArabicText(opt);
+            <div className="space-y-2">
+              {(question.options || ['', '', '', '']).map((opt, idx) => {
+                const letter = optLetters[idx];
+                const isKey = question.correctOptionIndex === idx;
                 return (
-                  <div key={i} className="flex items-center gap-2.5">
+                  <div key={idx} className="flex items-center gap-2">
                     <label
-                      title={`Tandai ${optLetters[i]} sebagai kunci jawaban`}
-                      className="cursor-pointer"
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-[4px] border cursor-pointer select-none font-mono text-[12.5px] font-bold ${
+                        isKey
+                          ? 'bg-[#DCFCE7] text-[#15803D] border-[#86EFAC]'
+                          : 'bg-[#F8FAFC] text-[#64748B] border-[#CBD5E1]'
+                      }`}
+                      title={`Tandai ${letter} sebagai kunci jawaban`}
                     >
                       <input
                         type="radio"
-                        name="pg_key"
+                        name="correctKey"
                         checked={isKey}
-                        onChange={() => onChange({ ...question, correctOptionIndex: i })}
-                        className="sr-only"
+                        onChange={() => onChange({ ...question, correctOptionIndex: idx })}
+                        className="w-3.5 h-3.5 text-[#15803D] accent-[#15803D]"
                       />
-                      <span
-                        className={`w-6 h-6 rounded-full border flex items-center justify-center transition-colors ${
-                          isKey
-                            ? 'border-[#15803D] bg-[#15803D] text-white font-bold'
-                            : 'border-[#CBD5E1] bg-white text-[#64748B] hover:border-[#0D1526]'
-                        }`}
-                      >
-                        {isKey ? '✓' : optLetters[i]}
-                      </span>
+                      <span>{letter}</span>
                     </label>
 
                     <input
                       type="text"
-                      dir={optIsArabic ? 'rtl' : 'ltr'}
                       value={opt}
-                      onChange={(e) => handleOptionChange(i, e.target.value)}
-                      placeholder={`Teks pilihan jawaban ${optLetters[i]}...`}
-                      className={`flex-1 px-3 py-1.5 text-[13px] border rounded-[6px] focus:outline-none ${
-                        isKey
-                          ? 'border-[#15803D] bg-[#F0FDF4]/40 font-medium'
-                          : 'border-[#CBD5E1] bg-white'
-                      } ${optIsArabic ? 'font-serif text-[15px]' : ''}`}
+                      onChange={(e) => handleOptionChange(idx, e.target.value)}
+                      placeholder={`Teks pilihan ${letter}…`}
+                      className="flex-1 px-3 py-1.5 text-[13px] border border-[#CBD5E1] rounded-[6px] focus:outline-none focus:border-[#0D1526]"
                     />
 
                     {(question.options || []).length > 2 && (
                       <button
                         type="button"
-                        onClick={() => handleRemoveOption(i)}
-                        className="p-1.5 text-[#DC2626] hover:bg-[#FEF2F2] rounded transition-colors"
-                        title={`Hapus pilihan ${optLetters[i]}`}
+                        onClick={() => handleRemoveOption(idx)}
+                        className="p-1.5 text-[#DC2626] hover:bg-[#FEF2F2] rounded"
+                        title="Hapus pilihan ini"
                       >
-                        <Trash2 className="w-4 h-4" />
+                        <Trash2 className="w-3.5 h-3.5" />
                       </button>
                     )}
                   </div>
                 );
               })}
             </div>
-
-            {(question.options || []).length < 5 && (
-              <button
-                type="button"
-                onClick={handleAddOption}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[6px] border border-[#CBD5E1] bg-white text-[12.5px] font-medium text-[#334155] hover:bg-[#F8FAFC] transition-colors"
-              >
-                <Plus className="w-3.5 h-3.5 text-[#64748B]" />
-                <span>Tambah Pilihan ({optLetters[(question.options || []).length]})</span>
-              </button>
-            )}
           </div>
         )}
 
-        {/* TIPE BENAR / SALAH */}
+        {/* BENAR / SALAH (bs) */}
         {currentType === 'bs' && (
           <div className="space-y-2">
-            <label className="text-[13px] font-semibold text-[#0D1526] block">
-              Kunci Jawaban Benar / Salah:
+            <label className="f m-0">
+              Kunci Jawaban Benar / Salah
             </label>
-            <div className="flex items-center gap-4">
-              <label className="inline-flex items-center gap-2 cursor-pointer select-none">
+            <div className="flex items-center gap-6 pt-1">
+              <label className="inline-flex items-center gap-2 cursor-pointer select-none text-[13.5px] font-semibold text-[#0D1526]">
                 <input
                   type="radio"
-                  name="bs_key"
+                  name="bs_correct"
                   checked={question.correctBool === true}
                   onChange={() => onChange({ ...question, correctBool: true })}
-                  className="w-4 h-4 text-[#15803D] focus:ring-[#15803D]"
+                  className="w-4 h-4 text-[#0D1526] accent-[#0D1526]"
                 />
-                <span className="text-[13.5px] font-semibold text-[#0D1526]">Benar</span>
+                <span>Benar</span>
               </label>
 
-              <label className="inline-flex items-center gap-2 cursor-pointer select-none">
+              <label className="inline-flex items-center gap-2 cursor-pointer select-none text-[13.5px] font-semibold text-[#0D1526]">
                 <input
                   type="radio"
-                  name="bs_key"
+                  name="bs_correct"
                   checked={question.correctBool === false}
                   onChange={() => onChange({ ...question, correctBool: false })}
-                  className="w-4 h-4 text-[#15803D] focus:ring-[#15803D]"
+                  className="w-4 h-4 text-[#0D1526] accent-[#0D1526]"
                 />
-                <span className="text-[13.5px] font-semibold text-[#0D1526]">Salah</span>
+                <span>Salah</span>
               </label>
             </div>
           </div>
         )}
 
-        {/* TIPE JAWABAN SINGKAT / ISIAN */}
+        {/* JAWABAN SINGKAT (js) */}
         {currentType === 'js' && (
           <ShortAnswerKeys
             keys={question.keys || ['']}
@@ -388,48 +384,68 @@ export function QuestionForm({
           />
         )}
 
-        {/* TIPE ESAI */}
+        {/* ESAI (es) */}
         {currentType === 'es' && (
           <div className="space-y-2">
-            <div className="flex items-center justify-between">
-              <label className="text-[13px] font-semibold text-[#0D1526] flex items-center gap-1.5">
-                <Sparkles className="w-4 h-4 text-[#B45309]" />
-                <span>Pedoman Penilaian Esai / Rubrik (Opsional · Khusus Guru):</span>
-              </label>
-              <span className="text-[11px] text-[#64748B]">D-16 Koreksi Manual</span>
-            </div>
+            <label className="f m-0" htmlFor="qrubric">
+              Pedoman Penilaian Esai (Opsional · Khusus Guru)
+            </label>
             <textarea
-              rows={3}
+              id="qrubric"
+              rows={2}
               value={question.rubric || ''}
               onChange={(e) => onChange({ ...question, rubric: e.target.value })}
-              placeholder="Tuliskan pokok-pokok jawaban yang diharapkan atau rubrik penskoran untuk mempermudah pemeriksaan guru..."
-              className="w-full p-3 text-[13px] border border-[#CBD5E1] rounded-[6px] focus:outline-none focus:border-[#0D1526] focus:ring-1 focus:ring-[#0D1526]"
+              placeholder="Pokok jawaban yang diharapkan atau rubrik penskoran…"
+              className="w-full p-2.5 text-[13px] border border-[#CBD5E1] rounded-[6px] focus:outline-none focus:border-[#0D1526]"
             />
-            <p className="text-[12px] text-[#64748B]">
-              Jawaban esai diperiksa 100% secara manual oleh Guru tanpa penilaian otomatis atau AI (Baseline D-16).
+            <p className="meta">
+              Jawaban esai diperiksa manual oleh Guru tanpa penilaian AI (D-16).
             </p>
           </div>
         )}
       </div>
 
-      {/* 6. Tombol Aksi Bawah */}
-      <div className="pt-4 border-t border-[#E3E8F0] flex items-center justify-between">
+      {/* 6. Catatan Keamanan Server */}
+      <p className="meta pt-2 border-t border-[#F1F5F9]">
+        Kunci jawaban dilindungi di server dan tidak pernah dikirim ke aplikasi Android siswa.
+      </p>
+
+      {/* 7. Tombol Aksi Bawah */}
+      <div className="pt-3 border-t border-[#E3E8F0] flex items-center justify-between gap-3">
         <button
           type="button"
           onClick={onCancel}
-          className="px-4 py-2 rounded-[6px] border border-[#CBD5E1] bg-white text-[13px] font-medium text-[#334155] hover:bg-[#F8FAFC] transition-colors"
+          className="btn"
         >
           Batal
         </button>
 
-        <button
-          type="button"
-          onClick={onSubmit}
-          className="px-5 py-2 rounded-[6px] bg-[#0D1526] text-white text-[13px] font-semibold hover:bg-[#1E293B] transition-colors shadow-xs"
-        >
-          {isEdit ? 'Perbarui Soal' : 'Simpan ke Bank Soal'}
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setIsPreviewOpen(true)}
+            className="btn ghost inline-flex items-center gap-1.5"
+          >
+            <Eye className="w-3.5 h-3.5" />
+            <span>Pratinjau</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onSubmit}
+            className="btn primary"
+          >
+            {isEdit ? 'Simpan Perubahan Soal' : 'Simpan Soal'}
+          </button>
+        </div>
       </div>
+
+      {/* Modal Pratinjau W08 */}
+      <QuestionPreviewModal
+        isOpen={isPreviewOpen}
+        onClose={() => setIsPreviewOpen(false)}
+        question={question}
+      />
     </div>
   );
 }
