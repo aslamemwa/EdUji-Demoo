@@ -8,6 +8,7 @@ import { StudentsModule } from './modules/students/students.module';
 import { MediaModule } from './modules/media/media.module';
 import { QuestionsModule } from './modules/questions/questions.module';
 import { ExamsModule } from './modules/exams/exams.module';
+import { ExportModule } from './modules/export/export.module';
 
 @Module({
   imports: [
@@ -23,6 +24,7 @@ import { ExamsModule } from './modules/exams/exams.module';
     MediaModule,
     QuestionsModule,
     ExamsModule,
+    ExportModule,
   ],
 })
 export class AppModule {}
