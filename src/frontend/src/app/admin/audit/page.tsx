@@ -1,113 +1,26 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, Suspense } from 'react';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { AppShell } from '@/components/layout/app-shell';
-import { DataTable } from '@/components/ui/data-table';
-import { StatusBadge, StatusTone } from '@/components/ui/status-badge';
-import { Search, ArrowLeft } from 'lucide-react';
+import {
+  INITIAL_AUDIT_LOGS,
+  INITIAL_SECURITY_EVENTS,
+  AuditLogItem,
+  SecurityEventItem,
+} from '@/lib/mock-system';
+import { Search, ArrowLeft, ShieldAlert, Info, AlertTriangle, Clock } from 'lucide-react';
 
-interface AuditLogItem {
-  id: string;
-  serverTime: string;
-  actor: string;
-  action: string;
-  entity: string;
-  detail: string;
-}
+function AuditContent() {
+  const searchParams = useSearchParams();
+  const role = searchParams.get('role');
+  const isAdmin = role !== 'teacher'; // Default admin kecuali secara eksplisit role=teacher
 
-interface SecurityEventItem {
-  id: string;
-  receivedTime: string;
-  student: string;
-  classGroup: string;
-  examTitle: string;
-  event: string;
-  tone: StatusTone;
-  note: string;
-}
-
-const AUDIT_LOGS_SAMPLE: AuditLogItem[] = [
-  {
-    id: 'a1',
-    serverTime: '2026-11-06 08:31:00 WITA',
-    actor: 'Admin Sekolah (Ust. Aslam)',
-    action: 'Konfigurasi jam penguncian operasional',
-    entity: 'OperationalSession',
-    detail: 'Penyesuaian jam penguncian 16.00 WITA (D-07)',
-  },
-  {
-    id: 'a2',
-    serverTime: '2026-11-06 09:12:35 WITA',
-    actor: 'Admin Sekolah (Ust. Aslam)',
-    action: 'Buka akses ujian kelas',
-    entity: 'ExamClassAccess',
-    detail: 'Ujian Ulangan Harian dibuka untuk Kelas 4A',
-  },
-  {
-    id: 'a3',
-    serverTime: '2026-11-06 09:45:10 WITA',
-    actor: 'Admin Sekolah (Ust. Aslam)',
-    action: 'Pemindahan rombel siswa (T-04)',
-    entity: 'Student',
-    detail: 'Pemindahan siswa Ahmad Fauzi dari Kelas 3A ke 3B',
-  },
-  {
-    id: 'a4',
-    serverTime: '2026-11-06 11:20:10 WITA',
-    actor: 'Admin Sekolah (Ust. Aslam)',
-    action: 'Penerbitan akun guru baru',
-    entity: 'User (Teacher)',
-    detail: 'Akun guru Ustadzah Halimah dibuat dengan sandi sementara (R-07)',
-  },
-  {
-    id: 'a5',
-    serverTime: '2026-11-06 14:45:00 WITA',
-    actor: 'Ustadzah Maryam, S.Pd.',
-    action: 'Pemeriksaan & simpan skor esai',
-    entity: 'Answer',
-    detail: 'Pemeriksaan manual soal nomor #9 lembar jawaban siswa',
-  },
-];
-
-const SECURITY_EVENTS_SAMPLE: SecurityEventItem[] = [
-  {
-    id: 's1',
-    receivedTime: '2026-11-06 09:20:14 WITA',
-    student: 'Siswa Contoh A',
-    classGroup: '4A',
-    examTitle: 'Latihan Matematika Bab Pecahan',
-    event: 'Perpindahan Aplikasi',
-    tone: 'caution',
-    note: 'Indikasi perpindahan fokus layar, bukan bukti pasti kecurangan',
-  },
-  {
-    id: 's2',
-    receivedTime: '2026-11-06 09:35:50 WITA',
-    student: 'Siswa Contoh D',
-    classGroup: '5B',
-    examTitle: 'Penilaian Harian IPAS Siklus Air',
-    event: 'Perpindahan Aplikasi',
-    tone: 'caution',
-    note: 'Indikasi keluar dari aplikasi selama 4 detik (mis. notifikasi sistem HP)',
-  },
-  {
-    id: 's3',
-    receivedTime: '2026-11-06 10:02:11 WITA',
-    student: 'Siswa Contoh C',
-    classGroup: '6A',
-    examTitle: 'Try Out Ujian Madrasah',
-    event: 'Jawaban Terlambat',
-    tone: 'neutral',
-    note: 'Jawaban diterima server setelah batas waktu lokal berakhir, dicatat dengan timestamp server',
-  },
-];
-
-export default function AdminAuditPage() {
   const [activeTab, setActiveTab] = useState<'audit' | 'security'>('audit');
   const [searchQuery, setSearchQuery] = useState('');
 
-  const filteredAudit = AUDIT_LOGS_SAMPLE.filter(
+  const filteredAudit = INITIAL_AUDIT_LOGS.filter(
     (l) =>
       l.actor.toLowerCase().includes(searchQuery.toLowerCase()) ||
       l.action.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -115,7 +28,7 @@ export default function AdminAuditPage() {
       l.detail.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
-  const filteredSecurity = SECURITY_EVENTS_SAMPLE.filter(
+  const filteredSecurity = INITIAL_SECURITY_EVENTS.filter(
     (s) =>
       s.student.toLowerCase().includes(searchQuery.toLowerCase()) ||
       s.classGroup.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -124,17 +37,17 @@ export default function AdminAuditPage() {
   );
 
   return (
-    <AppShell initialRole="admin" currentPath="/admin/audit">
+    <AppShell initialRole={isAdmin ? 'admin' : 'teacher'} currentPath="/admin/audit">
       <div className="space-y-6">
-        {/* Page Header (H.head W21) */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-3 border-b border-[#E3E8F0] gap-3">
+        {/* Page Header (Layar W21) */}
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-3 border-b border-[#CBD5E1] gap-3">
           <div>
             <div className="flex items-center gap-2 mb-1">
               <span className="wf">W21</span>
               <span className="sample">SIMULASI</span>
             </div>
             <h1 className="text-[22px] font-bold tracking-tight text-[#0D1526]">
-              Audit Log &amp; Peristiwa Keamanan
+              {isAdmin ? 'Audit Log & Peristiwa Keamanan' : 'Peristiwa Keamanan Ujian'}
             </h1>
             <p className="text-[13px] text-[#64748B] mt-0.5">
               Jejak audit operasional dan indikasi keamanan pengerjaan ujian
@@ -142,13 +55,18 @@ export default function AdminAuditPage() {
           </div>
 
           <div className="flex items-center gap-2.5 flex-wrap">
-            <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[6px] bg-[#F1F5F9] border border-[#E2E8F0] text-[12px] font-mono text-[#475569]">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[4px] bg-[#F1F5F9] border border-[#E2E8F0] text-[12px] font-mono text-[#475569]">
               <span>Mode: Append-Only (Hanya Tambah)</span>
             </div>
-            <Link href="/admin/settings" className="btn ghost">
-              <ArrowLeft className="w-3.5 h-3.5" />
-              <span>Pengaturan</span>
-            </Link>
+            {isAdmin && (
+              <Link
+                href="/admin/settings"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-[12px] font-medium text-[#334155] bg-white border border-[#CBD5E1] rounded-[4px] hover:bg-[#F8FAFC] transition-colors"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span>Pengaturan</span>
+              </Link>
+            )}
           </div>
         </div>
 
@@ -178,80 +96,153 @@ export default function AdminAuditPage() {
           </button>
         </div>
 
-        {/* Search Bar */}
-        <div className="flex items-center justify-between gap-3 bg-white p-3 rounded-[8px] border border-[#E3E8F0]">
-          <div className="relative flex-1 max-w-sm">
-            <Search className="w-4 h-4 text-[#94A3B8] absolute left-3 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Cari log atau peristiwa…"
-              className="w-full pl-9 pr-3.5 py-1.5 text-[13px] border border-[#CBD5E1] rounded-[6px] focus:outline-none focus:border-[#0D1526]"
-            />
-          </div>
-
-          <div className="text-[12px] text-[#64748B] font-medium">
-            {activeTab === 'audit' ? `${filteredAudit.length} catatan log` : `${filteredSecurity.length} indikasi peristiwa`}
-          </div>
-        </div>
-
         {/* Konten Tab 1: Audit Log Sistem */}
         {activeTab === 'audit' && (
-          <div className="space-y-3">
-            <DataTable
-              headers={['Waktu Server', 'Aktor', 'Tindakan', 'Entitas', 'Alasan / Detail']}
-              isEmpty={filteredAudit.length === 0}
-            >
-              {filteredAudit.map((log) => (
-                <tr key={log.id} className="hover:bg-[#F8FAFC] transition-colors">
-                  <td className="px-3.5 py-3 font-mono text-[12.5px] text-[#475569] whitespace-nowrap">
-                    {log.serverTime}
-                  </td>
-                  <td className="px-3.5 py-3 font-semibold text-[#0D1526]">{log.actor}</td>
-                  <td className="px-3.5 py-3 text-[#334155]">{log.action}</td>
-                  <td className="px-3.5 py-3 font-mono text-[12px] text-[#64748B]">{log.entity}</td>
-                  <td className="px-3.5 py-3 text-[#475569]">{log.detail}</td>
-                </tr>
-              ))}
-            </DataTable>
+          !isAdmin ? (
+            <div className="p-6 bg-white border border-[#CBD5E1] rounded-[8px] text-center space-y-2">
+              <ShieldAlert className="w-10 h-10 text-[#D97706] mx-auto" />
+              <h2 className="text-[16px] font-bold text-[#0D1526]">Akses Terbatas</h2>
+              <p className="text-[13px] text-[#64748B] max-w-md mx-auto">
+                Audit Log sistem global hanya dapat diakses oleh Admin. Guru dapat meninjau tab Peristiwa Keamanan ujian.
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {/* Search Bar */}
+              <div className="flex items-center justify-between gap-3 bg-white p-3 rounded-[8px] border border-[#CBD5E1]">
+                <div className="relative flex-1 max-w-sm">
+                  <Search className="w-4 h-4 text-[#94A3B8] absolute left-3 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Cari log atau aktor…"
+                    className="w-full pl-9 pr-3.5 py-1.5 text-[13px] border border-[#CBD5E1] rounded-[4px] focus:outline-none focus:border-[#0D1526]"
+                  />
+                </div>
+                <div className="text-[12px] text-[#64748B] font-medium">
+                  {filteredAudit.length} catatan log
+                </div>
+              </div>
 
-            <p className="meta" style={{ marginTop: '8px' }}>
-              AuditLog bersifat append-only (hanya tambah, tidak dapat dihapus atau diubah melalui antarmuka).
-            </p>
-          </div>
+              {/* Tabel Log */}
+              <div className="bg-white border border-[#CBD5E1] rounded-[8px] overflow-hidden shadow-sm">
+                <table className="w-full text-left text-[13px] border-collapse">
+                  <thead>
+                    <tr className="bg-[#F8FAFC] text-[#334155] border-b border-[#CBD5E1]">
+                      <th className="py-2.5 px-4 font-semibold w-48">Waktu Server</th>
+                      <th className="py-2.5 px-4 font-semibold w-56">Aktor</th>
+                      <th className="py-2.5 px-4 font-semibold">Tindakan</th>
+                      <th className="py-2.5 px-4 font-semibold w-44 font-mono text-[12px]">Entitas</th>
+                      <th className="py-2.5 px-4 font-semibold">Alasan / Detail</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#E2E8F0]">
+                    {filteredAudit.map((log) => (
+                      <tr key={log.id} className="hover:bg-[#F8FAFC] transition-colors">
+                        <td className="px-4 py-2.5 font-mono text-[12px] text-[#475569] whitespace-nowrap">
+                          {log.serverTime}
+                        </td>
+                        <td className="px-4 py-2.5 font-semibold text-[#0D1526]">{log.actor}</td>
+                        <td className="px-4 py-2.5 text-[#334155]">{log.action}</td>
+                        <td className="px-4 py-2.5 font-mono text-[12px] text-[#64748B]">{log.entity}</td>
+                        <td className="px-4 py-2.5 text-[#475569]">{log.detail}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              <p className="text-[12px] text-[#64748B] pt-1">
+                AuditLog bersifat append-only (hanya tambah, tidak dapat dihapus atau diubah melalui antarmuka).
+              </p>
+            </div>
+          )
         )}
 
         {/* Konten Tab 2: Peristiwa Keamanan Ujian */}
         {activeTab === 'security' && (
           <div className="space-y-3">
-            <DataTable
-              headers={['Waktu Terima', 'Siswa', 'Kelas', 'Ujian', 'Peristiwa', 'Keterangan']}
-              isEmpty={filteredSecurity.length === 0}
-            >
-              {filteredSecurity.map((ev) => (
-                <tr key={ev.id} className="hover:bg-[#F8FAFC] transition-colors">
-                  <td className="px-3.5 py-3 font-mono text-[12.5px] text-[#475569] whitespace-nowrap">
-                    {ev.receivedTime}
-                  </td>
-                  <td className="px-3.5 py-3 font-semibold text-[#0D1526]">{ev.student}</td>
-                  <td className="px-3.5 py-3 font-mono text-[13px] text-[#334155]">Kelas {ev.classGroup}</td>
-                  <td className="px-3.5 py-3 text-[#475569]">{ev.examTitle}</td>
-                  <td className="px-3.5 py-3">
-                    <StatusBadge tone={ev.tone} label={ev.event} />
-                  </td>
-                  <td className="px-3.5 py-3 text-[12.5px] text-[#64748B]">{ev.note}</td>
-                </tr>
-              ))}
-            </DataTable>
+            {/* Search Bar */}
+            <div className="flex items-center justify-between gap-3 bg-white p-3 rounded-[8px] border border-[#CBD5E1]">
+              <div className="relative flex-1 max-w-sm">
+                <Search className="w-4 h-4 text-[#94A3B8] absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Cari nama siswa atau kelas…"
+                  className="w-full pl-9 pr-3.5 py-1.5 text-[13px] border border-[#CBD5E1] rounded-[4px] focus:outline-none focus:border-[#0D1526]"
+                />
+              </div>
+              <div className="text-[12px] text-[#64748B] font-medium">
+                {filteredSecurity.length} indikasi peristiwa
+              </div>
+            </div>
 
-            <div className="open">
-              <b className="t">TERBUKA · OQ-17</b>
-              Mekanisme teknis deteksi perpindahan aplikasi pada Android belum ditetapkan. Indikasi ini dicatat untuk telaah pengawas/guru dan bukan bukti pasti kecurangan yang langsung membatalkan ujian.
+            {/* Tabel Peristiwa */}
+            <div className="bg-white border border-[#CBD5E1] rounded-[8px] overflow-hidden shadow-sm">
+              <table className="w-full text-left text-[13px] border-collapse">
+                <thead>
+                  <tr className="bg-[#F8FAFC] text-[#334155] border-b border-[#CBD5E1]">
+                    <th className="py-2.5 px-4 font-semibold w-48">Waktu Terima</th>
+                    <th className="py-2.5 px-4 font-semibold w-48">Siswa</th>
+                    <th className="py-2.5 px-4 font-semibold w-24 text-center">Kelas</th>
+                    <th className="py-2.5 px-4 font-semibold">Ujian</th>
+                    <th className="py-2.5 px-4 font-semibold w-52 text-center">Peristiwa</th>
+                    <th className="py-2.5 px-4 font-semibold">Keterangan</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#E2E8F0]">
+                  {filteredSecurity.map((ev) => (
+                    <tr key={ev.id} className="hover:bg-[#F8FAFC] transition-colors">
+                      <td className="px-4 py-2.5 font-mono text-[12px] text-[#475569] whitespace-nowrap">
+                        {ev.receivedTime}
+                      </td>
+                      <td className="px-4 py-2.5 font-bold text-[#0D1526]">{ev.student}</td>
+                      <td className="px-4 py-2.5 text-center font-mono font-bold text-[12px] text-[#334155]">
+                        {ev.classGroup}
+                      </td>
+                      <td className="px-4 py-2.5 text-[#475569]">{ev.examTitle}</td>
+                      <td className="px-4 py-2.5 text-center">
+                        {ev.tone === 'caution' ? (
+                          <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#92400E] bg-[#FEF3C7] border border-[#FDE68A] px-2 py-0.5 rounded">
+                            <AlertTriangle className="w-3 h-3 text-[#D97706]" />
+                            <span>{ev.event}</span>
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#475569] bg-[#F1F5F9] border border-[#CBD5E1] px-2 py-0.5 rounded">
+                            <Clock className="w-3 h-3 text-[#64748B]" />
+                            <span>{ev.event}</span>
+                          </span>
+                        )}
+                      </td>
+                      <td className="px-4 py-2.5 text-[12.5px] text-[#64748B]">{ev.note}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Catatan Terbuka OQ-17 */}
+            <div className="p-3.5 bg-[#F8FAFC] border border-[#CBD5E1] rounded-[6px] text-[12px] text-[#475569] flex items-start gap-2">
+              <Info className="w-4 h-4 text-[#2563EB] shrink-0 mt-0.5" />
+              <div>
+                <span className="font-bold text-[#0D1526]">Catatan Terbuka OQ-17:</span>{' '}
+                Mekanisme teknis deteksi perpindahan aplikasi pada Android belum ditetapkan. Indikasi ini dicatat untuk telaah pengawas/guru dan bukan bukti pasti kecurangan yang langsung membatalkan ujian.
+              </div>
             </div>
           </div>
         )}
       </div>
     </AppShell>
+  );
+}
+
+export default function AdminAuditPage() {
+  return (
+    <Suspense fallback={<div className="p-6 text-[13px] text-[#64748B]">Memuat audit log...</div>}>
+      <AuditContent />
+    </Suspense>
   );
 }

@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import Link from 'next/link';
 import { PanelLeft, School, Bell, User, LockOpen } from 'lucide-react';
 import { UserRole } from '@/types/navigation';
 
@@ -87,8 +88,8 @@ export function Header({
           </div>
         )}
 
-        <button
-          type="button"
+        <Link
+          href="/notifications"
           className="relative inline-flex items-center justify-center w-[34px] h-[34px] bg-white border border-[#E3E8F0] rounded-[6px] text-[#334155] transition-colors hover:bg-[#F8FAFC] hover:text-[#0F172A]"
           aria-label={`Notifikasi (${unreadCount} belum dibaca)`}
           title="Notifikasi"
@@ -99,7 +100,7 @@ export function Header({
               {unreadCount}
             </i>
           )}
-        </button>
+        </Link>
 
         <button
           type="button"

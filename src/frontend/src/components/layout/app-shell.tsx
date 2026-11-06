@@ -1,10 +1,12 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import { Header } from './header';
 import { Sidebar } from './sidebar';
 import { UserRole } from '@/types/navigation';
 import { cn } from '@/lib/utils';
+import { NotificationItem, INITIAL_NOTIFICATIONS } from '@/lib/mock-system';
 
 interface AppShellProps {
   children?: React.ReactNode;
@@ -17,10 +19,12 @@ export function AppShell({
   initialRole = 'admin',
   currentPath = '/dashboard',
 }: AppShellProps) {
+  const router = useRouter();
   const [role, setRole] = useState<UserRole>(initialRole);
   const [collapsed, setCollapsed] = useState<boolean>(true); // default ringkas (icon-rail) di desktop
   const [mobileDrawer, setMobileDrawer] = useState<boolean>(false);
   const [activePath, setActivePath] = useState<string>(currentPath);
+  const [unreadCount, setUnreadCount] = useState<number>(2);
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -28,13 +32,31 @@ export function AppShell({
       const roleParam = params.get('role');
       if (roleParam === 'teacher' || roleParam === 'admin') {
         setRole(roleParam);
-        setActivePath(roleParam === 'admin' ? '/admin/dashboard' : '/teacher/dashboard');
+      } else {
+        const storedRole = localStorage.getItem('eduji_current_role');
+        if (storedRole === 'admin' || storedRole === 'teacher') {
+          setRole(storedRole as UserRole);
+        }
       }
       if (params.get('expand') === '1') {
         setCollapsed(false);
       }
+      // Calculate unread count
+      try {
+        const storedNotifs = localStorage.getItem('eduji_notifications');
+        const notifs: NotificationItem[] = storedNotifs
+          ? JSON.parse(storedNotifs)
+          : INITIAL_NOTIFICATIONS;
+        const targetRole = roleParam || localStorage.getItem('eduji_current_role') || initialRole;
+        const un = notifs.filter(
+          (n) => n.roles.includes(targetRole as 'teacher' | 'admin') && !n.read
+        ).length;
+        setUnreadCount(un);
+      } catch {
+        // ignore
+      }
     }
-  }, []);
+  }, [initialRole]);
 
   const handleToggleSidebar = () => {
     if (typeof window !== 'undefined' && window.innerWidth < 1024) {
@@ -47,11 +69,21 @@ export function AppShell({
   const handleNavigate = (path: string) => {
     setActivePath(path);
     setMobileDrawer(false);
+    router.push(path);
   };
 
   const handleRoleChange = (newRole: UserRole) => {
     setRole(newRole);
-    setActivePath(newRole === 'admin' ? '/admin/dashboard' : '/teacher/dashboard');
+    if (typeof window !== 'undefined') {
+      try {
+        localStorage.setItem('eduji_current_role', newRole);
+      } catch {
+        // ignore
+      }
+    }
+    const target = newRole === 'admin' ? '/admin/dashboard' : '/teacher/dashboard';
+    setActivePath(target);
+    router.push(target);
   };
 
   return (
@@ -61,6 +93,7 @@ export function AppShell({
         role={role}
         appName="EdUji"
         schoolName="SDIT Al-Farih"
+        unreadCount={unreadCount}
         onToggleSidebar={handleToggleSidebar}
         onRoleChange={handleRoleChange}
       />

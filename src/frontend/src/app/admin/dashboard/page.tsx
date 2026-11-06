@@ -8,7 +8,6 @@ import {
   LockOpen,
   ShieldAlert,
   ChevronRight,
-  ExternalLink,
 } from 'lucide-react';
 
 interface ExamCardData {
@@ -87,7 +86,7 @@ export default function AdminDashboardPage() {
     const notSubm = Math.max(0, item.total - item.submitted);
     return (
       <div key={item.id} className="cls-card cls-exam">
-        <div className="cls-card-top">
+        <div className="cls-card-top flex items-center justify-between">
           <span className="cls-tag-clean">Kelas {item.cls}</span>
           <StatusBadge
             tone={item.status === 'OPEN' ? 'positive' : 'neutral'}
@@ -95,53 +94,57 @@ export default function AdminDashboardPage() {
           />
         </div>
 
-        <div className="cls-card-title-block">
-          <div className="cls-exam-t">{item.subject}</div>
-          <div className="cls-exam-sub">{item.timeSub}</div>
+        <div className="cls-card-title-block mt-2">
+          <div className="cls-exam-t font-semibold text-[15px] text-[#0D1526]">{item.subject}</div>
+          <div className="cls-exam-sub text-[12.5px] text-[#64748B] mt-0.5">{item.timeSub}</div>
         </div>
 
         {item.status === 'NOT_OPEN' && item.submitted === 0 ? (
-          <div className="cls-prog-box">
-            <div className="cls-prog-top">
+          <div className="cls-prog-box mt-3 p-2.5 bg-[#F8FAFC] border border-[#E2E8F0] rounded-[6px]">
+            <div className="cls-prog-top flex items-center justify-between text-[12.5px] text-[#334155] mb-1.5">
               <span>Sudah disiapkan Guru · Belum ada siswa mengerjakan</span>
               <b className="num font-mono">0%</b>
             </div>
-            <div className="pbar" role="img" aria-label="0% siswa mengumpulkan">
-              <i style={{ width: '0%' }} />
+            <div className="pbar w-full bg-[#E2E8F0] h-2 rounded-full overflow-hidden" role="img" aria-label="0% siswa mengumpulkan">
+              <div className="bg-[#2563EB] h-full rounded-full transition-all" style={{ width: '0%' }} />
             </div>
-            <div className="cls-prog-bot">
-              <span className="cls-prog-stat">
+            <div className="cls-prog-bot flex items-center justify-between text-[11.5px] text-[#64748B] mt-1.5">
+              <span className="cls-prog-stat flex items-center gap-1.5">
+                <span className="w-2 h-2 rounded-full bg-[#16A34A]" />
                 Sudah mengumpulkan: <b className="num font-mono">0</b>
               </span>
-              <span className="cls-prog-stat">
+              <span className="cls-prog-stat flex items-center gap-1.5">
+                <span className="w-2 h-2 rounded-full bg-[#94A3B8]" />
                 Belum: <b className="num font-mono">0</b>
               </span>
             </div>
           </div>
         ) : (
-          <div className="cls-prog-box">
-            <div className="cls-prog-top">
+          <div className="cls-prog-box mt-3 p-2.5 bg-[#F8FAFC] border border-[#E2E8F0] rounded-[6px]">
+            <div className="cls-prog-top flex items-center justify-between text-[12.5px] text-[#334155] mb-1.5">
               <span>
                 <b className="num font-mono">{item.submitted}</b> dari{' '}
                 <b className="num font-mono">{item.total}</b> siswa mengumpulkan
               </span>
-              <b className="num font-mono">{item.pct}%</b>
+              <b className="num font-mono font-semibold">{item.pct}%</b>
             </div>
-            <div className="pbar" role="img" aria-label={`${item.pct}% siswa mengumpulkan`}>
-              <i style={{ width: `${item.pct}%` }} />
+            <div className="pbar w-full bg-[#E2E8F0] h-2 rounded-full overflow-hidden" role="img" aria-label={`${item.pct}% siswa mengumpulkan`}>
+              <div className="bg-[#2563EB] h-full rounded-full transition-all" style={{ width: `${item.pct}%` }} />
             </div>
-            <div className="cls-prog-bot">
-              <span className="cls-prog-stat">
+            <div className="cls-prog-bot flex items-center justify-between text-[11.5px] text-[#64748B] mt-1.5">
+              <span className="cls-prog-stat flex items-center gap-1.5">
+                <span className="w-2 h-2 rounded-full bg-[#16A34A]" />
                 Sudah mengumpulkan: <b className="num font-mono">{item.submitted}</b>
               </span>
-              <span className="cls-prog-stat">
+              <span className="cls-prog-stat flex items-center gap-1.5">
+                <span className="w-2 h-2 rounded-full bg-[#94A3B8]" />
                 Belum: <b className="num font-mono">{notSubm}</b>
               </span>
             </div>
           </div>
         )}
 
-        <div className="cls-exam-act">
+        <div className="cls-exam-act mt-3 flex items-center gap-2">
           {item.status === 'OPEN' ? (
             <>
               <Link
@@ -151,7 +154,7 @@ export default function AdminDashboardPage() {
                 Pantau ujian
               </Link>
               <Link
-                href="/admin/monitoring"
+                href="/exams/access"
                 className="btn ghost flex-1 text-center justify-center text-[12.5px]"
               >
                 Atur akses
@@ -159,7 +162,7 @@ export default function AdminDashboardPage() {
             </>
           ) : (
             <Link
-              href="/admin/monitoring"
+              href="/exams/access"
               className="btn primary w-full text-center justify-center text-[12.5px]"
             >
               Atur akses
@@ -172,8 +175,8 @@ export default function AdminDashboardPage() {
 
   return (
     <AppShell initialRole="admin" currentPath="/admin/dashboard">
-      <div className="space-y-4">
-        {/* Header Halaman (H.head) */}
+      <div className="space-y-4 max-w-[1020px]">
+        {/* Header Halaman (H.head W04) */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-3 border-b border-[#E3E8F0] gap-3">
           <div>
             <div className="flex items-center gap-2 mb-1">
@@ -189,25 +192,25 @@ export default function AdminDashboardPage() {
           </div>
 
           <div>
-            <Link href="/admin/monitoring" className="btn primary">
+            <Link href="/exams/access" className="btn primary text-[12.5px]">
               Kontrol Akses Ujian
             </Link>
           </div>
         </div>
 
         {/* Operational Session Banner (.ses-card) */}
-        <div className="ses-card">
-          <div className="ses-info">
+        <div className="ses-card p-3.5 bg-white border border-[#E3E8F0] rounded-[8px] flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
+          <div className="ses-info flex flex-col sm:flex-row sm:items-center gap-2">
             <StatusBadge
               tone="positive"
               label="Sesi operasional aktif · kunci 16.00 WITA (contoh)"
             />
-            <span className="meta">
+            <span className="meta text-[12.5px] text-[#64748B]">
               Berlaku untuk seluruh kelas · tidak memutus siswa yang sedang mengerjakan (D-07, D-43)
             </span>
           </div>
           <div>
-            <Link href="/admin/settings" className="btn ghost">
+            <Link href="/admin/settings" className="btn ghost text-[12.5px]">
               Pengaturan sesi
             </Link>
           </div>
@@ -222,7 +225,12 @@ export default function AdminDashboardPage() {
               aria-expanded={openSections.adminTodo}
               onClick={() => toggleSection('adminTodo')}
             >
-              <span className="acc-chev" aria-hidden="true">
+              <span
+                className={`acc-chev transition-transform ${
+                  openSections.adminTodo ? 'rotate-90' : ''
+                }`}
+                aria-hidden="true"
+              >
                 <ChevronRight className="w-4 h-4" />
               </span>
               <span className="acc-t">Perlu tindakan</span>
@@ -233,28 +241,34 @@ export default function AdminDashboardPage() {
             </button>
           </h2>
           {openSections.adminTodo && (
-            <div className="acc-b space-y-1">
-              <div className="todo">
-                <span className="todo-ic" aria-hidden="true">
-                  <LockOpen className="w-4 h-4 text-[#3B5BDB]" />
-                </span>
-                <span>
-                  1 ujian sudah disiapkan Guru dan menunggu dibuka aksesnya (Kelas 6B)
-                </span>
-                <Link href="/admin/monitoring" className="btn ghost">
-                  Atur akses
-                </Link>
-              </div>
-              <div className="todo">
-                <span className="todo-ic" aria-hidden="true">
-                  <ShieldAlert className="w-4 h-4 text-[#B45309]" />
-                </span>
-                <span>
-                  1 indikasi keamanan ujian tercatat (indikasi perpindahan aplikasi, bukan bukti pasti kecurangan)
-                </span>
-                <Link href="/admin/audit" className="btn ghost">
-                  Lihat catatan
-                </Link>
+            <div className="acc-b space-y-2">
+              <div className="divide-y divide-[#E3E8F0] border border-[#E3E8F0] rounded-[8px] overflow-hidden bg-white">
+                <div className="todo p-3 flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <span className="todo-ic shrink-0" aria-hidden="true">
+                      <LockOpen className="w-4 h-4 text-[#2563EB]" />
+                    </span>
+                    <span className="text-[13px] text-[#334155] truncate">
+                      1 ujian sudah disiapkan Guru dan menunggu dibuka aksesnya (Kelas 6B)
+                    </span>
+                  </div>
+                  <Link href="/exams/access" className="btn ghost text-[12px] h-[30px] px-2.5 shrink-0">
+                    Atur akses
+                  </Link>
+                </div>
+                <div className="todo p-3 flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <span className="todo-ic shrink-0" aria-hidden="true">
+                      <ShieldAlert className="w-4 h-4 text-[#DC2626]" />
+                    </span>
+                    <span className="text-[13px] text-[#334155] truncate">
+                      1 indikasi keamanan ujian tercatat (indikasi perpindahan aplikasi, bukan bukti pasti kecurangan)
+                    </span>
+                  </div>
+                  <Link href="/admin/audit" className="btn ghost text-[12px] h-[30px] px-2.5 shrink-0">
+                    Lihat catatan
+                  </Link>
+                </div>
               </div>
             </div>
           )}
@@ -269,7 +283,12 @@ export default function AdminDashboardPage() {
               aria-expanded={openSections.adminOpen}
               onClick={() => toggleSection('adminOpen')}
             >
-              <span className="acc-chev" aria-hidden="true">
+              <span
+                className={`acc-chev transition-transform ${
+                  openSections.adminOpen ? 'rotate-90' : ''
+                }`}
+                aria-hidden="true"
+              >
                 <ChevronRight className="w-4 h-4" />
               </span>
               <span className="acc-t">Ujian sedang berlangsung</span>
@@ -283,7 +302,7 @@ export default function AdminDashboardPage() {
           </h2>
           {openSections.adminOpen && (
             <div className="acc-b">
-              <div className="cls-grid">
+              <div className="cls-grid grid grid-cols-1 md:grid-cols-2 gap-4">
                 {ongoingExams.map((item) => renderExamCard(item))}
               </div>
             </div>
@@ -299,7 +318,12 @@ export default function AdminDashboardPage() {
               aria-expanded={openSections.adminNotOpen}
               onClick={() => toggleSection('adminNotOpen')}
             >
-              <span className="acc-chev" aria-hidden="true">
+              <span
+                className={`acc-chev transition-transform ${
+                  openSections.adminNotOpen ? 'rotate-90' : ''
+                }`}
+                aria-hidden="true"
+              >
                 <ChevronRight className="w-4 h-4" />
               </span>
               <span className="acc-t">Ujian belum dimulai</span>
@@ -313,7 +337,7 @@ export default function AdminDashboardPage() {
           </h2>
           {openSections.adminNotOpen && (
             <div className="acc-b">
-              <div className="cls-grid">
+              <div className="cls-grid grid grid-cols-1 md:grid-cols-2 gap-4">
                 {readyExams.map((item) => renderExamCard(item))}
               </div>
             </div>
@@ -329,7 +353,12 @@ export default function AdminDashboardPage() {
               aria-expanded={openSections.adminClosed}
               onClick={() => toggleSection('adminClosed')}
             >
-              <span className="acc-chev" aria-hidden="true">
+              <span
+                className={`acc-chev transition-transform ${
+                  openSections.adminClosed ? 'rotate-90' : ''
+                }`}
+                aria-hidden="true"
+              >
                 <ChevronRight className="w-4 h-4" />
               </span>
               <span className="acc-t">Akses ditutup</span>
@@ -341,7 +370,9 @@ export default function AdminDashboardPage() {
           </h2>
           {openSections.adminClosed && (
             <div className="acc-b">
-              <div className="todo-empty">Tidak ada ujian berstatus akses ditutup.</div>
+              <div className="todo-empty p-4 text-center bg-white border border-[#E3E8F0] rounded-[8px] text-[13px] text-[#64748B]">
+                Tidak ada ujian berstatus akses ditutup.
+              </div>
             </div>
           )}
         </section>
@@ -355,7 +386,12 @@ export default function AdminDashboardPage() {
               aria-expanded={openSections.adminDone}
               onClick={() => toggleSection('adminDone')}
             >
-              <span className="acc-chev" aria-hidden="true">
+              <span
+                className={`acc-chev transition-transform ${
+                  openSections.adminDone ? 'rotate-90' : ''
+                }`}
+                aria-hidden="true"
+              >
                 <ChevronRight className="w-4 h-4" />
               </span>
               <span className="acc-t">Ujian selesai</span>
@@ -367,7 +403,9 @@ export default function AdminDashboardPage() {
           </h2>
           {openSections.adminDone && (
             <div className="acc-b">
-              <div className="todo-empty">Belum ada ujian yang ditandai selesai.</div>
+              <div className="todo-empty p-4 text-center bg-white border border-[#E3E8F0] rounded-[8px] text-[13px] text-[#64748B]">
+                Belum ada ujian yang ditandai selesai.
+              </div>
             </div>
           )}
         </section>

@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import Link from 'next/link';
 import {
   Home,
   Lock,
@@ -162,9 +163,9 @@ export function Sidebar({
             activePath === item.href;
 
           return (
-            <button
+            <Link
               key={item.id}
-              type="button"
+              href={item.href}
               onClick={() => onNavigate(item.href)}
               title={item.label}
               className={cn(
@@ -191,7 +192,7 @@ export function Sidebar({
                   {item.badge}
                 </span>
               )}
-            </button>
+            </Link>
           );
         })}
       </div>
