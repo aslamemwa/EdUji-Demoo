@@ -1,0 +1,213 @@
+'use client';
+
+import React, { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
+import { AppShell } from '@/components/layout/app-shell';
+import { StatusBadge } from '@/components/ui/status-badge';
+import { CheckCircle2, AlertCircle, LogOut, KeyRound, User } from 'lucide-react';
+
+export default function AccountPage() {
+  const router = useRouter();
+  const [role, setRole] = useState<'admin' | 'teacher'>('admin');
+
+  // Password fields
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    try {
+      const stored = localStorage.getItem('eduji_current_role');
+      if (stored === 'teacher' || stored === 'admin') {
+        setRole(stored);
+      }
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  const handleSavePassword = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!currentPassword || !newPassword) {
+      setError('Isi kata sandi saat ini dan kata sandi baru.');
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setError('Kedua kata sandi baru belum sama.');
+      return;
+    }
+
+    setError(null);
+    setCurrentPassword('');
+    setNewPassword('');
+    setConfirmPassword('');
+    setToastMessage('SIMULASI: perubahan kata sandi tidak disimpan ke server.');
+    setTimeout(() => setToastMessage(null), 3500);
+  };
+
+  const handleLogout = () => {
+    try {
+      localStorage.removeItem('eduji_current_role');
+    } catch {
+      // ignore
+    }
+    router.push('/login');
+  };
+
+  return (
+    <AppShell initialRole={role} currentPath="/account">
+      <div className="space-y-4 max-w-[960px]">
+        {/* Toast Notifikasi */}
+        {toastMessage && (
+          <div className="fixed top-16 right-4 z-50 flex items-center gap-2 px-4 py-2.5 bg-[#0D1526] text-white text-[13px] rounded-[6px] shadow-lg animate-fade-in border border-[#1E293B]">
+            <CheckCircle2 className="w-4 h-4 text-[#16A34A]" />
+            <span>{toastMessage}</span>
+          </div>
+        )}
+
+        {/* Header Halaman (H.head W23) */}
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-3 border-b border-[#E3E8F0] gap-3">
+          <div>
+            <div className="flex items-center gap-2 mb-1">
+              <span className="wf">W23</span>
+              <span className="sample">SIMULASI</span>
+            </div>
+            <h1 className="text-[22px] font-bold tracking-tight text-[#0D1526]">
+              Pengaturan Akun Pribadi
+            </h1>
+            <p className="text-[13px] text-[#64748B] mt-0.5">
+              Informasi akun pengguna dan pengelolaan kata sandi
+            </p>
+          </div>
+        </div>
+
+        {/* Tata Letak Dua Kolom (.grid2) */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {/* Kolom 1: Profil Akun & Sesi Masuk */}
+          <div className="panel bg-white border border-[#E3E8F0] rounded-[8px] p-5 space-y-4 shadow-xs">
+            <div className="flex items-center gap-2 border-b border-[#E2E8F0] pb-2">
+              <User className="w-4 h-4 text-[#2563EB]" />
+              <h2 className="text-[15px] font-bold text-[#0D1526]">Profil Akun</h2>
+            </div>
+
+            <dl className="space-y-3 text-[13px]">
+              <div>
+                <dt className="text-[12px] font-medium text-[#64748B]">Nama Pengguna</dt>
+                <dd className="font-semibold text-[#0D1526] text-[14px] mt-0.5">
+                  {role === 'admin' ? 'Admin Contoh' : 'Guru Contoh'}
+                </dd>
+              </div>
+
+              <div>
+                <dt className="text-[12px] font-medium text-[#64748B]">Identitas Login</dt>
+                <dd className="font-mono text-[13px] text-[#334155] mt-0.5">
+                  pengguna.contoh@example.test
+                </dd>
+              </div>
+
+              <div>
+                <dt className="text-[12px] font-medium text-[#64748B]">Peran Otorisasi</dt>
+                <dd className="mt-1">
+                  {role === 'admin' ? (
+                    <StatusBadge tone="info" label="ADMIN" />
+                  ) : (
+                    <StatusBadge tone="neutral" label="TEACHER (Guru — Melihat Semua Kelas)" />
+                  )}
+                </dd>
+              </div>
+            </dl>
+
+            <hr className="border-0 border-t border-[#E3E8F0] my-4" />
+
+            <div className="space-y-2">
+              <h2 className="text-[15px] font-bold text-[#0D1526]">Sesi Masuk</h2>
+              <p className="meta text-[12.5px] text-[#64748B] leading-relaxed">
+                Keluar dari sesi aktif pada perangkat peramban ini. Angka batas tidak aktif (idle timeout) dan batas usia sesi belum dikunci final (OQ-07).
+              </p>
+              <div className="pt-2">
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="btn danger inline-flex items-center gap-1.5 px-3.5 py-2 text-[12.5px] font-semibold text-white bg-[#DC2626] rounded-[6px] hover:bg-[#B91C1C] transition-colors"
+                >
+                  <LogOut className="w-3.5 h-3.5" />
+                  <span>Keluar dari Akun (Logout)</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Kolom 2: Ubah Kata Sandi */}
+          <div className="panel bg-white border border-[#E3E8F0] rounded-[8px] p-5 space-y-4 shadow-xs">
+            <div className="flex items-center gap-2 border-b border-[#E2E8F0] pb-2">
+              <KeyRound className="w-4 h-4 text-[#D97706]" />
+              <h2 className="text-[15px] font-bold text-[#0D1526]">Ubah Kata Sandi</h2>
+            </div>
+
+            <form onSubmit={handleSavePassword} className="space-y-3.5">
+              <div>
+                <label htmlFor="a0" className="block text-[12.5px] font-semibold text-[#334155] mb-1">
+                  Kata sandi saat ini
+                </label>
+                <input
+                  id="a0"
+                  type="password"
+                  value={currentPassword}
+                  onChange={(e) => setCurrentPassword(e.target.value)}
+                  placeholder="Masukkan kata sandi saat ini"
+                  className="w-full px-3 py-2 text-[13px] border border-[#CBD5E1] rounded-[6px] focus:outline-none focus:border-[#0D1526]"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="a1" className="block text-[12.5px] font-semibold text-[#334155] mb-1">
+                  Kata sandi baru
+                </label>
+                <input
+                  id="a1"
+                  type="password"
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  placeholder="Masukkan kata sandi baru"
+                  className="w-full px-3 py-2 text-[13px] border border-[#CBD5E1] rounded-[6px] focus:outline-none focus:border-[#0D1526]"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="a2" className="block text-[12.5px] font-semibold text-[#334155] mb-1">
+                  Ulangi kata sandi baru
+                </label>
+                <input
+                  id="a2"
+                  type="password"
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  placeholder="Ketik ulang kata sandi baru"
+                  className="w-full px-3 py-2 text-[13px] border border-[#CBD5E1] rounded-[6px] focus:outline-none focus:border-[#0D1526]"
+                />
+              </div>
+
+              {error && (
+                <div className="err p-2.5 bg-[#FEF2F2] border border-[#FCA5A5] rounded-[6px] flex items-center gap-2 text-[12.5px] text-[#DC2626]">
+                  <AlertCircle className="w-4 h-4 shrink-0" />
+                  <span>{error}</span>
+                </div>
+              )}
+
+              <div className="pt-2">
+                <button
+                  type="submit"
+                  className="btn primary px-4 py-2 text-[12.5px] font-semibold text-white bg-[#0D1526] rounded-[6px] hover:bg-[#1E293B] transition-colors shadow-xs"
+                >
+                  Simpan Kata Sandi Baru
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+    </AppShell>
+  );
+}

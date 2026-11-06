@@ -102,22 +102,30 @@ export function Header({
           )}
         </Link>
 
-        <button
-          type="button"
-          onClick={() => {
-            if (onRoleChange) {
-              onRoleChange(role === 'admin' ? 'teacher' : 'admin');
-            }
-          }}
-          className="inline-flex items-center gap-1.5 h-[34px] bg-white border border-[#E3E8F0] rounded-[6px] px-2.5 text-[#1E293B] text-[13px] font-medium transition-colors hover:bg-[#F8FAFC]"
-          title="Klik untuk beralih mode demo (Admin ↔ Guru)"
-        >
-          <User className="w-4 h-4 text-[#475569]" />
-          <span className="hidden md:inline">{displayName}</span>
-          <span className="font-mono text-[10.5px] font-medium text-[#475569] bg-[#F1F5F9] border border-[#E2E8F0] rounded px-1.5 leading-4">
-            {role.toUpperCase()}
-          </span>
-        </button>
+        <div className="flex items-center rounded-[6px] border border-[#E3E8F0] bg-white overflow-hidden shadow-xs">
+          <Link
+            href="/account"
+            className="inline-flex items-center gap-1.5 h-[34px] px-2.5 text-[#1E293B] text-[13px] font-medium transition-colors hover:bg-[#F8FAFC]"
+            title="Pengaturan Akun Pribadi (W23)"
+          >
+            <User className="w-4 h-4 text-[#475569]" />
+            <span className="hidden md:inline">{displayName}</span>
+          </Link>
+          <button
+            type="button"
+            onClick={() => {
+              if (onRoleChange) {
+                onRoleChange(role === 'admin' ? 'teacher' : 'admin');
+              }
+            }}
+            className="h-[34px] px-2 text-[#475569] hover:text-[#0F172A] hover:bg-[#F1F5F9] border-l border-[#E3E8F0] transition-colors"
+            title="Klik untuk beralih mode simulasi (Admin ↔ Guru)"
+          >
+            <span className="font-mono text-[10.5px] font-semibold text-[#475569] bg-[#F1F5F9] border border-[#CBD5E1] rounded px-1.5 leading-4">
+              {role.toUpperCase()}
+            </span>
+          </button>
+        </div>
       </div>
     </header>
   );

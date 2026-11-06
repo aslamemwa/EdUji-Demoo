@@ -66,7 +66,7 @@ export function Sidebar({
       label: 'Pengaturan',
       href: '/admin/settings',
       iconName: 'sliders',
-      match: ['/admin/settings', '/admin/audit', '/audit', '/settings'],
+      match: ['/admin/settings', '/admin/audit', '/audit', '/settings', '/account'],
     },
   ];
 

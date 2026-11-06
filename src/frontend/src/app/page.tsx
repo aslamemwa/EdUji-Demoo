@@ -66,6 +66,13 @@ export default function HomePage() {
         { id: 'W18', name: 'Manajemen Izin Remedial Siswa', path: '/teacher/remedial', desc: 'Pemberian token remedial terkontrol per siswa & mapel' },
       ],
     },
+    {
+      group: 'Portal Akun Pengguna & Galeri State Global (W23, W24)',
+      items: [
+        { id: 'W23', name: 'Pengaturan Akun Pribadi', path: '/account', desc: 'Profil pengguna, batas idle timeout OQ-07, ubah kata sandi' },
+        { id: 'W24', name: 'Galeri State Global (5 Keadaan Wajib)', path: '/states', desc: 'Empty, Loading skeleton, Error, Offline simulation, Permission denied, Session expired modal' },
+      ],
+    },
   ];
 
   return (
@@ -88,7 +95,7 @@ export default function HomePage() {
 
           <div>
             <h1 className="text-[22px] md:text-[26px] font-extrabold tracking-tight">
-              Pusat Verifikasi & Showcase 21 Layar Stage 4
+              Pusat Verifikasi &amp; Showcase 24 Layar Stage 4 (W01–W24)
             </h1>
             <p className="text-[14px] text-[#94A3B8] max-w-3xl mt-1 leading-relaxed">
               Frontend Website Admin & Guru untuk <b>EdUji — Sistem Ujian Digital Sekolah</b> (CBT Offline-First SDIT Al-Farih).
