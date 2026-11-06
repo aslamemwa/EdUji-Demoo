@@ -16,6 +16,7 @@
     "init-admin": "ts-node src/database/scripts/init-admin.ts",
     "db:verify": "ts-node src/database/scripts/verify-db.ts",
     "test:auth": "ts-node src/modules/auth/test/verify-auth.ts",
+    "test:master-data": "ts-node src/modules/master-data/test/verify-master-data.ts",
     "test": "jest",
     "test:watch": "jest --watch",
     "test:cov": "jest --coverage"
