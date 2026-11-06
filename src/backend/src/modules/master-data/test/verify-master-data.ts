@@ -277,9 +277,12 @@ async function runMasterDataVerification() {
     const sampleStudent = rosterData.data?.roster[0];
 
     // 2. Verifikasi Identitas Tuple Cocok (D-58)
+    const studentTestIp = `192.168.10.${Date.now() % 200}`;
+    const rateLimitTestIp = `192.168.99.${Date.now() % 200}`;
+
     const verifySuccessRes = await fetch(`${API_BASE}/students/verify-identity`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'x-forwarded-for': studentTestIp },
       body: JSON.stringify({
         classGroupId: class4A.id,
         studentId: sampleStudent.studentId,
@@ -293,7 +296,7 @@ async function runMasterDataVerification() {
     // 3. Verifikasi Identitas Tuple Salah
     const verifyFailRes = await fetch(`${API_BASE}/students/verify-identity`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'x-forwarded-for': studentTestIp },
       body: JSON.stringify({
         classGroupId: class4A.id,
         studentId: sampleStudent.studentId,
@@ -307,7 +310,7 @@ async function runMasterDataVerification() {
     for (let i = 0; i < 6; i++) {
       const rlRes = await fetch(`${API_BASE}/students/verify-identity`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'x-forwarded-for': rateLimitTestIp },
         body: JSON.stringify({
           classGroupId: class4A.id,
           studentId: 'WRONG-ID',

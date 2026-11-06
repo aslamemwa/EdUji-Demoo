@@ -45,7 +45,14 @@ export class StudentsController {
     @Body() dto: VerifyIdentityDto,
     @Req() req: Request,
   ) {
-    const ip = req.ip || req.socket.remoteAddress || '127.0.0.1';
+    const xForwardedFor = req.headers['x-forwarded-for'];
+    const ip =
+      (typeof xForwardedFor === 'string'
+        ? xForwardedFor.split(',')[0].trim()
+        : null) ||
+      req.ip ||
+      req.socket.remoteAddress ||
+      '127.0.0.1';
     return this.studentsService.verifyIdentity(dto, ip);
   }
 }

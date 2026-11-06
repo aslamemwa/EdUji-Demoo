@@ -1,0 +1,982 @@
+import {
+  Injectable,
+  NotFoundException,
+  BadRequestException,
+  ConflictException,
+  Logger,
+} from '@nestjs/common';
+import { DatabaseService } from '../../database/database.service';
+import { ScoringEngineService } from './scoring-engine.service';
+import { CreateExamDto } from './dto/create-exam.dto';
+import { UpdateExamDto } from './dto/update-exam.dto';
+import { QueryExamDto } from './dto/query-exam.dto';
+import { AddExamQuestionDto } from './dto/add-exam-question.dto';
+import { UpdateClassAccessDto } from './dto/update-class-access.dto';
+import { SubmitAttemptDto } from './dto/submit-attempt.dto';
+
+@Injectable()
+export class ExamsService {
+  private readonly logger = new Logger(ExamsService.name);
+
+  constructor(
+    private readonly databaseService: DatabaseService,
+    private readonly scoringEngine: ScoringEngineService,
+  ) {}
+
+  /**
+   * Resolusi subjectId dari UUID maupun nama mata pelajaran baku
+   */
+  async resolveSubjectId(identifier: string): Promise<string> {
+    if (!identifier) {
+      throw new BadRequestException('Mata pelajaran (subjectId) tidak boleh kosong.');
+    }
+    const clean = identifier.trim();
+    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(clean);
+
+    if (isUuid) {
+      const check = await this.databaseService.query('SELECT id FROM subjects WHERE id = $1', [clean]);
+      if (check.rows.length === 0) {
+        throw new NotFoundException(`Mata pelajaran dengan ID '${clean}' tidak ditemukan.`);
+      }
+      return clean;
+    }
+
+    const nameCheck = await this.databaseService.query(
+      'SELECT id FROM subjects WHERE LOWER(name) = LOWER($1)',
+      [clean],
+    );
+
+    if (nameCheck.rows.length > 0) {
+      return nameCheck.rows[0].id;
+    }
+
+    const createSub = await this.databaseService.query(
+      'INSERT INTO subjects (name, is_active) VALUES ($1, TRUE) ON CONFLICT (name) DO UPDATE SET is_active = TRUE RETURNING id',
+      [clean],
+    );
+    return createSub.rows[0].id;
+  }
+
+  /**
+   * Resolusi ID rombel kelas dari UUID maupun kode rombel (misal '4A', '4B')
+   */
+  async resolveClassId(identifier: string): Promise<{ id: string; name: string }> {
+    if (!identifier) {
+      throw new BadRequestException('Identitas kelas tidak boleh kosong.');
+    }
+    const clean = identifier.trim();
+    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(clean);
+
+    if (isUuid) {
+      const check = await this.databaseService.query('SELECT id, name FROM class_groups WHERE id = $1', [clean]);
+      if (check.rows.length === 0) {
+        throw new NotFoundException(`Rombel kelas dengan ID '${clean}' tidak ditemukan.`);
+      }
+      return { id: check.rows[0].id, name: check.rows[0].name };
+    }
+
+    const checkName = await this.databaseService.query(
+      'SELECT id, name FROM class_groups WHERE LOWER(name) = LOWER($1)',
+      [clean],
+    );
+    if (checkName.rows.length === 0) {
+      throw new NotFoundException(`Rombel kelas '${clean}' tidak ditemukan pada master data.`);
+    }
+    return { id: checkName.rows[0].id, name: checkName.rows[0].name };
+  }
+
+  /**
+   * Membuat paket ujian baru (DRAFT)
+   */
+  async createExam(dto: CreateExamDto, actorId: string, ip: string) {
+    const rawSub = dto.subjectId || dto.subject;
+    if (!rawSub) {
+      throw new BadRequestException('Mata pelajaran wajib ditentukan.');
+    }
+    const subjectId = await this.resolveSubjectId(rawSub);
+    const title = (dto.title || '').trim();
+    if (!title) {
+      throw new BadRequestException('Judul paket ujian wajib diisi.');
+    }
+
+    const durationMinutes = Number(dto.durationMinutes || 60);
+    const lateToleranceMinutes = Number(dto.lateToleranceMinutes !== undefined ? dto.lateToleranceMinutes : 15);
+    const settings = dto.settings || { shuffleQ: false, shuffleOpt: false };
+
+    const client = await this.databaseService.getClient();
+    try {
+      await client.query('BEGIN');
+
+      const examRes = await client.query(
+        `INSERT INTO exams (
+           title, subject_id, created_by, duration_minutes, late_tolerance_minutes, settings, status
+         ) VALUES ($1, $2, $3, $4, $5, $6, 'DRAFT')
+         RETURNING *`,
+        [title, subjectId, actorId, durationMinutes, lateToleranceMinutes, JSON.stringify(settings)],
+      );
+
+      const createdExam = examRes.rows[0];
+
+      // Tautkan rombel kelas target jika ada
+      if (dto.classes && Array.isArray(dto.classes) && dto.classes.length > 0) {
+        for (const cls of dto.classes) {
+          const resolved = await this.resolveClassId(cls);
+          await client.query(
+            `INSERT INTO exam_class_accesses (exam_id, class_group_id, access_status)
+             VALUES ($1, $2, 'NOT_OPEN')
+             ON CONFLICT (exam_id, class_group_id) DO NOTHING`,
+            [createdExam.id, resolved.id],
+          );
+        }
+      }
+
+      // Tautkan butir soal awal jika ada
+      if (dto.questionIds && Array.isArray(dto.questionIds) && dto.questionIds.length > 0) {
+        for (let i = 0; i < dto.questionIds.length; i++) {
+          const qId = dto.questionIds[i];
+          const qRes = await client.query('SELECT * FROM questions WHERE id = $1', [qId]);
+          if (qRes.rows.length > 0) {
+            const q = qRes.rows[0];
+            const optRes = await client.query(
+              'SELECT option_label AS "label", content, is_correct AS "isCorrect" FROM question_options WHERE question_id = $1 ORDER BY display_order ASC',
+              [qId],
+            );
+            const snapshot = {
+              id: q.id,
+              question_type: q.question_type,
+              content: q.content,
+              weight: Number(q.weight),
+              answer_key: q.answer_key,
+              alt_keys: q.alt_keys || [],
+              attachment_ref: q.attachment_ref,
+              options: optRes.rows,
+            };
+
+            await client.query(
+              `INSERT INTO exam_questions (exam_id, question_id, display_order, weight_override, question_snapshot)
+               VALUES ($1, $2, $3, NULL, $4)
+               ON CONFLICT (exam_id, question_id) DO NOTHING`,
+              [createdExam.id, qId, i + 1, JSON.stringify(snapshot)],
+            );
+          }
+        }
+      }
+
+      await client.query('COMMIT');
+
+      await this.logAudit(actorId, 'EXAM_CREATED', 'exams', createdExam.id, null, {
+        title,
+        subjectId,
+        durationMinutes,
+        lateToleranceMinutes,
+      }, ip);
+
+      return this.getExamById(createdExam.id);
+    } catch (err: any) {
+      await client.query('ROLLBACK');
+      throw new BadRequestException(`Gagal membuat paket ujian: ${err.message}`);
+    } finally {
+      client.release();
+    }
+  }
+
+  /**
+   * Menampilkan daftar paket ujian dengan filter & pagination
+   */
+  async getExams(query: QueryExamDto) {
+    const conditions: string[] = ['e.is_archived = FALSE'];
+    const values: any[] = [];
+    let idx = 1;
+
+    // Filter mapel
+    const subFilter = (query.subjectId || query.subject || '').trim();
+    if (subFilter && subFilter.toLowerCase() !== 'semua') {
+      const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(subFilter);
+      if (isUuid) {
+        conditions.push(`e.subject_id = $${idx++}`);
+        values.push(subFilter);
+      } else {
+        conditions.push(`LOWER(s.name) = LOWER($${idx++})`);
+        values.push(subFilter);
+      }
+    }
+
+    // Filter status / prep
+    const statusFilter = (query.status || query.prep || '').trim().toUpperCase();
+    if (statusFilter && statusFilter !== 'SEMUA') {
+      if (statusFilter === 'READY') {
+        conditions.push(`e.status IN ('PUBLISHED', 'ACTIVE')`);
+      } else if (statusFilter === 'DRAFT') {
+        conditions.push(`e.status = 'DRAFT'`);
+      } else if (['DRAFT', 'PUBLISHED', 'ACTIVE', 'CLOSED'].includes(statusFilter)) {
+        conditions.push(`e.status = $${idx++}`);
+        values.push(statusFilter);
+      }
+    }
+
+    // Filter pencarian judul atau nama mapel
+    if (query.search && query.search.trim()) {
+      conditions.push(`(LOWER(e.title) LIKE $${idx} OR LOWER(s.name) LIKE $${idx})`);
+      values.push(`%${query.search.trim().toLowerCase()}%`);
+      idx++;
+    }
+
+    // Filter rombel kelas
+    const classFilter = (query.classId || query.className || '').trim();
+    if (classFilter && classFilter.toLowerCase() !== 'semua') {
+      conditions.push(
+        `EXISTS (
+           SELECT 1 FROM exam_class_accesses eca 
+           JOIN class_groups cg ON cg.id = eca.class_group_id 
+           WHERE eca.exam_id = e.id AND (cg.id::text = $${idx} OR LOWER(cg.name) = LOWER($${idx}))
+         )`,
+      );
+      values.push(classFilter);
+      idx++;
+    }
+
+    const page = Math.max(Number(query.page || 1), 1);
+    const limit = Math.max(Number(query.limit || 50), 1);
+    const offset = (page - 1) * limit;
+
+    const listQuery = `
+      SELECT 
+        e.*,
+        s.name AS subject_name,
+        u.full_name AS teacher_name,
+        COALESCE((SELECT COUNT(*) FROM exam_questions eq WHERE eq.exam_id = e.id), 0)::int AS questions_count,
+        COALESCE(
+          (SELECT SUM(COALESCE(eq.weight_override, (eq.question_snapshot->>'weight')::decimal, 1.0)) 
+           FROM exam_questions eq WHERE eq.exam_id = e.id), 
+          0
+        )::decimal AS total_points
+      FROM exams e
+      JOIN subjects s ON s.id = e.subject_id
+      JOIN users u ON u.id = e.created_by
+      WHERE ${conditions.join(' AND ')}
+      ORDER BY e.created_at DESC
+      LIMIT $${idx++} OFFSET $${idx++}
+    `;
+
+    values.push(limit, offset);
+    const res = await this.databaseService.query(listQuery, values);
+
+    // Ambil rombel dan akses untuk seluruh ujian yang terpilih
+    const examIds = res.rows.map((r) => r.id);
+    let classAccessMap: Record<string, any[]> = {};
+
+    if (examIds.length > 0) {
+      const accessRes = await this.databaseService.query(
+        `SELECT 
+           eca.exam_id,
+           cg.id AS class_group_id,
+           cg.name AS class_name,
+           eca.access_status,
+           eca.auto_open_at,
+           eca.auto_close_at,
+           eca.is_manual_override,
+           eca.manual_override_status,
+           eca.updated_at
+         FROM exam_class_accesses eca
+         JOIN class_groups cg ON cg.id = eca.class_group_id
+         WHERE eca.exam_id = ANY($1::uuid[])
+         ORDER BY cg.name ASC`,
+        [examIds],
+      );
+
+      classAccessMap = accessRes.rows.reduce((acc, row) => {
+        if (!acc[row.exam_id]) acc[row.exam_id] = [];
+        acc[row.exam_id].push(row);
+        return acc;
+      }, {} as Record<string, any[]>);
+    }
+
+    return res.rows.map((exam) =>
+      this.formatExamResponse(exam, classAccessMap[exam.id] || [], []),
+    );
+  }
+
+  /**
+   * Detail satu paket ujian lengkap dengan butir soal snapshot dan accessMap
+   */
+  async getExamById(id: string) {
+    const qRes = await this.databaseService.query(
+      `SELECT 
+         e.*,
+         s.name AS subject_name,
+         u.full_name AS teacher_name,
+         COALESCE((SELECT COUNT(*) FROM exam_questions eq WHERE eq.exam_id = e.id), 0)::int AS questions_count,
+         COALESCE(
+           (SELECT SUM(COALESCE(eq.weight_override, (eq.question_snapshot->>'weight')::decimal, 1.0)) 
+            FROM exam_questions eq WHERE eq.exam_id = e.id), 
+           0
+         )::decimal AS total_points
+       FROM exams e
+       JOIN subjects s ON s.id = e.subject_id
+       JOIN users u ON u.id = e.created_by
+       WHERE e.id = $1`,
+      [id],
+    );
+
+    if (qRes.rows.length === 0) {
+      throw new NotFoundException(`Paket ujian dengan ID '${id}' tidak ditemukan.`);
+    }
+
+    const exam = qRes.rows[0];
+
+    // Ambil rombel dan akses
+    const accessRes = await this.databaseService.query(
+      `SELECT 
+         eca.exam_id,
+         cg.id AS class_group_id,
+         cg.name AS class_name,
+         eca.access_status,
+         eca.auto_open_at,
+         eca.auto_close_at,
+         eca.is_manual_override,
+         eca.manual_override_status,
+         eca.updated_at
+       FROM exam_class_accesses eca
+       JOIN class_groups cg ON cg.id = eca.class_group_id
+       WHERE eca.exam_id = $1
+       ORDER BY cg.name ASC`,
+      [id],
+    );
+
+    // Ambil butir soal
+    const questionsRes = await this.databaseService.query(
+      `SELECT 
+         eq.id AS exam_question_id,
+         eq.exam_id,
+         eq.question_id,
+         eq.display_order,
+         eq.weight_override,
+         eq.question_snapshot,
+         s.name AS subject_name
+       FROM exam_questions eq
+       JOIN questions q ON q.id = eq.question_id
+       JOIN subjects s ON s.id = q.subject_id
+       WHERE eq.exam_id = $1
+       ORDER BY eq.display_order ASC`,
+      [id],
+    );
+
+    return this.formatExamResponse(exam, accessRes.rows, questionsRes.rows);
+  }
+
+  /**
+   * Pembaruan konfigurasi draf ujian
+   */
+  async updateExam(id: string, dto: UpdateExamDto, actorId: string, ip: string) {
+    const existing = await this.getExamById(id);
+    const client = await this.databaseService.getClient();
+
+    try {
+      await client.query('BEGIN');
+
+      const updates: string[] = ['updated_at = NOW()'];
+      const values: any[] = [];
+      let idx = 1;
+
+      if (dto.title) {
+        updates.push(`title = $${idx++}`);
+        values.push(dto.title.trim());
+      }
+
+      if (dto.subjectId || dto.subject) {
+        const subId = await this.resolveSubjectId((dto.subjectId || dto.subject)!);
+        updates.push(`subject_id = $${idx++}`);
+        values.push(subId);
+      }
+
+      if (dto.durationMinutes !== undefined) {
+        updates.push(`duration_minutes = $${idx++}`);
+        values.push(Number(dto.durationMinutes));
+      }
+
+      if (dto.lateToleranceMinutes !== undefined) {
+        updates.push(`late_tolerance_minutes = $${idx++}`);
+        values.push(Number(dto.lateToleranceMinutes));
+      }
+
+      if (dto.settings !== undefined) {
+        updates.push(`settings = $${idx++}`);
+        values.push(JSON.stringify(dto.settings));
+      }
+
+      if (dto.isArchived !== undefined || dto.archived !== undefined) {
+        updates.push(`is_archived = $${idx++}`);
+        values.push(Boolean(dto.isArchived ?? dto.archived));
+      }
+
+      values.push(id);
+      await client.query(`UPDATE exams SET ${updates.join(', ')} WHERE id = $${idx}`, values);
+
+      // Sinkronisasi kelas jika dikirimkan
+      if (dto.classes && Array.isArray(dto.classes)) {
+        await client.query('DELETE FROM exam_class_accesses WHERE exam_id = $1', [id]);
+        for (const cls of dto.classes) {
+          const resolved = await this.resolveClassId(cls);
+          await client.query(
+            `INSERT INTO exam_class_accesses (exam_id, class_group_id, access_status)
+             VALUES ($1, $2, 'NOT_OPEN')
+             ON CONFLICT (exam_id, class_group_id) DO NOTHING`,
+            [id, resolved.id],
+          );
+        }
+      }
+
+      await client.query('COMMIT');
+      await this.logAudit(actorId, 'EXAM_UPDATED', 'exams', id, existing, dto, ip);
+
+      return this.getExamById(id);
+    } catch (err: any) {
+      await client.query('ROLLBACK');
+      throw new BadRequestException(`Gagal memperbarui ujian: ${err.message}`);
+    } finally {
+      client.release();
+    }
+  }
+
+  /**
+   * Menautkan butir soal dari Bank Soal ke Paket Ujian (Snapshot Otomatis)
+   */
+  async addQuestionToExam(examId: string, dto: AddExamQuestionDto, actorId: string, ip: string) {
+    const exam = await this.getExamById(examId);
+    if (exam.status === 'ACTIVE' || exam.status === 'CLOSED') {
+      throw new BadRequestException('Tidak dapat menambah butir soal pada paket ujian yang sedang aktif atau sudah ditutup.');
+    }
+
+    const qRes = await this.databaseService.query('SELECT * FROM questions WHERE id = $1', [dto.questionId]);
+    if (qRes.rows.length === 0) {
+      throw new NotFoundException(`Butir soal '${dto.questionId}' tidak ditemukan di bank soal.`);
+    }
+
+    const q = qRes.rows[0];
+    const optRes = await this.databaseService.query(
+      'SELECT option_label AS "label", content, is_correct AS "isCorrect" FROM question_options WHERE question_id = $1 ORDER BY display_order ASC',
+      [dto.questionId],
+    );
+
+    const snapshot = {
+      id: q.id,
+      question_type: q.question_type,
+      content: q.content,
+      weight: dto.weightOverride ? Number(dto.weightOverride) : Number(q.weight),
+      answer_key: q.answer_key,
+      alt_keys: q.alt_keys || [],
+      attachment_ref: q.attachment_ref,
+      options: optRes.rows,
+    };
+
+    let displayOrder = dto.displayOrder;
+    if (!displayOrder) {
+      const maxOrderRes = await this.databaseService.query(
+        'SELECT COALESCE(MAX(display_order), 0) + 1 AS next_order FROM exam_questions WHERE exam_id = $1',
+        [examId],
+      );
+      displayOrder = maxOrderRes.rows[0].next_order;
+    }
+
+    await this.databaseService.query(
+      `INSERT INTO exam_questions (exam_id, question_id, display_order, weight_override, question_snapshot)
+       VALUES ($1, $2, $3, $4, $5)
+       ON CONFLICT (exam_id, question_id) 
+       DO UPDATE SET 
+         display_order = EXCLUDED.display_order,
+         weight_override = EXCLUDED.weight_override,
+         question_snapshot = EXCLUDED.question_snapshot`,
+      [examId, dto.questionId, displayOrder, dto.weightOverride || null, JSON.stringify(snapshot)],
+    );
+
+    await this.logAudit(actorId, 'EXAM_QUESTION_ATTACHED', 'exam_questions', dto.questionId, null, {
+      examId,
+      displayOrder,
+      weightOverride: dto.weightOverride,
+    }, ip);
+
+    return this.getExamById(examId);
+  }
+
+  /**
+   * Melepas butir soal dari paket ujian
+   */
+  async removeQuestionFromExam(examId: string, questionId: string, actorId: string, ip: string) {
+    const exam = await this.getExamById(examId);
+    if (exam.status === 'ACTIVE' || exam.status === 'CLOSED') {
+      throw new BadRequestException('Tidak dapat menghapus butir soal dari paket ujian yang sedang aktif atau sudah ditutup.');
+    }
+
+    await this.databaseService.query(
+      'DELETE FROM exam_questions WHERE exam_id = $1 AND question_id = $2',
+      [examId, questionId],
+    );
+
+    await this.logAudit(actorId, 'EXAM_QUESTION_DETACHED', 'exam_questions', questionId, null, { examId }, ip);
+
+    return {
+      message: 'Butir soal berhasil dilepas dari paket ujian.',
+      examId,
+      questionId,
+    };
+  }
+
+  /**
+   * Mengubah status siklus hidup ujian (DRAFT -> PUBLISHED -> ACTIVE -> CLOSED) (D-14)
+   */
+  async updateExamStatus(id: string, rawStatus: string, actorId: string, ip: string) {
+    const exam = await this.getExamById(id);
+    let targetStatus = (rawStatus || '').trim().toUpperCase();
+
+    if (targetStatus === 'READY') {
+      targetStatus = 'PUBLISHED';
+    }
+
+    if (!['DRAFT', 'PUBLISHED', 'ACTIVE', 'CLOSED'].includes(targetStatus)) {
+      throw new BadRequestException(
+        `Status '${rawStatus}' tidak sah. Pilihan: DRAFT, PUBLISHED (READY), ACTIVE, CLOSED (D-14).`,
+      );
+    }
+
+    // Validasi publikasi: paket wajib memiliki minimal 1 soal
+    if (targetStatus === 'PUBLISHED' || targetStatus === 'ACTIVE') {
+      if (exam.questionsCount === 0) {
+        throw new BadRequestException(
+          'Paket ujian tidak dapat dipublikasikan karena belum memiliki butir soal.',
+        );
+      }
+    }
+
+    await this.databaseService.query('UPDATE exams SET status = $1, updated_at = NOW() WHERE id = $2', [
+      targetStatus,
+      id,
+    ]);
+
+    await this.logAudit(actorId, 'EXAM_STATUS_CHANGED', 'exams', id, { status: exam.status }, { status: targetStatus }, ip);
+
+    return this.getExamById(id);
+  }
+
+  /**
+   * Mengatur izin akses rombel kelas (OPEN, NOT_OPEN, ACCESS_CLOSED, FORCE_OPEN, LOCKED_CLOSED) (D-39)
+   */
+  async updateClassAccess(
+    examId: string,
+    classIdentifier: string,
+    dto: UpdateClassAccessDto,
+    actorId: string,
+    ip: string,
+  ) {
+    const exam = await this.getExamById(examId);
+    const resolvedClass = await this.resolveClassId(classIdentifier);
+
+    // Pastikan relasi exam_class_accesses ada
+    const existing = await this.databaseService.query(
+      'SELECT * FROM exam_class_accesses WHERE exam_id = $1 AND class_group_id = $2',
+      [examId, resolvedClass.id],
+    );
+
+    if (existing.rows.length === 0) {
+      await this.databaseService.query(
+        `INSERT INTO exam_class_accesses (exam_id, class_group_id, access_status)
+         VALUES ($1, $2, 'NOT_OPEN')`,
+        [examId, resolvedClass.id],
+      );
+    }
+
+    const updates: string[] = ['updated_at = NOW()'];
+    const values: any[] = [];
+    let idx = 1;
+
+    if (dto.accessStatus) {
+      updates.push(`access_status = $${idx++}`);
+      values.push(dto.accessStatus);
+    }
+
+    if (dto.autoOpenAt !== undefined) {
+      updates.push(`auto_open_at = $${idx++}`);
+      values.push(dto.autoOpenAt ? new Date(dto.autoOpenAt) : null);
+    }
+
+    if (dto.autoCloseAt !== undefined) {
+      updates.push(`auto_close_at = $${idx++}`);
+      values.push(dto.autoCloseAt ? new Date(dto.autoCloseAt) : null);
+    }
+
+    if (dto.manualOverrideStatus !== undefined) {
+      updates.push(`manual_override_status = $${idx++}`);
+      values.push(dto.manualOverrideStatus);
+
+      updates.push(`is_manual_override = $${idx++}`);
+      values.push(dto.manualOverrideStatus !== null);
+
+      if (dto.manualOverrideStatus === 'FORCE_OPEN') {
+        updates.push(`access_status = 'OPEN'`);
+      } else if (dto.manualOverrideStatus === 'LOCKED_CLOSED') {
+        updates.push(`access_status = 'ACCESS_CLOSED'`);
+      }
+    }
+
+    values.push(examId, resolvedClass.id);
+    await this.databaseService.query(
+      `UPDATE exam_class_accesses SET ${updates.join(', ')} WHERE exam_id = $${idx++} AND class_group_id = $${idx}`,
+      values,
+    );
+
+    await this.logAudit(actorId, 'EXAM_ACCESS_OVERRIDDEN', 'exam_class_accesses', resolvedClass.id, null, {
+      examId,
+      classGroupId: resolvedClass.id,
+      dto,
+    }, ip);
+
+    return this.getExamById(examId);
+  }
+
+  /**
+   * Penyerahan lembar ujian & eksekusi Auto-Scoring Engine (D-64, D-50, D-33, D-63)
+   */
+  async submitExamAttempt(examId: string, dto: SubmitAttemptDto, ip: string) {
+    const exam = await this.getExamById(examId);
+
+    if (exam.status === 'DRAFT') {
+      throw new BadRequestException('Paket ujian masih berstatus DRAFT dan belum dapat dikerjakan.');
+    }
+
+    // Resolusi siswa
+    const studentRes = await this.databaseService.query(
+      'SELECT id, student_id, full_name, class_group_id FROM students WHERE id::text = $1 OR student_id = $1',
+      [dto.studentId.trim()],
+    );
+
+    if (studentRes.rows.length === 0) {
+      throw new NotFoundException(`Siswa dengan ID '${dto.studentId}' tidak ditemukan.`);
+    }
+
+    const student = studentRes.rows[0];
+    const classGroupId = student.class_group_id;
+
+    // Ambil seluruh butir soal snapshot pada ujian
+    const examQuestionsRes = await this.databaseService.query(
+      'SELECT question_id, weight_override, question_snapshot FROM exam_questions WHERE exam_id = $1 ORDER BY display_order ASC',
+      [examId],
+    );
+
+    if (examQuestionsRes.rows.length === 0) {
+      throw new BadRequestException('Paket ujian tidak memiliki butir soal yang dapat dinilai.');
+    }
+
+    // Evaluasi toleransi keterlambatan (D-33, D-63)
+    const accessRes = await this.databaseService.query(
+      'SELECT auto_close_at, access_status FROM exam_class_accesses WHERE exam_id = $1 AND class_group_id = $2',
+      [examId, classGroupId],
+    );
+
+    const now = new Date();
+    let isLate = false;
+
+    if (exam.status === 'CLOSED') {
+      isLate = true;
+    } else if (
+      accessRes.rows.length > 0 &&
+      (accessRes.rows[0].access_status === 'ACCESS_CLOSED' ||
+        accessRes.rows[0].access_status === 'COMPLETED')
+    ) {
+      isLate = true;
+    } else if (accessRes.rows.length > 0 && accessRes.rows[0].auto_close_at) {
+      const closeTime = new Date(accessRes.rows[0].auto_close_at).getTime();
+      const deadline = closeTime + exam.lateToleranceMinutes * 60 * 1000;
+      isLate = now.getTime() > deadline;
+    } else if (dto.startedAt) {
+      const startTime = new Date(dto.startedAt).getTime();
+      const deadline = startTime + (exam.durationMinutes + exam.lateToleranceMinutes) * 60 * 1000;
+      isLate = now.getTime() > deadline;
+    }
+
+    const arrivalStatus: 'ON_TIME' | 'LATE' = isLate ? 'LATE' : 'ON_TIME';
+
+    // Eksekusi Auto-Scoring Engine
+    const evalResult = this.scoringEngine.evaluateAttempt(examQuestionsRes.rows, dto.answers);
+
+    const client = await this.databaseService.getClient();
+    try {
+      await client.query('BEGIN');
+
+      const attemptNum = dto.attemptNumber || 1;
+
+      // Simpan atau perbarui lembar pengerjaan siswa (exam_attempts)
+      const attemptRes = await client.query(
+        `INSERT INTO exam_attempts (
+           exam_id, student_id, class_group_id, attempt_number,
+           state, arrival_status, has_late_answers, provisional_score,
+           grading_state, final_score, started_at, submitted_at, updated_at
+         ) VALUES ($1, $2, $3, $4, 'SUBMITTED', $5, $6, $7, $8, $9, $10, NOW(), NOW())
+         ON CONFLICT (student_id, exam_id, attempt_number)
+         DO UPDATE SET
+           state = 'SUBMITTED',
+           arrival_status = EXCLUDED.arrival_status,
+           has_late_answers = EXCLUDED.has_late_answers,
+           provisional_score = EXCLUDED.provisional_score,
+           grading_state = EXCLUDED.grading_state,
+           final_score = EXCLUDED.final_score,
+           submitted_at = NOW(),
+           updated_at = NOW()
+         RETURNING *`,
+        [
+          examId,
+          student.id,
+          classGroupId,
+          attemptNum,
+          arrivalStatus,
+          isLate,
+          evalResult.provisionalScore,
+          evalResult.gradingState,
+          evalResult.finalScore,
+          dto.startedAt ? new Date(dto.startedAt) : now,
+        ],
+      );
+
+      const savedAttempt = attemptRes.rows[0];
+
+      // Simpan rincian jawaban butir soal (answers)
+      for (const ans of evalResult.answersEvaluated) {
+        await client.query(
+          `INSERT INTO answers (
+             exam_attempt_id, exam_id, question_id, answer_value,
+             arrival_status, auto_score, final_score, review_state, received_at
+           ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, NOW())
+           ON CONFLICT (exam_attempt_id, question_id)
+           DO UPDATE SET
+             answer_value = EXCLUDED.answer_value,
+             arrival_status = EXCLUDED.arrival_status,
+             auto_score = EXCLUDED.auto_score,
+             final_score = EXCLUDED.final_score,
+             review_state = EXCLUDED.review_state,
+             revision_number = answers.revision_number + 1,
+             received_at = NOW()`,
+          [
+            savedAttempt.id,
+            examId,
+            ans.questionId,
+            ans.answerValue,
+            arrivalStatus,
+            ans.autoScore,
+            ans.finalScore,
+            ans.reviewState,
+          ],
+        );
+      }
+
+      await client.query('COMMIT');
+
+      await this.logAudit(null, 'EXAM_SUBMITTED', 'exam_attempts', savedAttempt.id, null, {
+        examId,
+        studentId: student.id,
+        studentCode: student.student_id,
+        studentName: student.full_name,
+        classGroupId: student.class_group_id,
+        provisionalScore: evalResult.provisionalScore,
+        gradingState: evalResult.gradingState,
+        arrivalStatus,
+      }, ip);
+
+      return {
+        id: savedAttempt.id,
+        examId,
+        studentId: student.student_id,
+        studentName: student.full_name,
+        attemptNumber: attemptNum,
+        state: 'SUBMITTED',
+        arrivalStatus,
+        hasLateAnswers: isLate,
+        provisionalScore: evalResult.provisionalScore,
+        finalScore: evalResult.finalScore,
+        gradingState: evalResult.gradingState,
+        totalExamPoints: evalResult.totalExamPoints,
+        submittedAt: savedAttempt.submitted_at,
+        evaluatedAnswers: evalResult.answersEvaluated,
+      };
+    } catch (err: any) {
+      await client.query('ROLLBACK');
+      throw new BadRequestException(`Gagal mengumpulkan lembar ujian: ${err.message}`);
+    } finally {
+      client.release();
+    }
+  }
+
+  /**
+   * Menghapus atau mengarsipkan paket ujian
+   */
+  async deleteExam(id: string, actorId: string, ip: string) {
+    const existing = await this.getExamById(id);
+
+    // Cek apakah sudah ada lembar pengerjaan siswa
+    const attemptCheck = await this.databaseService.query(
+      'SELECT 1 FROM exam_attempts WHERE exam_id = $1 LIMIT 1',
+      [id],
+    );
+
+    if (attemptCheck.rows.length > 0) {
+      // Alihkan ke arsip agar data akademik siswa tidak hilang
+      await this.databaseService.query('UPDATE exams SET is_archived = TRUE, updated_at = NOW() WHERE id = $1', [id]);
+      await this.logAudit(actorId, 'EXAM_ARCHIVED', 'exams', id, existing, { is_archived: true }, ip);
+      return {
+        id,
+        message: 'Paket ujian berhasil diarsipkan karena telah memiliki lembar pengerjaan siswa.',
+        archived: true,
+      };
+    }
+
+    await this.databaseService.query('DELETE FROM exams WHERE id = $1', [id]);
+    await this.logAudit(actorId, 'EXAM_DELETED', 'exams', id, existing, null, ip);
+
+    return {
+      id,
+      message: 'Paket ujian berhasil dihapus permanen.',
+      archived: false,
+    };
+  }
+
+  /**
+   * Pemformatan amplop respons kanonis selaras antarmuka frontend Stage 4 (ExamItem)
+   */
+  private formatExamResponse(exam: any, accessRows: any[], questionRows: any[]) {
+    const classes = accessRows.map((r) => r.class_name);
+    const accessMap: Record<string, any> = {};
+
+    accessRows.forEach((r) => {
+      let formattedAt = '';
+      if (r.updated_at) {
+        try {
+          formattedAt =
+            new Date(r.updated_at)
+              .toLocaleTimeString('id-ID', {
+                hour: '2-digit',
+                minute: '2-digit',
+                timeZone: 'Asia/Makassar',
+              })
+              .replace('.', ':') + ' WITA';
+        } catch {
+          formattedAt = new Date(r.updated_at).toLocaleTimeString('id-ID');
+        }
+      }
+
+      accessMap[r.class_name] = {
+        status: r.access_status,
+        at: formattedAt,
+        autoOpen: r.auto_open_at ? new Date(r.auto_open_at).toISOString() : undefined,
+        autoClose: r.auto_close_at ? new Date(r.auto_close_at).toISOString() : undefined,
+        ov: r.manual_override_status || null,
+      };
+    });
+
+    const formattedQuestions = questionRows.map((qr) => {
+      const snap = typeof qr.question_snapshot === 'string' ? JSON.parse(qr.question_snapshot) : qr.question_snapshot;
+      const effectiveWeight = qr.weight_override ? Number(qr.weight_override) : Number(snap.weight || 1.0);
+
+      let frontendType = 'pg';
+      switch (snap.question_type) {
+        case 'MULTIPLE_CHOICE':
+          frontendType = 'pg';
+          break;
+        case 'TRUE_FALSE':
+          frontendType = 'bs';
+          break;
+        case 'SHORT_ANSWER':
+          frontendType = 'js';
+          break;
+        case 'ESSAY':
+          frontendType = 'es';
+          break;
+      }
+
+      const options = Array.isArray(snap.options) ? snap.options : [];
+
+      return {
+        id: qr.question_id,
+        examQuestionId: qr.exam_question_id,
+        displayOrder: qr.display_order,
+        type: frontendType,
+        subject: qr.subject_name || exam.subject_name,
+        text: snap.content,
+        points: effectiveWeight,
+        weight: effectiveWeight,
+        required: true,
+        usedInExamsCount: 1,
+        attachmentRef: snap.attachment_ref,
+        options: options.map((o: any) => (typeof o === 'object' ? o.content : String(o))),
+        optionsDetail: options,
+        correctOptionIndex: options.findIndex((o: any) => o.isCorrect === true),
+        correctBool: snap.question_type === 'TRUE_FALSE' ? snap.answer_key === 'TRUE' : undefined,
+        keys: snap.answer_key ? [snap.answer_key, ...(snap.alt_keys || [])] : snap.alt_keys || [],
+        rubric: snap.question_type === 'ESSAY' && Array.isArray(snap.alt_keys) && snap.alt_keys.length > 0 ? snap.alt_keys[0] : undefined,
+      };
+    });
+
+    const prep: 'DRAFT' | 'READY' = exam.status === 'PUBLISHED' || exam.status === 'ACTIVE' ? 'READY' : 'DRAFT';
+
+    return {
+      id: exam.id,
+      title: exam.title,
+      subject: exam.subject_name,
+      subjectId: exam.subject_id,
+      prep,
+      status: exam.status,
+      created: exam.created_at,
+      createdAt: exam.created_at,
+      updatedAt: exam.updated_at,
+      teacherName: exam.teacher_name,
+      createdBy: exam.created_by,
+      durationMinutes: Number(exam.duration_minutes),
+      lateToleranceMinutes: Number(exam.late_tolerance_minutes),
+      settings: exam.settings || { shuffleQ: false, shuffleOpt: false },
+      classes,
+      accessMap,
+      questionsCount: Number(exam.questions_count || 0),
+      totalPoints: Number(exam.total_points || 0),
+      archived: Boolean(exam.is_archived),
+      questions: formattedQuestions,
+    };
+  }
+
+  private async logAudit(
+    actorId: string | null,
+    action: string,
+    entityType: string,
+    entityId: string | null,
+    before: any,
+    after: any,
+    ip: string,
+  ) {
+    try {
+      let validActorUserId: string | null = null;
+      if (actorId) {
+        const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(actorId);
+        if (isUuid) {
+          const userCheck = await this.databaseService.query(
+            'SELECT id FROM users WHERE id = $1',
+            [actorId],
+          );
+          if (userCheck.rows.length > 0) {
+            validActorUserId = userCheck.rows[0].id;
+          }
+        }
+      }
+
+      await this.databaseService.query(
+        `INSERT INTO audit_logs (actor_user_id, action, entity_type, entity_id, payload_before, payload_after, ip_address)
+         VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+        [
+          validActorUserId,
+          action,
+          entityType,
+          entityId,
+          before ? JSON.stringify(before) : null,
+          after ? JSON.stringify(after) : null,
+          ip || '127.0.0.1',
+        ],
+      );
+    } catch (err: any) {
+      this.logger.error(`Gagal mencatat audit log ujian: ${err.message}`);
+    }
+  }
+}

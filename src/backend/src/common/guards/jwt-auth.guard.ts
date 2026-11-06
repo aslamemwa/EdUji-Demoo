@@ -45,7 +45,30 @@ export class JwtAuthGuard implements CanActivate {
 
       const payload = await this.jwtService.verifyAsync(token, { secret });
 
-      // Verifikasi integritas pengguna di database
+      // Verifikasi peran siswa dari tabel students
+      if (payload.role === 'STUDENT') {
+        const studentRes = await this.databaseService.query(
+          'SELECT id, student_id, full_name, class_group_id, is_active FROM students WHERE id = $1',
+          [payload.sub],
+        );
+
+        if (studentRes.rows.length === 0 || !studentRes.rows[0].is_active) {
+          throw new UnauthorizedException('Akun siswa tidak aktif atau tidak ditemukan.');
+        }
+
+        const dbStudent = studentRes.rows[0];
+        (request as any).user = {
+          id: dbStudent.id,
+          studentId: dbStudent.student_id,
+          fullName: dbStudent.full_name,
+          classGroupId: dbStudent.class_group_id,
+          role: 'STUDENT',
+        };
+
+        return true;
+      }
+
+      // Verifikasi integritas pengguna staf/guru/admin di database
       const userRes = await this.databaseService.query(
         'SELECT id, username, email, full_name, role, is_active FROM users WHERE id = $1',
         [payload.sub],
