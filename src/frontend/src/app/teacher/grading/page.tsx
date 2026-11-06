@@ -1,10 +1,9 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, Suspense } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { AppShell } from '@/components/layout/app-shell';
-import { StatusBadge } from '@/components/ui/status-badge';
 import {
   GradingItem,
   INITIAL_GRADING_ITEMS,
@@ -18,15 +17,16 @@ import {
   Check,
   AlertCircle,
   RotateCcw,
-  Sparkles,
-  BookOpen,
-  MessageSquare,
-  HelpCircle,
   Clock,
+  Info,
 } from 'lucide-react';
 
-export default function TeacherGradingPage() {
+function GradingContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+
+  const role = searchParams.get('role');
+  const isAdmin = role === 'admin';
 
   // State antrean grading
   const [items, setItems] = useState<GradingItem[]>(INITIAL_GRADING_ITEMS);
@@ -34,122 +34,206 @@ export default function TeacherGradingPage() {
   const [qFilter, setQFilter] = useState<'ALL' | 'NEEDS_REVIEW' | 'DONE'>('ALL');
   const [lastSaved, setLastSaved] = useState<GradingItem | null>(null);
   const [history, setHistory] = useState<GradingHistoryEntry[]>([]);
+  const [simFailMsg, setSimFailMsg] = useState<string | null>(null);
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   // Input form state
-  const [scoreInput, setScoreInput] = useState<number | ''>('');
+  const [scoreInput, setScoreInput] = useState<string>('');
   const [noteInput, setNoteInput] = useState<string>('');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  // Filtered queue
+  const showToast = (msg: string) => {
+    setToastMessage(msg);
+    setTimeout(() => setToastMessage(null), 3500);
+  };
+
+  // Sync state dari localStorage bila ada
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      try {
+        const stored = localStorage.getItem('eduji_grading_items');
+        if (stored) {
+          setItems(JSON.parse(stored) as GradingItem[]);
+        }
+        const storedHist = localStorage.getItem('eduji_grading_history');
+        if (storedHist) {
+          setHistory(JSON.parse(storedHist) as GradingHistoryEntry[]);
+        }
+      } catch (e) {
+        // ignore
+      }
+    }
+  }, []);
+
+  // Baca searchParams id atau student
+  useEffect(() => {
+    const pId = searchParams.get('id');
+    const pStu = searchParams.get('student');
+    if (pId) {
+      setCurId(pId);
+    } else if (pStu) {
+      const match =
+        items.find((x) => x.student === pStu && x.status === 'NEEDS_REVIEW') ||
+        items.find((x) => x.student === pStu);
+      if (match) setCurId(match.id);
+    }
+  }, [searchParams, items]);
+
+  // Hitung jumlah pending & done
   const pendItems = items.filter((x) => x.status === 'NEEDS_REVIEW');
   const doneItems = items.filter((x) => x.status === 'DONE');
 
   // Ambil item yang sedang aktif
-  const curItem = items.find((x) => x.id === curId) || items[0] || null;
-  const curIndex = items.findIndex((x) => x.id === curItem?.id);
+  const curItem = items.find((x) => x.id === curId) || (curId !== '__ALL_DONE__' ? items[0] : null);
+  const curIndex = curItem ? items.findIndex((x) => x.id === curItem.id) : 0;
 
   // Sync input form ketika curItem berubah
   useEffect(() => {
     if (curItem) {
-      setScoreInput(curItem.score !== null ? curItem.score : '');
+      setScoreInput(curItem.score !== null ? String(curItem.score) : '');
       setNoteInput(curItem.note || '');
       setErrorMessage(null);
+      setSimFailMsg(null);
     }
-  }, [curItem]);
+  }, [curId, curItem]);
 
   const filteredQueue = items.filter((x) => {
     if (qFilter === 'ALL') return true;
-    if (x.id === curId) return true;
+    if (curItem && x.id === curItem.id) return true;
     return x.status === qFilter;
   });
 
   const handlePick = (id: string) => {
     setCurId(id);
     setLastSaved(null);
+    setSimFailMsg(null);
   };
 
-  const handleNav = (dir: -1 | 1) => {
-    if (!curItem) return;
-    const nextIdx = curIndex + dir;
-    if (nextIdx >= 0 && nextIdx < items.length) {
-      setCurId(items[nextIdx].id);
+  const handleFilterChange = (f: 'ALL' | 'NEEDS_REVIEW' | 'DONE') => {
+    setQFilter(f);
+    const vis = items.filter(
+      (x) => f === 'ALL' || x.status === f || (lastSaved && lastSaved.id === x.id)
+    );
+    if (vis.length > 0 && !vis.some((x) => x.id === curId)) {
+      setCurId(vis[0].id);
       setLastSaved(null);
     }
   };
 
-  const handleQuickScore = (val: number) => {
-    setScoreInput(val);
+  const handleNav = (dir: -1 | 1) => {
+    const list = items;
+    const ix = list.findIndex((x) => x.id === curId);
+    const startIx = ix < 0 ? 0 : ix;
+    const nextIx = startIx + dir;
+    if (nextIx >= list.length) {
+      setCurId('__ALL_DONE__');
+    } else if (nextIx >= 0) {
+      setCurId(list[nextIx].id);
+    }
+    setLastSaved(null);
+    setSimFailMsg(null);
   };
 
-  const handleSave = (andNext: boolean) => {
-    if (!curItem) return;
-
-    if (scoreInput === '' || isNaN(Number(scoreInput))) {
-      setErrorMessage('Masukkan nilai angka yang valid antara 0 sampai ' + curItem.max);
-      return;
+  const handleNextPending = () => {
+    const list = items;
+    const curIx = list.findIndex((x) => x.id === curId);
+    let nextPend: GradingItem | null = null;
+    for (let i = 1; i <= list.length; i++) {
+      const cand = list[(curIx + i) % list.length];
+      if (cand.status === 'NEEDS_REVIEW') {
+        nextPend = cand;
+        break;
+      }
     }
-
-    const numericScore = Number(scoreInput);
-    if (numericScore < 0 || numericScore > curItem.max) {
-      setErrorMessage(`Nilai harus di antara 0 sampai ${curItem.max} poin.`);
-      return;
+    if (nextPend) {
+      setCurId(nextPend.id);
+    } else {
+      setCurId('__ALL_DONE__');
     }
+    setLastSaved(null);
+    setSimFailMsg(null);
+  };
 
+  const handleQuickScore = (val: number, autoSave: boolean = false) => {
+    if (isAdmin) return;
+    setScoreInput(String(val));
     setErrorMessage(null);
+    if (autoSave && curItem) {
+      performSave(val, noteInput, false);
+    }
+  };
+
+  const performSave = (scoreVal: number, noteVal: string, goNext: boolean) => {
+    if (!curItem || isAdmin) return;
 
     const updatedItem: GradingItem = {
       ...curItem,
-      score: numericScore,
-      note: noteInput.trim(),
+      score: scoreVal,
+      note: noteVal.trim(),
       status: 'DONE',
     };
 
     const newItems = items.map((x) => (x.id === curItem.id ? updatedItem : x));
     setItems(newItems);
     setLastSaved(updatedItem);
+    setSimFailMsg(null);
 
-    // Record audit history
+    // Audit history entry (pages-2.js:416-419)
     const historyEntry: GradingHistoryEntry = {
       id: 'h-' + Date.now(),
       student: curItem.student,
       qNo: curItem.qNo,
       qTypeLabel: curItem.qTypeLabel,
-      score: numericScore,
+      score: scoreVal,
       max: curItem.max,
-      note: noteInput.trim(),
+      note: noteVal.trim(),
       timestamp: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }),
     };
-    setHistory([historyEntry, ...history]);
+    const updatedHistory = [historyEntry, ...history];
+    setHistory(updatedHistory);
 
-    // Simpan ke localStorage agar sinkron dengan halaman /teacher/results
+    // Toast sesuai prototype pages-2.js:423
+    showToast(`SIMULASI: Nilai ${scoreVal} / ${curItem.max} disimpan (Selesai dinilai).`);
+
+    // Simpan ke localStorage
     if (typeof window !== 'undefined') {
       try {
         localStorage.setItem('eduji_grading_items', JSON.stringify(newItems));
+        localStorage.setItem('eduji_grading_history', JSON.stringify(updatedHistory));
       } catch (e) {
         // ignore
       }
     }
 
-    if (andNext) {
-      const remainingPending = newItems.filter(
-        (x) => x.status === 'NEEDS_REVIEW' && x.id !== curItem.id
-      );
-      if (remainingPending.length > 0) {
-        setCurId(remainingPending[0].id);
-      } else {
-        setCurId('__ALL_DONE__');
-      }
+    if (goNext) {
+      handleNextPending();
     }
   };
 
-  const handleNextPending = () => {
-    const remainingPending = items.filter((x) => x.status === 'NEEDS_REVIEW');
-    if (remainingPending.length > 0) {
-      setCurId(remainingPending[0].id);
-      setLastSaved(null);
-    } else {
-      setCurId('__ALL_DONE__');
+  const handleSave = (goNext: boolean) => {
+    if (!curItem || isAdmin) return;
+
+    const v = scoreInput.trim();
+    if (v === '' || isNaN(Number(v)) || Number(v) < 0) {
+      setErrorMessage('Masukkan nilai berupa angka yang valid (minimal 0).');
+      return;
     }
+
+    const numVal = Number(v);
+    if (numVal > curItem.max) {
+      setErrorMessage(`Nilai tidak boleh melebihi nilai maksimum soal (${curItem.max}).`);
+      return;
+    }
+
+    setErrorMessage(null);
+    performSave(numVal, noteInput, goNext);
+  };
+
+  const handleSimFail = () => {
+    if (isAdmin) return;
+    setSimFailMsg(
+      'Nilai belum tersimpan ke server. Nilai dan komentar yang Anda ketik tetap aman di layar. (Simulasi gagal simpan)'
+    );
   };
 
   const handleResetDemo = () => {
@@ -157,41 +241,92 @@ export default function TeacherGradingPage() {
     setCurId('g1');
     setLastSaved(null);
     setHistory([]);
+    setSimFailMsg(null);
     if (typeof window !== 'undefined') {
       localStorage.removeItem('eduji_grading_items');
+      localStorage.removeItem('eduji_grading_history');
     }
+    showToast('SIMULASI: Data demo penilaian direset ke kondisi awal.');
   };
 
-  // TAMPILAN SEMUA SELESAI
-  if (curId === '__ALL_DONE__' || (pendItems.length === 0 && curItem === null)) {
+  const monUrl = isAdmin ? '/teacher/monitoring?role=admin' : '/teacher/monitoring';
+  const monLabelText = isAdmin ? 'Pemantauan dan Hasil Ujian' : 'Hasil dan Penilaian';
+
+  // TAMPILAN SEMUA SELESAI (__ALL_DONE__)
+  if (curId === '__ALL_DONE__' || (!curItem && pendItems.length === 0)) {
     return (
-      <AppShell initialRole="teacher" currentPath="/teacher/grading">
+      <AppShell initialRole={isAdmin ? 'admin' : 'teacher'} currentPath="/teacher/grading">
         <div className="space-y-6">
           {/* Header */}
           <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-[#CBD5E1]">
             <div>
               <div className="flex items-center gap-2">
-                <span className="text-[11px] font-bold text-[#2563EB] bg-[#EFF6FF] px-2 py-0.5 rounded uppercase">
-                  Layar W14
+                <span className="text-[11px] font-bold text-[#2563EB] bg-[#EFF6FF] px-2 py-0.5 rounded uppercase font-mono">
+                  W15
                 </span>
                 <span className="text-[12px] text-[#64748B]">
                   Pemeriksaan Jawaban Manual
                 </span>
+                <span className="text-[11px] font-bold text-[#D97706] bg-[#FEF3C7] border border-[#FDE68A] px-2 py-0.5 rounded uppercase">
+                  Contoh
+                </span>
               </div>
               <h1 className="text-[20px] font-bold text-[#0D1526] mt-0.5">
-                Semua Pemeriksaan Telah Selesai
+                Pemeriksaan Jawaban Manual
               </h1>
               <p className="text-[13px] text-[#64748B]">
-                Ulangan IPAS Siklus Air · Kelas 5A · Penguji: Ustadzah Fatimah, S.Pd.
+                Ulangan IPAS Siklus Air · Kelas 5A
               </p>
             </div>
             <Link
-              href="/teacher/results"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-[12px] font-semibold text-white bg-[#2563EB] rounded-[4px] hover:bg-[#1D4ED8] transition-colors"
+              href={monUrl}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-[12px] font-medium text-[#334155] bg-white border border-[#CBD5E1] rounded-[4px] hover:bg-[#F8FAFC] transition-colors"
             >
-              <span>Lihat Rekap Nilai Akhir</span>
-              <ArrowRight className="w-3.5 h-3.5" />
+              <ArrowLeft className="w-3.5 h-3.5 text-[#64748B]" />
+              <span>Kembali ke {monLabelText}</span>
             </Link>
+          </div>
+
+          {/* Summary Strip */}
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3" role="region" aria-label="Ringkasan penilaian">
+            <div className="p-3 bg-white border border-[#CBD5E1] rounded-[6px]">
+              <div className="text-[11px] font-semibold text-[#64748B] uppercase tracking-wide">
+                Ujian & Kelas
+              </div>
+              <div className="text-[14px] font-bold text-[#0D1526] mt-0.5 truncate">
+                Ulangan IPAS Siklus Air
+              </div>
+              <div className="text-[11px] text-[#64748B]">Kelas 5A · IPAS</div>
+            </div>
+            <div className="p-3 bg-white border border-[#CBD5E1] rounded-[6px]">
+              <div className="text-[11px] font-semibold text-[#64748B] uppercase tracking-wide">
+                Sudah Mengerjakan
+              </div>
+              <div className="text-[14px] font-bold text-[#0D1526] mt-0.5 font-mono">
+                3 siswa
+              </div>
+              <div className="text-[11px] text-[#64748B]">Sudah mengirim jawaban</div>
+            </div>
+            <div className={`p-3 bg-white border rounded-[6px] ${pendItems.length > 0 ? 'border-[#F59E0B] bg-[#FFFBEB]' : 'border-[#CBD5E1]'}`}>
+              <div className="text-[11px] font-semibold text-[#64748B] uppercase tracking-wide">
+                Perlu Diperiksa
+              </div>
+              <div className={`text-[14px] font-bold mt-0.5 font-mono ${pendItems.length > 0 ? 'text-[#B45309]' : 'text-[#0D1526]'}`}>
+                {pendItems.length} jawaban
+              </div>
+              <div className="text-[11px] text-[#64748B]">
+                {pendItems.length > 0 ? 'Menunggu keputusan guru' : 'Semua jawaban manual telah dinilai'}
+              </div>
+            </div>
+            <div className={`p-3 bg-white border rounded-[6px] ${doneItems.length > 0 ? 'border-[#10B981] bg-[#F0FDF4]' : 'border-[#CBD5E1]'}`}>
+              <div className="text-[11px] font-semibold text-[#64748B] uppercase tracking-wide">
+                Selesai Dinilai
+              </div>
+              <div className={`text-[14px] font-bold mt-0.5 font-mono ${doneItems.length > 0 ? 'text-[#15803D]' : 'text-[#0D1526]'}`}>
+                {doneItems.length} jawaban
+              </div>
+              <div className="text-[11px] text-[#64748B]">Telah diberi nilai</div>
+            </div>
           </div>
 
           {/* Celebration Box */}
@@ -201,22 +336,40 @@ export default function TeacherGradingPage() {
             </div>
             <div>
               <h2 className="text-[18px] font-bold text-[#0D1526]">
-                Semua jawaban manual pada ujian ini telah dinilai!
+                {pendItems.length === 0
+                  ? 'Semua jawaban manual pada ujian ini telah selesai dinilai!'
+                  : 'Anda telah mencapai akhir daftar antrean.'}
               </h2>
               <p className="text-[13px] text-[#64748B] mt-1.5 leading-relaxed">
-                Seluruh 8 jawaban isian singkat dan uraian/esai kini berstatus <b>Selesai Dinilai</b>.
-                Nilai akhir seluruh siswa kelas 5A telah diperbarui secara otomatis dan siap dipublikasikan
-                atau diekspor ke format resmi SDIT Al-Farih.
+                {pendItems.length === 0
+                  ? 'Seluruh jawaban isian singkat dan uraian/esai kini berstatus Selesai dinilai. Nilai akhir siswa telah diperbarui secara otomatis.'
+                  : `Masih ada ${pendItems.length} jawaban yang berstatus Perlu diperiksa.`}
               </p>
             </div>
 
             <div className="flex flex-wrap items-center justify-center gap-3 pt-3">
+              {pendItems.length > 0 ? (
+                <button
+                  type="button"
+                  onClick={handleNextPending}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 text-[13px] font-semibold text-white bg-[#2563EB] rounded-[6px] hover:bg-[#1D4ED8] transition-colors shadow-sm"
+                >
+                  <span>Periksa Jawaban yang Tersisa ({pendItems.length})</span>
+                </button>
+              ) : (
+                <Link
+                  href={isAdmin ? '/teacher/results?role=admin' : '/teacher/results'}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 text-[13px] font-semibold text-white bg-[#2563EB] rounded-[6px] hover:bg-[#1D4ED8] transition-colors shadow-sm"
+                >
+                  <span>Lihat Rekap Nilai Akhir</span>
+                  <ArrowRight className="w-4 h-4" />
+                </Link>
+              )}
               <Link
-                href="/teacher/results"
-                className="inline-flex items-center gap-1.5 px-4 py-2 text-[13px] font-semibold text-white bg-[#16A34A] rounded-[6px] hover:bg-[#15803D] transition-colors shadow-sm"
+                href={monUrl}
+                className="inline-flex items-center gap-1.5 px-4 py-2 text-[13px] font-medium text-[#334155] bg-white border border-[#CBD5E1] rounded-[6px] hover:bg-[#F8FAFC] transition-colors"
               >
-                <span>Buka Rekap Nilai & Ekspor Excel (W15)</span>
-                <ArrowRight className="w-4 h-4" />
+                <span>Kembali ke {monLabelText}</span>
               </Link>
               <button
                 type="button"
@@ -233,22 +386,35 @@ export default function TeacherGradingPage() {
     );
   }
 
+  if (!curItem) return null;
+
   return (
-    <AppShell initialRole="teacher" currentPath="/teacher/grading">
+    <AppShell initialRole={isAdmin ? 'admin' : 'teacher'} currentPath="/teacher/grading">
       <div className="space-y-6">
+        {/* Toast Notification */}
+        {toastMessage && (
+          <div className="fixed top-16 right-4 z-50 flex items-center gap-2 px-4 py-2 bg-[#0D1526] text-white text-[13px] rounded-[6px] shadow-lg animate-fade-in">
+            <CheckCircle2 className="w-4 h-4 text-[#16A34A]" />
+            <span>{toastMessage}</span>
+          </div>
+        )}
+
         {/* Header Bar */}
         <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-[#CBD5E1]">
           <div>
             <div className="flex items-center gap-2">
-              <span className="text-[11px] font-bold text-[#2563EB] bg-[#EFF6FF] px-2 py-0.5 rounded uppercase">
-                Layar W14
+              <span className="text-[11px] font-bold text-[#2563EB] bg-[#EFF6FF] px-2 py-0.5 rounded uppercase font-mono">
+                W15
               </span>
               <span className="text-[12px] text-[#64748B]">
                 Pemeriksaan Jawaban Manual
               </span>
+              <span className="text-[11px] font-bold text-[#D97706] bg-[#FEF3C7] border border-[#FDE68A] px-2 py-0.5 rounded uppercase">
+                Contoh
+              </span>
             </div>
             <h1 className="text-[20px] font-bold text-[#0D1526] mt-0.5">
-              Pemeriksaan Jawaban Manual Guru
+              Pemeriksaan Jawaban Manual
             </h1>
             <p className="text-[13px] text-[#64748B]">
               Memeriksa jawaban <b className="text-[#0D1526] font-mono">{curIndex + 1}</b> dari{' '}
@@ -258,11 +424,11 @@ export default function TeacherGradingPage() {
 
           <div className="flex items-center gap-2">
             <Link
-              href="/teacher/results"
+              href={monUrl}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 text-[12px] font-medium text-[#334155] bg-white border border-[#CBD5E1] rounded-[4px] hover:bg-[#F8FAFC] transition-colors"
             >
               <ArrowLeft className="w-3.5 h-3.5 text-[#64748B]" />
-              <span>Rekap Nilai</span>
+              <span>Kembali ke {monLabelText}</span>
             </Link>
 
             <button
@@ -287,8 +453,18 @@ export default function TeacherGradingPage() {
           </div>
         </div>
 
+        {/* Info Mode Admin (pages-2.js:531) */}
+        {isAdmin && (
+          <div className="p-3 bg-[#F8FAFC] border border-[#CBD5E1] rounded-[6px] text-[12.5px] text-[#475569] flex items-center gap-2">
+            <Info className="w-4 h-4 text-[#2563EB] shrink-0" />
+            <span>
+              Anda masuk sebagai <b>Admin</b> (mode lihat). Pemeriksaan jawaban isian singkat dan uraian/esai dilakukan oleh Guru.
+            </span>
+          </div>
+        )}
+
         {/* Summary Metric Strip */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3" role="region" aria-label="Ringkasan penilaian">
           <div className="p-3 bg-white border border-[#CBD5E1] rounded-[6px]">
             <div className="text-[11px] font-semibold text-[#64748B] uppercase tracking-wide">
               Ujian & Kelas
@@ -301,134 +477,106 @@ export default function TeacherGradingPage() {
 
           <div className="p-3 bg-white border border-[#CBD5E1] rounded-[6px]">
             <div className="text-[11px] font-semibold text-[#64748B] uppercase tracking-wide">
-              Sudah Mengirim
+              Sudah Mengerjakan
             </div>
-            <div className="text-[14px] font-bold text-[#0D1526] mt-0.5">
-              3 <span className="text-[12px] font-normal text-[#64748B]">siswa</span>
+            <div className="text-[14px] font-bold text-[#0D1526] mt-0.5 font-mono">
+              3 siswa
             </div>
-            <div className="text-[11px] text-[#16A34A] font-medium">Lembar jawaban masuk</div>
+            <div className="text-[11px] text-[#64748B]">Sudah mengirim jawaban</div>
           </div>
 
-          <div
-            className={`p-3 rounded-[6px] border ${
-              pendItems.length > 0
-                ? 'bg-[#FEF3C7] border-[#FDE68A]'
-                : 'bg-white border-[#CBD5E1]'
-            }`}
-          >
-            <div className="text-[11px] font-semibold text-[#92400E] uppercase tracking-wide">
+          <div className={`p-3 bg-white border rounded-[6px] ${pendItems.length > 0 ? 'border-[#F59E0B] bg-[#FFFBEB]' : 'border-[#CBD5E1]'}`}>
+            <div className="text-[11px] font-semibold text-[#64748B] uppercase tracking-wide">
               Perlu Diperiksa
             </div>
-            <div className="text-[14px] font-bold text-[#B45309] mt-0.5">
-              {pendItems.length} <span className="text-[12px] font-normal text-[#92400E]">jawaban</span>
+            <div className={`text-[14px] font-bold mt-0.5 font-mono ${pendItems.length > 0 ? 'text-[#B45309]' : 'text-[#0D1526]'}`}>
+              {pendItems.length} jawaban
             </div>
-            <div className="text-[11px] text-[#92400E]">
-              {pendItems.length > 0 ? 'Menunggu keputusan guru' : 'Semua telah dinilai'}
+            <div className="text-[11px] text-[#64748B]">
+              {pendItems.length > 0 ? 'Menunggu keputusan guru' : 'Semua jawaban manual telah dinilai'}
             </div>
           </div>
 
-          <div
-            className={`p-3 rounded-[6px] border ${
-              doneItems.length > 0
-                ? 'bg-[#DCFCE7] border-[#BBF7D0]'
-                : 'bg-white border-[#CBD5E1]'
-            }`}
-          >
-            <div className="text-[11px] font-semibold text-[#166534] uppercase tracking-wide">
+          <div className={`p-3 bg-white border rounded-[6px] ${doneItems.length > 0 ? 'border-[#10B981] bg-[#F0FDF4]' : 'border-[#CBD5E1]'}`}>
+            <div className="text-[11px] font-semibold text-[#64748B] uppercase tracking-wide">
               Selesai Dinilai
             </div>
-            <div className="text-[14px] font-bold text-[#15803D] mt-0.5">
-              {doneItems.length} <span className="text-[12px] font-normal text-[#166534]">jawaban</span>
+            <div className={`text-[14px] font-bold mt-0.5 font-mono ${doneItems.length > 0 ? 'text-[#15803D]' : 'text-[#0D1526]'}`}>
+              {doneItems.length} jawaban
             </div>
-            <div className="text-[11px] text-[#15803D]">Telah diberi nilai</div>
+            <div className="text-[11px] text-[#64748B]">Telah diberi nilai</div>
           </div>
         </div>
 
-        {/* Antrean Pekerjaan: Jawaban mana yang harus saya periksa sekarang? */}
-        <div className="bg-white border border-[#CBD5E1] rounded-[8px] p-4 space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
+        {/* Bagian Antrean Pekerjaan */}
+        <div className="p-4 bg-white border border-[#CBD5E1] rounded-[8px] space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 className="text-[14px] font-bold text-[#0D1526]">
+              <h2 className="text-[15px] font-bold text-[#0D1526]">
                 Jawaban mana yang harus saya periksa sekarang?
               </h2>
-              <p className="text-[12px] text-[#64748B]">
+              <p className="text-[12.5px] text-[#64748B] mt-0.5">
                 Klik kartu di bawah untuk memilih jawaban siswa yang ingin diperiksa atau dinilai.
               </p>
             </div>
-
-            {/* Filter chips */}
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => setQFilter('ALL')}
-                className={`px-2.5 py-1 text-[11px] font-semibold rounded-[4px] transition-colors ${
-                  qFilter === 'ALL'
-                    ? 'bg-[#0D1526] text-white'
-                    : 'bg-[#F1F5F9] text-[#475569] hover:bg-[#E2E8F0]'
-                }`}
-              >
-                Semua ({items.length})
-              </button>
-              <button
-                type="button"
-                onClick={() => setQFilter('NEEDS_REVIEW')}
-                className={`px-2.5 py-1 text-[11px] font-semibold rounded-[4px] transition-colors ${
-                  qFilter === 'NEEDS_REVIEW'
-                    ? 'bg-[#D97706] text-white'
-                    : 'bg-[#FEF3C7] text-[#92400E] hover:bg-[#FDE68A]'
-                }`}
-              >
-                Perlu diperiksa ({pendItems.length})
-              </button>
-              <button
-                type="button"
-                onClick={() => setQFilter('DONE')}
-                className={`px-2.5 py-1 text-[11px] font-semibold rounded-[4px] transition-colors ${
-                  qFilter === 'DONE'
-                    ? 'bg-[#16A34A] text-white'
-                    : 'bg-[#DCFCE7] text-[#166534] hover:bg-[#BBF7D0]'
-                }`}
-              >
-                Selesai dinilai ({doneItems.length})
-              </button>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {[
+                { id: 'ALL' as const, label: `Semua jawaban manual (${items.length})` },
+                { id: 'NEEDS_REVIEW' as const, label: `Perlu diperiksa (${pendItems.length})` },
+                { id: 'DONE' as const, label: `Selesai dinilai (${doneItems.length})` },
+              ].map((c) => (
+                <button
+                  key={c.id}
+                  type="button"
+                  onClick={() => handleFilterChange(c.id)}
+                  className={`px-2.5 py-1 text-[11.5px] font-semibold rounded-[4px] transition-colors ${
+                    qFilter === c.id
+                      ? 'bg-[#0D1526] text-white shadow-sm'
+                      : 'bg-[#F8FAFC] text-[#475569] border border-[#CBD5E1] hover:bg-[#F1F5F9]'
+                  }`}
+                >
+                  {c.label}
+                </button>
+              ))}
             </div>
           </div>
 
-          {/* Cards Queue List */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2.5 pt-1">
+          {/* Queue cards list */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2.5 pt-1" role="list" aria-label="Daftar jawaban untuk diperiksa">
             {filteredQueue.map((it) => {
-              const isCur = it.id === curItem?.id;
+              const isCur = it.id === curItem.id;
               return (
                 <button
                   key={it.id}
                   type="button"
                   onClick={() => handlePick(it.id)}
-                  className={`text-left p-2.5 rounded-[6px] border transition-all ${
+                  className={`p-3 text-left border rounded-[6px] transition-all ${
                     isCur
-                      ? 'bg-[#EFF6FF] border-[#2563EB] shadow-sm ring-1 ring-[#2563EB]'
-                      : 'bg-[#F8FAFC] border-[#E2E8F0] hover:bg-white hover:border-[#CBD5E1]'
+                      ? 'border-[#2563EB] bg-[#EFF6FF] ring-2 ring-[#2563EB]/20 shadow-sm'
+                      : 'border-[#CBD5E1] bg-white hover:border-[#94A3B8] hover:bg-[#F8FAFC]'
                   }`}
+                  aria-current={isCur ? 'true' : 'false'}
                 >
-                  <div className="flex items-center justify-between gap-1 mb-1">
-                    <span className="text-[12px] font-bold text-[#0D1526] truncate">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-bold text-[13px] text-[#0D1526] truncate">
                       {it.student}
                     </span>
-                    <span className="text-[10px] font-mono font-semibold px-1 py-0.2 bg-[#E2E8F0] text-[#334155] rounded">
+                    <span className="text-[11px] font-mono font-semibold px-1.5 py-0.5 bg-[#F1F5F9] text-[#475569] rounded">
                       {it.cls}
                     </span>
                   </div>
-                  <div className="text-[11px] text-[#475569] mb-1.5">
-                    Soal {it.qNo} · {it.qTypeLabel} (Maks {it.max})
+                  <div className="text-[12px] text-[#64748B] mt-1">
+                    Soal {it.qNo} · {it.qTypeLabel} (Maks. {it.max})
                   </div>
-                  <div>
+                  <div className="mt-2">
                     {it.status === 'DONE' ? (
-                      <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#166534] bg-[#DCFCE7] px-1.5 py-0.5 rounded">
-                        <Check className="w-3 h-3" />
-                        <span>Selesai ({it.score}/{it.max})</span>
+                      <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#166534] bg-[#DCFCE7] border border-[#BBF7D0] px-2 py-0.5 rounded">
+                        <Check className="w-3 h-3 text-[#16A34A]" />
+                        <span>Selesai dinilai ({it.score}/{it.max})</span>
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#92400E] bg-[#FEF3C7] px-1.5 py-0.5 rounded">
-                        <FileSearch className="w-3 h-3" />
+                      <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#92400E] bg-[#FEF3C7] border border-[#FDE68A] px-2 py-0.5 rounded">
+                        <FileSearch className="w-3 h-3 text-[#D97706]" />
                         <span>Perlu diperiksa</span>
                       </span>
                     )}
@@ -440,13 +588,12 @@ export default function TeacherGradingPage() {
         </div>
 
         {/* Saved Banner */}
-        {lastSaved && (
-          <div className="flex flex-wrap items-center justify-between p-3 bg-[#DCFCE7] border border-[#BBF7D0] rounded-[6px] gap-2">
+        {lastSaved && lastSaved.id === curItem.id && (
+          <div className="p-3.5 bg-[#F0FDF4] border border-[#BBF7D0] rounded-[6px] flex flex-wrap items-center justify-between gap-3 shadow-sm" role="status">
             <div className="flex items-center gap-2 text-[13px] text-[#166534]">
-              <CheckCircle2 className="w-5 h-5 text-[#16A34A] flex-shrink-0" />
+              <CheckCircle2 className="w-4 h-4 text-[#16A34A] shrink-0" />
               <span>
-                Nilai <b>{lastSaved.score} / {lastSaved.max} poin</b> untuk{' '}
-                <b>{lastSaved.student} (Soal {lastSaved.qNo})</b> berhasil disimpan di memori.
+                <b>Selesai dinilai</b> — Nilai <b className="font-mono">{lastSaved.score} / {lastSaved.max} poin</b> untuk <b>{lastSaved.student} (Soal {lastSaved.qNo})</b> berhasil disimpan di memori (Simulasi frontend).
               </span>
             </div>
             <div>
@@ -454,15 +601,15 @@ export default function TeacherGradingPage() {
                 <button
                   type="button"
                   onClick={handleNextPending}
-                  className="inline-flex items-center gap-1.5 px-3 py-1 bg-[#16A34A] text-white text-[12px] font-semibold rounded-[4px] hover:bg-[#15803D] transition-colors"
+                  className="inline-flex items-center gap-1 px-3 py-1.5 text-[12px] font-semibold text-white bg-[#16A34A] rounded-[4px] hover:bg-[#15803D] transition-colors"
                 >
                   <span>Lanjut ke Jawaban Berikutnya ({pendItems.length} tersisa)</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </button>
               ) : (
                 <Link
-                  href="/teacher/results"
-                  className="inline-flex items-center gap-1.5 px-3 py-1 bg-[#16A34A] text-white text-[12px] font-semibold rounded-[4px] hover:bg-[#15803D] transition-colors"
+                  href={isAdmin ? '/teacher/results?role=admin' : '/teacher/results'}
+                  className="inline-flex items-center gap-1 px-3 py-1.5 text-[12px] font-semibold text-white bg-[#16A34A] rounded-[4px] hover:bg-[#15803D] transition-colors"
                 >
                   <span>Semua Selesai! Lihat Rekap Nilai</span>
                   <ArrowRight className="w-3.5 h-3.5" />
@@ -472,279 +619,322 @@ export default function TeacherGradingPage() {
           </div>
         )}
 
-        {/* Workspace 2 Kolom (Desktop) */}
-        {curItem && (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-            {/* Kolom Kiri: Pertanyaan & Jawaban Siswa */}
-            <div className="lg:col-span-7 bg-white border border-[#CBD5E1] rounded-[8px] p-5 space-y-4">
-              <div className="flex flex-wrap items-start justify-between gap-2 pb-3 border-b border-[#E2E8F0]">
-                <div>
-                  <div className="text-[12px] text-[#64748B]">
-                    {curItem.student} · Kelas {curItem.cls}
-                  </div>
-                  <h2 className="text-[16px] font-bold text-[#0D1526] mt-0.5">
-                    Soal {curItem.qNo} — {curItem.qTypeLabel}{' '}
-                    <span className="text-[13px] font-normal text-[#64748B]">
-                      (Nilai Maks: {curItem.max} poin)
-                    </span>
-                  </h2>
-                </div>
-                <div>
-                  {curItem.status === 'DONE' ? (
-                    <span className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold text-[#166534] bg-[#DCFCE7] rounded-[4px]">
-                      <CheckCircle2 className="w-3.5 h-3.5" />
-                      <span>Selesai ({curItem.score}/{curItem.max})</span>
-                    </span>
-                  ) : (
-                    <span className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold text-[#92400E] bg-[#FEF3C7] rounded-[4px]">
-                      <FileSearch className="w-3.5 h-3.5" />
-                      <span>Perlu diperiksa</span>
-                    </span>
-                  )}
-                </div>
+        {/* Workspace Pemeriksaan 2 Kolom (Desktop) */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          {/* Kolom Kiri: Pertanyaan & Jawaban Siswa */}
+          <div className="lg:col-span-7 bg-white border border-[#CBD5E1] rounded-[8px] p-5 space-y-4 shadow-sm">
+            <div className="flex flex-wrap items-start justify-between gap-3 pb-3 border-b border-[#CBD5E1]">
+              <div>
+                <span className="text-[12px] text-[#64748B] font-medium">
+                  {curItem.student} · Kelas {curItem.cls}
+                </span>
+                <h2 className="text-[16px] font-bold text-[#0D1526] mt-0.5">
+                  Soal {curItem.qNo} — {curItem.qTypeLabel} (Nilai maksimum: <span className="font-mono">{curItem.max}</span> poin)
+                </h2>
               </div>
-
-              {/* Box Pertanyaan */}
-              <div className="p-3.5 bg-[#F8FAFC] border border-[#E2E8F0] rounded-[6px]">
-                <div className="text-[11px] font-bold text-[#475569] uppercase tracking-wide mb-1">
-                  Pertanyaan Soal:
-                </div>
-                <p className="text-[14px] text-[#0D1526] font-medium leading-relaxed">
-                  {curItem.prompt}
-                </p>
+              <div>
+                {curItem.status === 'DONE' ? (
+                  <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#166534] bg-[#DCFCE7] border border-[#BBF7D0] px-2.5 py-1 rounded">
+                    <Check className="w-3.5 h-3.5" />
+                    <span>Selesai dinilai ({curItem.score} / {curItem.max})</span>
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#92400E] bg-[#FEF3C7] border border-[#FDE68A] px-2.5 py-1 rounded">
+                    <FileSearch className="w-3.5 h-3.5 text-[#D97706]" />
+                    <span>Perlu diperiksa</span>
+                  </span>
+                )}
               </div>
+            </div>
 
-              {/* Box Jawaban Siswa & Kunci */}
-              {curItem.qType === 'js' ? (
-                <div className="space-y-3">
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                    {/* Sisi Jawaban Siswa */}
-                    <div className="p-3 bg-[#EFF6FF] border border-[#BFDBFE] rounded-[6px]">
-                      <div className="text-[11px] font-bold text-[#1D4ED8] uppercase tracking-wide mb-1">
-                        Jawaban Siswa ({curItem.student}):
-                      </div>
-                      <div className="text-[15px] font-semibold text-[#0D1526] font-mono">
-                        “{curItem.answer}”
-                      </div>
+            {/* Prompt */}
+            <div className="p-3 bg-[#F8FAFC] border border-[#CBD5E1] rounded-[6px]">
+              <div className="text-[11px] font-semibold text-[#64748B] uppercase tracking-wide">
+                Pertanyaan Soal:
+              </div>
+              <p className="text-[14.5px] font-medium text-[#0D1526] mt-1 leading-relaxed">
+                {curItem.prompt}
+              </p>
+            </div>
+
+            {/* Comparison Grid or Rubric Guide */}
+            {curItem.qType === 'js' ? (
+              <div className="space-y-3">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <div className="p-3 bg-white border-2 border-[#94A3B8] rounded-[6px]">
+                    <div className="text-[11px] font-semibold text-[#64748B] uppercase">
+                      Jawaban Isian Singkat Siswa ({curItem.student})
                     </div>
-
-                    {/* Sisi Kunci Guru */}
-                    <div className="p-3 bg-[#F0FDF4] border border-[#BBF7D0] rounded-[6px]">
-                      <div className="text-[11px] font-bold text-[#15803D] uppercase tracking-wide mb-1">
-                        Kunci Jawaban Guru (Alternatif D-64):
-                      </div>
-                      <div className="text-[14px] font-semibold text-[#166534]">
-                        {curItem.keys && curItem.keys.length > 0
-                          ? curItem.keys.join(' / ')
-                          : curItem.key}
-                      </div>
+                    <div className="text-[15px] font-bold text-[#0D1526] mt-1 font-mono">
+                      “{curItem.answer}”
                     </div>
                   </div>
 
-                  {/* Penjelasan Kenapa Perlu Diperiksa */}
-                  {curItem.normNote && (
-                    <div className="p-3 bg-[#F8FAFC] border border-[#CBD5E1] rounded-[6px] text-[12px] text-[#475569] leading-relaxed">
-                      <b className="text-[#0D1526]">Mengapa jawaban ini perlu diperiksa?</b>{' '}
-                      {curItem.normNote}
+                  <div className="p-3 bg-[#EFF6FF] border-2 border-[#3B82F6] rounded-[6px]">
+                    <div className="text-[11px] font-semibold text-[#1D4ED8] uppercase">
+                      Kunci Jawaban Guru (Alternatif D-64)
                     </div>
-                  )}
+                    <div className="text-[15px] font-bold text-[#1E40AF] mt-1 font-mono">
+                      “{curItem.keys && curItem.keys.length > 0 ? curItem.keys.join(' / ') : curItem.key}”
+                    </div>
+                  </div>
+                </div>
+
+                {curItem.normNote && (
+                  <div className="p-3 bg-[#F8FAFC] border border-[#CBD5E1] rounded-[6px] text-[12.5px] text-[#475569] leading-relaxed">
+                    <b>Mengapa jawaban ini perlu diperiksa?</b> {curItem.normNote}
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="space-y-3">
+                <div className="p-3.5 bg-white border border-[#CBD5E1] rounded-[6px]">
+                  <div className="flex items-center justify-between gap-2 mb-1.5">
+                    <span className="text-[11px] font-semibold text-[#64748B] uppercase">
+                      Jawaban Uraian / Esai Siswa ({curItem.student})
+                    </span>
+                    {curItem.late ? (
+                      <span className="inline-flex items-center gap-1 text-[10.5px] font-bold text-[#DC2626] bg-[#FEF2F2] border border-[#FCA5A5] px-2 py-0.5 rounded">
+                        <Clock className="w-3 h-3" />
+                        <span>LATE (Terlambat)</span>
+                      </span>
+                    ) : (
+                      <span className="text-[11px] text-[#64748B]">Diterima tepat waktu</span>
+                    )}
+                  </div>
+                  <div className="text-[13.5px] text-[#0D1526] leading-relaxed whitespace-pre-wrap bg-[#F8FAFC] p-3 rounded border border-[#E2E8F0]">
+                    {curItem.answer}
+                  </div>
+                </div>
+
+                <div className="p-3.5 bg-[#EFF6FF] border border-[#BFDBFE] rounded-[6px]">
+                  <div className="text-[11px] font-semibold text-[#1E40AF] uppercase tracking-wide">
+                    Pedoman Penilaian Guru (Nilai Maksimum: <span className="font-mono">{curItem.max}</span> poin)
+                  </div>
+                  <p className="text-[13px] text-[#1E3A8A] mt-1 leading-relaxed">
+                    {curItem.guide}
+                  </p>
+                </div>
+              </div>
+            )}
+
+            {curItem.late && (
+              <div className="p-3 bg-[#FEF2F2] border border-[#FCA5A5] rounded-[6px] text-[12px] text-[#991B1B] flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0" />
+                <span>
+                  Jawaban diterima setelah akses ditutup (LATE). Guru menentukan perlakuan penilaiannya sesuai kebijakan ujian.
+                </span>
+              </div>
+            )}
+          </div>
+
+          {/* Kolom Kanan: Panel Pemberian Nilai Guru */}
+          <div className="lg:col-span-5 bg-white border border-[#CBD5E1] rounded-[8px] p-5 space-y-4 shadow-sm">
+            <div>
+              <h2 className="text-[16px] font-bold text-[#0D1526]">Beri Nilai Guru</h2>
+              <p className="text-[12.5px] text-[#64748B] mt-0.5 leading-relaxed">
+                Penilaian dilakukan langsung oleh Guru (tanpa penilaian otomatis AI). Penyimpanan pada prototipe ini bersifat simulasi di memori browser.
+              </p>
+            </div>
+
+            {/* Quick Scoring Buttons (Disembunyikan jika Admin pages-2.js:511) */}
+            {!isAdmin && (
+              curItem.qType === 'js' ? (
+                <div className="p-3 bg-[#F8FAFC] border border-[#CBD5E1] rounded-[6px] space-y-2">
+                  <div className="text-[11px] font-semibold text-[#64748B] uppercase tracking-wide">
+                    Keputusan cepat isian singkat:
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() => handleQuickScore(curItem.max, true)}
+                      className="px-2.5 py-1.5 text-[11.5px] font-semibold text-[#166534] bg-[#DCFCE7] border border-[#BBF7D0] rounded hover:bg-[#BBF7D0] transition-colors"
+                    >
+                      ✓ Terima Benar ({curItem.max} poin)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleQuickScore(Math.round(curItem.max / 2), false)}
+                      className="px-2.5 py-1.5 text-[11.5px] font-semibold text-[#334155] bg-white border border-[#CBD5E1] rounded hover:bg-[#F8FAFC] transition-colors"
+                    >
+                      Nilai Sebagian ({Math.round(curItem.max / 2)} poin)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleQuickScore(0, true)}
+                      className="px-2.5 py-1.5 text-[11.5px] font-semibold text-[#991B1B] bg-[#FEF2F2] border border-[#FCA5A5] rounded hover:bg-[#FEE2E2] transition-colors"
+                    >
+                      ✕ Tandai Salah (0 poin)
+                    </button>
+                  </div>
                 </div>
               ) : (
-                /* Tipe Esai */
-                <div className="space-y-3">
-                  <div className="p-3.5 bg-[#EFF6FF] border border-[#BFDBFE] rounded-[6px] space-y-1.5">
-                    <div className="flex items-center justify-between text-[11px] font-bold text-[#1D4ED8] uppercase tracking-wide">
-                      <span>Jawaban Uraian / Esai Siswa ({curItem.student})</span>
-                      {curItem.late ? (
-                        <span className="inline-flex items-center gap-1 text-[10px] font-bold text-[#DC2626] bg-[#FEE2E2] px-1.5 py-0.5 rounded">
-                          <Clock className="w-3 h-3" />
-                          <span>TERLAMBAT (LATE)</span>
-                        </span>
-                      ) : (
-                        <span className="text-[10px] text-[#15803D] font-medium lowercase">
-                          diterima tepat waktu
-                        </span>
-                      )}
-                    </div>
-                    <div className="text-[13.5px] text-[#0D1526] leading-relaxed whitespace-pre-line font-serif">
-                      {curItem.answer}
-                    </div>
+                <div className="p-3 bg-[#F8FAFC] border border-[#CBD5E1] rounded-[6px] space-y-2">
+                  <div className="text-[11px] font-semibold text-[#64748B] uppercase tracking-wide">
+                    Pilih cepat nilai esai:
                   </div>
-
-                  {/* Pedoman Rubrik Penilaian Guru */}
-                  {curItem.guide && (
-                    <div className="p-3.5 bg-[#F8FAFC] border border-[#CBD5E1] rounded-[6px] space-y-1">
-                      <div className="text-[11px] font-bold text-[#475569] uppercase tracking-wide">
-                        Pedoman Penilaian Guru (Nilai Maks: {curItem.max} poin):
-                      </div>
-                      <p className="text-[12.5px] text-[#334155] leading-relaxed">
-                        {curItem.guide}
-                      </p>
-                    </div>
-                  )}
-
-                  {curItem.late && (
-                    <div className="p-2.5 bg-[#FEF2F2] border border-[#FECACA] rounded-[6px] text-[12px] text-[#991B1B]">
-                      <b>Perhatian Keterlambatan:</b> Jawaban diterima setelah akses LAN ditutup. Guru
-                      memiliki diskresi penuh untuk memberikan penalti skor atau menerima penuh.
-                    </div>
-                  )}
+                  <div className="flex flex-wrap gap-2">
+                    {[0, 5, 10, curItem.max]
+                      .filter((v, idx, arr) => arr.indexOf(v) === idx)
+                      .map((pt) => (
+                        <button
+                          key={pt}
+                          type="button"
+                          onClick={() => handleQuickScore(pt, false)}
+                          className={`px-3 py-1.5 text-[12px] font-semibold rounded border transition-colors ${
+                            scoreInput === String(pt)
+                              ? 'bg-[#2563EB] text-white border-[#2563EB]'
+                              : 'bg-white text-[#334155] border-[#CBD5E1] hover:bg-[#F8FAFC]'
+                          }`}
+                        >
+                          {pt} poin
+                        </button>
+                      ))}
+                  </div>
                 </div>
-              )}
-            </div>
+              )
+            )}
 
-            {/* Kolom Kanan: Panel Pemberian Nilai Guru */}
-            <div className="lg:col-span-5 bg-white border border-[#CBD5E1] rounded-[8px] p-5 space-y-4">
+            {/* Form Inputs */}
+            <div className="space-y-3">
               <div>
-                <h2 className="text-[16px] font-bold text-[#0D1526]">Beri Nilai Guru</h2>
-                <p className="text-[12px] text-[#64748B] mt-0.5">
-                  Penilaian dilakukan langsung oleh Guru (tanpa AI otomatis). Tersimpan di memori browser.
-                </p>
-              </div>
-
-              {/* Quick Score Presets */}
-              <div className="space-y-1.5">
-                <label className="text-[11px] font-semibold text-[#475569] uppercase tracking-wide block">
-                  Keputusan Cepat Nilai:
+                <label htmlFor="gs" className="block text-[12px] font-semibold text-[#334155] mb-1">
+                  Nilai yang diberikan (rentang <span className="font-mono">0</span> sampai maks <span className="font-mono">{curItem.max}</span>)
                 </label>
-                {curItem.qType === 'js' ? (
-                  <div className="grid grid-cols-3 gap-2">
-                    <button
-                      type="button"
-                      onClick={() => handleQuickScore(curItem.max)}
-                      className="px-2 py-1.5 text-[11px] font-semibold text-[#166534] bg-[#DCFCE7] border border-[#BBF7D0] rounded hover:bg-[#BBF7D0] transition-colors"
-                    >
-                      ✓ Benar ({curItem.max}p)
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleQuickScore(Math.round(curItem.max / 2))}
-                      className="px-2 py-1.5 text-[11px] font-semibold text-[#92400E] bg-[#FEF3C7] border border-[#FDE68A] rounded hover:bg-[#FDE68A] transition-colors"
-                    >
-                      Sebagian ({Math.round(curItem.max / 2)}p)
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleQuickScore(0)}
-                      className="px-2 py-1.5 text-[11px] font-semibold text-[#991B1B] bg-[#FEE2E2] border border-[#FECACA] rounded hover:bg-[#FECACA] transition-colors"
-                    >
-                      ✕ Salah (0p)
-                    </button>
-                  </div>
-                ) : (
-                  <div className="grid grid-cols-4 gap-2">
-                    {[0, 5, 10, curItem.max].map((pt, i) => (
-                      <button
-                        key={i}
-                        type="button"
-                        onClick={() => handleQuickScore(pt)}
-                        className="px-2 py-1.5 text-[12px] font-bold text-[#334155] bg-[#F1F5F9] border border-[#CBD5E1] rounded hover:bg-[#E2E8F0] transition-colors font-mono"
-                      >
-                        {pt}p
-                      </button>
-                    ))}
-                  </div>
-                )}
+                <input
+                  id="gs"
+                  type="number"
+                  min="0"
+                  max={curItem.max}
+                  disabled={isAdmin}
+                  value={scoreInput}
+                  onChange={(e) => setScoreInput(e.target.value)}
+                  placeholder={`0 – ${curItem.max}`}
+                  className="w-full max-w-[160px] px-3 py-2 text-[15px] font-bold font-mono text-[#0D1526] bg-white border border-[#CBD5E1] rounded-[4px] focus:outline-none focus:ring-2 focus:ring-[#2563EB] disabled:bg-[#F1F5F9] disabled:text-[#64748B] disabled:cursor-not-allowed"
+                />
               </div>
 
-              {/* Form Input Skor & Catatan */}
-              <div className="space-y-3 pt-2">
-                <div>
-                  <label className="text-[12px] font-semibold text-[#0D1526] block mb-1">
-                    Nilai yang diberikan (0 sampai {curItem.max} poin):
-                  </label>
-                  <input
-                    type="number"
-                    min={0}
-                    max={curItem.max}
-                    value={scoreInput}
-                    onChange={(e) =>
-                      setScoreInput(e.target.value === '' ? '' : Number(e.target.value))
-                    }
-                    placeholder={`0 – ${curItem.max}`}
-                    className="w-full max-w-[140px] px-3 py-2 text-[16px] font-bold text-[#0D1526] border border-[#CBD5E1] rounded-[6px] focus:outline-none focus:border-[#2563EB] font-mono"
-                  />
-                </div>
-
-                <div>
-                  <label className="text-[12px] font-semibold text-[#0D1526] block mb-1">
-                    Komentar / Umpan Balik Guru (opsional):
-                  </label>
-                  <textarea
-                    rows={3}
-                    value={noteInput}
-                    onChange={(e) => setNoteInput(e.target.value)}
-                    placeholder="Contoh: Penjelasan runtut dan tepat mengenai tahapan siklus air..."
-                    className="w-full px-3 py-2 text-[12.5px] text-[#0D1526] border border-[#CBD5E1] rounded-[6px] focus:outline-none focus:border-[#2563EB]"
-                  />
-                </div>
-
-                {errorMessage && (
-                  <div className="p-2.5 bg-[#FEF2F2] border border-[#FECACA] rounded text-[12px] text-[#DC2626]">
-                    {errorMessage}
-                  </div>
-                )}
-              </div>
-
-              {/* Action Buttons */}
-              <div className="flex flex-col gap-2 pt-2 border-t border-[#E2E8F0]">
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => handleSave(false)}
-                    className="flex-1 py-2 text-[13px] font-semibold text-white bg-[#0D1526] rounded-[6px] hover:bg-[#1E293B] transition-colors shadow-sm"
-                  >
-                    Simpan Nilai
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleSave(true)}
-                    className="flex-1 inline-flex items-center justify-center gap-1 py-2 text-[13px] font-semibold text-white bg-[#2563EB] rounded-[6px] hover:bg-[#1D4ED8] transition-colors shadow-sm"
-                  >
-                    <span>Simpan & Lanjut</span>
-                    <ArrowRight className="w-4 h-4" />
-                  </button>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => handleNav(1)}
-                  className="py-1.5 text-[12px] font-medium text-[#64748B] hover:text-[#0D1526] transition-colors"
-                >
-                  Lewati ke berikutnya tanpa simpan
-                </button>
-              </div>
-
-              <div className="text-[11px] text-[#64748B] pt-2 border-t border-dashed border-[#E2E8F0]">
-                Setiap penyimpanan nilai tercatat secara permanen pada log audit pengerjaan siswa.
+              <div>
+                <label htmlFor="gnote" className="block text-[12px] font-semibold text-[#334155] mb-1">
+                  Komentar / umpan balik guru (opsional)
+                </label>
+                <textarea
+                  id="gnote"
+                  rows={3}
+                  disabled={isAdmin}
+                  value={noteInput}
+                  onChange={(e) => setNoteInput(e.target.value)}
+                  placeholder="Contoh: Penjelasan sudah mencakup evaporasi, kondensasi, dan presipitasi dengan baik…"
+                  className="w-full px-3 py-2 text-[13px] text-[#0D1526] bg-white border border-[#CBD5E1] rounded-[4px] focus:outline-none focus:ring-2 focus:ring-[#2563EB] resize-none disabled:bg-[#F1F5F9] disabled:text-[#64748B] disabled:cursor-not-allowed"
+                />
               </div>
             </div>
-          </div>
-        )}
 
-        {/* Audit Riwayat Koreksi Sesi Ini */}
+            {/* Error Message */}
+            {errorMessage && (
+              <div className="p-2.5 bg-[#FEF2F2] border border-[#FCA5A5] rounded-[4px] text-[12px] text-[#991B1B] flex items-center gap-1.5" role="alert">
+                <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                <span>{errorMessage}</span>
+              </div>
+            )}
+
+            {/* Sim Fail Message */}
+            {simFailMsg && (
+              <div className="p-2.5 bg-[#FEF2F2] border border-[#FCA5A5] rounded-[4px] text-[12px] text-[#991B1B] flex items-center gap-1.5" role="alert">
+                <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                <span>{simFailMsg}</span>
+              </div>
+            )}
+
+            {/* Action Buttons */}
+            <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#CBD5E1]">
+              <button
+                type="button"
+                disabled={isAdmin}
+                onClick={() => handleSave(false)}
+                className="px-4 py-2 text-[12.5px] font-semibold text-white bg-[#2563EB] rounded-[4px] hover:bg-[#1D4ED8] disabled:opacity-40 disabled:cursor-not-allowed transition-colors shadow-sm"
+              >
+                Simpan Nilai
+              </button>
+              <button
+                type="button"
+                disabled={isAdmin}
+                onClick={() => handleSave(true)}
+                className="px-4 py-2 text-[12.5px] font-semibold text-[#0D1526] bg-[#F1F5F9] border border-[#CBD5E1] rounded-[4px] hover:bg-[#E2E8F0] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+              >
+                Simpan & Lanjut →
+              </button>
+              <button
+                type="button"
+                onClick={() => handleNav(1)}
+                className="px-3 py-2 text-[12.5px] font-medium text-[#475569] bg-white hover:bg-[#F8FAFC] rounded-[4px] transition-colors"
+              >
+                Lewati
+              </button>
+              <button
+                type="button"
+                disabled={isAdmin}
+                onClick={handleSimFail}
+                className="px-3 py-2 text-[12.5px] font-medium text-[#64748B] hover:text-[#991B1B] bg-white hover:bg-[#FEF2F2] disabled:opacity-40 disabled:cursor-not-allowed rounded-[4px] transition-colors"
+              >
+                Simulasi gagal simpan
+              </button>
+            </div>
+
+            <p className="text-[11.5px] text-[#64748B] pt-1">
+              Setiap penyimpanan dan perubahan nilai tercatat di riwayat audit (baseline §5.8).
+            </p>
+          </div>
+        </div>
+
+        {/* Riwayat Penilaian pada Sesi Simulasi Ini */}
         {history.length > 0 && (
           <div className="p-4 bg-white border border-[#CBD5E1] rounded-[8px] space-y-2">
-            <h3 className="text-[13px] font-bold text-[#0D1526]">
-              Riwayat Koreksi pada Sesi Ini ({history.length})
+            <h3 className="text-[14px] font-bold text-[#0D1526]">
+              Riwayat Penilaian & Koreksi Nilai (Simulasi Sesi Ini)
             </h3>
             <div className="divide-y divide-[#E2E8F0]">
               {history.map((h) => (
-                <div
-                  key={h.id}
-                  className="py-2 flex items-center justify-between text-[12px] text-[#334155]"
-                >
-                  <div>
+                <div key={h.id} className="py-2 flex flex-wrap items-center justify-between text-[12.5px]">
+                  <span>
                     <b>{h.student}</b> · Soal {h.qNo} ({h.qTypeLabel}) diberi nilai{' '}
-                    <b className="font-mono text-[#16A34A]">{h.score} / {h.max}</b>
-                    {h.note && <span className="italic text-[#64748B]"> — &quot;{h.note}&quot;</span>}
-                  </div>
-                  <div className="text-[11px] font-mono text-[#94A3B8]">{h.timestamp} WITA</div>
+                    <b className="font-mono">{h.score} / {h.max}</b>
+                    {h.note ? <i> — &quot;{h.note}&quot;</i> : ''}
+                  </span>
+                  <span className="text-[11px] text-[#64748B] font-mono">{h.timestamp}</span>
                 </div>
               ))}
             </div>
           </div>
         )}
+
+        {/* Open Notes */}
+        <div className="space-y-2">
+          <div className="p-3 bg-[#F8FAFC] border border-[#CBD5E1] rounded-[6px] text-[12px] text-[#475569] flex items-start gap-2">
+            <Info className="w-4 h-4 text-[#2563EB] shrink-0 mt-0.5" />
+            <div>
+              <span className="font-bold text-[#0D1526]">Catatan Terbuka OQ-12:</span>{' '}
+              Batas kewenangan koreksi pada nilai yang sudah difinalisasi belum ditetapkan.
+            </div>
+          </div>
+
+          <div className="p-3 bg-[#F8FAFC] border border-[#CBD5E1] rounded-[6px] text-[12px] text-[#475569] flex items-start gap-2">
+            <Info className="w-4 h-4 text-[#2563EB] shrink-0 mt-0.5" />
+            <div>
+              <span className="font-bold text-[#0D1526]">Catatan Terbuka OQ-15:</span>{' '}
+              Aturan toleransi variasi pengetikan jawaban singkat belum ditetapkan; prototipe hanya menampilkan normalisasi sederhana (huruf kapital/spasi) dan meneruskan jawaban ambigu ke Perlu diperiksa.
+            </div>
+          </div>
+        </div>
       </div>
     </AppShell>
+  );
+}
+
+export default function TeacherGradingPage() {
+  return (
+    <Suspense fallback={<div className="p-6 text-[13px] text-[#64748B]">Memuat data pemeriksaan...</div>}>
+      <GradingContent />
+    </Suspense>
   );
 }

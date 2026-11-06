@@ -1,45 +1,32 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, Suspense } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { AppShell } from '@/components/layout/app-shell';
-import { StatusBadge } from '@/components/ui/status-badge';
-import { ModalDialog } from '@/components/ui/modal-dialog';
-import { ExcelPreviewModal } from '@/components/grading/excel-preview-modal';
 import {
-  StudentExamResult,
-  INITIAL_STUDENT_RESULTS,
   GradingItem,
   INITIAL_GRADING_ITEMS,
-  SCHOOL_METADATA,
 } from '@/lib/mock-grading';
 import {
   Activity,
-  FileSpreadsheet,
-  CheckCircle2,
   FileSearch,
-  Eye,
-  Send,
-  AlertTriangle,
-  Info,
   ArrowRight,
   ArrowLeft,
-  Sparkles,
+  CheckCircle2,
+  Check,
+  Info,
 } from 'lucide-react';
 
-export default function TeacherResultsPage() {
+function ResultsContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
 
-  const [students, setStudents] = useState<StudentExamResult[]>(INITIAL_STUDENT_RESULTS);
+  const role = searchParams.get('role');
+  const isAdmin = role === 'admin';
+
   const [gradingItems, setGradingItems] = useState<GradingItem[]>(INITIAL_GRADING_ITEMS);
   const [filterTag, setFilterTag] = useState<'Semua' | 'review' | 'done' | 'rem'>('Semua');
-
-  // Modals state
-  const [isExcelModalOpen, setIsExcelModalOpen] = useState(false);
-  const [isPublishModalOpen, setIsPublishModalOpen] = useState(false);
-  const [isPublished, setIsPublished] = useState(false);
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   // Sync state dari localStorage bila ada update dari /teacher/grading
   useEffect(() => {
@@ -56,77 +43,115 @@ export default function TeacherResultsPage() {
     }
   }, []);
 
-  const showToast = (msg: string) => {
-    setToastMessage(msg);
-    setTimeout(() => setToastMessage(null), 3000);
-  };
+  // Hitung pending dan score per siswa dinamis sesuai prototype pages-2.js:181-189
+  const dItems = gradingItems.filter((x) => x.student === 'Siswa Contoh D');
+  const dPend = dItems.filter((x) => x.status === 'NEEDS_REVIEW').length;
+  const dScore =
+    dPend === 0 ? 60 + dItems.reduce((a, b) => a + (b.score || 0), 0) : null;
 
-  // Hitung pending and done items
-  const totalPending = gradingItems.filter((x) => x.status === 'NEEDS_REVIEW').length;
+  const gItems = gradingItems.filter((x) => x.student === 'Siswa Contoh G');
+  const gPend = gItems.filter((x) => x.status === 'NEEDS_REVIEW').length;
+  const gScore =
+    gPend === 0 ? 55 + gItems.reduce((a, b) => a + (b.score || 0), 0) : null;
+
+  const totalPend = gradingItems.filter((x) => x.status === 'NEEDS_REVIEW').length;
   const totalDone = gradingItems.filter((x) => x.status === 'DONE').length;
 
-  // Enriched rows dengan penghitungan kepatuhan D-47
-  const enrichedStudents = students.map((s) => {
-    const studentGrading = gradingItems.filter((g) => g.student === s.studentName);
-    const pendingCount = studentGrading.filter((g) => g.status === 'NEEDS_REVIEW').length;
-    const manualPoints = studentGrading.reduce(
-      (sum, g) => sum + (g.status === 'DONE' && g.score !== null ? g.score : 0),
-      0
-    );
+  const rows = [
+    {
+      student: 'Siswa Contoh D',
+      meta: 'Kelas 5A · Ulangan IPAS Siklus Air',
+      attempt: 'Ke-1',
+      autoScore: '60 / 100',
+      autoMeta: '(Nilai sementara otomatis)',
+      pendingCount: dPend,
+      finalScore: dScore,
+      filter: dPend > 0 ? ('review' as const) : ('done' as const),
+      hasGradingAction: true,
+    },
+    {
+      student: 'Siswa Contoh G',
+      meta: 'Kelas 5A · Ulangan IPAS Siklus Air',
+      attempt: 'Ke-1',
+      autoScore: '55 / 100',
+      autoMeta: '(Nilai sementara otomatis)',
+      pendingCount: gPend,
+      finalScore: gScore,
+      filter: gPend > 0 ? ('review' as const) : ('done' as const),
+      hasGradingAction: true,
+    },
+    {
+      student: 'Siswa Contoh H',
+      meta: 'Kelas 5A · Ulangan IPAS Siklus Air',
+      attempt: 'Ke-1',
+      autoScore: '75 / 100',
+      autoMeta: '(Nilai sementara otomatis)',
+      pendingCount: 0,
+      finalScore: 90,
+      filter: 'done' as const,
+      hasGradingAction: false,
+    },
+    {
+      student: 'Siswa Contoh B',
+      meta: 'Kelas 4A · Latihan Matematika Bab Pecahan',
+      attempt: 'Ke-1',
+      autoScore: '85 / 100',
+      autoMeta: '(Nilai sementara otomatis)',
+      pendingCount: 0,
+      finalScore: 85,
+      filter: 'done' as const,
+      isAutoOnly: true,
+      hasGradingAction: false,
+    },
+    {
+      student: 'Siswa Contoh C',
+      meta: 'Kelas 4A · Latihan Matematika Bab Pecahan',
+      attempt: 'Ke-2',
+      isRemedial: true,
+      autoScore: '90 / 100',
+      autoMeta: '(Nilai sementara otomatis)',
+      pendingCount: 0,
+      finalScore: 90,
+      filter: 'rem' as const,
+      isAutoOnly: true,
+      hasGradingAction: false,
+    },
+  ];
 
-    const isPending = pendingCount > 0;
-    const finalScore = isPending ? null : s.baseObjectiveScore + manualPoints;
-    const statusType: 'review' | 'done' | 'rem' = s.isRemedial
-      ? 'rem'
-      : isPending
-      ? 'review'
-      : 'done';
-
-    return {
-      ...s,
-      pendingCount,
-      manualPoints,
-      isPending,
-      finalScore,
-      computedFilterTag: statusType,
-    };
-  });
-
-  const filteredStudents = enrichedStudents.filter((s) => {
+  const filteredRows = rows.filter((r) => {
     if (filterTag === 'Semua') return true;
-    return s.computedFilterTag === filterTag;
+    return r.filter === filterTag;
   });
 
-  const handlePublish = () => {
-    setIsPublishModalOpen(false);
-    setIsPublished(true);
-    showToast('Hasil ujian berhasil dipublikasikan ke siswa!');
-  };
+  const chips = [
+    { id: 'Semua' as const, label: `Semua Siswa (${rows.length})` },
+    { id: 'review' as const, label: 'Perlu diperiksa' },
+    { id: 'done' as const, label: 'Selesai dinilai' },
+    { id: 'rem' as const, label: 'Percobaan Remedial' },
+  ];
+
+  const monUrl = isAdmin ? '/teacher/monitoring?role=admin' : '/teacher/monitoring';
+  const monLabelText = isAdmin ? 'Pemantauan dan Hasil Ujian' : 'Hasil dan Penilaian';
 
   return (
-    <AppShell initialRole="teacher" currentPath="/teacher/results">
+    <AppShell initialRole={isAdmin ? 'admin' : 'teacher'} currentPath="/teacher/results">
       <div className="space-y-6">
-        {/* Toast Notification */}
-        {toastMessage && (
-          <div className="fixed top-16 right-4 z-50 flex items-center gap-2 px-4 py-2 bg-[#0D1526] text-white text-[13px] rounded-[6px] shadow-lg animate-fade-in">
-            <CheckCircle2 className="w-4 h-4 text-[#16A34A]" />
-            <span>{toastMessage}</span>
-          </div>
-        )}
-
         {/* Header Bar */}
         <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-[#CBD5E1]">
           <div>
             <div className="flex items-center gap-2">
-              <span className="text-[11px] font-bold text-[#2563EB] bg-[#EFF6FF] px-2 py-0.5 rounded uppercase">
-                Layar W15
+              <span className="text-[11px] font-bold text-[#2563EB] bg-[#EFF6FF] px-2 py-0.5 rounded uppercase font-mono">
+                W13
               </span>
               <span className="text-[12px] text-[#64748B]">
                 Rekap Nilai dan Hasil Ujian
               </span>
+              <span className="text-[11px] font-bold text-[#D97706] bg-[#FEF3C7] border border-[#FDE68A] px-2 py-0.5 rounded uppercase">
+                Contoh
+              </span>
             </div>
             <h1 className="text-[20px] font-bold text-[#0D1526] mt-0.5">
-              Rekapitulasi Nilai & Publikasi Hasil
+              Rekap Nilai dan Hasil Ujian
             </h1>
             <p className="text-[13px] text-[#64748B]">
               Ringkasan nilai otomatis, status pemeriksaan guru, dan nilai akhir siswa SDIT Al-Farih
@@ -135,48 +160,37 @@ export default function TeacherResultsPage() {
 
           <div className="flex flex-wrap items-center gap-2">
             <Link
-              href="/teacher/monitoring"
+              href={monUrl}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 text-[12px] font-medium text-[#334155] bg-white border border-[#CBD5E1] rounded-[4px] hover:bg-[#F8FAFC] transition-colors"
             >
-              <Activity className="w-3.5 h-3.5 text-[#64748B]" />
-              <span>Live Monitor</span>
+              <ArrowLeft className="w-3.5 h-3.5 text-[#64748B]" />
+              <span>Kembali ke {monLabelText}</span>
             </Link>
 
-            <Link
-              href="/teacher/grading"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-[12px] font-medium text-[#334155] bg-white border border-[#CBD5E1] rounded-[4px] hover:bg-[#F8FAFC] transition-colors"
-            >
-              <FileSearch className="w-3.5 h-3.5 text-[#2563EB]" />
-              <span>Periksa Jawaban Manual</span>
-              {totalPending > 0 && (
-                <span className="px-1.5 py-0.2 bg-[#FEF3C7] text-[#92400E] font-bold text-[10px] rounded-full">
-                  {totalPending}
-                </span>
-              )}
-            </Link>
+            {!isAdmin && (
+              <>
+                <Link
+                  href="/teacher/grading"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-[12px] font-medium text-[#334155] bg-white border border-[#CBD5E1] rounded-[4px] hover:bg-[#F8FAFC] transition-colors"
+                >
+                  <FileSearch className="w-3.5 h-3.5 text-[#2563EB]" />
+                  <span>Periksa Jawaban Manual</span>
+                </Link>
 
-            <button
-              type="button"
-              onClick={() => setIsExcelModalOpen(true)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-[12px] font-semibold text-white bg-[#16A34A] rounded-[4px] hover:bg-[#15803D] transition-colors shadow-sm"
-            >
-              <FileSpreadsheet className="w-3.5 h-3.5" />
-              <span>Pratinjau Excel (D-65)</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setIsPublishModalOpen(true)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-[12px] font-semibold text-white bg-[#2563EB] rounded-[4px] hover:bg-[#1D4ED8] transition-colors shadow-sm"
-            >
-              <Send className="w-3.5 h-3.5" />
-              <span>{isPublished ? 'Hasil Dipublikasikan' : 'Publikasi Hasil…'}</span>
-            </button>
+                <Link
+                  href="/teacher/publication"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-[12px] font-semibold text-white bg-[#2563EB] rounded-[4px] hover:bg-[#1D4ED8] transition-colors shadow-sm"
+                >
+                  <span>Publikasi & Ekspor…</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </Link>
+              </>
+            )}
           </div>
         </div>
 
-        {/* Ringkasan Konteks & Status Pemeriksaan */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+        {/* Summary Metric Strip */}
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3" role="region" aria-label="Ringkasan penilaian">
           <div className="p-3 bg-white border border-[#CBD5E1] rounded-[6px]">
             <div className="text-[11px] font-semibold text-[#64748B] uppercase tracking-wide">
               Ujian & Kelas
@@ -189,292 +203,184 @@ export default function TeacherResultsPage() {
 
           <div className="p-3 bg-white border border-[#CBD5E1] rounded-[6px]">
             <div className="text-[11px] font-semibold text-[#64748B] uppercase tracking-wide">
-              Total Siswa Terdaftar
+              Sudah Mengerjakan
             </div>
-            <div className="text-[14px] font-bold text-[#0D1526] mt-0.5">
-              3 <span className="text-[12px] font-normal text-[#64748B]">siswa mengirim</span>
+            <div className="text-[14px] font-bold text-[#0D1526] mt-0.5 font-mono">
+              3 siswa
             </div>
-            <div className="text-[11px] text-[#16A34A] font-medium">100% lembar jawaban diterima</div>
+            <div className="text-[11px] text-[#64748B]">Sudah mengirim jawaban</div>
           </div>
 
-          <div
-            className={`p-3 rounded-[6px] border ${
-              totalPending > 0
-                ? 'bg-[#FEF3C7] border-[#FDE68A]'
-                : 'bg-white border-[#CBD5E1]'
-            }`}
-          >
-            <div className="text-[11px] font-semibold text-[#92400E] uppercase tracking-wide">
+          <div className={`p-3 bg-white border rounded-[6px] ${totalPend > 0 ? 'border-[#F59E0B] bg-[#FFFBEB]' : 'border-[#CBD5E1]'}`}>
+            <div className="text-[11px] font-semibold text-[#64748B] uppercase tracking-wide">
               Perlu Diperiksa
             </div>
-            <div className="text-[14px] font-bold text-[#B45309] mt-0.5">
-              {totalPending} <span className="text-[12px] font-normal text-[#92400E]">butir soal</span>
+            <div className={`text-[14px] font-bold mt-0.5 font-mono ${totalPend > 0 ? 'text-[#B45309]' : 'text-[#0D1526]'}`}>
+              {totalPend} jawaban
             </div>
-            <div className="text-[11px] text-[#92400E]">
-              {totalPending > 0 ? 'Nilai akhir masih tertunda' : 'Semua pemeriksaan selesai'}
+            <div className="text-[11px] text-[#64748B]">
+              {totalPend > 0 ? 'Menunggu keputusan guru' : 'Semua jawaban manual telah dinilai'}
             </div>
           </div>
 
-          <div
-            className={`p-3 rounded-[6px] border ${
-              totalDone > 0
-                ? 'bg-[#DCFCE7] border-[#BBF7D0]'
-                : 'bg-white border-[#CBD5E1]'
-            }`}
-          >
-            <div className="text-[11px] font-semibold text-[#166534] uppercase tracking-wide">
+          <div className={`p-3 bg-white border rounded-[6px] ${totalDone > 0 ? 'border-[#10B981] bg-[#F0FDF4]' : 'border-[#CBD5E1]'}`}>
+            <div className="text-[11px] font-semibold text-[#64748B] uppercase tracking-wide">
               Selesai Dinilai
             </div>
-            <div className="text-[14px] font-bold text-[#15803D] mt-0.5">
-              {totalDone} <span className="text-[12px] font-normal text-[#166534]">butir soal</span>
+            <div className={`text-[14px] font-bold mt-0.5 font-mono ${totalDone > 0 ? 'text-[#15803D]' : 'text-[#0D1526]'}`}>
+              {totalDone} jawaban
             </div>
-            <div className="text-[11px] text-[#15803D]">
-              {totalPending === 0 ? 'Siap dipublikasikan' : 'Sebagian nilai terekam'}
-            </div>
+            <div className="text-[11px] text-[#64748B]">Telah diberi nilai</div>
           </div>
         </div>
 
         {/* Filter Chips */}
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setFilterTag('Semua')}
-            className={`px-3 py-1.5 text-[12px] font-semibold rounded-[4px] transition-colors ${
-              filterTag === 'Semua'
-                ? 'bg-[#0D1526] text-white'
-                : 'bg-white text-[#475569] border border-[#CBD5E1] hover:bg-[#F8FAFC]'
-            }`}
-          >
-            Semua Siswa ({enrichedStudents.length})
-          </button>
-          <button
-            type="button"
-            onClick={() => setFilterTag('review')}
-            className={`px-3 py-1.5 text-[12px] font-semibold rounded-[4px] transition-colors ${
-              filterTag === 'review'
-                ? 'bg-[#D97706] text-white'
-                : 'bg-white text-[#92400E] border border-[#FDE68A] hover:bg-[#FEF3C7]'
-            }`}
-          >
-            Perlu diperiksa ({enrichedStudents.filter((s) => s.computedFilterTag === 'review').length})
-          </button>
-          <button
-            type="button"
-            onClick={() => setFilterTag('done')}
-            className={`px-3 py-1.5 text-[12px] font-semibold rounded-[4px] transition-colors ${
-              filterTag === 'done'
-                ? 'bg-[#16A34A] text-white'
-                : 'bg-white text-[#166534] border border-[#BBF7D0] hover:bg-[#DCFCE7]'
-            }`}
-          >
-            Selesai dinilai ({enrichedStudents.filter((s) => s.computedFilterTag === 'done').length})
-          </button>
-          <button
-            type="button"
-            onClick={() => setFilterTag('rem')}
-            className={`px-3 py-1.5 text-[12px] font-semibold rounded-[4px] transition-colors ${
-              filterTag === 'rem'
-                ? 'bg-[#2563EB] text-white'
-                : 'bg-white text-[#1D4ED8] border border-[#BFDBFE] hover:bg-[#EFF6FF]'
-            }`}
-          >
-            Percobaan Remedial ({enrichedStudents.filter((s) => s.computedFilterTag === 'rem').length})
-          </button>
+        <div className="flex flex-wrap items-center gap-1.5">
+          {chips.map((c) => (
+            <button
+              key={c.id}
+              type="button"
+              onClick={() => setFilterTag(c.id)}
+              className={`px-3 py-1.5 text-[12px] font-semibold rounded-[4px] transition-colors ${
+                filterTag === c.id
+                  ? 'bg-[#0D1526] text-white shadow-sm'
+                  : 'bg-white text-[#475569] border border-[#CBD5E1] hover:bg-[#F8FAFC]'
+              }`}
+            >
+              {c.label}
+            </button>
+          ))}
         </div>
 
-        {/* Tabel Rekap Nilai Siswa */}
+        {/* Results Table */}
         <div className="bg-white border border-[#CBD5E1] rounded-[8px] overflow-hidden shadow-sm">
-          <div className="overflow-x-auto">
+          {filteredRows.length > 0 ? (
             <table className="w-full text-left text-[13px] border-collapse">
               <thead>
                 <tr className="bg-[#F8FAFC] text-[#334155] border-b border-[#CBD5E1]">
-                  <th className="py-3 px-4 font-semibold">Siswa & Rombel</th>
+                  <th className="py-3 px-4 font-semibold">Siswa</th>
                   <th className="py-3 px-4 font-semibold text-center w-28">Percobaan</th>
-                  <th className="py-3 px-4 font-semibold text-center w-48">Nilai Sementara (Auto)</th>
-                  <th className="py-3 px-4 font-semibold text-center w-40">Status Penilaian</th>
-                  <th className="py-3 px-4 font-semibold text-center w-44">Nilai Akhir</th>
-                  <th className="py-3 px-4 font-semibold text-right w-44">Aksi</th>
+                  <th className="py-3 px-4 font-semibold text-center w-60">Nilai sementara otomatis</th>
+                  <th className="py-3 px-4 font-semibold text-center w-48">Status penilaian</th>
+                  <th className="py-3 px-4 font-semibold text-center w-64">Nilai akhir</th>
+                  <th className="py-3 px-4 font-semibold text-right w-56">Aksi</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E2E8F0]">
-                {filteredStudents.length > 0 ? (
-                  filteredStudents.map((s) => (
-                    <tr key={s.id} className="hover:bg-[#F8FAFC] transition-colors">
-                      <td className="py-3 px-4">
-                        <div className="font-bold text-[#0D1526]">{s.studentName}</div>
-                        <div className="text-[11px] text-[#64748B]">
-                          Kelas {s.cls} · {s.examTitle}
-                        </div>
-                      </td>
+                {filteredRows.map((r, idx) => (
+                  <tr key={idx} className="hover:bg-[#F8FAFC] transition-colors">
+                    <td className="py-3 px-4">
+                      <div className="font-bold text-[#0D1526]">{r.student}</div>
+                      <div className="text-[11px] text-[#64748B]">{r.meta}</div>
+                    </td>
 
-                      <td className="py-3 px-4 text-center">
-                        <span className="font-mono font-medium text-[#0D1526]">Ke-{s.attempt}</span>
-                        {s.isRemedial && (
-                          <div className="mt-0.5">
-                            <span className="text-[10px] font-semibold text-[#1D4ED8] bg-[#EFF6FF] px-1.5 py-0.2 rounded border border-[#BFDBFE]">
-                              Remedial
-                            </span>
-                          </div>
+                    <td className="py-3 px-4 text-center">
+                      <div className="inline-flex items-center gap-1">
+                        <span className="font-mono font-semibold text-[13px]">{r.attempt}</span>
+                        {r.isRemedial && (
+                          <span className="text-[10px] font-bold text-[#0284C7] bg-[#E0F2FE] border border-[#BAE6FD] px-1.5 py-0.5 rounded">
+                            Remedial
+                          </span>
                         )}
-                      </td>
+                      </div>
+                    </td>
 
-                      <td className="py-3 px-4 text-center">
-                        <span className="font-mono font-bold text-[#0D1526]">
-                          {s.baseObjectiveScore} / {s.maxScore}
+                    <td className="py-3 px-4 text-center">
+                      <div className="font-mono font-bold text-[#0D1526] text-[13.5px]">
+                        {r.autoScore}
+                      </div>
+                      <div className="text-[10.5px] text-[#64748B]">{r.autoMeta}</div>
+                    </td>
+
+                    <td className="py-3 px-4 text-center">
+                      {r.isAutoOnly ? (
+                        <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#166534] bg-[#DCFCE7] border border-[#BBF7D0] px-2 py-0.5 rounded">
+                          <Check className="w-3 h-3 text-[#16A34A]" />
+                          <span>Dinilai otomatis</span>
                         </span>
-                        <div className="text-[11px] text-[#64748B]">(Nilai otomatis objektif)</div>
-                      </td>
+                      ) : r.pendingCount > 0 ? (
+                        <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#92400E] bg-[#FEF3C7] border border-[#FDE68A] px-2 py-0.5 rounded">
+                          <FileSearch className="w-3 h-3 text-[#D97706]" />
+                          <span>Perlu diperiksa ({r.pendingCount})</span>
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#166534] bg-[#DCFCE7] border border-[#BBF7D0] px-2 py-0.5 rounded">
+                          <Check className="w-3 h-3 text-[#16A34A]" />
+                          <span>Selesai dinilai</span>
+                        </span>
+                      )}
+                    </td>
 
-                      <td className="py-3 px-4 text-center">
-                        {s.isPending ? (
-                          <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#92400E] bg-[#FEF3C7] border border-[#FDE68A] px-2 py-0.5 rounded">
-                            <FileSearch className="w-3.5 h-3.5 text-[#D97706]" />
-                            <span>Perlu diperiksa ({s.pendingCount})</span>
-                          </span>
-                        ) : s.manualPoints > 0 || s.pendingCount === 0 ? (
-                          <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#166534] bg-[#DCFCE7] border border-[#BBF7D0] px-2 py-0.5 rounded">
-                            <CheckCircle2 className="w-3.5 h-3.5 text-[#16A34A]" />
-                            <span>Selesai dinilai</span>
-                          </span>
-                        ) : (
-                          <span className="text-[11px] text-[#64748B]">Otomatis</span>
-                        )}
-                      </td>
-
-                      <td className="py-3 px-4 text-center">
-                        {s.isPending ? (
-                          <div>
-                            <span className="text-[12px] font-medium text-[#D97706] italic">
-                              Belum Final
-                            </span>
-                            <div className="text-[11px] text-[#94A3B8]">(menunggu pemeriksaan)</div>
-                          </div>
-                        ) : (
-                          <div>
-                            <span className="font-mono font-bold text-[15px] text-[#16A34A]">
-                              {s.finalScore} / {s.maxScore}
-                            </span>
-                            <div className="text-[11px] text-[#64748B] font-medium">(Nilai Akhir)</div>
-                          </div>
-                        )}
-                      </td>
-
-                      <td className="py-3 px-4 text-right">
-                        <div className="flex items-center justify-end gap-1.5">
-                          {s.isPending ? (
-                            <Link
-                              href="/teacher/grading"
-                              className="px-2.5 py-1 text-[11px] font-semibold text-white bg-[#2563EB] rounded hover:bg-[#1D4ED8] transition-colors"
-                            >
-                              Beri nilai
-                            </Link>
-                          ) : (
-                            <Link
-                              href="/teacher/grading"
-                              className="px-2.5 py-1 text-[11px] font-medium text-[#334155] bg-white border border-[#CBD5E1] rounded hover:bg-[#F8FAFC] transition-colors"
-                            >
-                              Ubah nilai
-                            </Link>
-                          )}
-
-                          <Link
-                            href={`/teacher/results/detail?student=${encodeURIComponent(
-                              s.studentName
-                            )}`}
-                            className="px-2.5 py-1 text-[11px] font-medium text-[#334155] bg-white border border-[#CBD5E1] rounded hover:bg-[#F8FAFC] transition-colors"
-                          >
-                            Detail
-                          </Link>
+                    <td className="py-3 px-4 text-center">
+                      {r.finalScore === null ? (
+                        <span className="text-[12px] text-[#64748B] italic">
+                          Belum Final (menunggu pemeriksaan)
+                        </span>
+                      ) : (
+                        <div>
+                          <b className="font-mono font-bold text-[14px] text-[#0D1526]">
+                            {r.finalScore} / 100
+                          </b>{' '}
+                          <span className="text-[11px] text-[#64748B]">(Nilai Akhir)</span>
                         </div>
-                      </td>
-                    </tr>
-                  ))
-                ) : (
-                  <tr>
-                    <td colSpan={6} className="py-8 text-center text-[#64748B]">
-                      Tidak ada siswa pada filter ini.
+                      )}
+                    </td>
+
+                    <td className="py-3 px-4 text-right">
+                      <div className="flex items-center justify-end gap-1.5">
+                        {!isAdmin && r.hasGradingAction && (
+                          <Link
+                            href={`/teacher/grading?student=${encodeURIComponent(r.student)}`}
+                            className={`px-2.5 py-1 text-[11px] font-semibold rounded transition-colors ${
+                              r.pendingCount > 0
+                                ? 'bg-[#2563EB] text-white hover:bg-[#1D4ED8]'
+                                : 'bg-white text-[#334155] border border-[#CBD5E1] hover:bg-[#F8FAFC]'
+                            }`}
+                          >
+                            {r.pendingCount > 0 ? 'Beri nilai' : 'Ubah nilai'}
+                          </Link>
+                        )}
+                        <Link
+                          href={`/teacher/results/detail?student=${encodeURIComponent(r.student)}${isAdmin ? '&role=admin' : ''}`}
+                          className="px-2.5 py-1 text-[11px] font-medium text-[#334155] bg-white border border-[#CBD5E1] rounded hover:bg-[#F8FAFC] transition-colors"
+                        >
+                          Lihat Detail
+                        </Link>
+                      </div>
                     </td>
                   </tr>
-                )}
+                ))}
               </tbody>
             </table>
-          </div>
-        </div>
-
-        {/* Info Banner Kepatuhan D-47 */}
-        <div className="p-3.5 bg-[#F8FAFC] border border-[#CBD5E1] rounded-[6px] flex items-start gap-3">
-          <Info className="w-5 h-5 text-[#2563EB] flex-shrink-0 mt-0.5" />
-          <div className="text-[12.5px] text-[#334155] leading-relaxed">
-            <b>Kepatuhan Arsitektur D-47 (Pemisahan Tiga Komponen Penilaian):</b> Nilai Sementara
-            Otomatis, Status Pemeriksaan Manual, dan Nilai Akhir dipisahkan secara tegas. Jawaban
-            esai atau isian singkat yang belum diperiksa guru <u>tidak pernah dianggap bernilai 0</u> secara
-            diam-diam, dan kolom Nilai Akhir siswa tetap bertuliskan <b>Belum Final</b> hingga seluruh
-            pemeriksaan manual selesai.
-          </div>
-        </div>
-
-        {/* Modal Pratinjau Excel Resmi SDIT Al-Farih (D-65) */}
-        <ExcelPreviewModal
-          isOpen={isExcelModalOpen}
-          onClose={() => setIsExcelModalOpen(false)}
-          examTitle="Ulangan IPAS Siklus Air"
-          subject="IPAS"
-          cls="5A"
-          students={students}
-          gradingItems={gradingItems}
-        />
-
-        {/* Modal Publikasi Nilai */}
-        <ModalDialog
-          isOpen={isPublishModalOpen}
-          onClose={() => setIsPublishModalOpen(false)}
-          title="Publikasikan Hasil Ujian ke Siswa"
-          maxWidth="max-w-md"
-        >
-          <div className="space-y-4 text-[#0D1526]">
-            {totalPending > 0 ? (
-              <div className="p-3 bg-[#FEF2F2] border border-[#FECACA] rounded-[6px] flex items-start gap-2.5 text-[12.5px] text-[#991B1B]">
-                <AlertTriangle className="w-4 h-4 text-[#DC2626] flex-shrink-0 mt-0.5" />
-                <div>
-                  <b>Perhatian:</b> Masih terdapat <b>{totalPending} jawaban</b> yang berstatus{' '}
-                  <i>Perlu diperiksa</i>. Nilai siswa yang bersangkutan akan terlihat sebagai{' '}
-                  <b>Belum Final</b> oleh siswa.
-                </div>
-              </div>
-            ) : (
-              <div className="p-3 bg-[#F0FDF4] border border-[#BBF7D0] rounded-[6px] flex items-start gap-2.5 text-[12.5px] text-[#166534]">
-                <CheckCircle2 className="w-4 h-4 text-[#16A34A] flex-shrink-0 mt-0.5" />
-                <div>
-                  Seluruh 8 butir jawaban esai/manual telah selesai dinilai. Nilai akhir seluruh siswa
-                  sudah berstatus <b>Final (100%)</b> dan siap dipublikasikan.
-                </div>
-              </div>
-            )}
-
-            <p className="text-[13px] text-[#475569] leading-relaxed">
-              Apakah Anda yakin ingin memublikasikan hasil ujian <b>Ulangan IPAS Siklus Air</b> untuk{' '}
-              <b>Kelas 5A</b>? Siswa dapat melihat skor dan rincian evaluasi setelah dipublikasikan.
-            </p>
-
-            <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#E2E8F0]">
-              <button
-                type="button"
-                onClick={() => setIsPublishModalOpen(false)}
-                className="px-3 py-1.5 text-[13px] font-medium text-[#475569] hover:bg-[#F8FAFC] rounded"
-              >
-                Batal
-              </button>
-              <button
-                type="button"
-                onClick={handlePublish}
-                className="px-4 py-1.5 text-[13px] font-semibold text-white bg-[#2563EB] rounded hover:bg-[#1D4ED8] transition-colors"
-              >
-                Konfirmasi Publikasi
-              </button>
+          ) : (
+            <div className="p-8 text-center text-[#64748B]">
+              <h2 className="text-[15px] font-bold text-[#0D1526]">Tidak ada siswa pada filter ini.</h2>
             </div>
+          )}
+        </div>
+
+        {/* Baseline D-47 Note */}
+        <p className="text-[12.5px] text-[#64748B] leading-relaxed">
+          Tiga komponen penilaian dipisahkan dengan jelas (D-47): jawaban esai atau isian singkat yang belum diperiksa tidak pernah dianggap bernilai 0 secara diam-diam dan Nilai Akhir tetap tertulis <b>Belum Final</b> hingga seluruh pemeriksaan manual selesai.
+        </p>
+
+        {/* Open Note OQ-18 / OQ-12 */}
+        <div className="p-3.5 bg-[#F8FAFC] border border-[#CBD5E1] rounded-[6px] text-[12px] text-[#475569] flex items-start gap-2">
+          <Info className="w-4 h-4 text-[#2563EB] shrink-0 mt-0.5" />
+          <div>
+            <span className="font-bold text-[#0D1526]">Catatan Terbuka OQ-18 / OQ-12:</span>{' '}
+            Siapa yang berwenang memublikasikan hasil (Guru vs Admin) dan apakah nilai sementara otomatis boleh dipublikasikan sebelum pemeriksaan manual selesai belum ditetapkan.
           </div>
-        </ModalDialog>
+        </div>
       </div>
     </AppShell>
+  );
+}
+
+export default function TeacherResultsPage() {
+  return (
+    <Suspense fallback={<div className="p-6 text-[13px] text-[#64748B]">Memuat rekap hasil ujian...</div>}>
+      <ResultsContent />
+    </Suspense>
   );
 }

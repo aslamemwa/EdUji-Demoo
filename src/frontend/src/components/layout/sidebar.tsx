@@ -89,7 +89,15 @@ export function Sidebar({
       label: 'Hasil dan Penilaian',
       href: '/teacher/monitoring',
       iconName: 'checkSq',
-      match: ['/teacher/monitoring', '/teacher/results', '/teacher/grading', '/teacher/results/detail', '/remedial', '/monitoring'],
+      match: [
+        '/teacher/monitoring',
+        '/teacher/results',
+        '/teacher/grading',
+        '/teacher/results/detail',
+        '/teacher/remedial',
+        '/remedial',
+        '/monitoring',
+      ],
     },
     {
       id: 'teacher-pub',
