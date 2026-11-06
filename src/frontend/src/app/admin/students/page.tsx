@@ -7,7 +7,8 @@ import { DataTable } from '@/components/ui/data-table';
 import { StatusBadge } from '@/components/ui/status-badge';
 import { ModalDialog } from '@/components/ui/modal-dialog';
 import { MasterDataTabs } from '@/components/admin/master-data-tabs';
-import { UserPlus, Search, ArrowRightLeft, CheckCircle, ArrowLeft, ShieldAlert } from 'lucide-react';
+import { UserPlus, Search, ArrowRightLeft, CheckCircle, ArrowLeft, ShieldAlert, Loader2 } from 'lucide-react';
+import { masterDataService } from '@/lib/api/services/master-data.service';
 
 interface StudentItem {
   uid: string;
@@ -23,18 +24,8 @@ const MASTER_CLASSES = ['3A', '3B', '4A', '4B', '5A', '5B', '6A', '6B'];
 export default function AdminStudentsPage() {
   const masterClasses = MASTER_CLASSES;
 
-  const [students, setStudents] = useState<StudentItem[]>([
-    { uid: 'u1', studentId: 'SD-1001', name: 'Ahmad Raihan Pratama', classGroup: '4A', isActive: true, hasExamHistory: true },
-    { uid: 'u2', studentId: 'SD-1002', name: 'Aisyah Putri Azzahra', classGroup: '4A', isActive: true, hasExamHistory: true },
-    { uid: 'u3', studentId: 'SD-1003', name: 'Bilal Al-Ghifari', classGroup: '4A', isActive: true, hasExamHistory: false },
-    { uid: 'u4', studentId: 'SD-1004', name: 'Fathimah Nur Haliza', classGroup: '4A', isActive: false, hasExamHistory: true },
-    { uid: 'u5', studentId: 'SD-1005', name: 'Hasan Basri', classGroup: '4A', isActive: true, hasExamHistory: true },
-    { uid: 'u5b', studentId: 'SD-1009', name: 'Hasan Basri', classGroup: '4A', isActive: true, hasExamHistory: false }, // Nama kembar untuk pembuktian D-58
-    { uid: 'u6', studentId: 'SD-1006', name: 'Ibrahim Khalil', classGroup: '4B', isActive: true, hasExamHistory: false },
-    { uid: 'u7', studentId: 'SD-1007', name: 'Maryam Salsabila', classGroup: '5A', isActive: true, hasExamHistory: true },
-    { uid: 'u8', studentId: 'SD-1008', name: 'Zaid bin Tsabit', classGroup: '5A', isActive: true, hasExamHistory: false },
-  ]);
-
+  const [students, setStudents] = useState<StudentItem[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [selectedClass, setSelectedClass] = useState('4A');
   const [selectedStatus, setSelectedStatus] = useState<'active' | 'inactive' | 'all'>('active');
   const [searchQuery, setSearchQuery] = useState('');
@@ -52,10 +43,31 @@ export default function AdminStudentsPage() {
   const [newStudentId, setNewStudentId] = useState('');
   const [targetClass, setTargetClass] = useState('4B');
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
     setTimeout(() => setToastMessage(null), 3000);
+  };
+
+  const fetchStudents = async (classId: string) => {
+    setIsLoading(true);
+    try {
+      const data = await masterDataService.getStudents(classId);
+      const mapped = data.map((s: any) => ({
+        uid: s.uid || s.id,
+        studentId: s.studentId || s.student_id,
+        name: s.fullName || s.full_name || s.name,
+        classGroup: s.className || s.class_name || classId,
+        isActive: s.isActive ?? s.is_active ?? true,
+        hasExamHistory: s.hasExamHistory || false,
+      }));
+      setStudents(mapped);
+    } catch (err) {
+      console.error('Failed to fetch students:', err);
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   useEffect(() => {
@@ -67,8 +79,12 @@ export default function AdminStudentsPage() {
     }
   }, []);
 
+  useEffect(() => {
+    fetchStudents(selectedClass);
+  }, [selectedClass]);
+
   // Filter siswa kelas terpilih
-  const classStudents = students.filter((s) => s.classGroup === selectedClass);
+  const classStudents = students.filter((s) => s.classGroup.replace(/[^0-9A-B]/g, '') === selectedClass || s.classGroup === selectedClass);
   const activeCount = classStudents.filter((s) => s.isActive).length;
   const inactiveCount = classStudents.filter((s) => !s.isActive).length;
 
@@ -103,32 +119,29 @@ export default function AdminStudentsPage() {
     }
   };
 
-  const handleAddStudent = (e: React.FormEvent) => {
+  const handleAddStudent = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newName.trim() || !newStudentId.trim()) return;
 
-    // Cek apakah student_id sudah digunakan
-    const idExists = students.some(
-      (s) => s.studentId.toLowerCase() === newStudentId.trim().toLowerCase()
-    );
-    if (idExists) {
-      alert(`ID Siswa "${newStudentId.trim()}" sudah digunakan. Setiap siswa wajib memiliki ID Siswa permanen yang unik (D-58).`);
-      return;
-    }
+    setIsSubmitting(true);
+    try {
+      await masterDataService.createStudent({
+        studentId: newStudentId.trim(),
+        fullName: newName.trim(),
+        classGroupId: selectedClass,
+      });
 
-    const item: StudentItem = {
-      uid: `u${Date.now()}`,
-      studentId: newStudentId.trim(),
-      name: newName.trim(),
-      classGroup: selectedClass,
-      isActive: true,
-      hasExamHistory: false,
-    };
-    setStudents([item, ...students]);
-    setIsAddModalOpen(false);
-    setNewName('');
-    setNewStudentId('');
-    showToast(`Siswa ${item.name} (${item.studentId}) ditambahkan ke roster Kelas ${selectedClass}.`);
+      await fetchStudents(selectedClass);
+      setIsAddModalOpen(false);
+      setNewName('');
+      setNewStudentId('');
+      showToast(`Siswa ${newName.trim()} (${newStudentId.trim()}) ditambahkan ke roster Kelas ${selectedClass}.`);
+    } catch (err: any) {
+      console.error('Add student error:', err);
+      alert(err.response?.data?.message || 'Gagal menambahkan siswa.');
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   // Alur Pindah Kelas Langkah 1 -> Langkah 2 (T-04)
@@ -142,7 +155,6 @@ export default function AdminStudentsPage() {
       setActiveStudent(s);
       setSelectedUids({ [s.uid]: true });
     }
-    // Default target class yang berbeda dari kelas sekarang
     const otherClass = MASTER_CLASSES.find((c) => c !== selectedClass) || '4B';
     setTargetClass(otherClass);
     setIsMoveStep1Open(true);
@@ -153,20 +165,21 @@ export default function AdminStudentsPage() {
     setIsMoveStep2Open(true);
   };
 
-  const handleExecuteMove = () => {
+  const handleExecuteMove = async () => {
     const toMove = getSelectedStudentsToMove();
     const uidsToMove = toMove.map((s) => s.uid);
 
-    setStudents(
-      students.map((s) =>
-        uidsToMove.includes(s.uid) ? { ...s, classGroup: targetClass } : s
-      )
-    );
-
-    setIsMoveStep2Open(false);
-    setSelectedUids({});
-    setActiveStudent(null);
-    showToast(`${toMove.length} siswa berhasil dipindahkan ke Kelas ${targetClass}. Riwayat akademik tetap aman.`);
+    try {
+      await masterDataService.moveStudentsBatch(uidsToMove, targetClass);
+      await fetchStudents(selectedClass);
+      setIsMoveStep2Open(false);
+      setSelectedUids({});
+      setActiveStudent(null);
+      showToast(`${toMove.length} siswa berhasil dipindahkan ke Kelas ${targetClass}. Riwayat akademik tetap aman.`);
+    } catch (err: any) {
+      console.error('Move student error:', err);
+      alert(err.response?.data?.message || 'Gagal memindahkan siswa.');
+    }
   };
 
   // Logika Hapus Siswa Kondisional D-62
@@ -175,25 +188,22 @@ export default function AdminStudentsPage() {
     setIsDeleteModalOpen(true);
   };
 
-  const handleExecuteDeleteOrDeactivate = () => {
+  const handleExecuteDeleteOrDeactivate = async () => {
     if (!activeStudent) return;
-
-    if (activeStudent.hasExamHistory) {
-      // Soft Delete (D-62)
-      setStudents(
-        students.map((s) =>
-          s.uid === activeStudent.uid ? { ...s, isActive: false } : s
-        )
+    try {
+      const res = await masterDataService.deleteStudent(activeStudent.uid);
+      await fetchStudents(selectedClass);
+      setIsDeleteModalOpen(false);
+      setActiveStudent(null);
+      showToast(
+        res.mode === 'SOFT_DELETE'
+          ? `Siswa ${activeStudent.name} dialihkan ke status non-aktif (soft delete) karena memiliki riwayat ujian (D-62).`
+          : `Siswa ${activeStudent.name} berhasil dihapus permanen dari sistem.`
       );
-      showToast(`Siswa ${activeStudent.name} dinonaktifkan dari roster aktif (D-62). Seluruh rekam nilai tetap aman.`);
-    } else {
-      // Hard Delete permanen bila belum ada riwayat
-      setStudents(students.filter((s) => s.uid !== activeStudent.uid));
-      showToast(`Siswa ${activeStudent.name} berhasil dihapus permanen dari basis data.`);
+    } catch (err: any) {
+      console.error('Delete student error:', err);
+      alert(err.response?.data?.message || 'Gagal menghapus siswa.');
     }
-
-    setIsDeleteModalOpen(false);
-    setActiveStudent(null);
   };
 
   const handleReactivate = (s: StudentItem) => {

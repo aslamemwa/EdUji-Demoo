@@ -2,10 +2,9 @@
 
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Eye, EyeOff, Loader2, ShieldAlert, X } from 'lucide-react';
+import { Eye, EyeOff, Loader2, ShieldAlert, X, CheckCircle2 } from 'lucide-react';
 import { EdujiLogo } from '@/components/layout/header';
-
-export type LoginDemoState = 'normal' | 'loading' | 'error' | 'nonaktif' | 'offline';
+import { authService } from '@/lib/api/services/auth.service';
 
 interface LoginFormProps {
   schoolName?: string;
@@ -13,55 +12,80 @@ interface LoginFormProps {
 
 export function LoginForm({ schoolName = 'SDIT Al-Farih' }: LoginFormProps) {
   const router = useRouter();
-  const [email, setEmail] = useState('pengguna.contoh@example.test');
-  const [password, setPassword] = useState('contoh-bukan-sandi-asli');
+  const [identifier, setIdentifier] = useState('admin');
+  const [password, setPassword] = useState('AdminAlFarih2026!');
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
-  const [demoState, setDemoState] = useState<LoginDemoState>('normal');
   const [validationError, setValidationError] = useState<string | null>(null);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showForgotModal, setShowForgotModal] = useState(false);
 
-  const chips: [LoginDemoState, string][] = [
-    ['normal', 'Normal'],
-    ['loading', 'Loading'],
-    ['error', 'Kredensial salah'],
-    ['nonaktif', 'Akun nonaktif'],
-    ['offline', 'Offline'],
-  ];
-
-  const isDisabled = demoState === 'loading' || demoState === 'offline' || isSubmitting;
-
-  const handleLogin = (role: 'admin' | 'teacher') => {
+  const handleSubmit = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
     setValidationError(null);
+    setSuccessMessage(null);
 
-    // Validasi form lokal reaktif
-    if (!email.trim() || !password.trim()) {
-      setValidationError('Email dan kata sandi wajib diisi.');
-      return;
-    }
+    const trimmedUser = identifier.trim();
+    const trimmedPass = password.trim();
 
-    if (demoState === 'error') {
-      setValidationError('Email atau kata sandi tidak cocok.');
-      return;
-    }
-
-    if (demoState === 'nonaktif') {
-      setValidationError('Akunmu dinonaktifkan. Hubungi Admin sekolah.');
-      return;
-    }
-
-    if (demoState === 'offline') {
-      setValidationError('Tidak ada koneksi. Masuk membutuhkan koneksi ke server.');
+    if (!trimmedUser || !trimmedPass) {
+      setValidationError('Email/username dan kata sandi wajib diisi.');
       return;
     }
 
     setIsSubmitting(true);
-    setTimeout(() => {
+
+    try {
+      // Panggilan API Riil ke Backend NestJS (POST /api/v1/auth/login)
+      const data = await authService.login({
+        username: trimmedUser,
+        password: trimmedPass,
+      });
+
+      setSuccessMessage(`Berhasil masuk sebagai ${data.user.fullName} (${data.user.role})`);
+
+      // Alihkan ke dashboard sesuai peran pengguna di database
+      setTimeout(() => {
+        if (data.user.role === 'ADMIN') {
+          router.push('/admin/dashboard');
+        } else if (data.user.role === 'TEACHER') {
+          router.push('/teacher/dashboard');
+        } else {
+          router.push('/dashboard');
+        }
+      }, 300);
+    } catch (err: any) {
+      console.error('Login error:', err);
+      const status = err.response?.status;
+      const serverMsg = err.response?.data?.message;
+
+      if (!err.response) {
+        setValidationError('Tidak dapat terhubung ke server backend lokal (Port 4000). Pastikan backend aktif.');
+      } else if (status === 401) {
+        setValidationError('Username/email atau kata sandi tidak cocok.');
+      } else if (status === 403) {
+        setValidationError('Akun Anda dinonaktifkan. Hubungi Administrator sekolah.');
+      } else if (status === 429) {
+        setValidationError('Terlalu banyak percobaan masuk. Silakan tunggu beberapa saat.');
+      } else {
+        setValidationError(serverMsg || 'Terjadi kesalahan saat memproses login.');
+      }
+    } finally {
       setIsSubmitting(false);
-      // Masuk langsung ke dashboard operasional resmi sesuai peran
-      router.push(role === 'admin' ? '/admin/dashboard' : '/teacher/dashboard');
-    }, 450);
+    }
+  };
+
+  const handleQuickFill = (role: 'admin' | 'teacher') => {
+    setValidationError(null);
+    setSuccessMessage(null);
+    if (role === 'admin') {
+      setIdentifier('admin');
+      setPassword('AdminAlFarih2026!');
+    } else {
+      setIdentifier('guru1@alfarih.sch.id');
+      setPassword('Password123!');
+    }
   };
 
   return (
@@ -80,7 +104,9 @@ export function LoginForm({ schoolName = 'SDIT Al-Farih' }: LoginFormProps) {
 
           <div className="flex items-center gap-1.5">
             <span className="wf">W01</span>
-            <span className="sample">SIMULASI</span>
+            <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-[#166534]/10 text-[#166534]">
+              LIVE API
+            </span>
           </div>
         </div>
 
@@ -94,59 +120,50 @@ export function LoginForm({ schoolName = 'SDIT Al-Farih' }: LoginFormProps) {
           Masuk ke Akun Anda
         </h1>
         <p className="text-[13.5px] leading-relaxed text-[#64748B] mb-[22px]">
-          Silakan masukkan email dan kata sandi Anda untuk mengakses dashboard{' '}
+          Silakan masukkan email atau username dan kata sandi Anda untuk mengakses portal{' '}
           <b className="font-semibold text-[#0D1526]">{schoolName}</b>.
         </p>
 
-        {/* Pesan Kesalahan / Validasi Semantik */}
+        {/* Notifikasi Pesan Kesalahan / Validasi */}
         {validationError && (
           <div className="note tone-critical mb-4" role="alert">
             {validationError}
           </div>
         )}
 
-        {demoState === 'error' && !validationError && (
-          <div className="note tone-critical mb-4" role="alert">
-            Email atau kata sandi tidak cocok.
-          </div>
-        )}
-
-        {demoState === 'nonaktif' && !validationError && (
-          <div className="note tone-critical mb-4" role="alert">
-            Akunmu dinonaktifkan. Hubungi Admin sekolah.
-          </div>
-        )}
-
-        {demoState === 'offline' && !validationError && (
-          <div className="note tone-caution mb-4" role="alert">
-            Tidak ada koneksi. Masuk membutuhkan koneksi ke server.
+        {/* Notifikasi Sukses */}
+        {successMessage && (
+          <div className="p-3 mb-4 rounded-md bg-[#F0FDF4] border border-[#BBF7D0] text-[#166534] text-[13px] flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4 text-[#166534] shrink-0" />
+            <span>{successMessage}</span>
           </div>
         )}
 
         {/* Form Body */}
-        <form onSubmit={(e) => e.preventDefault()}>
-          {/* Field Email (mb-4 = 16px) */}
+        <form onSubmit={handleSubmit}>
+          {/* Field Email / Username */}
           <div className="mb-4">
             <label
-              htmlFor="em"
+              htmlFor="identifier"
               className="block text-[11.5px] font-bold uppercase tracking-[0.04em] text-[#334155] mb-1.5"
             >
-              EMAIL
+              EMAIL / USERNAME
             </label>
             <input
-              id="em"
-              type="email"
-              value={email}
+              id="identifier"
+              type="text"
+              value={identifier}
               onChange={(e) => {
-                setEmail(e.target.value);
+                setIdentifier(e.target.value);
                 setValidationError(null);
               }}
-              placeholder="nama@sekolah.sch.id"
+              placeholder="admin atau guru@alfarih.sch.id"
+              disabled={isSubmitting}
               className="w-full h-[44px] px-3.5 border border-[#CBD5E1] rounded-[8px] bg-white text-[14px] text-[#0D1526] focus:outline-none focus:border-[#0D1526] focus:ring-[3px] focus:ring-[#0D1526]/12 transition-all placeholder:text-[#94A3B8]"
             />
           </div>
 
-          {/* Field Password (mb-3.5 = 14px) */}
+          {/* Field Password */}
           <div className="mb-3.5">
             <div className="flex items-center justify-between mb-1.5">
               <label
@@ -175,6 +192,7 @@ export function LoginForm({ schoolName = 'SDIT Al-Farih' }: LoginFormProps) {
                   setValidationError(null);
                 }}
                 placeholder="••••••••"
+                disabled={isSubmitting}
                 className="w-full h-[44px] pl-3.5 pr-10 border border-[#CBD5E1] rounded-[8px] bg-white text-[14px] text-[#0D1526] focus:outline-none focus:border-[#0D1526] focus:ring-[3px] focus:ring-[#0D1526]/12 transition-all placeholder:text-[#94A3B8]"
               />
               <button
@@ -189,7 +207,7 @@ export function LoginForm({ schoolName = 'SDIT Al-Farih' }: LoginFormProps) {
             </div>
           </div>
 
-          {/* Checkbox Ingat Saya (mb-[18px] = 18px) */}
+          {/* Checkbox Ingat Saya */}
           <div className="mb-[18px]">
             <label className="inline-flex items-center gap-2 text-[13px] font-medium text-[#475569] cursor-pointer">
               <input
@@ -204,75 +222,47 @@ export function LoginForm({ schoolName = 'SDIT Al-Farih' }: LoginFormProps) {
             </label>
           </div>
 
-          {/* Tombol Masuk Admin (Utama, h-[44px]) */}
+          {/* Tombol Masuk Utama (Live API) */}
           <button
-            type="button"
-            disabled={isDisabled}
-            onClick={() => handleLogin('admin')}
+            type="submit"
+            disabled={isSubmitting}
             className="w-full h-[44px] rounded-[8px] bg-[#0D1526] border border-[#0D1526] text-white font-semibold text-[14px] flex items-center justify-center transition-all hover:bg-[#1E293B] hover:border-[#1E293B] active:translate-y-px disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
           >
-            {demoState === 'loading' || isSubmitting ? (
+            {isSubmitting ? (
               <span className="inline-flex items-center gap-2">
                 <Loader2 className="w-4 h-4 animate-spin" />
-                <span>Memeriksa…</span>
+                <span>Memverifikasi kredensial…</span>
               </span>
             ) : (
-              'Masuk sebagai Admin (simulasi)'
+              'Masuk ke Akun'
             )}
           </button>
 
-          {/* Tombol Masuk Guru (Sekunder, mt-2 = 8px, h-[42px]) */}
-          <button
-            type="button"
-            disabled={isDisabled}
-            onClick={() => handleLogin('teacher')}
-            className="w-full h-[42px] mt-2 rounded-[8px] bg-white border border-[#CBD5E1] text-[#0D1526] font-semibold text-[13.5px] flex items-center justify-center transition-all hover:bg-[#F8FAFC] hover:border-[#94A3B8] disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
-          >
-            Masuk sebagai Guru (simulasi)
-          </button>
+          {/* Tombol Isi Otomatis Kredensial untuk Kemudahan Uji Coba */}
+          <div className="mt-3 flex items-center gap-2">
+            <button
+              type="button"
+              disabled={isSubmitting}
+              onClick={() => handleQuickFill('admin')}
+              className="flex-1 h-[36px] rounded-[6px] bg-slate-100 hover:bg-slate-200 border border-slate-300 text-[#0D1526] text-[12px] font-medium transition-colors"
+            >
+              Isi Admin
+            </button>
+            <button
+              type="button"
+              disabled={isSubmitting}
+              onClick={() => handleQuickFill('teacher')}
+              className="flex-1 h-[36px] rounded-[6px] bg-slate-100 hover:bg-slate-200 border border-slate-300 text-[#0D1526] text-[12px] font-medium transition-colors"
+            >
+              Isi Guru
+            </button>
+          </div>
 
-          {/* Tombol Tersier: Simulasi login pertama sandi sementara (W02) */}
-          <button
-            type="button"
-            disabled={isDisabled}
-            onClick={() => router.push('/change-password')}
-            className="w-full mt-1.5 py-1.5 text-[12px] text-[#475569] hover:text-[#0D1526] hover:bg-[#F1F5F9] rounded-[6px] transition-colors flex items-center justify-center cursor-pointer"
-          >
-            Simulasi: login pertama dengan sandi sementara (W02)
-          </button>
-
-          {/* Catatan Bantuan Admin (mt-[22px] = 22px) */}
+          {/* Catatan Bantuan Admin */}
           <div className="text-center mt-[22px] text-[12.5px] text-[#64748B]">
             Butuh bantuan?{' '}
             <b className="font-semibold text-[#0D1526]">Hubungi Admin Sekolah</b>{' '}
             <span className="text-[11.5px] text-[#94A3B8]">(tanpa reset mandiri, OQ-07)</span>
-          </div>
-
-          {/* Bar Kontrol State Demo (mt-5 = 20px, pt-3.5 = 14px) */}
-          <div className="border-t border-dashed border-[#E2E8F0] pt-3.5 mt-5">
-            <div className="flex items-center gap-1.5 flex-wrap">
-              <span className="text-[12px] text-[#64748B] font-medium mr-1">State:</span>
-              {chips.map(([st, label]) => (
-                <button
-                  key={st}
-                  type="button"
-                  onClick={() => {
-                    setDemoState(st);
-                    setValidationError(null);
-                  }}
-                  className={`text-[12px] px-2.5 py-1 rounded-[6px] border font-medium transition-colors ${
-                    demoState === st
-                      ? 'bg-[#0D1526] text-white border-[#0D1526]'
-                      : 'bg-white text-[#475569] border-[#CBD5E1] hover:bg-[#F1F5F9]'
-                  }`}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-            <p className="text-[11.5px] text-[#94A3B8] text-center mt-1.5">
-              Simulasi uji antarmuka kredensial. Reset kata sandi terpusat di Admin (OQ-07).
-            </p>
           </div>
         </form>
       </div>

@@ -8,12 +8,14 @@ import { StatusBadge, StatusTone } from '@/components/ui/status-badge';
 import { ModalDialog } from '@/components/ui/modal-dialog';
 import { QuestionPreviewModal } from '@/components/question-editor/question-preview-modal';
 import { QuestionItem, QuestionType, QUESTION_TYPE_LABELS, SUBJECT_OPTIONS } from '@/types/question';
-import { getMockQuestions, deleteMockQuestion } from '@/lib/mock-questions';
+import { questionsService } from '@/lib/api/services/questions.service';
+import { getMockQuestions } from '@/lib/mock-questions';
 import { isArabicText } from '@/lib/arabic';
-import { Plus, Search, Eye, Edit, Trash2, CheckCircle } from 'lucide-react';
+import { Plus, Search, Eye, Edit, Trash2, CheckCircle, Loader2 } from 'lucide-react';
 
 export default function TeacherQuestionBanksPage() {
-  const [questions, setQuestions] = useState<QuestionItem[]>(() => getMockQuestions());
+  const [questions, setQuestions] = useState<QuestionItem[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedType, setSelectedType] = useState<string>('Semua');
   const [selectedSubject, setSelectedSubject] = useState<string>('Semua');
@@ -23,8 +25,42 @@ export default function TeacherQuestionBanksPage() {
   const [deleteTarget, setDeleteTarget] = useState<QuestionItem | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
+  const fetchQuestions = async () => {
+    setIsLoading(true);
+    try {
+      const data = await questionsService.getQuestions();
+      if (data && data.length > 0) {
+        const mapped: QuestionItem[] = data.map((q: any) => ({
+          id: q.id,
+          subject: q.subject,
+          type: (q.type?.toLowerCase() === 'multiple_choice' ? 'pg' :
+                 q.type?.toLowerCase() === 'true_false' ? 'bs' :
+                 q.type?.toLowerCase() === 'short_answer' ? 'js' :
+                 q.type?.toLowerCase() === 'essay' ? 'es' : q.type?.toLowerCase() || 'pg') as QuestionType,
+          text: q.text,
+          points: Number(q.points) || 1,
+          required: true,
+          usedInExamsCount: Number(q.usedInExamsCount) || 0,
+          options: Array.isArray(q.options) ? q.options.map((opt: any) => typeof opt === 'string' ? opt : opt.optionText || '') : [],
+          correctOptionIndex: q.correctOptionIndex,
+          correctBool: q.correctBool,
+          attachmentRef: q.mediaUrl,
+        }));
+        setQuestions(mapped);
+      } else {
+        // Fallback ke data mock awal jika bank soal di database masih kosong
+        setQuestions(getMockQuestions());
+      }
+    } catch (err) {
+      console.warn('API questions unreachable, fallback to initial state:', err);
+      setQuestions(getMockQuestions());
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   useEffect(() => {
-    setQuestions(getMockQuestions());
+    fetchQuestions();
   }, []);
 
   const showToast = (msg: string) => {
@@ -45,12 +81,17 @@ export default function TeacherQuestionBanksPage() {
     return true;
   });
 
-  const handleDeleteQuestion = () => {
+  const handleDeleteQuestion = async () => {
     if (!deleteTarget) return;
-    deleteMockQuestion(deleteTarget.id);
-    setQuestions(getMockQuestions());
-    setDeleteTarget(null);
-    showToast(`Butir soal berhasil dihapus dari Bank Soal.`);
+    try {
+      await questionsService.deleteQuestion(deleteTarget.id);
+      await fetchQuestions();
+      setDeleteTarget(null);
+      showToast(`Butir soal berhasil dihapus dari Bank Soal.`);
+    } catch (err: any) {
+      console.error('Delete question error:', err);
+      showToast(err.response?.data?.message || 'Gagal menghapus soal.');
+    }
   };
 
   const typeToneMap: Record<QuestionType, StatusTone> = {

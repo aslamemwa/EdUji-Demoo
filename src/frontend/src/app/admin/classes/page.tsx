@@ -1,11 +1,12 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { AppShell } from '@/components/layout/app-shell';
 import { DataTable } from '@/components/ui/data-table';
 import { MasterDataTabs } from '@/components/admin/master-data-tabs';
-import { Users, ArrowRight } from 'lucide-react';
+import { Users, ArrowRight, Loader2 } from 'lucide-react';
+import { masterDataService } from '@/lib/api/services/master-data.service';
 
 interface ClassGroup {
   id: string;
@@ -16,16 +17,30 @@ interface ClassGroup {
 }
 
 export default function AdminClassesPage() {
-  const [classes] = useState<ClassGroup[]>([
-    { id: '3A', name: 'Kelas 3A', grade: 3, homeroomTeacher: 'Ustadzah Halimah, S.Pd.', studentCount: 30 },
-    { id: '3B', name: 'Kelas 3B', grade: 3, homeroomTeacher: 'Ustadz Ridwan, S.Pd.I.', studentCount: 31 },
-    { id: '4A', name: 'Kelas 4A', grade: 4, homeroomTeacher: 'Ustadz Ahmad Fauzi, S.Pd.', studentCount: 30 },
-    { id: '4B', name: 'Kelas 4B', grade: 4, homeroomTeacher: 'Ustadzah Nurul Hidayah, S.Pd.', studentCount: 32 },
-    { id: '5A', name: 'Kelas 5A', grade: 5, homeroomTeacher: 'Ustadzah Siti Nurhaliza, S.Si.', studentCount: 32 },
-    { id: '5B', name: 'Kelas 5B', grade: 5, homeroomTeacher: 'Ustadz Zulkifli, S.Pd.', studentCount: 31 },
-    { id: '6A', name: 'Kelas 6A', grade: 6, homeroomTeacher: 'Ustadz Muhammad Ilham, Lc.', studentCount: 32 },
-    { id: '6B', name: 'Kelas 6B', grade: 6, homeroomTeacher: 'Ustadzah Maryam, M.Pd.', studentCount: 30 },
-  ]);
+  const [classes, setClasses] = useState<ClassGroup[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    async function fetchClasses() {
+      setIsLoading(true);
+      try {
+        const data = await masterDataService.getClasses();
+        const mapped = data.map((c: any) => ({
+          id: c.id,
+          name: `Kelas ${c.name}`,
+          grade: c.level || parseInt(c.name.charAt(0), 10) || 4,
+          homeroomTeacher: c.homeroomTeacher || 'Wali Kelas SDIT Al-Farih',
+          studentCount: Number(c.studentCount) || 30,
+        }));
+        setClasses(mapped);
+      } catch (err) {
+        console.error('Failed to fetch classes:', err);
+      } finally {
+        setIsLoading(false);
+      }
+    }
+    fetchClasses();
+  }, []);
 
   const totalStudents = classes.reduce((acc, c) => acc + c.studentCount, 0);
 

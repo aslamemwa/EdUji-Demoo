@@ -7,6 +7,8 @@ import { Sidebar } from './sidebar';
 import { UserRole } from '@/types/navigation';
 import { cn } from '@/lib/utils';
 import { NotificationItem, INITIAL_NOTIFICATIONS } from '@/lib/mock-system';
+import { authStore } from '@/lib/api/auth-store';
+import { authService } from '@/lib/api/services/auth.service';
 
 interface AppShellProps {
   children?: React.ReactNode;
@@ -21,10 +23,29 @@ export function AppShell({
 }: AppShellProps) {
   const router = useRouter();
   const [role, setRole] = useState<UserRole>(initialRole);
+  const [userName, setUserName] = useState<string>('');
   const [collapsed, setCollapsed] = useState<boolean>(true); // default ringkas (icon-rail) di desktop
   const [mobileDrawer, setMobileDrawer] = useState<boolean>(false);
   const [activePath, setActivePath] = useState<string>(currentPath);
   const [unreadCount, setUnreadCount] = useState<number>(2);
+
+  useEffect(() => {
+    // Berlangganan ke auth store untuk pembaruan profil user riil
+    const unsubscribe = authStore.subscribe((user) => {
+      if (user) {
+        setUserName(user.fullName);
+        if (user.role === 'ADMIN') setRole('admin');
+        else if (user.role === 'TEACHER') setRole('teacher');
+      }
+    });
+
+    // Inisialisasi pemulihan sesi jika access token belum dimuat
+    if (!authStore.getAccessToken()) {
+      authService.initSession().catch(() => {});
+    }
+
+    return () => unsubscribe();
+  }, []);
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -91,6 +112,7 @@ export function AppShell({
       {/* Header Global (Tinggi 52px) */}
       <Header
         role={role}
+        userName={userName || undefined}
         appName="EdUji"
         schoolName="SDIT Al-Farih"
         unreadCount={unreadCount}

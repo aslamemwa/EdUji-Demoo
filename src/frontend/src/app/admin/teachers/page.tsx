@@ -1,13 +1,14 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { AppShell } from '@/components/layout/app-shell';
 import { DataTable } from '@/components/ui/data-table';
 import { StatusBadge } from '@/components/ui/status-badge';
 import { ModalDialog } from '@/components/ui/modal-dialog';
 import { MasterDataTabs } from '@/components/admin/master-data-tabs';
-import { Search, UserPlus, CheckCircle } from 'lucide-react';
+import { Search, UserPlus, CheckCircle, Loader2 } from 'lucide-react';
+import { masterDataService } from '@/lib/api/services/master-data.service';
 
 interface TeacherItem {
   id: string;
@@ -17,33 +18,8 @@ interface TeacherItem {
 }
 
 export default function AdminTeachersPage() {
-  const [teachers, setTeachers] = useState<TeacherItem[]>([
-    {
-      id: 't1',
-      name: 'Ustadz Ahmad Fauzi, S.Pd.',
-      email: 'ahmad.fauzi@example.test',
-      isActive: true,
-    },
-    {
-      id: 't2',
-      name: 'Ustadzah Siti Nurhaliza, S.Si.',
-      email: 'siti.nurhaliza@example.test',
-      isActive: true,
-    },
-    {
-      id: 't3',
-      name: 'Ustadz Muhammad Ilham, Lc.',
-      email: 'muhammad.ilham@example.test',
-      isActive: true,
-    },
-    {
-      id: 't4',
-      name: 'Ustadzah Rahmawati, S.Pd.',
-      email: 'rahmawati@example.test',
-      isActive: false,
-    },
-  ]);
-
+  const [teachers, setTeachers] = useState<TeacherItem[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [isResetModalOpen, setIsResetModalOpen] = useState(false);
@@ -54,11 +30,34 @@ export default function AdminTeachersPage() {
   const [newName, setNewName] = useState('');
   const [newEmail, setNewEmail] = useState('');
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
     setTimeout(() => setToastMessage(null), 3000);
   };
+
+  const fetchTeachers = async () => {
+    setIsLoading(true);
+    try {
+      const data = await masterDataService.getTeachers();
+      const mapped = data.map((t: any) => ({
+        id: t.id || t.userId,
+        name: t.fullName || t.name,
+        email: t.email,
+        isActive: t.isActive ?? true,
+      }));
+      setTeachers(mapped);
+    } catch (err) {
+      console.error('Failed to fetch teachers:', err);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchTeachers();
+  }, []);
 
   const filteredTeachers = teachers.filter(
     (t) =>
@@ -66,42 +65,61 @@ export default function AdminTeachersPage() {
       t.email.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
-  const handleAddTeacher = (e: React.FormEvent) => {
+  const handleAddTeacher = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newName.trim() || !newEmail.trim()) return;
-    const item: TeacherItem = {
-      id: `t${Date.now()}`,
-      name: newName.trim(),
-      email: newEmail.trim(),
-      isActive: true,
-    };
-    setTeachers([item, ...teachers]);
-    setIsAddModalOpen(false);
-    setNewName('');
-    setNewEmail('');
-    showToast(`Akun guru ${item.name} berhasil dibuat dengan kata sandi sementara.`);
+
+    setIsSubmitting(true);
+    try {
+      const res = await masterDataService.createTeacher({
+        fullName: newName.trim(),
+        email: newEmail.trim(),
+      });
+      await fetchTeachers();
+      setIsAddModalOpen(false);
+      setNewName('');
+      setNewEmail('');
+      showToast(`Akun guru ${newName.trim()} berhasil dibuat.${res.temporaryPassword ? ` Sandi sementara: ${res.temporaryPassword}` : ''}`);
+    } catch (err: any) {
+      console.error('Add teacher error:', err);
+      showToast(err.response?.data?.message || 'Gagal menambahkan guru.');
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
-  const handleResetPassword = () => {
+  const handleResetPassword = async () => {
     if (!selectedTeacher) return;
-    setIsResetModalOpen(false);
-    showToast(`Kata sandi sementara baru diterbitkan untuk ${selectedTeacher.name}. Seluruh sesi aktif telah dicabut.`);
+    try {
+      const res = await masterDataService.resetTeacherPassword(selectedTeacher.id);
+      setIsResetModalOpen(false);
+      showToast(`Kata sandi baru untuk ${selectedTeacher.name}: ${res.temporaryPassword}. Sesi aktif dicabut.`);
+    } catch (err: any) {
+      console.error('Reset password error:', err);
+      showToast(err.response?.data?.message || 'Gagal mereset kata sandi.');
+    }
   };
 
-  const handleToggleActive = () => {
+  const handleToggleActive = async () => {
     if (!selectedTeacher) return;
     const nextActive = !selectedTeacher.isActive;
-    setTeachers(
-      teachers.map((t) =>
-        t.id === selectedTeacher.id ? { ...t, isActive: nextActive } : t
-      )
-    );
-    setIsDeactivateModalOpen(false);
-    showToast(
-      nextActive
-        ? `Akun ${selectedTeacher.name} telah diaktifkan kembali.`
-        : `Akun ${selectedTeacher.name} dinonaktifkan. Data bank soal dan riwayat koreksi tetap aman (OQ-24).`
-    );
+    try {
+      await masterDataService.updateTeacher(selectedTeacher.id, { isActive: nextActive });
+      setTeachers(
+        teachers.map((t) =>
+          t.id === selectedTeacher.id ? { ...t, isActive: nextActive } : t
+        )
+      );
+      setIsDeactivateModalOpen(false);
+      showToast(
+        nextActive
+          ? `Akun ${selectedTeacher.name} telah diaktifkan kembali.`
+          : `Akun ${selectedTeacher.name} dinonaktifkan. Data bank soal dan riwayat koreksi tetap aman (OQ-24).`
+      );
+    } catch (err: any) {
+      console.error('Toggle active error:', err);
+      showToast(err.response?.data?.message || 'Gagal mengubah status aktif.');
+    }
   };
 
   return (
