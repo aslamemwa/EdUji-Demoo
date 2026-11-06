@@ -15,6 +15,7 @@
     "migration:reset": "ts-node src/database/scripts/reset.ts",
     "init-admin": "ts-node src/database/scripts/init-admin.ts",
     "db:verify": "ts-node src/database/scripts/verify-db.ts",
+    "test:auth": "ts-node src/modules/auth/test/verify-auth.ts",
     "test": "jest",
     "test:watch": "jest --watch",
     "test:cov": "jest --coverage"
@@ -23,6 +24,7 @@
     "@nestjs/common": "^11.0.0",
     "@nestjs/config": "^4.0.0",
     "@nestjs/core": "^11.0.0",
+    "@nestjs/jwt": "^12.0.4",
     "@nestjs/platform-express": "^11.0.0",
     "bcryptjs": "^2.4.3",
     "class-transformer": "^0.5.1",
