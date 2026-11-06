@@ -2,6 +2,9 @@ import { NestFactory } from '@nestjs/core';
 import { ValidationPipe, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import cookieParser from 'cookie-parser';
+import express from 'express';
+import * as path from 'path';
+import * as fs from 'fs';
 import { AppModule } from './app.module';
 import { TransformResponseInterceptor } from './common/interceptors/transform-response.interceptor';
 import { AllExceptionsFilter } from './common/filters/http-exception.filter';
@@ -13,6 +16,13 @@ async function bootstrap() {
 
   // 1. Global Prefix API (v1) sesuai Dokumen 11
   app.setGlobalPrefix('api/v1');
+
+  // 1b. Static Assets Serving untuk media gambar soal (/uploads)
+  const uploadsDir = path.resolve(process.cwd(), 'uploads');
+  if (!fs.existsSync(uploadsDir)) {
+    fs.mkdirSync(uploadsDir, { recursive: true });
+  }
+  app.use('/uploads', express.static(uploadsDir));
 
   // 2. Cookie Parser untuk HTTPOnly Refresh Token (ST5-01)
   app.use(cookieParser());
