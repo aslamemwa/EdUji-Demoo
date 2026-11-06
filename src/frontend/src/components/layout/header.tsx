@@ -64,11 +64,11 @@ export function Header({
           <span className="font-semibold text-[14px] text-[#0F172A]">{appName}</span>
         </div>
 
-        <span className="text-[#CBD5E1] text-[14px] select-none shrink-0" aria-hidden="true">
+        <span className="hidden sm:inline text-[#CBD5E1] text-[14px] select-none shrink-0" aria-hidden="true">
           |
         </span>
 
-        <div className="inline-flex items-center gap-1.5 font-medium text-[13.5px] text-[#475569] min-w-0 whitespace-nowrap overflow-hidden text-ellipsis">
+        <div className="hidden sm:inline-flex items-center gap-1.5 font-medium text-[13.5px] text-[#475569] min-w-0 whitespace-nowrap overflow-hidden text-ellipsis">
           <span className="w-6 h-6 rounded-[6px] inline-flex items-center justify-center shrink-0 overflow-hidden bg-[#F1F5F9] border border-[#E3E8F0] text-[#64748B]">
             <School className="w-3.5 h-3.5 text-[#64748B]" />
           </span>

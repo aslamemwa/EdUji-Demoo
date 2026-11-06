@@ -71,11 +71,11 @@ function AuditContent() {
         </div>
 
         {/* Tab Navigasi */}
-        <div className="flex border-b border-[#CBD5E1] gap-6">
+        <div className="flex border-b border-[#CBD5E1] gap-4 sm:gap-6 overflow-x-auto touch-scroll no-scrollbar whitespace-nowrap">
           <button
             type="button"
             onClick={() => setActiveTab('audit')}
-            className={`pb-2.5 text-[13.5px] font-medium transition-colors border-b-2 -mb-[2px] cursor-pointer ${
+            className={`pb-2.5 text-[13.5px] font-medium transition-colors border-b-2 -mb-[2px] cursor-pointer shrink-0 ${
               activeTab === 'audit'
                 ? 'border-[#0D1526] text-[#0D1526] font-semibold'
                 : 'border-transparent text-[#64748B] hover:text-[#0D1526]'
@@ -86,7 +86,7 @@ function AuditContent() {
           <button
             type="button"
             onClick={() => setActiveTab('security')}
-            className={`pb-2.5 text-[13.5px] font-medium transition-colors border-b-2 -mb-[2px] cursor-pointer ${
+            className={`pb-2.5 text-[13.5px] font-medium transition-colors border-b-2 -mb-[2px] cursor-pointer shrink-0 ${
               activeTab === 'security'
                 ? 'border-[#0D1526] text-[#0D1526] font-semibold'
                 : 'border-transparent text-[#64748B] hover:text-[#0D1526]'
@@ -109,8 +109,8 @@ function AuditContent() {
           ) : (
             <div className="space-y-3">
               {/* Search Bar */}
-              <div className="flex items-center justify-between gap-3 bg-white p-3 rounded-[8px] border border-[#CBD5E1]">
-                <div className="relative flex-1 max-w-sm">
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-white p-3 rounded-[8px] border border-[#CBD5E1]">
+                <div className="relative flex-1 w-full sm:max-w-sm">
                   <Search className="w-4 h-4 text-[#94A3B8] absolute left-3 top-1/2 -translate-y-1/2" />
                   <input
                     type="text"
@@ -127,30 +127,32 @@ function AuditContent() {
 
               {/* Tabel Log */}
               <div className="bg-white border border-[#CBD5E1] rounded-[8px] overflow-hidden shadow-sm">
-                <table className="w-full text-left text-[13px] border-collapse">
-                  <thead>
-                    <tr className="bg-[#F8FAFC] text-[#334155] border-b border-[#CBD5E1]">
-                      <th className="py-2.5 px-4 font-semibold w-48">Waktu Server</th>
-                      <th className="py-2.5 px-4 font-semibold w-56">Aktor</th>
-                      <th className="py-2.5 px-4 font-semibold">Tindakan</th>
-                      <th className="py-2.5 px-4 font-semibold w-44 font-mono text-[12px]">Entitas</th>
-                      <th className="py-2.5 px-4 font-semibold">Alasan / Detail</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[#E2E8F0]">
-                    {filteredAudit.map((log) => (
-                      <tr key={log.id} className="hover:bg-[#F8FAFC] transition-colors">
-                        <td className="px-4 py-2.5 font-mono text-[12px] text-[#475569] whitespace-nowrap">
-                          {log.serverTime}
-                        </td>
-                        <td className="px-4 py-2.5 font-semibold text-[#0D1526]">{log.actor}</td>
-                        <td className="px-4 py-2.5 text-[#334155]">{log.action}</td>
-                        <td className="px-4 py-2.5 font-mono text-[12px] text-[#64748B]">{log.entity}</td>
-                        <td className="px-4 py-2.5 text-[#475569]">{log.detail}</td>
+                <div className="overflow-x-auto touch-scroll">
+                  <table className="w-full text-left text-[13px] border-collapse">
+                    <thead>
+                      <tr className="bg-[#F8FAFC] text-[#334155] border-b border-[#CBD5E1]">
+                        <th className="py-2.5 px-4 font-semibold w-48">Waktu Server</th>
+                        <th className="py-2.5 px-4 font-semibold w-56">Aktor</th>
+                        <th className="py-2.5 px-4 font-semibold">Tindakan</th>
+                        <th className="py-2.5 px-4 font-semibold w-44 font-mono text-[12px]">Entitas</th>
+                        <th className="py-2.5 px-4 font-semibold">Alasan / Detail</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody className="divide-y divide-[#E2E8F0]">
+                      {filteredAudit.map((log) => (
+                        <tr key={log.id} className="hover:bg-[#F8FAFC] transition-colors">
+                          <td className="px-4 py-2.5 font-mono text-[12px] text-[#475569] whitespace-nowrap">
+                            {log.serverTime}
+                          </td>
+                          <td className="px-4 py-2.5 font-semibold text-[#0D1526]">{log.actor}</td>
+                          <td className="px-4 py-2.5 text-[#334155]">{log.action}</td>
+                          <td className="px-4 py-2.5 font-mono text-[12px] text-[#64748B]">{log.entity}</td>
+                          <td className="px-4 py-2.5 text-[#475569]">{log.detail}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               </div>
 
               <p className="text-[12px] text-[#64748B] pt-1">
@@ -164,8 +166,8 @@ function AuditContent() {
         {activeTab === 'security' && (
           <div className="space-y-3">
             {/* Search Bar */}
-            <div className="flex items-center justify-between gap-3 bg-white p-3 rounded-[8px] border border-[#CBD5E1]">
-              <div className="relative flex-1 max-w-sm">
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-white p-3 rounded-[8px] border border-[#CBD5E1]">
+              <div className="relative flex-1 w-full sm:max-w-sm">
                 <Search className="w-4 h-4 text-[#94A3B8] absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
@@ -182,46 +184,48 @@ function AuditContent() {
 
             {/* Tabel Peristiwa */}
             <div className="bg-white border border-[#CBD5E1] rounded-[8px] overflow-hidden shadow-sm">
-              <table className="w-full text-left text-[13px] border-collapse">
-                <thead>
-                  <tr className="bg-[#F8FAFC] text-[#334155] border-b border-[#CBD5E1]">
-                    <th className="py-2.5 px-4 font-semibold w-48">Waktu Terima</th>
-                    <th className="py-2.5 px-4 font-semibold w-48">Siswa</th>
-                    <th className="py-2.5 px-4 font-semibold w-24 text-center">Kelas</th>
-                    <th className="py-2.5 px-4 font-semibold">Ujian</th>
-                    <th className="py-2.5 px-4 font-semibold w-52 text-center">Peristiwa</th>
-                    <th className="py-2.5 px-4 font-semibold">Keterangan</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#E2E8F0]">
-                  {filteredSecurity.map((ev) => (
-                    <tr key={ev.id} className="hover:bg-[#F8FAFC] transition-colors">
-                      <td className="px-4 py-2.5 font-mono text-[12px] text-[#475569] whitespace-nowrap">
-                        {ev.receivedTime}
-                      </td>
-                      <td className="px-4 py-2.5 font-bold text-[#0D1526]">{ev.student}</td>
-                      <td className="px-4 py-2.5 text-center font-mono font-bold text-[12px] text-[#334155]">
-                        {ev.classGroup}
-                      </td>
-                      <td className="px-4 py-2.5 text-[#475569]">{ev.examTitle}</td>
-                      <td className="px-4 py-2.5 text-center">
-                        {ev.tone === 'caution' ? (
-                          <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#92400E] bg-[#FEF3C7] border border-[#FDE68A] px-2 py-0.5 rounded">
-                            <AlertTriangle className="w-3 h-3 text-[#D97706]" />
-                            <span>{ev.event}</span>
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#475569] bg-[#F1F5F9] border border-[#CBD5E1] px-2 py-0.5 rounded">
-                            <Clock className="w-3 h-3 text-[#64748B]" />
-                            <span>{ev.event}</span>
-                          </span>
-                        )}
-                      </td>
-                      <td className="px-4 py-2.5 text-[12.5px] text-[#64748B]">{ev.note}</td>
+              <div className="overflow-x-auto touch-scroll">
+                <table className="w-full text-left text-[13px] border-collapse">
+                  <thead>
+                    <tr className="bg-[#F8FAFC] text-[#334155] border-b border-[#CBD5E1]">
+                      <th className="py-2.5 px-4 font-semibold w-48">Waktu Terima</th>
+                      <th className="py-2.5 px-4 font-semibold w-48">Siswa</th>
+                      <th className="py-2.5 px-4 font-semibold w-24 text-center">Kelas</th>
+                      <th className="py-2.5 px-4 font-semibold">Ujian</th>
+                      <th className="py-2.5 px-4 font-semibold w-52 text-center">Peristiwa</th>
+                      <th className="py-2.5 px-4 font-semibold">Keterangan</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody className="divide-y divide-[#E2E8F0]">
+                    {filteredSecurity.map((ev) => (
+                      <tr key={ev.id} className="hover:bg-[#F8FAFC] transition-colors">
+                        <td className="px-4 py-2.5 font-mono text-[12px] text-[#475569] whitespace-nowrap">
+                          {ev.receivedTime}
+                        </td>
+                        <td className="px-4 py-2.5 font-bold text-[#0D1526]">{ev.student}</td>
+                        <td className="px-4 py-2.5 text-center font-mono font-bold text-[12px] text-[#334155]">
+                          {ev.classGroup}
+                        </td>
+                        <td className="px-4 py-2.5 text-[#475569]">{ev.examTitle}</td>
+                        <td className="px-4 py-2.5 text-center">
+                          {ev.tone === 'caution' ? (
+                            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#92400E] bg-[#FEF3C7] border border-[#FDE68A] px-2 py-0.5 rounded">
+                              <AlertTriangle className="w-3 h-3 text-[#D97706]" />
+                              <span>{ev.event}</span>
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#475569] bg-[#F1F5F9] border border-[#CBD5E1] px-2 py-0.5 rounded">
+                              <Clock className="w-3 h-3 text-[#64748B]" />
+                              <span>{ev.event}</span>
+                            </span>
+                          )}
+                        </td>
+                        <td className="px-4 py-2.5 text-[12.5px] text-[#64748B]">{ev.note}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </div>
 
             {/* Catatan Terbuka OQ-17 */}

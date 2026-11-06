@@ -118,7 +118,7 @@ export function AppShell({
             onClick={() => setMobileDrawer(false)}
           >
             <div
-              className="absolute left-0 top-0 bottom-0 w-[240px] bg-white shadow-lg z-50"
+              className="absolute left-0 top-0 bottom-0 w-[260px] max-w-[85vw] bg-white shadow-2xl z-50 flex flex-col transition-transform duration-200 ease-out"
               onClick={(e) => e.stopPropagation()}
             >
               <Sidebar
@@ -136,9 +136,9 @@ export function AppShell({
         <main
           id="main"
           tabIndex={-1}
-          className="flex-1 min-w-0 overflow-y-auto overflow-x-hidden outline-none bg-[#F3F5F9]"
+          className="flex-1 min-w-0 overflow-y-auto overflow-x-hidden outline-none bg-[#F3F5F9] touch-scroll"
         >
-          <div className="p-5 md:px-7 md:py-6 pb-10 max-w-[1280px] mx-auto w-full">
+          <div className="p-3.5 sm:p-5 md:px-7 md:py-6 pb-12 pb-safe max-w-[1280px] mx-auto w-full">
             {children}
           </div>
         </main>

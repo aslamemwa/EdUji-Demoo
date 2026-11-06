@@ -21,7 +21,7 @@ export function DataTable({
   return (
     <div
       className={cn(
-        'w-full overflow-x-auto border border-[#E3E8F0] rounded-[6px] bg-white shadow-xs',
+        'w-full overflow-x-auto touch-scroll border border-[#E3E8F0] rounded-[6px] bg-white shadow-xs',
         className
       )}
       tabIndex={0}

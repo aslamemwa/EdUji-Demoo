@@ -103,10 +103,10 @@ function DetailContent() {
             </p>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap w-full sm:w-auto">
             <Link
               href={isAdmin ? '/teacher/monitoring?role=admin' : '/teacher/monitoring'}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-[12px] font-medium text-[#334155] bg-white border border-[#CBD5E1] rounded-[4px] hover:bg-[#F8FAFC] transition-colors"
+              className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-[12px] font-medium text-[#334155] bg-white border border-[#CBD5E1] rounded-[4px] hover:bg-[#F8FAFC] transition-colors"
             >
               <ArrowLeft className="w-3.5 h-3.5 text-[#64748B]" />
               <span>
@@ -116,7 +116,7 @@ function DetailContent() {
 
             <Link
               href={isAdmin ? '/teacher/results?role=admin' : '/teacher/results'}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-[12px] font-medium text-[#334155] bg-white border border-[#CBD5E1] rounded-[4px] hover:bg-[#F8FAFC] transition-colors"
+              className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-[12px] font-medium text-[#334155] bg-white border border-[#CBD5E1] rounded-[4px] hover:bg-[#F8FAFC] transition-colors"
             >
               <span>Tabel Hasil (W13)</span>
             </Link>
@@ -220,76 +220,78 @@ function DetailContent() {
             </span>
           </div>
 
-          <table className="w-full text-left text-[13px] border-collapse">
-            <thead>
-              <tr className="bg-[#F8FAFC] text-[#334155] border-b border-[#CBD5E1]">
-                <th className="py-2.5 px-4 font-semibold w-12 text-center">No</th>
-                <th className="py-2.5 px-4 font-semibold">Pertanyaan & Jenis Soal</th>
-                <th className="py-2.5 px-4 font-semibold w-52">Jawaban Siswa</th>
-                <th className="py-2.5 px-4 font-semibold w-48">Kunci Jawaban</th>
-                <th className="py-2.5 px-4 font-semibold w-48 text-center">Status</th>
-                <th className="py-2.5 px-4 font-semibold w-32 text-right">Nilai Diperoleh</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[#E2E8F0]">
-              <tr className="hover:bg-[#F8FAFC]">
-                <td className="py-2.5 px-4 text-center font-mono">1</td>
-                <td className="py-2.5 px-4">
-                  <div className="font-semibold text-[#0D1526]">
-                    Perubahan wujud air laut menjadi uap air karena panas matahari disebut…
-                  </div>
-                  <div className="text-[11px] text-[#64748B]">Pilihan ganda · Bobot 5</div>
-                </td>
-                <td className="py-2.5 px-4 font-mono font-bold text-[#0D1526]">B. Evaporasi</td>
-                <td className="py-2.5 px-4 font-mono text-[#475569]">B. Evaporasi</td>
-                <td className="py-2.5 px-4 text-center">
-                  <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#166534] bg-[#DCFCE7] px-2 py-0.5 rounded">
-                    <Check className="w-3 h-3 text-[#16A34A]" />
-                    <span>Benar · Dinilai otomatis</span>
-                  </span>
-                </td>
-                <td className="py-2.5 px-4 text-right font-mono font-bold text-[#0D1526]">5 / 5</td>
-              </tr>
+          <div className="overflow-x-auto touch-scroll">
+            <table className="w-full text-left text-[13px] border-collapse">
+              <thead>
+                <tr className="bg-[#F8FAFC] text-[#334155] border-b border-[#CBD5E1]">
+                  <th className="py-2.5 px-4 font-semibold w-12 text-center">No</th>
+                  <th className="py-2.5 px-4 font-semibold">Pertanyaan & Jenis Soal</th>
+                  <th className="py-2.5 px-4 font-semibold w-52">Jawaban Siswa</th>
+                  <th className="py-2.5 px-4 font-semibold w-48">Kunci Jawaban</th>
+                  <th className="py-2.5 px-4 font-semibold w-48 text-center">Status</th>
+                  <th className="py-2.5 px-4 font-semibold w-32 text-right">Nilai Diperoleh</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#E2E8F0]">
+                <tr className="hover:bg-[#F8FAFC]">
+                  <td className="py-2.5 px-4 text-center font-mono">1</td>
+                  <td className="py-2.5 px-4">
+                    <div className="font-semibold text-[#0D1526]">
+                      Perubahan wujud air laut menjadi uap air karena panas matahari disebut…
+                    </div>
+                    <div className="text-[11px] text-[#64748B]">Pilihan ganda · Bobot 5</div>
+                  </td>
+                  <td className="py-2.5 px-4 font-mono font-bold text-[#0D1526]">B. Evaporasi</td>
+                  <td className="py-2.5 px-4 font-mono text-[#475569]">B. Evaporasi</td>
+                  <td className="py-2.5 px-4 text-center">
+                    <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#166534] bg-[#DCFCE7] px-2 py-0.5 rounded">
+                      <Check className="w-3 h-3 text-[#16A34A]" />
+                      <span>Benar · Dinilai otomatis</span>
+                    </span>
+                  </td>
+                  <td className="py-2.5 px-4 text-right font-mono font-bold text-[#0D1526]">5 / 5</td>
+                </tr>
 
-              <tr className="hover:bg-[#F8FAFC]">
-                <td className="py-2.5 px-4 text-center font-mono">2</td>
-                <td className="py-2.5 px-4">
-                  <div className="font-semibold text-[#0D1526]">
-                    Uap air di atmosfer yang mendingin akan mengalami kondensasi menjadi titik-titik air di awan.
-                  </div>
-                  <div className="text-[11px] text-[#64748B]">Benar/Salah · Bobot 5</div>
-                </td>
-                <td className="py-2.5 px-4 font-mono font-bold text-[#0D1526]">Benar</td>
-                <td className="py-2.5 px-4 font-mono text-[#475569]">Benar</td>
-                <td className="py-2.5 px-4 text-center">
-                  <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#166534] bg-[#DCFCE7] px-2 py-0.5 rounded">
-                    <Check className="w-3 h-3 text-[#16A34A]" />
-                    <span>Benar · Dinilai otomatis</span>
-                  </span>
-                </td>
-                <td className="py-2.5 px-4 text-right font-mono font-bold text-[#0D1526]">5 / 5</td>
-              </tr>
+                <tr className="hover:bg-[#F8FAFC]">
+                  <td className="py-2.5 px-4 text-center font-mono">2</td>
+                  <td className="py-2.5 px-4">
+                    <div className="font-semibold text-[#0D1526]">
+                      Uap air di atmosfer yang mendingin akan mengalami kondensasi menjadi titik-titik air di awan.
+                    </div>
+                    <div className="text-[11px] text-[#64748B]">Benar/Salah · Bobot 5</div>
+                  </td>
+                  <td className="py-2.5 px-4 font-mono font-bold text-[#0D1526]">Benar</td>
+                  <td className="py-2.5 px-4 font-mono text-[#475569]">Benar</td>
+                  <td className="py-2.5 px-4 text-center">
+                    <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#166534] bg-[#DCFCE7] px-2 py-0.5 rounded">
+                      <Check className="w-3 h-3 text-[#16A34A]" />
+                      <span>Benar · Dinilai otomatis</span>
+                    </span>
+                  </td>
+                  <td className="py-2.5 px-4 text-right font-mono font-bold text-[#0D1526]">5 / 5</td>
+                </tr>
 
-              <tr className="hover:bg-[#F8FAFC]">
-                <td className="py-2.5 px-4 text-center font-mono">3</td>
-                <td className="py-2.5 px-4">
-                  <div className="font-semibold text-[#0D1526]">
-                    Proses meresapnya air hujan ke dalam pori-pori tanah disebut…
-                  </div>
-                  <div className="text-[11px] text-[#64748B]">Pilihan ganda · Bobot 5</div>
-                </td>
-                <td className="py-2.5 px-4 font-mono font-bold text-[#0D1526]">A. Transpirasi</td>
-                <td className="py-2.5 px-4 font-mono text-[#475569]">D. Infiltrasi</td>
-                <td className="py-2.5 px-4 text-center">
-                  <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#991B1B] bg-[#FEF2F2] px-2 py-0.5 rounded">
-                    <X className="w-3 h-3 text-[#DC2626]" />
-                    <span>Salah · Dinilai otomatis</span>
-                  </span>
-                </td>
-                <td className="py-2.5 px-4 text-right font-mono text-[#64748B]">0 / 5</td>
-              </tr>
-            </tbody>
-          </table>
+                <tr className="hover:bg-[#F8FAFC]">
+                  <td className="py-2.5 px-4 text-center font-mono">3</td>
+                  <td className="py-2.5 px-4">
+                    <div className="font-semibold text-[#0D1526]">
+                      Proses meresapnya air hujan ke dalam pori-pori tanah disebut…
+                    </div>
+                    <div className="text-[11px] text-[#64748B]">Pilihan ganda · Bobot 5</div>
+                  </td>
+                  <td className="py-2.5 px-4 font-mono font-bold text-[#0D1526]">A. Transpirasi</td>
+                  <td className="py-2.5 px-4 font-mono text-[#475569]">D. Infiltrasi</td>
+                  <td className="py-2.5 px-4 text-center">
+                    <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#991B1B] bg-[#FEF2F2] px-2 py-0.5 rounded">
+                      <X className="w-3 h-3 text-[#DC2626]" />
+                      <span>Salah · Dinilai otomatis</span>
+                    </span>
+                  </td>
+                  <td className="py-2.5 px-4 text-right font-mono text-[#64748B]">0 / 5</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
         </div>
 
         {/* Bagian B: Isian Singkat */}
@@ -316,18 +318,19 @@ function DetailContent() {
             )}
           </div>
 
-          <table className="w-full text-left text-[13px] border-collapse">
-            <thead>
-              <tr className="bg-[#F8FAFC] text-[#334155] border-b border-[#CBD5E1]">
-                <th className="py-2.5 px-4 font-semibold w-12 text-center">No</th>
-                <th className="py-2.5 px-4 font-semibold">Pertanyaan</th>
-                <th className="py-2.5 px-4 font-semibold w-80">Perbandingan Jawaban Siswa & Kunci</th>
-                <th className="py-2.5 px-4 font-semibold w-48 text-center">Status Penilaian</th>
-                <th className="py-2.5 px-4 font-semibold w-32 text-center">Nilai</th>
-                <th className="py-2.5 px-4 font-semibold w-44 text-right">Tindakan Guru</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[#E2E8F0]">
+          <div className="overflow-x-auto touch-scroll">
+            <table className="w-full text-left text-[13px] border-collapse">
+              <thead>
+                <tr className="bg-[#F8FAFC] text-[#334155] border-b border-[#CBD5E1]">
+                  <th className="py-2.5 px-4 font-semibold w-12 text-center">No</th>
+                  <th className="py-2.5 px-4 font-semibold">Pertanyaan</th>
+                  <th className="py-2.5 px-4 font-semibold w-80">Perbandingan Jawaban Siswa & Kunci</th>
+                  <th className="py-2.5 px-4 font-semibold w-48 text-center">Status Penilaian</th>
+                  <th className="py-2.5 px-4 font-semibold w-32 text-center">Nilai</th>
+                  <th className="py-2.5 px-4 font-semibold w-44 text-right">Tindakan Guru</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#E2E8F0]">
               <tr className="hover:bg-[#F8FAFC]">
                 <td className="py-2.5 px-4 text-center font-mono">6</td>
                 <td className="py-2.5 px-4">
@@ -424,6 +427,7 @@ function DetailContent() {
               )}
             </tbody>
           </table>
+          </div>
         </div>
 
         {/* Bagian C: Uraian / Esai */}

@@ -16,14 +16,14 @@ export function MasterDataTabs({ activeTab }: MasterDataTabsProps) {
   ];
 
   return (
-    <div className="flex border-b border-[#E3E8F0] gap-6 text-[13.5px] font-medium pt-1 overflow-x-auto">
+    <div className="flex border-b border-[#E3E8F0] gap-4 sm:gap-6 text-[13.5px] font-medium pt-1 overflow-x-auto touch-scroll">
       {tabs.map((tab) => {
         const isActive = activeTab === tab.id;
         return (
           <Link
             key={tab.id}
             href={tab.href}
-            className={`pb-2.5 relative transition-colors whitespace-nowrap ${
+            className={`pb-2.5 relative transition-colors whitespace-nowrap shrink-0 ${
               isActive
                 ? 'text-[#0D1526] font-semibold'
                 : 'text-[#64748B] hover:text-[#0D1526]'

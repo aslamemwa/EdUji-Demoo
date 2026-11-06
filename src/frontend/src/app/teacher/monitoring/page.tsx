@@ -387,14 +387,14 @@ function TeacherMonitoringInner() {
             </div>
 
             {/* 3 Tab Kanonis - Prototype lines 1248-1254 & 1666 */}
-            <div className="border-b border-[#E3E8F0] flex gap-6 text-[13.5px] font-medium">
+            <div className="border-b border-[#E3E8F0] flex gap-4 sm:gap-6 text-[13px] sm:text-[13.5px] font-medium overflow-x-auto touch-scroll no-scrollbar whitespace-nowrap">
               <button
                 type="button"
                 onClick={() => {
                   setActiveTab('working');
                   setOnlyUngraded(false);
                 }}
-                className={`pb-2.5 relative flex items-center gap-1.5 transition-colors ${
+                className={`pb-2.5 relative flex items-center gap-1.5 transition-colors shrink-0 ${
                   activeTab === 'working' ? 'text-[#0D1526] font-semibold' : 'text-[#64748B] hover:text-[#0D1526]'
                 }`}
               >
@@ -411,7 +411,7 @@ function TeacherMonitoringInner() {
                   setActiveTab('submitted');
                   setOnlyUngraded(false);
                 }}
-                className={`pb-2.5 relative flex items-center gap-1.5 transition-colors ${
+                className={`pb-2.5 relative flex items-center gap-1.5 transition-colors shrink-0 ${
                   activeTab === 'submitted' ? 'text-[#0D1526] font-semibold' : 'text-[#64748B] hover:text-[#0D1526]'
                 }`}
               >
@@ -427,7 +427,7 @@ function TeacherMonitoringInner() {
                 onClick={() => {
                   setActiveTab('results');
                 }}
-                className={`pb-2.5 relative flex items-center gap-1.5 transition-colors ${
+                className={`pb-2.5 relative flex items-center gap-1.5 transition-colors shrink-0 ${
                   activeTab === 'results' ? 'text-[#0D1526] font-semibold' : 'text-[#64748B] hover:text-[#0D1526]'
                 }`}
               >
@@ -579,11 +579,11 @@ function TeacherMonitoringInner() {
                       </div>
 
                       {!isAdmin && (
-                        <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-2 flex-wrap w-full sm:w-auto">
                           <button
                             type="button"
                             onClick={handlePublishClick}
-                            className="px-3.5 py-1.5 text-[12px] font-semibold text-white bg-[#0D1526] hover:bg-[#1E293B] rounded-[4px] shadow-xs transition-colors"
+                            className="flex-1 sm:flex-initial px-3.5 py-1.5 text-[12px] font-semibold text-white bg-[#0D1526] hover:bg-[#1E293B] rounded-[4px] shadow-xs transition-colors text-center"
                           >
                             {isPublished ? 'Publikasi hasil (Terpublikasi)' : 'Publikasi hasil'}
                           </button>
@@ -591,7 +591,7 @@ function TeacherMonitoringInner() {
                           <button
                             type="button"
                             onClick={handleDownloadExcel}
-                            className="px-3 py-1.5 text-[12px] font-medium text-[#334155] bg-white border border-[#CBD5E1] hover:bg-[#F8FAFC] rounded-[4px] transition-colors"
+                            className="flex-1 sm:flex-initial px-3 py-1.5 text-[12px] font-medium text-[#334155] bg-white border border-[#CBD5E1] hover:bg-[#F8FAFC] rounded-[4px] transition-colors text-center"
                           >
                             Unduh rekap nilai (Excel)
                           </button>

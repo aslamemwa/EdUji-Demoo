@@ -87,7 +87,7 @@ export default function TeacherQuestionBanksPage() {
 
           <Link
             href="/teacher/question-banks/new"
-            className="btn primary"
+            className="btn primary w-full sm:w-auto justify-center"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>+ Buat Soal</span>
@@ -97,7 +97,7 @@ export default function TeacherQuestionBanksPage() {
         {/* Filter Bar */}
         <div className="flex flex-wrap items-center justify-between gap-3 bg-white p-3 rounded-[8px] border border-[#E3E8F0]">
           <div className="flex flex-wrap items-center gap-3 flex-1 min-w-[280px]">
-            <div className="relative flex-1 max-w-xs">
+            <div className="relative flex-1 max-w-xs w-full sm:w-auto">
               <Search className="w-3.5 h-3.5 text-[#94A3B8] absolute left-2.5 top-1/2 -translate-y-1/2" />
               <input
                 type="text"

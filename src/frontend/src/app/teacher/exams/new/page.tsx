@@ -360,7 +360,7 @@ function ExamEditorInner() {
         )}
 
         {/* Panel: Konfigurasi Inti Ujian */}
-        <div className="bg-white border border-[#E3E8F0] rounded-[8px] p-5 shadow-xs space-y-4">
+        <div className="bg-white border border-[#E3E8F0] rounded-[8px] p-4 sm:p-5 shadow-xs space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <label htmlFor="exTitle" className="text-[12.5px] font-semibold text-[#0D1526] block mb-1">

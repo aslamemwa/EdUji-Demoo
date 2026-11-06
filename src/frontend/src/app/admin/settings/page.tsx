@@ -169,10 +169,10 @@ function SettingsContent() {
             </p>
           </div>
 
-          <div>
+          <div className="w-full sm:w-auto">
             <Link
               href={isAdmin ? '/admin/audit' : '/admin/audit?role=teacher'}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-[12px] font-medium text-[#334155] bg-white border border-[#CBD5E1] rounded-[4px] hover:bg-[#F8FAFC] transition-colors"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-[12px] font-medium text-[#334155] bg-white border border-[#CBD5E1] rounded-[4px] hover:bg-[#F8FAFC] transition-colors"
             >
               <ShieldAlert className="w-3.5 h-3.5 text-[#64748B]" />
               <span>Audit Log &amp; Keamanan</span>
@@ -252,12 +252,12 @@ function SettingsContent() {
               </p>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2 pt-1">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-2 pt-1">
               <button
                 type="button"
                 disabled={!isAdmin}
                 onClick={() => setIsCloseModalOpen(true)}
-                className="px-3 py-1.5 text-[12px] font-semibold text-[#991B1B] bg-white border border-[#FCA5A5] rounded-[4px] hover:bg-[#FEF2F2] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                className="w-full sm:w-auto px-3 py-1.5 text-[12px] font-semibold text-[#991B1B] bg-white border border-[#FCA5A5] rounded-[4px] hover:bg-[#FEF2F2] disabled:opacity-40 disabled:cursor-not-allowed transition-colors text-center"
               >
                 Tutup Sesi untuk Seluruh Kelas
               </button>
@@ -265,7 +265,7 @@ function SettingsContent() {
                 type="button"
                 disabled={!isAdmin}
                 onClick={handleOpenSession}
-                className="px-3 py-1.5 text-[12px] font-semibold text-[#334155] bg-white border border-[#CBD5E1] rounded-[4px] hover:bg-[#F8FAFC] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                className="w-full sm:w-auto px-3 py-1.5 text-[12px] font-semibold text-[#334155] bg-white border border-[#CBD5E1] rounded-[4px] hover:bg-[#F8FAFC] disabled:opacity-40 disabled:cursor-not-allowed transition-colors text-center"
               >
                 Buka Kembali Sesi
               </button>
@@ -396,7 +396,7 @@ function SettingsContent() {
               type="button"
               disabled={!isAdmin}
               onClick={handleSaveProfile}
-              className="px-4 py-2 text-[12.5px] font-semibold text-white bg-[#2563EB] rounded-[4px] hover:bg-[#1D4ED8] disabled:opacity-40 disabled:cursor-not-allowed transition-colors shadow-sm"
+              className="w-full sm:w-auto px-4 py-2 text-[12.5px] font-semibold text-white bg-[#2563EB] rounded-[4px] hover:bg-[#1D4ED8] disabled:opacity-40 disabled:cursor-not-allowed transition-colors shadow-sm text-center"
             >
               Simpan Profil Sekolah
             </button>

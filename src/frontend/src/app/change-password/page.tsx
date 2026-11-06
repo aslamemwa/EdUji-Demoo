@@ -40,7 +40,7 @@ export default function ChangePasswordPage() {
   };
 
   return (
-    <main className="min-h-screen bg-white flex items-center justify-center py-8 px-4 sm:px-6">
+    <main className="min-h-screen min-h-[100dvh] bg-white flex items-center justify-center py-6 sm:py-8 px-3.5 sm:px-6">
       <div className="w-full max-w-[420px] mx-auto select-none">
         <div className="bg-white p-2 sm:p-2.5">
           {/* Header Row: Logo & Workflow Badges */}

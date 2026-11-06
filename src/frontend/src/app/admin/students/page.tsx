@@ -291,7 +291,7 @@ export default function AdminStudentsPage() {
               </select>
             </div>
 
-            <div className="relative min-w-[200px]">
+            <div className="relative min-w-[200px] w-full sm:w-auto">
               <Search className="w-3.5 h-3.5 text-[#94A3B8] absolute left-2.5 top-1/2 -translate-y-1/2" />
               <input
                 type="text"

@@ -87,7 +87,7 @@ export default function TeacherPublicationPage() {
 
           <Link
             href="/teacher/results"
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-[12px] font-medium text-[#334155] bg-white border border-[#CBD5E1] rounded-[4px] hover:bg-[#F8FAFC] transition-colors"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-[12px] font-medium text-[#334155] bg-white border border-[#CBD5E1] rounded-[4px] hover:bg-[#F8FAFC] transition-colors"
           >
             <span>Tabel Rekap Nilai</span>
             <ArrowRight className="w-3.5 h-3.5 text-[#64748B]" />
@@ -120,7 +120,8 @@ export default function TeacherPublicationPage() {
 
         {/* Table of Exams Pending Publication */}
         <div className="bg-white border border-[#CBD5E1] rounded-[8px] overflow-hidden shadow-sm">
-          <table className="w-full text-left text-[13px] border-collapse">
+          <div className="overflow-x-auto touch-scroll">
+            <table className="w-full text-left text-[13px] border-collapse">
             <thead>
               <tr className="bg-[#F8FAFC] text-[#334155] border-b border-[#CBD5E1]">
                 <th className="py-3 px-4 font-semibold">Ujian</th>
@@ -195,6 +196,7 @@ export default function TeacherPublicationPage() {
               ))}
             </tbody>
           </table>
+          </div>
         </div>
 
         {/* Ekspor CSV Resmi Section (D-65) */}

@@ -422,10 +422,10 @@ function GradingContent() {
             </p>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap w-full sm:w-auto">
             <Link
               href={monUrl}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-[12px] font-medium text-[#334155] bg-white border border-[#CBD5E1] rounded-[4px] hover:bg-[#F8FAFC] transition-colors"
+              className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-[12px] font-medium text-[#334155] bg-white border border-[#CBD5E1] rounded-[4px] hover:bg-[#F8FAFC] transition-colors"
             >
               <ArrowLeft className="w-3.5 h-3.5 text-[#64748B]" />
               <span>Kembali ke {monLabelText}</span>
@@ -435,7 +435,7 @@ function GradingContent() {
               type="button"
               onClick={() => handleNav(-1)}
               disabled={curIndex <= 0}
-              className="inline-flex items-center gap-1 px-3 py-1.5 text-[12px] font-medium text-[#334155] bg-white border border-[#CBD5E1] rounded-[4px] hover:bg-[#F8FAFC] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+              className="inline-flex items-center justify-center gap-1 px-3 py-1.5 text-[12px] font-medium text-[#334155] bg-white border border-[#CBD5E1] rounded-[4px] hover:bg-[#F8FAFC] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
             >
               <ArrowLeft className="w-3 h-3" />
               <span>Sebelumnya</span>
@@ -445,7 +445,7 @@ function GradingContent() {
               type="button"
               onClick={() => handleNav(1)}
               disabled={curIndex >= items.length - 1}
-              className="inline-flex items-center gap-1 px-3 py-1.5 text-[12px] font-medium text-[#334155] bg-white border border-[#CBD5E1] rounded-[4px] hover:bg-[#F8FAFC] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+              className="inline-flex items-center justify-center gap-1 px-3 py-1.5 text-[12px] font-medium text-[#334155] bg-white border border-[#CBD5E1] rounded-[4px] hover:bg-[#F8FAFC] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
             >
               <span>Berikutnya</span>
               <ArrowRight className="w-3 h-3" />
@@ -810,7 +810,7 @@ function GradingContent() {
                   value={scoreInput}
                   onChange={(e) => setScoreInput(e.target.value)}
                   placeholder={`0 – ${curItem.max}`}
-                  className="w-full max-w-[160px] px-3 py-2 text-[15px] font-bold font-mono text-[#0D1526] bg-white border border-[#CBD5E1] rounded-[4px] focus:outline-none focus:ring-2 focus:ring-[#2563EB] disabled:bg-[#F1F5F9] disabled:text-[#64748B] disabled:cursor-not-allowed"
+                  className="w-full sm:max-w-[160px] px-3 py-2 text-[15px] font-bold font-mono text-[#0D1526] bg-white border border-[#CBD5E1] rounded-[4px] focus:outline-none focus:ring-2 focus:ring-[#2563EB] disabled:bg-[#F1F5F9] disabled:text-[#64748B] disabled:cursor-not-allowed"
                 />
               </div>
 
@@ -852,7 +852,7 @@ function GradingContent() {
                 type="button"
                 disabled={isAdmin}
                 onClick={() => handleSave(false)}
-                className="px-4 py-2 text-[12.5px] font-semibold text-white bg-[#2563EB] rounded-[4px] hover:bg-[#1D4ED8] disabled:opacity-40 disabled:cursor-not-allowed transition-colors shadow-sm"
+                className="flex-1 sm:flex-initial px-4 py-2 text-[12.5px] font-semibold text-white bg-[#2563EB] rounded-[4px] hover:bg-[#1D4ED8] disabled:opacity-40 disabled:cursor-not-allowed transition-colors shadow-sm text-center"
               >
                 Simpan Nilai
               </button>
@@ -860,7 +860,7 @@ function GradingContent() {
                 type="button"
                 disabled={isAdmin}
                 onClick={() => handleSave(true)}
-                className="px-4 py-2 text-[12.5px] font-semibold text-[#0D1526] bg-[#F1F5F9] border border-[#CBD5E1] rounded-[4px] hover:bg-[#E2E8F0] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                className="flex-1 sm:flex-initial px-4 py-2 text-[12.5px] font-semibold text-[#0D1526] bg-[#F1F5F9] border border-[#CBD5E1] rounded-[4px] hover:bg-[#E2E8F0] disabled:opacity-40 disabled:cursor-not-allowed transition-colors text-center"
               >
                 Simpan & Lanjut →
               </button>

@@ -136,7 +136,7 @@ export default function AdminTeachersPage() {
 
         {/* Action Row & Filter */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-2">
-          <div className="relative flex-1 max-w-xs">
+          <div className="relative flex-1 max-w-xs w-full sm:w-auto">
             <Search className="w-3.5 h-3.5 text-[#94A3B8] absolute left-2.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
@@ -147,14 +147,14 @@ export default function AdminTeachersPage() {
             />
           </div>
 
-          <div className="flex items-center gap-2 self-start sm:self-auto">
-            <span className="meta hidden sm:inline">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto">
+            <span className="meta hidden lg:inline">
               Akun baru dibuat dengan kata sandi sementara yang wajib diganti saat login pertama (R-07).
             </span>
             <button
               type="button"
               onClick={() => setIsAddModalOpen(true)}
-              className="btn primary shrink-0"
+              className="btn primary shrink-0 w-full sm:w-auto justify-center"
             >
               <UserPlus className="w-3.5 h-3.5" />
               <span>+ Tambah Akun Guru</span>

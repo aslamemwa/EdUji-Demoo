@@ -114,7 +114,7 @@ function RemedialContent() {
           {!isAdmin && (
             <Link
               href="/teacher/remedial/new"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-[12px] font-semibold text-white bg-[#2563EB] rounded-[4px] hover:bg-[#1D4ED8] transition-colors shadow-sm"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-[12px] font-semibold text-white bg-[#2563EB] rounded-[4px] hover:bg-[#1D4ED8] transition-colors shadow-sm"
             >
               <Plus className="w-4 h-4" />
               <span>+ Beri Izin Remedial</span>
@@ -124,7 +124,8 @@ function RemedialContent() {
 
         {/* Table of Remedial Grants */}
         <div className="bg-white border border-[#CBD5E1] rounded-[8px] overflow-hidden shadow-sm">
-          <table className="w-full text-left text-[13px] border-collapse">
+          <div className="overflow-x-auto touch-scroll">
+            <table className="w-full text-left text-[13px] border-collapse">
             <thead>
               <tr className="bg-[#F8FAFC] text-[#334155] border-b border-[#CBD5E1]">
                 <th className="py-3 px-4 font-semibold">Siswa</th>
@@ -221,6 +222,7 @@ function RemedialContent() {
               ))}
             </tbody>
           </table>
+          </div>
         </div>
 
         {/* Baseline D-11, D-42 Note */}

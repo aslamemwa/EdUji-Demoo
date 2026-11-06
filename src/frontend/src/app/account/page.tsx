@@ -86,7 +86,7 @@ export default function AccountPage() {
         {/* Tata Letak Dua Kolom (.grid2) */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {/* Kolom 1: Profil Akun & Sesi Masuk */}
-          <div className="panel bg-white border border-[#E3E8F0] rounded-[8px] p-5 space-y-4 shadow-xs">
+          <div className="panel bg-white border border-[#E3E8F0] rounded-[8px] p-4 sm:p-5 space-y-4 shadow-xs">
             <div className="flex items-center gap-2 border-b border-[#E2E8F0] pb-2">
               <User className="w-4 h-4 text-[#2563EB]" />
               <h2 className="text-[15px] font-bold text-[#0D1526]">Profil Akun</h2>
@@ -130,7 +130,7 @@ export default function AccountPage() {
                 <button
                   type="button"
                   onClick={handleLogout}
-                  className="btn danger inline-flex items-center gap-1.5 px-3.5 py-2 text-[12.5px] font-semibold text-white bg-[#DC2626] rounded-[6px] hover:bg-[#B91C1C] transition-colors"
+                  className="btn danger w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 text-[12.5px] font-semibold text-white bg-[#DC2626] rounded-[6px] hover:bg-[#B91C1C] transition-colors"
                 >
                   <LogOut className="w-3.5 h-3.5" />
                   <span>Keluar dari Akun (Logout)</span>
@@ -140,7 +140,7 @@ export default function AccountPage() {
           </div>
 
           {/* Kolom 2: Ubah Kata Sandi */}
-          <div className="panel bg-white border border-[#E3E8F0] rounded-[8px] p-5 space-y-4 shadow-xs">
+          <div className="panel bg-white border border-[#E3E8F0] rounded-[8px] p-4 sm:p-5 space-y-4 shadow-xs">
             <div className="flex items-center gap-2 border-b border-[#E2E8F0] pb-2">
               <KeyRound className="w-4 h-4 text-[#D97706]" />
               <h2 className="text-[15px] font-bold text-[#0D1526]">Ubah Kata Sandi</h2>
@@ -199,7 +199,7 @@ export default function AccountPage() {
               <div className="pt-2">
                 <button
                   type="submit"
-                  className="btn primary px-4 py-2 text-[12.5px] font-semibold text-white bg-[#0D1526] rounded-[6px] hover:bg-[#1E293B] transition-colors shadow-xs"
+                  className="btn primary w-full sm:w-auto px-5 py-2.5 text-[12.5px] font-semibold text-white bg-[#0D1526] rounded-[6px] hover:bg-[#1E293B] transition-colors shadow-xs"
                 >
                   Simpan Kata Sandi Baru
                 </button>

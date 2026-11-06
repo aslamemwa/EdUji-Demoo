@@ -221,10 +221,10 @@ export default function TeacherExamsPage() {
             </p>
           </div>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto">
             <Link
               href="/teacher/question-banks"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[6px] border border-[#CBD5E1] bg-white text-[13px] font-medium text-[#334155] hover:bg-[#F8FAFC] transition-colors"
+              className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-[6px] border border-[#CBD5E1] bg-white text-[13px] font-medium text-[#334155] hover:bg-[#F8FAFC] transition-colors flex-1 sm:flex-initial"
             >
               <BookOpen className="w-3.5 h-3.5 text-[#64748B]" />
               <span>Bank Soal</span>
@@ -232,7 +232,7 @@ export default function TeacherExamsPage() {
 
             <Link
               href="/teacher/exams/new"
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[6px] bg-[#0D1526] text-white text-[13px] font-semibold hover:bg-[#1E293B] transition-colors shadow-xs"
+              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-[6px] bg-[#0D1526] text-white text-[13px] font-semibold hover:bg-[#1E293B] transition-colors shadow-xs flex-1 sm:flex-initial"
             >
               <Plus className="w-4 h-4 text-white" />
               <span>+ Buat Ujian Baru</span>
@@ -243,7 +243,7 @@ export default function TeacherExamsPage() {
         {/* Filter Controls Bar */}
         <div className="flex flex-wrap items-center justify-between gap-3 bg-white p-3.5 rounded-[8px] border border-[#E3E8F0]">
           <div className="flex flex-wrap items-center gap-3 flex-1 min-w-[280px]">
-            <div className="relative flex-1 max-w-xs">
+            <div className="relative flex-1 max-w-xs w-full sm:w-auto">
               <Search className="w-4 h-4 text-[#94A3B8] absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"

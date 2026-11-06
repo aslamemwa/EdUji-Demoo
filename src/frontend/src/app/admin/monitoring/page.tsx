@@ -265,10 +265,10 @@ function AdminAccessControlInner() {
             </p>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 w-full sm:w-auto">
             <Link
               href={`/teacher/monitoring?role=admin${selectedClass ? `&class=${selectedClass}` : ''}`}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[6px] border border-[#CBD5E1] bg-white text-[13px] font-medium text-[#334155] hover:bg-[#F8FAFC] transition-colors"
+              className="w-full sm:w-auto justify-center inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[6px] border border-[#CBD5E1] bg-white text-[13px] font-medium text-[#334155] hover:bg-[#F8FAFC] transition-colors"
             >
               <Activity className="w-3.5 h-3.5 text-[#1D4ED8]" />
               <span>Buka Monitor Kelas</span>
@@ -371,11 +371,11 @@ function AdminAccessControlInner() {
                   </span>
                 </div>
 
-                <div className="flex items-center gap-2 flex-wrap">
+                <div className="flex items-center gap-2 flex-wrap w-full sm:w-auto">
                   <button
                     type="button"
                     onClick={() => handleBulk('open')}
-                    className="px-3 py-1.5 text-[12px] font-medium text-[#334155] bg-white border border-[#CBD5E1] hover:bg-[#F8FAFC] rounded-[4px] transition-colors"
+                    className="flex-1 sm:flex-initial px-3 py-1.5 text-[12px] font-medium text-[#334155] bg-white border border-[#CBD5E1] hover:bg-[#F8FAFC] rounded-[4px] transition-colors text-center"
                   >
                     Buka akses terpilih
                   </button>
@@ -383,7 +383,7 @@ function AdminAccessControlInner() {
                   <button
                     type="button"
                     onClick={() => handleBulk('close')}
-                    className="px-3 py-1.5 text-[12px] font-medium text-[#334155] bg-white border border-[#CBD5E1] hover:bg-[#F8FAFC] rounded-[4px] transition-colors"
+                    className="flex-1 sm:flex-initial px-3 py-1.5 text-[12px] font-medium text-[#334155] bg-white border border-[#CBD5E1] hover:bg-[#F8FAFC] rounded-[4px] transition-colors text-center"
                   >
                     Tutup akses terpilih
                   </button>
@@ -391,7 +391,7 @@ function AdminAccessControlInner() {
                   <button
                     type="button"
                     onClick={() => openActionModal('open', readyExams.map((e) => e.id))}
-                    className="px-3.5 py-1.5 text-[12px] font-semibold text-white bg-[#0D1526] hover:bg-[#1E293B] rounded-[4px] transition-colors shadow-xs"
+                    className="w-full sm:w-auto px-3.5 py-1.5 text-[12px] font-semibold text-white bg-[#0D1526] hover:bg-[#1E293B] rounded-[4px] transition-colors shadow-xs text-center"
                   >
                     Buka semua yang memenuhi syarat ({openableCount})
                   </button>

@@ -120,7 +120,7 @@ export default function NotificationsPage() {
             </p>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {/* Role switch toggle for previewing perspective */}
             <div className="inline-flex items-center rounded-[6px] border border-[#CBD5E1] p-0.5 bg-[#F8FAFC] text-[12px]">
               <button
@@ -153,7 +153,7 @@ export default function NotificationsPage() {
               type="button"
               onClick={handleMarkAllRead}
               disabled={unreadCount === 0}
-              className="btn ghost text-[12.5px] disabled:opacity-50 disabled:cursor-not-allowed"
+              className="px-3 py-1.5 text-[12px] font-medium text-[#334155] bg-white border border-[#CBD5E1] rounded-[6px] hover:bg-[#F8FAFC] transition-colors flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <CheckCircle2 className="w-3.5 h-3.5 text-[#64748B]" />
               <span>Tandai semua dibaca</span>
@@ -174,43 +174,45 @@ export default function NotificationsPage() {
           </label>
         </div>
 
-        {/* Notifications List (.act-list) */}
+        {/* Notifications List */}
         {displayList.length > 0 ? (
-          <div className="act-list divide-y divide-[#E3E8F0] border border-[#E3E8F0] rounded-[8px] overflow-hidden bg-white">
+          <div className="divide-y divide-[#E3E8F0] border border-[#CBD5E1] rounded-[8px] overflow-hidden bg-white shadow-sm">
             {displayList.map((n) => (
               <div
                 key={n.id}
-                className={`act-row notif ${!n.read ? 'unread' : ''}`}
+                className={`p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-colors ${
+                  !n.read ? 'bg-[#F0FDF4]/40 hover:bg-[#F0FDF4]/60' : 'hover:bg-[#F8FAFC]'
+                }`}
               >
-                <span className="act-ic shrink-0" aria-hidden="true">
-                  {getKindIcon(n.kind)}
-                </span>
+                <div className="flex items-start gap-3 flex-1 min-w-0">
+                  <span className="w-8 h-8 rounded-full bg-[#F1F5F9] flex items-center justify-center shrink-0 mt-0.5" aria-hidden="true">
+                    {getKindIcon(n.kind)}
+                  </span>
 
-                <div className="flex-1 min-w-0">
-                  <div className="row flex items-center gap-2 flex-wrap">
-                    <b className="text-[13.5px] font-semibold text-[#0D1526]">{n.t}</b>
-                    {!n.read && (
-                      <span className="st st-info">
-                        <span className="st-ic" aria-hidden="true">
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <b className="text-[13.5px] font-semibold text-[#0D1526]">{n.t}</b>
+                      {!n.read && (
+                        <span className="inline-flex items-center gap-1 text-[10.5px] font-semibold text-[#1D4ED8] bg-[#EFF6FF] border border-[#BFDBFE] px-1.5 py-0.5 rounded">
                           <AlertCircle className="w-3 h-3 text-[#1D4ED8]" />
+                          <span>Baru</span>
                         </span>
-                        <span className="st-tx">Baru</span>
-                      </span>
-                    )}
-                  </div>
-                  <div className="meta text-[12.5px] text-[#475569] mt-0.5">
-                    {n.d}
-                  </div>
-                  <div className="meta text-[11.5px] text-[#64748B] mt-0.5 font-mono">
-                    {n.kind} · {n.time}
+                      )}
+                    </div>
+                    <div className="text-[12.5px] text-[#475569] mt-0.5">
+                      {n.d}
+                    </div>
+                    <div className="text-[11.5px] text-[#64748B] mt-0.5 font-mono">
+                      {n.kind} · {n.time}
+                    </div>
                   </div>
                 </div>
 
-                <div className="act-btns flex items-center gap-2 shrink-0">
+                <div className="flex items-center gap-2 shrink-0 self-end sm:self-center pl-11 sm:pl-0">
                   {!n.read && (
                     <button
                       type="button"
-                      className="btn ghost text-[12px] h-[30px] px-2.5"
+                      className="px-2.5 py-1 text-[12px] font-medium text-[#334155] bg-white border border-[#CBD5E1] rounded hover:bg-[#F8FAFC] transition-colors"
                       onClick={() => handleMarkRead(n.id)}
                     >
                       Tandai dibaca
@@ -218,7 +220,7 @@ export default function NotificationsPage() {
                   )}
                   <button
                     type="button"
-                    className="btn ghost text-[12px] h-[30px] px-2.5"
+                    className="px-2.5 py-1 text-[12px] font-semibold text-[#0D1526] bg-white border border-[#CBD5E1] rounded hover:bg-[#F8FAFC] transition-colors shadow-xs"
                     onClick={() => handleMarkRead(n.id, n.to)}
                   >
                     Buka detail

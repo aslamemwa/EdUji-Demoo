@@ -152,7 +152,7 @@ export default function TeacherNewRemedialGrantPage() {
         </div>
 
         {/* Form Wizard Container */}
-        <div className="p-6 bg-white border border-[#CBD5E1] rounded-[8px] space-y-6 shadow-sm">
+        <div className="p-4 sm:p-6 bg-white border border-[#CBD5E1] rounded-[8px] space-y-6 shadow-sm">
           {/* Step 1 & Step 2 */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>

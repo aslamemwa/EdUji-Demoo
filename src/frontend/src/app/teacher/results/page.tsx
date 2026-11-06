@@ -7,7 +7,9 @@ import { AppShell } from '@/components/layout/app-shell';
 import {
   GradingItem,
   INITIAL_GRADING_ITEMS,
+  INITIAL_STUDENT_RESULTS,
 } from '@/lib/mock-grading';
+import { ExcelPreviewModal } from '@/components/grading/excel-preview-modal';
 import {
   Activity,
   FileSearch,
@@ -16,6 +18,7 @@ import {
   CheckCircle2,
   Check,
   Info,
+  FileSpreadsheet,
 } from 'lucide-react';
 
 function ResultsContent() {
@@ -27,6 +30,7 @@ function ResultsContent() {
 
   const [gradingItems, setGradingItems] = useState<GradingItem[]>(INITIAL_GRADING_ITEMS);
   const [filterTag, setFilterTag] = useState<'Semua' | 'review' | 'done' | 'rem'>('Semua');
+  const [isExcelModalOpen, setIsExcelModalOpen] = useState(false);
 
   // Sync state dari localStorage bila ada update dari /teacher/grading
   useEffect(() => {
@@ -158,20 +162,30 @@ function ResultsContent() {
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
             <Link
               href={monUrl}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-[12px] font-medium text-[#334155] bg-white border border-[#CBD5E1] rounded-[4px] hover:bg-[#F8FAFC] transition-colors"
+              className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-[12px] font-medium text-[#334155] bg-white border border-[#CBD5E1] rounded-[4px] hover:bg-[#F8FAFC] transition-colors"
             >
               <ArrowLeft className="w-3.5 h-3.5 text-[#64748B]" />
               <span>Kembali ke {monLabelText}</span>
             </Link>
 
+            <button
+              type="button"
+              onClick={() => setIsExcelModalOpen(true)}
+              className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-[12px] font-medium text-[#166534] bg-[#F0FDF4] border border-[#BBF7D0] rounded-[4px] hover:bg-[#DCFCE7] transition-colors shadow-xs"
+              title="Ekspor Rekap Nilai ke Excel / CSV (D-20, D-65)"
+            >
+              <FileSpreadsheet className="w-3.5 h-3.5 text-[#16A34A]" />
+              <span>Ekspor Excel</span>
+            </button>
+
             {!isAdmin && (
               <>
                 <Link
                   href="/teacher/grading"
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-[12px] font-medium text-[#334155] bg-white border border-[#CBD5E1] rounded-[4px] hover:bg-[#F8FAFC] transition-colors"
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-[12px] font-medium text-[#334155] bg-white border border-[#CBD5E1] rounded-[4px] hover:bg-[#F8FAFC] transition-colors"
                 >
                   <FileSearch className="w-3.5 h-3.5 text-[#2563EB]" />
                   <span>Periksa Jawaban Manual</span>
@@ -179,7 +193,7 @@ function ResultsContent() {
 
                 <Link
                   href="/teacher/publication"
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-[12px] font-semibold text-white bg-[#2563EB] rounded-[4px] hover:bg-[#1D4ED8] transition-colors shadow-sm"
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-[12px] font-semibold text-white bg-[#2563EB] rounded-[4px] hover:bg-[#1D4ED8] transition-colors shadow-sm"
                 >
                   <span>Publikasi & Ekspor…</span>
                   <ArrowRight className="w-3.5 h-3.5" />
@@ -255,7 +269,8 @@ function ResultsContent() {
         {/* Results Table */}
         <div className="bg-white border border-[#CBD5E1] rounded-[8px] overflow-hidden shadow-sm">
           {filteredRows.length > 0 ? (
-            <table className="w-full text-left text-[13px] border-collapse">
+            <div className="overflow-x-auto touch-scroll">
+              <table className="w-full text-left text-[13px] border-collapse">
               <thead>
                 <tr className="bg-[#F8FAFC] text-[#334155] border-b border-[#CBD5E1]">
                   <th className="py-3 px-4 font-semibold">Siswa</th>
@@ -352,6 +367,7 @@ function ResultsContent() {
                 ))}
               </tbody>
             </table>
+            </div>
           ) : (
             <div className="p-8 text-center text-[#64748B]">
               <h2 className="text-[15px] font-bold text-[#0D1526]">Tidak ada siswa pada filter ini.</h2>
@@ -372,6 +388,16 @@ function ResultsContent() {
             Siapa yang berwenang memublikasikan hasil (Guru vs Admin) dan apakah nilai sementara otomatis boleh dipublikasikan sebelum pemeriksaan manual selesai belum ditetapkan.
           </div>
         </div>
+        {/* Modal Pratinjau & Ekspor Excel (D-20, D-65) */}
+        <ExcelPreviewModal
+          isOpen={isExcelModalOpen}
+          onClose={() => setIsExcelModalOpen(false)}
+          examTitle="Ulangan IPAS Siklus Air & Cuaca"
+          subject="IPAS"
+          cls="5A"
+          students={INITIAL_STUDENT_RESULTS}
+          gradingItems={gradingItems}
+        />
       </div>
     </AppShell>
   );

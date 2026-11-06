@@ -156,7 +156,7 @@ export default function AdminSubjectsPage() {
               setSubjectNameInput('');
               setIsAddModalOpen(true);
             }}
-            className="btn primary shrink-0"
+            className="btn primary shrink-0 w-full sm:w-auto justify-center"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>Tambah Mata Pelajaran</span>
