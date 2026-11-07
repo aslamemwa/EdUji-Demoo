@@ -7,6 +7,7 @@
 
 import axios, { AxiosError, AxiosInstance, InternalAxiosRequestConfig } from 'axios';
 import { authStore } from './auth-store';
+import { networkStore } from './network-store';
 import { ApiResponse, RefreshResponseData } from './types';
 
 let isRefreshing = false;
@@ -39,14 +40,35 @@ export function setupInterceptors(apiClient: AxiosInstance, baseUrl: string) {
     (error) => Promise.reject(error),
   );
 
-  // 2. Response Interceptor: Tangani HTTP 401 & Rotasi Refresh Token Otomatis
+  // 2. Response Interceptor: Tangani Jaringan, HTTP 401 & Rotasi Refresh Token Otomatis
   apiClient.interceptors.response.use(
-    (response) => response,
+    (response) => {
+      networkStore.setServerReachable(true);
+      return response;
+    },
     async (error: AxiosError) => {
       const originalRequest = error.config as InternalAxiosRequestConfig & { _retry?: boolean };
 
+      // Deteksi kegagalan jaringan atau server tidak merespons (ECONNREFUSED / ERR_NETWORK / Timeout)
+      if (
+        !error.response ||
+        error.code === 'ERR_NETWORK' ||
+        error.code === 'ECONNREFUSED' ||
+        error.code === 'ECONNABORTED'
+      ) {
+        const errorMsg =
+          error.code === 'ECONNABORTED'
+            ? 'Permintaan terputus karena batas waktu (Request Timeout).'
+            : 'Layanan API EduJi tidak merespons atau server sedang offline.';
+        networkStore.setServerReachable(false, errorMsg);
+        return Promise.reject(error);
+      }
+
+      // Jika server berhasil merespons (meskipun HTTP 4xx/5xx), server tetap reachable
+      networkStore.setServerReachable(true);
+
       // Jika error bukan 401 atau request tidak valid, tolak langsung
-      if (!error.response || error.response.status !== 401 || !originalRequest) {
+      if (error.response.status !== 401 || !originalRequest) {
         return Promise.reject(error);
       }
 
@@ -59,8 +81,10 @@ export function setupInterceptors(apiClient: AxiosInstance, baseUrl: string) {
       // Jika request sudah pernah dicoba ulang (retry) dan masih 401, hentikan
       if (originalRequest._retry) {
         authStore.clearAuth();
+        const currentPath = typeof window !== 'undefined' ? window.location.pathname + window.location.search : '';
+        const redirectParam = currentPath && !currentPath.includes('/login') ? `&redirect=${encodeURIComponent(currentPath)}` : '';
         if (typeof window !== 'undefined' && !window.location.pathname.includes('/login')) {
-          window.location.href = '/login?expired=1';
+          window.location.href = `/login?session_expired=1${redirectParam}`;
         }
         return Promise.reject(error);
       }
@@ -111,8 +135,10 @@ export function setupInterceptors(apiClient: AxiosInstance, baseUrl: string) {
         processQueue(refreshError, null);
         authStore.clearAuth();
 
+        const currentPath = typeof window !== 'undefined' ? window.location.pathname + window.location.search : '';
+        const redirectParam = currentPath && !currentPath.includes('/login') ? `&redirect=${encodeURIComponent(currentPath)}` : '';
         if (typeof window !== 'undefined' && !window.location.pathname.includes('/login')) {
-          window.location.href = '/login?session_expired=1';
+          window.location.href = `/login?session_expired=1${redirectParam}`;
         }
 
         return Promise.reject(refreshError);

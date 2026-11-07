@@ -1,7 +1,7 @@
 'use client';
 
-import React, { useState } from 'react';
-import { useRouter } from 'next/navigation';
+import React, { useState, Suspense } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { Eye, EyeOff, Loader2, ShieldAlert, X, CheckCircle2 } from 'lucide-react';
 import { EdujiLogo } from '@/components/layout/header';
 import { authService } from '@/lib/api/services/auth.service';
@@ -10,8 +10,10 @@ interface LoginFormProps {
   schoolName?: string;
 }
 
-export function LoginForm({ schoolName = 'SDIT Al-Farih' }: LoginFormProps) {
+function LoginFormInner({ schoolName = 'SDIT Al-Farih' }: LoginFormProps) {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const isSessionExpired = searchParams.get('session_expired') === '1' || searchParams.get('expired') === '1';
   const [identifier, setIdentifier] = useState('admin');
   const [password, setPassword] = useState('AdminAlFarih2026!');
   const [showPassword, setShowPassword] = useState(false);
@@ -45,9 +47,12 @@ export function LoginForm({ schoolName = 'SDIT Al-Farih' }: LoginFormProps) {
 
       setSuccessMessage(`Berhasil masuk sebagai ${data.user.fullName} (${data.user.role})`);
 
-      // Alihkan ke dashboard sesuai peran pengguna di database
+      // Alihkan ke URL asal jika ada, atau ke dashboard sesuai peran
       setTimeout(() => {
-        if (data.user.role === 'ADMIN') {
+        const redirectParam = searchParams.get('redirect');
+        if (redirectParam && redirectParam.startsWith('/') && !redirectParam.includes('/login')) {
+          router.push(redirectParam);
+        } else if (data.user.role === 'ADMIN') {
           router.push('/admin/dashboard');
         } else if (data.user.role === 'TEACHER') {
           router.push('/teacher/dashboard');
@@ -123,6 +128,14 @@ export function LoginForm({ schoolName = 'SDIT Al-Farih' }: LoginFormProps) {
           Silakan masukkan email atau username dan kata sandi Anda untuk mengakses portal{' '}
           <b className="font-semibold text-[#0D1526]">{schoolName}</b>.
         </p>
+
+        {/* Notifikasi Sesi Kedaluwarsa */}
+        {isSessionExpired && !validationError && (
+          <div className="p-3 mb-4 rounded-md bg-[#FFFBEB] border border-[#FDE68A] text-[#92400E] text-[13px] flex items-center gap-2" role="alert">
+            <ShieldAlert className="w-4 h-4 text-[#D97706] shrink-0" />
+            <span>Sesi login Anda telah berakhir demi keamanan. Silakan masukkan kata sandi Anda kembali.</span>
+          </div>
+        )}
 
         {/* Notifikasi Pesan Kesalahan / Validasi */}
         {validationError && (
@@ -314,5 +327,13 @@ export function LoginForm({ schoolName = 'SDIT Al-Farih' }: LoginFormProps) {
         </div>
       )}
     </div>
+  );
+}
+
+export function LoginForm(props: LoginFormProps) {
+  return (
+    <Suspense fallback={<div className="p-8 text-center text-[#64748B]">Memuat formulir masuk...</div>}>
+      <LoginFormInner {...props} />
+    </Suspense>
   );
 }

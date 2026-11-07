@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { Header } from './header';
 import { Sidebar } from './sidebar';
+import { ConnectivityBanner } from './connectivity-banner';
 import { UserRole } from '@/types/navigation';
 import { cn } from '@/lib/utils';
 import { NotificationItem, INITIAL_NOTIFICATIONS } from '@/lib/mock-system';
@@ -109,6 +110,9 @@ export function AppShell({
 
   return (
     <div className="h-screen h-[100dvh] flex flex-col overflow-hidden bg-[#F3F5F9] text-[#0F172A] font-sans">
+      {/* Banner Ketahanan Jaringan & Konektivitas */}
+      <ConnectivityBanner />
+
       {/* Header Global (Tinggi 52px) */}
       <Header
         role={role}
