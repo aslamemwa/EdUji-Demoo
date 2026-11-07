@@ -459,7 +459,7 @@ function ExamEditorInner() {
                 ))}
               </select>
               <p className="text-[11.5px] text-[#64748B] mt-1">
-                Tersinkronisasi dengan 6 mata pelajaran resmi SDIT Al-Farih (W19).
+                Tersinkronisasi dengan 6 mata pelajaran resmi SDIT Al-Farih.
               </p>
             </div>
           </div>

@@ -12,7 +12,6 @@ export function MasterDataTabs({ activeTab }: MasterDataTabsProps) {
     { id: 'teachers', label: 'Akun Guru', href: '/admin/teachers' },
     { id: 'classes', label: 'Kelas & Rombel (3A–6B)', href: '/admin/classes' },
     { id: 'students', label: 'Roster Siswa', href: '/admin/students' },
-    { id: 'subjects', label: 'Mata Pelajaran', href: '/admin/subjects' },
   ];
 
   return (

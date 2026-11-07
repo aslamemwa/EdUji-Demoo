@@ -91,9 +91,9 @@ function LoginFormInner({ schoolName = 'SDIT Al-Farih' }: LoginFormProps) {
           </div>
         </div>
 
-        {/* School Tag */}
-        <div className="mt-1.5 text-[12px] font-semibold text-[#475569]">
-          {schoolName} · Portal Administrasi &amp; Guru
+        {/* Semboyan Startup EdUji */}
+        <div className="text-[12px] font-medium text-[#64748B] tracking-wide mt-1">
+          Ujian Cerdas, Jujur, Akurat
         </div>
 
         {/* Title & Subtitle */}
@@ -101,8 +101,7 @@ function LoginFormInner({ schoolName = 'SDIT Al-Farih' }: LoginFormProps) {
           Masuk ke Akun Anda
         </h1>
         <p className="text-[13.5px] leading-relaxed text-[#64748B] mb-[22px]">
-          Silakan masukkan email atau username dan kata sandi Anda untuk mengakses portal{' '}
-          <b className="font-semibold text-[#0D1526]">{schoolName}</b>.
+          Silakan masukkan nama pengguna dan kata sandi Anda untuk mengakses portal.
         </p>
 
         {/* Notifikasi Sesi Kedaluwarsa */}
@@ -122,13 +121,13 @@ function LoginFormInner({ schoolName = 'SDIT Al-Farih' }: LoginFormProps) {
 
         {/* Form Body */}
         <form onSubmit={handleSubmit}>
-          {/* Field Email / Username */}
+          {/* Field Nama Pengguna / ID Akun */}
           <div className="mb-4">
             <label
               htmlFor="identifier"
               className="block text-[11.5px] font-bold uppercase tracking-[0.04em] text-[#334155] mb-1.5"
             >
-              EMAIL / USERNAME
+              NAMA PENGGUNA / ID AKUN
             </label>
             <input
               id="identifier"
@@ -138,7 +137,7 @@ function LoginFormInner({ schoolName = 'SDIT Al-Farih' }: LoginFormProps) {
                 setIdentifier(e.target.value);
                 setValidationError(null);
               }}
-              placeholder="admin atau guru@alfarih.sch.id"
+              placeholder="Contoh: gurutest atau fatimah"
               disabled={isSubmitting}
               className="w-full h-[44px] px-3.5 border border-[#CBD5E1] rounded-[8px] bg-white text-[14px] text-[#0D1526] focus:outline-none focus:border-[#0D1526] focus:ring-[3px] focus:ring-[#0D1526]/12 transition-all placeholder:text-[#94A3B8]"
             />

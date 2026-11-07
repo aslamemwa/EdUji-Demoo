@@ -59,7 +59,7 @@ export function Sidebar({
       label: 'Data Sekolah',
       href: '/admin/classes',
       iconName: 'school',
-      match: ['/admin/classes', '/admin/teachers', '/admin/students', '/admin/subjects', '/master'],
+      match: ['/admin/classes', '/admin/teachers', '/admin/students', '/master'],
     },
     {
       id: 'admin-settings',
