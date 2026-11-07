@@ -84,6 +84,17 @@ export class ScoringEngineService {
 
       let isMatch = studentAns.length > 0 && studentAns === expectedKey;
 
+      // Dukung indeks numerik 0-based ('0' -> 'A', '1' -> 'B', dst)
+      if (!isMatch) {
+        const letters = ['A', 'B', 'C', 'D', 'E'];
+        const numIndex = parseInt(studentAns, 10);
+        if (!isNaN(numIndex) && numIndex >= 0 && numIndex < letters.length) {
+          if (letters[numIndex] === expectedKey) {
+            isMatch = true;
+          }
+        }
+      }
+
       // Jika siswa mengirimkan teks isi opsi, cocokkan dengan label opsi yang benar
       if (!isMatch && Array.isArray(questionSnapshot.options)) {
         const correctOpt = questionSnapshot.options.find(

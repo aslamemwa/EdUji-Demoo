@@ -34,9 +34,17 @@ export const questionsService = {
     correctAnswerText?: string;
     altKeys?: string[];
     rubricCriteria?: string;
+    keys?: string[];
+    rubric?: string;
     mediaUrl?: string | null;
   }): Promise<QuestionData> {
-    const res = await apiClient.post<ApiResponse<QuestionData>>('/questions', payload);
+    const { rubricCriteria, ...rest } = payload;
+    const body: any = {
+      ...rest,
+      rubric: payload.rubric || rubricCriteria,
+      keys: payload.keys || payload.altKeys,
+    };
+    const res = await apiClient.post<ApiResponse<QuestionData>>('/questions', body);
     return res.data.data;
   },
 

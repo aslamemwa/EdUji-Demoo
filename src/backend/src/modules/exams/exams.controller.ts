@@ -25,6 +25,7 @@ import { AddExamQuestionDto } from './dto/add-exam-question.dto';
 import { UpdateExamStatusDto } from './dto/update-exam-status.dto';
 import { UpdateClassAccessDto } from './dto/update-class-access.dto';
 import { SubmitAttemptDto } from './dto/submit-attempt.dto';
+import { GradeEssayDto } from './dto/grade-essay.dto';
 
 @Controller('exams')
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -148,6 +149,60 @@ export class ExamsController {
     const actorId = req.user?.id;
     const ip = req.ip || req.connection?.remoteAddress || '127.0.0.1';
     return this.examsService.updateClassAccess(examId, classId, dto, actorId, ip);
+  }
+
+  @Put(':id/access/:classId')
+  @Roles('TEACHER', 'ADMIN')
+  async updateClassAccessPut(
+    @Param('id') examId: string,
+    @Param('classId') classId: string,
+    @Body() dto: UpdateClassAccessDto,
+    @Req() req: any,
+  ) {
+    const actorId = req.user?.id;
+    const ip = req.ip || req.connection?.remoteAddress || '127.0.0.1';
+    return this.examsService.updateClassAccess(examId, classId, dto, actorId, ip);
+  }
+
+  @Patch(':id/access/:classId')
+  @Roles('TEACHER', 'ADMIN')
+  async updateClassAccessPatch(
+    @Param('id') examId: string,
+    @Param('classId') classId: string,
+    @Body() dto: UpdateClassAccessDto,
+    @Req() req: any,
+  ) {
+    const actorId = req.user?.id;
+    const ip = req.ip || req.connection?.remoteAddress || '127.0.0.1';
+    return this.examsService.updateClassAccess(examId, classId, dto, actorId, ip);
+  }
+
+  /**
+   * Mengambil daftar lembar pengerjaan siswa pada paket ujian
+   */
+  @Get(':id/attempts')
+  @Roles('TEACHER', 'ADMIN')
+  async getAttempts(
+    @Param('id') examId: string,
+    @Query('classGroupId') classGroupId: string,
+  ) {
+    return this.examsService.getAttempts(examId, classGroupId);
+  }
+
+  /**
+   * Penilaian manual butir soal esai oleh Guru (D-50, D-63)
+   */
+  @Post(':id/grade-essay')
+  @Roles('TEACHER', 'ADMIN')
+  @HttpCode(HttpStatus.OK)
+  async gradeEssay(
+    @Param('id') examId: string,
+    @Body() dto: GradeEssayDto,
+    @Req() req: any,
+  ) {
+    const teacherId = req.user?.id;
+    const ip = req.ip || req.connection?.remoteAddress || '127.0.0.1';
+    return this.examsService.gradeEssay(examId, dto, teacherId, ip);
   }
 
   /**

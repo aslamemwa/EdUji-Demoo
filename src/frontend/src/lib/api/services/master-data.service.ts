@@ -68,8 +68,13 @@ export const masterDataService = {
     fullName: string;
     classGroupId: string;
   }): Promise<StudentData> {
-    const res = await apiClient.post<ApiResponse<StudentData>>('/master-data/students', payload);
-    return res.data.data;
+    const res = await apiClient.post<ApiResponse<any>>('/master-data/students', payload);
+    const d = res.data.data;
+    return {
+      ...d,
+      id: d.id || d.uid,
+      fullName: d.fullName || d.name,
+    };
   },
 
   async createStudentsBatch(

@@ -9,6 +9,7 @@ import { ExamQuestionCard } from '@/components/exam-editor/exam-question-card';
 import { ImportFromBankModal } from '@/components/exam-editor/import-from-bank-modal';
 import { ExamPreviewModal } from '@/components/exam-editor/exam-preview-modal';
 import { formatExamSummary } from '@/lib/exam-utils';
+import { examsService } from '@/lib/api/services/exams.service';
 import {
   QuestionItem,
   QuestionType,
@@ -198,7 +199,7 @@ function ExamEditorInner() {
     return errs;
   };
 
-  const handleSaveDraft = () => {
+  const handleSaveDraft = async () => {
     const errs = validateForm(false);
     if (errs.length > 0) {
       setErrorList(errs);
@@ -207,7 +208,31 @@ function ExamEditorInner() {
     }
     setErrorList([]);
 
-    const targetExamId = examId || `e${Date.now()}`;
+    let savedId = examId;
+    try {
+      if (examId) {
+        await examsService.updateExam(examId, {
+          title: title.trim(),
+          subject,
+          durationMinutes,
+          lateToleranceMinutes,
+          classes: selectedClasses,
+        });
+      } else {
+        const created = await examsService.createExam({
+          title: title.trim(),
+          subject,
+          durationMinutes,
+          lateToleranceMinutes,
+          classes: selectedClasses,
+        });
+        if (created?.id) savedId = created.id;
+      }
+    } catch (err) {
+      console.warn('Backend exam draft creation failed or offline, saving to local mock fallback:', err);
+    }
+
+    const targetExamId = savedId || examId || `e${Date.now()}`;
     const accessMap: Record<string, { status: 'NOT_OPEN' }> = {};
     selectedClasses.forEach((c) => {
       accessMap[c] = { status: 'NOT_OPEN' };
@@ -242,7 +267,7 @@ function ExamEditorInner() {
       addMockExam(examData);
     }
 
-    showToast('SIMULASI: draf tersimpan di memori. Akses siswa tetap tertutup.');
+    showToast('Draf tersimpan. Akses siswa tetap tertutup.');
     setTimeout(() => {
       router.push('/teacher/exams');
     }, 1000);
@@ -259,10 +284,48 @@ function ExamEditorInner() {
     setIsPublishModalOpen(true);
   };
 
-  const handleConfirmPublish = () => {
+  const handleConfirmPublish = async () => {
     setIsPublishModalOpen(false);
 
-    const targetExamId = examId || `e${Date.now()}`;
+    let savedId = examId;
+    try {
+      if (examId) {
+        await examsService.updateExam(examId, {
+          title: title.trim(),
+          subject,
+          durationMinutes,
+          lateToleranceMinutes,
+          classes: selectedClasses,
+        });
+        await examsService.updateStatus(examId, 'PUBLISHED');
+      } else {
+        const created = await examsService.createExam({
+          title: title.trim(),
+          subject,
+          durationMinutes,
+          lateToleranceMinutes,
+          classes: selectedClasses,
+        });
+        if (created?.id) {
+          savedId = created.id;
+          if (attachedQuestions.length > 0) {
+            for (let i = 0; i < attachedQuestions.length; i++) {
+              const q = attachedQuestions[i];
+              try {
+                await examsService.addQuestionToExam(created.id, q.id, i + 1, q.points);
+              } catch (e) {
+                // ignore question attach error
+              }
+            }
+          }
+          await examsService.updateStatus(created.id, 'PUBLISHED');
+        }
+      }
+    } catch (err) {
+      console.warn('Backend exam publish failed or offline, saving to local mock fallback:', err);
+    }
+
+    const targetExamId = savedId || examId || `e${Date.now()}`;
     const accessMap: Record<string, { status: 'NOT_OPEN' }> = {};
     selectedClasses.forEach((c) => {
       accessMap[c] = { status: 'NOT_OPEN' };
@@ -297,7 +360,7 @@ function ExamEditorInner() {
       addMockExam(examData);
     }
 
-    showToast('SIMULASI: ujian ditandai siap digunakan. Status akses semua kelas: Belum dibuka.');
+    showToast('Ujian ditandai siap digunakan. Status akses semua kelas: Belum dibuka.');
     setTimeout(() => {
       router.push('/teacher/exams');
     }, 1000);

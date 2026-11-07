@@ -75,6 +75,32 @@ export const examsService = {
     return res.data.data;
   },
 
+  async gradeEssay(
+    examId: string,
+    payload: {
+      attemptId: string;
+      questionId: string;
+      score: number;
+      teacherNotes?: string;
+    },
+  ): Promise<any> {
+    const res = await apiClient.post<ApiResponse<any>>(`/exams/${examId}/grade-essay`, payload);
+    return res.data.data;
+  },
+
+  async submitAttempt(
+    examId: string,
+    payload: {
+      studentId: string;
+      answers: Array<{ questionId: string; answerValue?: string | null }>;
+      startedAt?: string;
+      attemptNumber?: number;
+    },
+  ): Promise<any> {
+    const res = await apiClient.post<ApiResponse<any>>(`/exams/${examId}/submit-attempt`, payload);
+    return res.data.data;
+  },
+
   /**
    * Mengembalikan URL unduh rekap nilai Excel resmi format SDIT Al-Farih (D-65)
    */

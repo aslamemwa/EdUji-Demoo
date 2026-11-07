@@ -8,6 +8,7 @@ import { StatusBadge } from '@/components/ui/status-badge';
 import { ModalDialog } from '@/components/ui/modal-dialog';
 import { ExamPreviewModal } from '@/components/exam-editor/exam-preview-modal';
 import { formatExamSummary } from '@/lib/exam-utils';
+import { examsService } from '@/lib/api/services/exams.service';
 import {
   ExamItem,
   getMockExams,
@@ -45,8 +46,41 @@ export default function TeacherExamsPage() {
   const [previewExam, setPreviewExam] = useState<ExamItem | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
+  const fetchExams = async () => {
+    try {
+      const data = await examsService.getExams();
+      if (data && data.length > 0) {
+        const mapped: ExamItem[] = data.map((e: any) => ({
+          id: e.id,
+          title: e.title,
+          subject: e.subject || e.subject_name || 'IPA',
+          prep: (e.status === 'DRAFT' ? 'DRAFT' : 'READY') as 'DRAFT' | 'READY',
+          created: e.createdAt || e.created_at || new Date().toISOString(),
+          teacherName: e.teacherName || e.teacher_name || 'Guru SDIT Al-Farih',
+          durationMinutes: Number(e.durationMinutes) || 60,
+          lateToleranceMinutes: Number(e.lateToleranceMinutes) || 15,
+          settings: {
+            shuffleQ: e.settings?.shuffleQ ?? true,
+            shuffleOpt: e.settings?.shuffleOpt ?? true,
+          },
+          classes: Array.isArray(e.classes) ? e.classes : ['4A', '4B'],
+          accessMap: e.accessMap || {},
+          questionsCount: Number(e.questionCount) || Number(e.questionsCount) || 0,
+          totalPoints: Number(e.totalPoints) || 100,
+          archived: e.status === 'ARCHIVED',
+        }));
+        setExams(mapped);
+      } else {
+        setExams(getMockExams());
+      }
+    } catch (err) {
+      console.warn('API exams unreachable, using fallback:', err);
+      setExams(getMockExams());
+    }
+  };
+
   useEffect(() => {
-    setExams(getMockExams());
+    fetchExams();
   }, []);
 
   const showToast = (msg: string) => {

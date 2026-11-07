@@ -588,9 +588,21 @@ export class ExamsService {
     const values: any[] = [];
     let idx = 1;
 
-    if (dto.accessStatus) {
+    const targetStatus = dto.accessStatus || dto.status;
+    const overrideVal = dto.manualOverrideStatus !== undefined ? dto.manualOverrideStatus : dto.manualOverride;
+    let finalAccessStatus: string | null = null;
+
+    if (overrideVal === 'FORCE_OPEN') {
+      finalAccessStatus = 'OPEN';
+    } else if (overrideVal === 'LOCKED_CLOSED') {
+      finalAccessStatus = 'ACCESS_CLOSED';
+    } else if (targetStatus) {
+      finalAccessStatus = targetStatus;
+    }
+
+    if (finalAccessStatus) {
       updates.push(`access_status = $${idx++}`);
-      values.push(dto.accessStatus);
+      values.push(finalAccessStatus);
     }
 
     if (dto.autoOpenAt !== undefined) {
@@ -603,18 +615,12 @@ export class ExamsService {
       values.push(dto.autoCloseAt ? new Date(dto.autoCloseAt) : null);
     }
 
-    if (dto.manualOverrideStatus !== undefined) {
+    if (overrideVal !== undefined) {
       updates.push(`manual_override_status = $${idx++}`);
-      values.push(dto.manualOverrideStatus);
+      values.push(overrideVal);
 
       updates.push(`is_manual_override = $${idx++}`);
-      values.push(dto.manualOverrideStatus !== null);
-
-      if (dto.manualOverrideStatus === 'FORCE_OPEN') {
-        updates.push(`access_status = 'OPEN'`);
-      } else if (dto.manualOverrideStatus === 'LOCKED_CLOSED') {
-        updates.push(`access_status = 'ACCESS_CLOSED'`);
-      }
+      values.push(overrideVal !== null);
     }
 
     values.push(examId, resolvedClass.id);
@@ -801,6 +807,128 @@ export class ExamsService {
     } finally {
       client.release();
     }
+  }
+
+  /**
+   * Penilaian Manual Guru untuk Butir Esai (D-50, D-63)
+   */
+  async gradeEssay(
+    examId: string,
+    dto: {
+      attemptId: string;
+      questionId: string;
+      score: number;
+      teacherNotes?: string;
+    },
+    teacherId: string,
+    ip: string,
+  ) {
+    const exam = await this.getExamById(examId);
+
+    // Pastikan attempt milik ujian yang bersangkutan
+    const attemptRes = await this.databaseService.query(
+      'SELECT * FROM exam_attempts WHERE id = $1 AND exam_id = $2',
+      [dto.attemptId, examId],
+    );
+    if (attemptRes.rows.length === 0) {
+      throw new NotFoundException(`Lembar pengerjaan '${dto.attemptId}' tidak ditemukan pada paket ujian ini.`);
+    }
+
+    // Perbarui butir jawaban
+    const ansRes = await this.databaseService.query(
+      `UPDATE answers 
+       SET final_score = $1, review_state = 'REVIEWED', teacher_notes = $2, graded_by = $3, received_at = NOW()
+       WHERE exam_attempt_id = $4 AND question_id = $5
+       RETURNING *`,
+      [dto.score, dto.teacherNotes || null, teacherId, dto.attemptId, dto.questionId],
+    );
+
+    if (ansRes.rows.length === 0) {
+      throw new NotFoundException(`Butir soal '${dto.questionId}' tidak ditemukan dalam lembar jawaban.`);
+    }
+
+    // Ambil seluruh rincian jawaban pengerjaan ini untuk menentukan apakah ada esai yang belum dinilai
+    const allAnsRes = await this.databaseService.query(
+      'SELECT auto_score, final_score, review_state FROM answers WHERE exam_attempt_id = $1',
+      [dto.attemptId],
+    );
+
+    const hasUnreviewed = allAnsRes.rows.some((a) => a.review_state === 'NEEDS_REVIEW');
+
+    let totalFinalScore = 0;
+    for (const a of allAnsRes.rows) {
+      const s = a.final_score !== null ? Number(a.final_score) : (a.auto_score !== null ? Number(a.auto_score) : 0);
+      totalFinalScore += s;
+    }
+    totalFinalScore = Number(totalFinalScore.toFixed(2));
+
+    const newGradingState = hasUnreviewed ? 'NEEDS_REVIEW' : 'FULLY_GRADED';
+
+    await this.databaseService.query(
+      `UPDATE exam_attempts 
+       SET final_score = $1, grading_state = $2, updated_at = NOW()
+       WHERE id = $3`,
+      [newGradingState === 'FULLY_GRADED' ? totalFinalScore : null, newGradingState, dto.attemptId],
+    );
+
+    await this.logAudit(teacherId, 'ESSAY_GRADED', 'answers', ansRes.rows[0].id, null, {
+      examId,
+      attemptId: dto.attemptId,
+      questionId: dto.questionId,
+      score: dto.score,
+      newGradingState,
+      totalFinalScore,
+    }, ip);
+
+    return {
+      success: true,
+      attemptId: dto.attemptId,
+      questionId: dto.questionId,
+      score: dto.score,
+      gradingState: newGradingState,
+      finalScore: newGradingState === 'FULLY_GRADED' ? totalFinalScore : null,
+      message: 'Penilaian esai berhasil disimpan.',
+    };
+  }
+
+  /**
+   * Mengambil daftar lembar pengerjaan ujian
+   */
+  async getAttempts(examId: string, classGroupId?: string) {
+    let query = `
+      SELECT 
+        ea.id,
+        ea.exam_id AS "examId",
+        ea.student_id AS "studentUuid",
+        st.student_id AS "studentId",
+        st.full_name AS "studentName",
+        cg.id AS "classGroupId",
+        cg.name AS "className",
+        ea.attempt_number AS "attemptNumber",
+        ea.state,
+        ea.arrival_status AS "arrivalStatus",
+        ea.has_late_answers AS "hasLateAnswers",
+        ea.provisional_score AS "provisionalScore",
+        ea.grading_state AS "gradingState",
+        ea.final_score AS "finalScore",
+        ea.started_at AS "startedAt",
+        ea.submitted_at AS "submittedAt"
+      FROM exam_attempts ea
+      JOIN students st ON st.id = ea.student_id
+      JOIN class_groups cg ON cg.id = ea.class_group_id
+      WHERE ea.exam_id = $1
+    `;
+    const params: any[] = [examId];
+
+    if (classGroupId) {
+      params.push(classGroupId);
+      query += ` AND (cg.id::text = $2 OR LOWER(cg.name) = LOWER($2))`;
+    }
+
+    query += ` ORDER BY cg.name ASC, st.full_name ASC`;
+
+    const res = await this.databaseService.query(query, params);
+    return res.rows;
   }
 
   /**
