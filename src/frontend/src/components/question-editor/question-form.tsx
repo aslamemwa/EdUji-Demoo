@@ -4,6 +4,7 @@ import React, { useRef, useState } from 'react';
 import { QuestionItem, QuestionType, SUBJECT_OPTIONS } from '@/types/question';
 import { ShortAnswerKeys } from './short-answer-keys';
 import { QuestionPreviewModal } from './question-preview-modal';
+import { RichTextEditor } from './rich-text-editor';
 import { isArabicText } from '@/lib/arabic';
 import { Image as ImageIcon, Trash2, Plus, Eye } from 'lucide-react';
 
@@ -184,33 +185,20 @@ export function QuestionForm({
         </div>
       </div>
 
-      {/* 3. Teks Pertanyaan (dengan auto-detect RTL Arab) */}
+      {/* 3. Teks Pertanyaan (Rich-Text Editor Berbasis Seleksi Kata & Arab RTL) */}
       <div className="space-y-1">
-        <div className="flex items-center justify-between">
-          <label className="f m-0" htmlFor="qtext">
-            Teks Pertanyaan
-          </label>
-          {isArabic && (
-            <span className="text-[11.5px] font-semibold text-[#15803D]">
-              Aksara Arab Terdeteksi (RTL)
-            </span>
-          )}
-        </div>
-        <textarea
-          id="qtext"
-          rows={3}
-          dir={isArabic ? 'rtl' : 'ltr'}
+        <label className="f m-0" htmlFor="qtext">
+          Teks Pertanyaan
+        </label>
+        <RichTextEditor
           value={question.text || ''}
-          onChange={(e) => onChange({ ...question, text: e.target.value })}
+          onChange={(html) => onChange({ ...question, text: html })}
           placeholder="Tuliskan pertanyaan dengan kalimat yang jelas untuk siswa SD…"
-          className={`w-full p-3 text-[13.5px] border border-[#CBD5E1] rounded-[6px] focus:outline-none focus:border-[#0D1526] ${
-            isArabic ? 'font-serif text-[16px] leading-[28px]' : ''
-          }`}
-          required
+          minHeight="120px"
         />
       </div>
 
-      {/* 4. Lampiran Gambar (D-18 / D-72) */}
+      {/* 4. Lampiran Gambar */}
       <div className="space-y-2">
         <label className="f m-0">
           Lampiran Gambar Stimulus (Opsional)
@@ -232,14 +220,6 @@ export function QuestionForm({
             <span>Pilih Berkas…</span>
           </label>
 
-          <button
-            type="button"
-            onClick={() => setUploadError('Gambar belum terunggah. Periksa koneksi jaringan lalu coba lagi. (simulasi)')}
-            className="btn ghost text-[12.5px] h-[32px]"
-          >
-            Simulasi gagal unggah
-          </button>
-
           {question.attachmentRef && (
             <button
               type="button"
@@ -252,7 +232,7 @@ export function QuestionForm({
           )}
 
           <span className="meta">
-            Maks. 5 MB (D-72). Disimpan di media storage; database hanya menyimpan referensi (D-18).
+            Maksimal 5 MB (format PNG, JPG, atau WebP).
           </span>
         </div>
 
@@ -399,7 +379,7 @@ export function QuestionForm({
               className="w-full p-2.5 text-[13px] border border-[#CBD5E1] rounded-[6px] focus:outline-none focus:border-[#0D1526]"
             />
             <p className="meta">
-              Jawaban esai diperiksa manual oleh Guru tanpa penilaian AI (D-16).
+              Jawaban esai diperiksa manual oleh Guru tanpa penilaian AI.
             </p>
           </div>
         )}

@@ -1,8 +1,8 @@
 'use client';
 
-import React, { useState, Suspense } from 'react';
+import React, { useState, useEffect, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Eye, EyeOff, Loader2, ShieldAlert, X, CheckCircle2 } from 'lucide-react';
+import { Eye, EyeOff, Loader2, ShieldAlert, X } from 'lucide-react';
 import { EdujiLogo } from '@/components/layout/header';
 import { authService } from '@/lib/api/services/auth.service';
 
@@ -14,19 +14,23 @@ function LoginFormInner({ schoolName = 'SDIT Al-Farih' }: LoginFormProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const isSessionExpired = searchParams.get('session_expired') === '1' || searchParams.get('expired') === '1';
-  const [identifier, setIdentifier] = useState('admin');
-  const [password, setPassword] = useState('AdminAlFarih2026!');
+  const [identifier, setIdentifier] = useState('');
+  const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
   const [validationError, setValidationError] = useState<string | null>(null);
-  const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showForgotModal, setShowForgotModal] = useState(false);
+
+  // Prefetch rute tujuan agar transisi halaman saat login berlangsung instan (<30ms)
+  useEffect(() => {
+    router.prefetch('/admin/dashboard');
+    router.prefetch('/teacher/dashboard');
+  }, [router]);
 
   const handleSubmit = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     setValidationError(null);
-    setSuccessMessage(null);
 
     const trimmedUser = identifier.trim();
     const trimmedPass = password.trim();
@@ -45,22 +49,15 @@ function LoginFormInner({ schoolName = 'SDIT Al-Farih' }: LoginFormProps) {
         password: trimmedPass,
       });
 
-      setSuccessMessage(`Berhasil masuk sebagai ${data.user.fullName} (${data.user.role})`);
+      // Alihkan langsung ke dashboard tujuan tanpa jeda artifisial
+      const redirectParam = searchParams.get('redirect');
+      const targetUrl = (redirectParam && redirectParam.startsWith('/') && !redirectParam.includes('/login'))
+        ? redirectParam
+        : (data.user.role === 'ADMIN' ? '/admin/dashboard' : '/teacher/dashboard');
 
-      // Alihkan ke URL asal jika ada, atau ke dashboard sesuai peran
-      setTimeout(() => {
-        const redirectParam = searchParams.get('redirect');
-        if (redirectParam && redirectParam.startsWith('/') && !redirectParam.includes('/login')) {
-          router.push(redirectParam);
-        } else if (data.user.role === 'ADMIN') {
-          router.push('/admin/dashboard');
-        } else if (data.user.role === 'TEACHER') {
-          router.push('/teacher/dashboard');
-        } else {
-          router.push('/dashboard');
-        }
-      }, 300);
+      router.replace(targetUrl);
     } catch (err: any) {
+      setIsSubmitting(false);
       console.error('Login error:', err);
       const status = err.response?.status;
       const serverMsg = err.response?.data?.message;
@@ -76,27 +73,13 @@ function LoginFormInner({ schoolName = 'SDIT Al-Farih' }: LoginFormProps) {
       } else {
         setValidationError(serverMsg || 'Terjadi kesalahan saat memproses login.');
       }
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
-  const handleQuickFill = (role: 'admin' | 'teacher') => {
-    setValidationError(null);
-    setSuccessMessage(null);
-    if (role === 'admin') {
-      setIdentifier('admin');
-      setPassword('AdminAlFarih2026!');
-    } else {
-      setIdentifier('guru1@alfarih.sch.id');
-      setPassword('Password123!');
     }
   };
 
   return (
     <div className="w-full select-none">
       <div className="bg-white p-2 sm:p-2.5">
-        {/* Brand & Tag Header */}
+        {/* Brand Header */}
         <div className="flex items-start justify-between mb-1">
           <div className="inline-flex items-center gap-3">
             <span className="inline-flex items-center">
@@ -104,13 +87,6 @@ function LoginFormInner({ schoolName = 'SDIT Al-Farih' }: LoginFormProps) {
             </span>
             <span className="text-[26px] font-extrabold text-[#0D1526] tracking-[-0.03em] leading-none">
               EdUji
-            </span>
-          </div>
-
-          <div className="flex items-center gap-1.5">
-            <span className="wf">W01</span>
-            <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-[#166534]/10 text-[#166534]">
-              LIVE API
             </span>
           </div>
         </div>
@@ -141,14 +117,6 @@ function LoginFormInner({ schoolName = 'SDIT Al-Farih' }: LoginFormProps) {
         {validationError && (
           <div className="note tone-critical mb-4" role="alert">
             {validationError}
-          </div>
-        )}
-
-        {/* Notifikasi Sukses */}
-        {successMessage && (
-          <div className="p-3 mb-4 rounded-md bg-[#F0FDF4] border border-[#BBF7D0] text-[#166534] text-[13px] flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 text-[#166534] shrink-0" />
-            <span>{successMessage}</span>
           </div>
         )}
 
@@ -251,36 +219,15 @@ function LoginFormInner({ schoolName = 'SDIT Al-Farih' }: LoginFormProps) {
             )}
           </button>
 
-          {/* Tombol Isi Otomatis Kredensial untuk Kemudahan Uji Coba */}
-          <div className="mt-3 flex items-center gap-2">
-            <button
-              type="button"
-              disabled={isSubmitting}
-              onClick={() => handleQuickFill('admin')}
-              className="flex-1 h-[36px] rounded-[6px] bg-slate-100 hover:bg-slate-200 border border-slate-300 text-[#0D1526] text-[12px] font-medium transition-colors"
-            >
-              Isi Admin
-            </button>
-            <button
-              type="button"
-              disabled={isSubmitting}
-              onClick={() => handleQuickFill('teacher')}
-              className="flex-1 h-[36px] rounded-[6px] bg-slate-100 hover:bg-slate-200 border border-slate-300 text-[#0D1526] text-[12px] font-medium transition-colors"
-            >
-              Isi Guru
-            </button>
-          </div>
-
           {/* Catatan Bantuan Admin */}
           <div className="text-center mt-[22px] text-[12.5px] text-[#64748B]">
             Butuh bantuan?{' '}
-            <b className="font-semibold text-[#0D1526]">Hubungi Admin Sekolah</b>{' '}
-            <span className="text-[11.5px] text-[#94A3B8]">(tanpa reset mandiri, OQ-07)</span>
+            <b className="font-semibold text-[#0D1526]">Hubungi Administrator Sekolah</b>
           </div>
         </form>
       </div>
 
-      {/* Modal Dialog Bantuan Lupa Kata Sandi (Kepatuhan OQ-07) */}
+      {/* Modal Dialog Bantuan Lupa Kata Sandi */}
       {showForgotModal && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs select-none"
@@ -307,11 +254,11 @@ function LoginFormInner({ schoolName = 'SDIT Al-Farih' }: LoginFormProps) {
             </div>
 
             <p className="text-[13.5px] text-[#334155] leading-relaxed">
-              Sesuai dengan kebijakan operasional sekolah <b>{schoolName}</b> (aturan teknis <code>OQ-07</code>), sistem <b>tidak menyediakan fitur reset kata sandi mandiri via email</b> untuk mencegah potensi manipulasi akun penguji.
+              Sesuai dengan kebijakan operasional sekolah <b>{schoolName}</b>, sistem <b>tidak menyediakan fitur reset kata sandi mandiri via email</b> untuk mencegah potensi manipulasi akun penguji.
             </p>
 
             <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-[6px] p-3 text-[13px] text-[#475569]">
-              <b>Prosedur Resmi:</b> Silakan hubungi <b>Administrator Sekolah</b> di ruang server/TU untuk melakukan verifikasi identitas dan penerbitan kata sandi sementara baru.
+              <b>Prosedur Resmi:</b> Silakan hubungi <b>Administrator Sekolah</b> di ruang server/TU untuk melakukan verifikasi identitas dan penerbitan kata sandi baru.
             </div>
 
             <div className="flex justify-end pt-2">

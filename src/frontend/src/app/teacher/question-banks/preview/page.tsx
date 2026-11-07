@@ -31,18 +31,14 @@ function QuestionPreviewContent() {
 
   return (
     <div className="space-y-4 max-w-5xl">
-      {/* Header Halaman (H.head W08) */}
+      {/* Header Halaman */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-3 border-b border-[#E3E8F0] gap-3">
         <div>
-          <div className="flex items-center gap-2 mb-1">
-            <span className="wf">W08</span>
-            <span className="sample">SIMULASI</span>
-          </div>
           <h1 className="text-[22px] font-bold tracking-tight text-[#0D1526]">
             Pratinjau Soal
           </h1>
           <p className="text-[13px] text-[#64748B] mt-0.5">
-            Simulasi keterbacaan soal seperti yang tampil pada perangkat siswa <span className="sample-pill">CONTOH VISUAL</span>
+            Keterbacaan tampilan soal seperti yang akan dilihat oleh siswa pada aplikasi ujian
           </p>
         </div>
 
@@ -209,7 +205,7 @@ function QuestionPreviewContent() {
                 )}
                 {question.type === 'js' && (
                   <div className="space-y-1">
-                    <span className="meta">Alternatif kunci sah (D-64):</span>
+                    <span className="meta">Alternatif kunci sah:</span>
                     <div className="flex flex-wrap gap-1.5 pt-0.5">
                       {(question.keys || []).map((k, idx) => (
                         <span

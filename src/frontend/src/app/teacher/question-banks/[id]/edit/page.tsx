@@ -60,7 +60,7 @@ export default function EditQuestionPage() {
     if (questionData.type === 'js') {
       const filledKeys = (questionData.keys || []).filter((k) => k.trim().length > 0);
       if (filledKeys.length === 0) {
-        setErrorMessage('Soal Jawaban Singkat wajib memiliki minimal 1 kunci jawaban baku (D-64).');
+        setErrorMessage('Soal Jawaban Singkat wajib memiliki minimal 1 kunci jawaban baku.');
         return;
       }
     }
@@ -87,18 +87,14 @@ export default function EditQuestionPage() {
           </div>
         )}
 
-        {/* Page Header (H.head W07) */}
+        {/* Page Header */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-3 border-b border-[#E3E8F0] gap-3">
           <div>
-            <div className="flex items-center gap-2 mb-1">
-              <span className="wf">W07</span>
-              <span className="sample">SIMULASI</span>
-            </div>
             <h1 className="text-[22px] font-bold tracking-tight text-[#0D1526]">
               Edit Soal
             </h1>
             <p className="text-[13px] text-[#64748B] mt-0.5">
-              Formulir dan model data yang sama digunakan dari Bank Soal
+              Perbarui teks pertanyaan, pilihan jawaban, kunci, atau rubrik
             </p>
           </div>
 

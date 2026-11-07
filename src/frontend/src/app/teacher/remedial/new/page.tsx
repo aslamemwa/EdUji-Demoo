@@ -110,7 +110,7 @@ export default function TeacherNewRemedialGrantPage() {
         localStorage.setItem('eduji_remedial_grants', JSON.stringify(updated));
         sessionStorage.setItem(
           'eduji_remedial_toast',
-          `SIMULASI: izin remedial tersimpan untuk ${targetStudent.name} (ID: ${targetStudent.sid}).`
+          `Izin remedial berhasil disimpan untuk ${targetStudent.name} (ID: ${targetStudent.sid}).`
         );
       } catch (e) {
         // ignore
@@ -126,19 +126,11 @@ export default function TeacherNewRemedialGrantPage() {
         {/* Header Bar */}
         <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-[#CBD5E1]">
           <div>
-            <div className="flex items-center gap-2">
-              <span className="text-[11px] font-bold text-[#2563EB] bg-[#EFF6FF] px-2 py-0.5 rounded uppercase font-mono">
-                W18
-              </span>
-              <span className="text-[12px] text-[#64748B]">
-                Beri Izin Remedial
-              </span>
-            </div>
-            <h1 className="text-[20px] font-bold text-[#0D1526] mt-0.5">
+            <h1 className="text-[20px] font-bold text-[#0D1526]">
               Beri Izin Remedial
             </h1>
-            <p className="text-[13px] text-[#64748B]">
-              Urutan alur baseline §9: pilih kelas → pilih siswa roster → pilih ujian → konfigurasi izin → tinjau ringkasan
+            <p className="text-[13px] text-[#64748B] mt-0.5">
+              Pilih kelas, siswa, ujian, serta batas waktu berlakunya izin remedial
             </p>
           </div>
 
@@ -243,7 +235,7 @@ export default function TeacherNewRemedialGrantPage() {
                   onChange={() => setExpiryOption('endOfDay')}
                   className="w-4 h-4 text-[#2563EB] focus:ring-[#2563EB]"
                 />
-                <span>Berlaku sampai akhir hari sekolah (15.30 WITA, contoh visual)</span>
+                <span>Berlaku sampai akhir hari sekolah (15.30 WITA)</span>
               </label>
 
               <div className="flex flex-wrap items-center gap-2 text-[13px] text-[#334155]">

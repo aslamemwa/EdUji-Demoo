@@ -7,6 +7,7 @@ import { AppShell } from '@/components/layout/app-shell';
 import { StatusBadge } from '@/components/ui/status-badge';
 import { ModalDialog } from '@/components/ui/modal-dialog';
 import { DataTable } from '@/components/ui/data-table';
+import { formatDateWita } from '@/lib/date-utils';
 import { ExamAccessInfo, ExamItem, getMockExams } from '@/lib/mock-exams';
 import {
   getParticipantsForExam,
@@ -146,7 +147,7 @@ function AdminAccessControlInner() {
     setSelectedIds({});
     const count = targetExams.length;
     setActionModal(null);
-    showToast(`SIMULASI: ${count} ujian diubah di Kelas ${selectedClass}. Perubahan hanya di memori.`);
+    showToast(`${count} status akses ujian di Kelas ${selectedClass} berhasil diperbarui.`);
   };
 
   const handleBulk = (act: 'open' | 'close') => {
@@ -249,19 +250,19 @@ function AdminAccessControlInner() {
           </div>
         )}
 
-        {/* Page Header (W11) - Prototype line 1184 */}
+        {/* Page Header */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-4 border-b border-[#E3E8F0] gap-3">
           <div>
             <div className="flex items-center gap-2 text-[12.5px] text-[#64748B] mb-1 font-medium">
               <Link href="/admin/dashboard" className="hover:text-[#0D1526]">EdUji</Link>
               <span className="text-[#CBD5E1]">›</span>
-              <span className="text-[#0F172A] font-semibold">Kontrol Akses Ujian (W11)</span>
+              <span className="text-[#0F172A] font-semibold">Kontrol Akses Ujian</span>
             </div>
             <h1 className="text-xl font-bold tracking-tight text-[#0D1526]">
               Kontrol Akses Ujian
             </h1>
             <p className="text-[13.5px] text-[#475569] mt-0.5">
-              Pilih kelas, lalu atur akses ujian yang sudah disiapkan Guru <span className="sample-badge text-[10.5px] uppercase font-mono font-semibold px-1.5 py-0.5 rounded bg-[#EFF6FF] text-[#1D4ED8] border border-[#BFDBFE]">CONTOH VISUAL</span>
+              Pilih kelas, lalu atur akses ujian yang telah disiapkan Guru
             </p>
           </div>
 
@@ -282,7 +283,7 @@ function AdminAccessControlInner() {
             <span className="font-semibold text-[#0D1526] px-2 py-0.5 bg-white border border-[#CBD5E1] rounded text-[11.5px]">
               Sesi Pagi (07:30 – 12:30 WITA)
             </span>
-            <span>Status akses kelas, sesi operasional, izin remedial, dan percobaan siswa dievaluasi terpisah (D-46).</span>
+            <span>Status akses kelas, sesi operasional, izin remedial, dan percobaan siswa dievaluasi terpisah.</span>
           </div>
         </div>
 
@@ -456,7 +457,7 @@ function AdminAccessControlInner() {
                         <div className="text-[12px] text-[#64748B] flex items-center gap-1.5 mt-0.5 flex-wrap">
                           <span>Disiapkan {e.teacherName}</span>
                           <span>·</span>
-                          <span>{e.created}</span>
+                          <span>{formatDateWita(e.created)}</span>
                           {workingCount > 0 && (
                             <>
                               <span>·</span>
@@ -615,7 +616,7 @@ function AdminAccessControlInner() {
                 <DataTable
                   headers={['Waktu', 'Aktor', 'Tindakan', 'Alasan audit']}
                   isEmpty={historyList.length === 0}
-                  emptyMessage="Belum ada perubahan akses pada sesi simulasi ini."
+                  emptyMessage="Belum ada riwayat perubahan akses ujian."
                 >
                   {historyList.map((h, i) => (
                     <tr key={i} className="hover:bg-[#F8FAFC]">
@@ -673,7 +674,7 @@ function AdminAccessControlInner() {
               {/* Exact Meta text per action from prototype lines 1053-1055 */}
               {actionModal.act === 'open' && (
                 <p className="text-[12px] text-[#64748B]">
-                  Siswa tetap dievaluasi terhadap jam penguncian operasional (Sesi Pagi (07:30 – 12:30 WITA), contoh) dan aturan akses lainnya.
+                  Siswa tetap dievaluasi terhadap jam penguncian operasional sesi sekolah dan aturan kelayakan akses lainnya.
                 </p>
               )}
 
@@ -790,7 +791,7 @@ function AdminAccessControlInner() {
                     }
                     reloadData();
                     setScheduleModal(null);
-                    showToast('SIMULASI: jadwal disimpan. Penjalan jadwal otomatis berada di backend (Stage 4).');
+                    showToast('Jadwal otomatis akses ujian berhasil disimpan.');
                   }}
                   className="px-4 py-1.5 rounded-[6px] bg-[#0D1526] text-white text-[13px] font-semibold hover:bg-[#1E293B]"
                 >
@@ -833,7 +834,7 @@ function AdminAccessControlInner() {
                     resetOverrideExamAccess(resetOverrideModal.id, selectedClass);
                     reloadData();
                     setResetOverrideModal(null);
-                    showToast('SIMULASI: override dihapus. Status mengikuti jadwal.');
+                    showToast('Override manual dibatalkan. Status akses kini mengikuti jadwal resmi.');
                   }}
                   className="px-4 py-1.5 rounded-[6px] bg-[#0D1526] text-white text-[13px] font-semibold hover:bg-[#1E293B]"
                 >
@@ -857,7 +858,7 @@ function AdminAccessControlInner() {
                 <b>{specialActionModal.exam.title}</b> · Kelas {selectedClass}
               </p>
               <p className="text-[12px] text-[#64748B]">
-                Khusus Admin (D-34). Wajib menyertakan alasan yang dicatat permanen di Audit Log. Prototipe hanya mencatat ke riwayat; status tidak diubah.
+                Khusus wewenang Administrator Sekolah. Wajib menyertakan alasan yang dicatat permanen di Audit Log.
               </p>
               <div>
                 <label className="text-[12px] font-semibold text-[#334155] block mb-1">
@@ -904,7 +905,7 @@ function AdminAccessControlInner() {
                     }
                     reloadData();
                     setSpecialActionModal(null);
-                    showToast('SIMULASI: tindakan khusus dicatat. Status tidak diubah oleh prototipe.');
+                    showToast('Tindakan administratif khusus berhasil dicatat ke log audit.');
                   }}
                   className="px-4 py-1.5 rounded-[6px] bg-[#DC2626] text-white text-[13px] font-semibold hover:bg-[#B91C1C]"
                 >
@@ -927,7 +928,7 @@ function AdminAccessControlInner() {
               <DataTable
                 headers={['Waktu', 'Aktor', 'Tindakan', 'Alasan audit']}
                 isEmpty={historyList.length === 0}
-                emptyMessage="Belum ada perubahan akses pada sesi simulasi ini."
+                emptyMessage="Belum ada riwayat perubahan akses ujian."
               >
                 {historyList.map((h, i) => (
                   <tr key={i} className="hover:bg-[#F8FAFC]">

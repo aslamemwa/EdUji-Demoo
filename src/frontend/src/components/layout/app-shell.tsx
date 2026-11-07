@@ -91,7 +91,6 @@ export function AppShell({
   const handleNavigate = (path: string) => {
     setActivePath(path);
     setMobileDrawer(false);
-    router.push(path);
   };
 
   const handleRoleChange = (newRole: UserRole) => {

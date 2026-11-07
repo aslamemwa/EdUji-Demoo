@@ -53,11 +53,6 @@ export default function ChangePasswordPage() {
                 EdUji
               </span>
             </div>
-
-            <div className="flex items-center gap-1.5">
-              <span className="wf">W02</span>
-              <span className="sample">SIMULASI</span>
-            </div>
           </div>
 
           <h1 className="text-[22px] leading-tight font-bold text-[#0D1526] tracking-[-0.02em] mb-2">

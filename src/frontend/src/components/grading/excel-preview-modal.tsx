@@ -118,7 +118,7 @@ export const ExcelPreviewModal: React.FC<ExcelPreviewModalProps> = ({
     <ModalDialog
       isOpen={isOpen}
       onClose={onClose}
-      title="Pratinjau Berkas Excel Rekap Nilai Resmi (D-65)"
+      title="Pratinjau Berkas Excel Rekap Nilai Resmi"
       maxWidth="max-w-4xl"
     >
       <div className="space-y-4 text-[#0D1526]">

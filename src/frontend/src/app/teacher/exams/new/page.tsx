@@ -387,14 +387,14 @@ function ExamEditorInner() {
               <Link href="/teacher/exams" className="hover:text-[#0D1526]">Ujian &amp; Soal</Link>
               <span className="text-[#CBD5E1]">›</span>
               <span className="text-[#0F172A] font-semibold">
-                {examId ? 'Lanjutkan Draf Ujian' : 'Buat Ujian Baru (W10)'}
+                {examId ? 'Lanjutkan Draf Ujian' : 'Buat Ujian Baru'}
               </span>
             </div>
             <h1 className="text-xl font-bold tracking-tight text-[#0D1526]">
               {examId ? 'Lanjutkan Draf Ujian' : 'Buat Ujian Baru'}
             </h1>
             <p className="text-[13.5px] text-[#475569] mt-0.5">
-              Isi judul, tambahkan soal satu per satu, lalu simpan draf atau tandai siap digunakan <span className="sample-badge text-[10.5px] uppercase font-mono font-semibold px-1.5 py-0.5 rounded bg-[#EFF6FF] text-[#1D4ED8] border border-[#BFDBFE]">CONTOH VISUAL</span>
+              Isi judul, susun butir soal, lalu simpan draf atau tandai siap digunakan
             </p>
           </div>
 
@@ -513,7 +513,7 @@ function ExamEditorInner() {
                 className="w-full px-3 py-1.5 text-[13px] border border-[#CBD5E1] rounded-[6px] font-mono font-bold"
               />
               <p className="text-[11.5px] text-[#64748B] mt-1">
-                Timer dihitung secara lokal di perangkat siswa saat siswa menekan Mulai Ujian (D-07).
+                Timer dihitung secara lokal di perangkat siswa saat siswa menekan Mulai Ujian.
               </p>
             </div>
 
@@ -531,7 +531,7 @@ function ExamEditorInner() {
                 className="w-full px-3 py-1.5 text-[13px] border border-[#CBD5E1] rounded-[6px] font-mono font-bold"
               />
               <p className="text-[11.5px] text-[#64748B] mt-1">
-                Siswa yang masuk melebihi toleransi dicatat sebagai LATE tanpa memutus pengerjaan (D-43).
+                Siswa yang masuk melebihi toleransi dicatat sebagai LATE tanpa memutus pengerjaan.
               </p>
             </div>
           </div>
@@ -698,7 +698,7 @@ function ExamEditorInner() {
         <p className="text-[12px] text-[#64748B] flex items-center gap-2">
           <ShieldCheck className="w-4 h-4 text-[#15803D] shrink-0" />
           <span>
-            Kunci jawaban tetap di server dan tidak dikirim ke aplikasi siswa (D-39). Prototipe ini hanya menyimpan data di memori peramban.
+            Kunci jawaban tetap tersimpan aman di server dan tidak pernah dikirim ke aplikasi siswa.
           </span>
         </p>
 

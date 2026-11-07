@@ -260,7 +260,7 @@ export function StudentDetailModal({
                     </div>
 
                     <div className="p-2.5 rounded-[6px] border bg-[#F8FAFC] border-[#CBD5E1]">
-                      <div className="text-[11px] font-semibold text-[#64748B] mb-0.5">Kunci jawaban (D-64)</div>
+                      <div className="text-[11px] font-semibold text-[#64748B] mb-0.5">Kunci jawaban</div>
                       <div className="font-semibold text-[#15803D]">{keysList}</div>
                     </div>
                   </div>

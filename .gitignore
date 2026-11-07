@@ -35,5 +35,6 @@ Thumbs.db
 
 # Database & Uploads
 uploads/
+exports/
 *.sqlite
 *.db

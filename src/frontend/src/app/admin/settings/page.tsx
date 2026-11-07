@@ -64,7 +64,7 @@ function SettingsContent() {
         // ignore
       }
     }
-    showToast('SIMULASI: jam penguncian diperbarui di memori.');
+    showToast('Jam penguncian berhasil diperbarui.');
   };
 
   const handleSaveProfile = () => {
@@ -89,7 +89,7 @@ function SettingsContent() {
         // ignore
       }
     }
-    showToast('SIMULASI: schoolName diperbarui di memori.');
+    showToast('Profil sekolah berhasil diperbarui.');
   };
 
   const handleCloseSessionConfirm = () => {
@@ -103,7 +103,7 @@ function SettingsContent() {
         // ignore
       }
     }
-    showToast('SIMULASI: sesi operasional ditutup manual di memori.');
+    showToast('Sesi operasional ditutup manual.');
   };
 
   const handleOpenSession = () => {
@@ -116,7 +116,7 @@ function SettingsContent() {
         // ignore
       }
     }
-    showToast('SIMULASI: sesi operasional dibuka kembali di memori.');
+    showToast('Sesi operasional dibuka kembali.');
   };
 
   const handleLogoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -130,7 +130,7 @@ function SettingsContent() {
     reader.onload = (event) => {
       const res = event.target?.result as string;
       setLogoPreview(res);
-      showToast('SIMULASI: Logo sekolah berhasil diunggah.');
+      showToast('Logo sekolah berhasil diunggah.');
     };
     reader.readAsDataURL(file);
   };
@@ -138,7 +138,7 @@ function SettingsContent() {
   const handleLogoRemove = () => {
     if (!isAdmin) return;
     setLogoPreview(null);
-    showToast('SIMULASI: Logo sekolah dihapus.');
+    showToast('Logo sekolah dihapus.');
   };
 
   return (
@@ -152,19 +152,15 @@ function SettingsContent() {
           </div>
         )}
 
-        {/* Header (Layar W20) */}
+        {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-3 border-b border-[#CBD5E1] gap-3">
           <div>
-            <div className="flex items-center gap-2 mb-1">
-              <span className="wf">W20</span>
-              <span className="sample">SIMULASI</span>
-            </div>
             <h1 className="text-[22px] font-bold tracking-tight text-[#0D1526]">
               Pengaturan Operasional &amp; Profil Sekolah
             </h1>
             <p className="text-[13px] text-[#64748B] mt-0.5">
               {isAdmin
-                ? 'Konfigurasi jam penguncian global (OperationalSession) dan identitas institusi (SchoolProfile)'
+                ? 'Konfigurasi jam penguncian global dan identitas institusi sekolah'
                 : 'Mode hanya lihat (Guru) — konfigurasi dikelola Admin'}
             </p>
           </div>
@@ -191,7 +187,7 @@ function SettingsContent() {
             {settings.sessionStatus === 'OPEN' ? (
               <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#166534] bg-[#DCFCE7] border border-[#BBF7D0] px-2 py-0.5 rounded">
                 <CheckCircle2 className="w-3 h-3 text-[#16A34A]" />
-                <span>Sesi operasional aktif · kunci {settings.lockTime} WITA (contoh visual)</span>
+                <span>Sesi operasional aktif · kunci {settings.lockTime} WITA</span>
               </span>
             ) : (
               <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#991B1B] bg-[#FEF2F2] border border-[#FCA5A5] px-2 py-0.5 rounded">
@@ -206,7 +202,7 @@ function SettingsContent() {
             <div>
               <div className="text-[13px] font-bold text-[#0D1526]">Pengaturan Jam Penguncian Otomatis</div>
               <p className="text-[12px] text-[#64748B] mt-0.5">
-                Jam penguncian mencegah dimulainya ujian baru setelah batas waktu, tanpa memutus siswa yang sedang mengerjakan (D-07, D-43).
+                Jam penguncian mencegah dimulainya ujian baru setelah batas waktu, tanpa memutus siswa yang sedang mengerjakan.
               </p>
             </div>
 
@@ -225,9 +221,6 @@ function SettingsContent() {
                     placeholder="16.00"
                     className="w-28 px-3 py-1.5 text-[14px] font-mono font-bold text-[#0D1526] bg-white border border-[#CBD5E1] rounded-[4px] focus:outline-none focus:ring-2 focus:ring-[#2563EB] disabled:bg-[#F1F5F9] disabled:text-[#64748B]"
                   />
-                  <span className="text-[10px] font-bold text-[#D97706] bg-[#FEF3C7] border border-[#FDE68A] px-1.5 py-0.5 rounded uppercase">
-                    Contoh Visual
-                  </span>
                 </div>
                 {lockError && <p className="text-[11.5px] text-[#DC2626] mt-1">{lockError}</p>}
               </div>
@@ -272,19 +265,9 @@ function SettingsContent() {
             </div>
           </div>
 
-          {/* Catatan OQ-01 & D-07 */}
-          <div className="space-y-2 pt-1">
-            <div className="p-3 bg-[#F8FAFC] border border-[#CBD5E1] rounded-[6px] text-[12px] text-[#475569] flex items-start gap-2">
-              <Info className="w-4 h-4 text-[#2563EB] shrink-0 mt-0.5" />
-              <div>
-                <span className="font-bold text-[#0D1526]">Catatan Terbuka OQ-01:</span>{' '}
-                Nilai default final jam penguncian sekolah belum dikonfirmasi pemilik proyek. Pukul 16.00 WITA hanya contoh visual sementara.
-              </div>
-            </div>
-
-            <div className="p-3 bg-[#F8FAFC] border border-[#CBD5E1] rounded-[6px] text-[12px] text-[#475569] leading-relaxed">
-              <b>Aturan Penguncian Operasional (D-07, D-43):</b> Jam penguncian mencegah dimulainya ujian baru setelah batas waktu, tetapi <b>tidak otomatis memutus siswa yang sedang mengerjakan (<code>IN_PROGRESS</code>)</b> dan tidak menghapus jawaban lokal. Penguncian ini bukan timer durasi per siswa.
-            </div>
+          {/* Penjelasan Aturan Penguncian */}
+          <div className="p-3 bg-[#F8FAFC] border border-[#CBD5E1] rounded-[6px] text-[12px] text-[#475569] leading-relaxed">
+            <b>Aturan Penguncian Operasional:</b> Jam penguncian mencegah dimulainya ujian baru setelah batas waktu, tetapi <b>tidak otomatis memutus siswa yang sedang mengerjakan</b> dan tidak menghapus jawaban lokal. Penguncian ini bukan timer durasi per siswa.
           </div>
         </div>
 

@@ -143,18 +143,7 @@ function ResultsContent() {
         {/* Header Bar */}
         <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-[#CBD5E1]">
           <div>
-            <div className="flex items-center gap-2">
-              <span className="text-[11px] font-bold text-[#2563EB] bg-[#EFF6FF] px-2 py-0.5 rounded uppercase font-mono">
-                W13
-              </span>
-              <span className="text-[12px] text-[#64748B]">
-                Rekap Nilai dan Hasil Ujian
-              </span>
-              <span className="text-[11px] font-bold text-[#D97706] bg-[#FEF3C7] border border-[#FDE68A] px-2 py-0.5 rounded uppercase">
-                Contoh
-              </span>
-            </div>
-            <h1 className="text-[20px] font-bold text-[#0D1526] mt-0.5">
+            <h1 className="text-[20px] font-bold text-[#0D1526]">
               Rekap Nilai dan Hasil Ujian
             </h1>
             <p className="text-[13px] text-[#64748B]">
@@ -175,7 +164,7 @@ function ResultsContent() {
               type="button"
               onClick={() => setIsExcelModalOpen(true)}
               className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-[12px] font-medium text-[#166534] bg-[#F0FDF4] border border-[#BBF7D0] rounded-[4px] hover:bg-[#DCFCE7] transition-colors shadow-xs"
-              title="Ekspor Rekap Nilai ke Excel / CSV (D-20, D-65)"
+              title="Ekspor Rekap Nilai ke Excel"
             >
               <FileSpreadsheet className="w-3.5 h-3.5 text-[#16A34A]" />
               <span>Ekspor Excel</span>
@@ -375,19 +364,10 @@ function ResultsContent() {
           )}
         </div>
 
-        {/* Baseline D-47 Note */}
+        {/* Penilaian Note */}
         <p className="text-[12.5px] text-[#64748B] leading-relaxed">
-          Tiga komponen penilaian dipisahkan dengan jelas (D-47): jawaban esai atau isian singkat yang belum diperiksa tidak pernah dianggap bernilai 0 secara diam-diam dan Nilai Akhir tetap tertulis <b>Belum Final</b> hingga seluruh pemeriksaan manual selesai.
+          Tiga komponen penilaian dipisahkan dengan jelas: jawaban esai atau isian singkat yang belum diperiksa tidak pernah dianggap bernilai 0 secara diam-diam dan Nilai Akhir tetap berstatus <b>Belum Final</b> hingga seluruh pemeriksaan manual selesai.
         </p>
-
-        {/* Open Note OQ-18 / OQ-12 */}
-        <div className="p-3.5 bg-[#F8FAFC] border border-[#CBD5E1] rounded-[6px] text-[12px] text-[#475569] flex items-start gap-2">
-          <Info className="w-4 h-4 text-[#2563EB] shrink-0 mt-0.5" />
-          <div>
-            <span className="font-bold text-[#0D1526]">Catatan Terbuka OQ-18 / OQ-12:</span>{' '}
-            Siapa yang berwenang memublikasikan hasil (Guru vs Admin) dan apakah nilai sementara otomatis boleh dipublikasikan sebelum pemeriksaan manual selesai belum ditetapkan.
-          </div>
-        </div>
         {/* Modal Pratinjau & Ekspor Excel (D-20, D-65) */}
         <ExcelPreviewModal
           isOpen={isExcelModalOpen}

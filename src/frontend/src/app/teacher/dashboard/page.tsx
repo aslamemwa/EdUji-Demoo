@@ -80,7 +80,7 @@ export default function TeacherDashboardPage() {
     {
       id: 'td-sub',
       icon: <Send className="w-4 h-4 text-[#2563EB]" />,
-      text: '28 pengumpulan dari layar siswa simulasi · Latihan Matematika Bab Pecahan · Kelas 4A',
+      text: '28 lembar jawaban telah dikumpulkan · Latihan Matematika Bab Pecahan · Kelas 4A',
       act: 'Lihat',
       href: '/teacher/monitoring',
     },
@@ -136,13 +136,9 @@ export default function TeacherDashboardPage() {
   return (
     <AppShell initialRole="teacher" currentPath="/teacher/dashboard">
       <div className="space-y-4 max-w-[1020px]">
-        {/* Header Halaman (H.head W05) */}
+        {/* Header Halaman */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-3 border-b border-[#E3E8F0] gap-3">
           <div>
-            <div className="flex items-center gap-2 mb-1">
-              <span className="wf">W05</span>
-              <span className="sample">SIMULASI</span>
-            </div>
             <h1 className="text-[22px] font-bold tracking-tight text-[#0D1526]">
               Dashboard
             </h1>
@@ -215,7 +211,7 @@ export default function TeacherDashboardPage() {
                 ))}
               </div>
               <p className="todo-note text-[12px] text-[#64748B] pt-1">
-                Permintaan remedial dari siswa belum disimulasikan (layar siswa belum punya alur permintaan). Izin remedial diberikan Guru di menu Hasil dan Penilaian.
+                Izin remedial siswa diberikan langsung oleh Guru melalui menu Hasil dan Penilaian.
               </p>
             </div>
           )}
@@ -318,7 +314,7 @@ export default function TeacherDashboardPage() {
                 <Link href="/teacher/exams" className="text-[#2563EB] underline hover:text-[#1D4ED8]">
                   Ujian dan Soal
                 </Link>
-                . Angka pengerjaan di atas adalah data contoh di memori peramban.
+                . Angka pengerjaan diperbarui secara berkala.
               </p>
             </div>
           )}

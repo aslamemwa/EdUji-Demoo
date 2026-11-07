@@ -176,13 +176,9 @@ export default function AdminDashboardPage() {
   return (
     <AppShell initialRole="admin" currentPath="/admin/dashboard">
       <div className="space-y-4 max-w-[1020px]">
-        {/* Header Halaman (H.head W04) */}
+        {/* Header Halaman */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-3 border-b border-[#E3E8F0] gap-3">
           <div>
-            <div className="flex items-center gap-2 mb-1">
-              <span className="wf">W04</span>
-              <span className="sample">SIMULASI</span>
-            </div>
             <h1 className="text-[22px] font-bold tracking-tight text-[#0D1526]">
               Dashboard
             </h1>
@@ -198,19 +194,19 @@ export default function AdminDashboardPage() {
           </div>
         </div>
 
-        {/* Operational Session Banner (.ses-card) */}
-        <div className="ses-card p-3.5 bg-white border border-[#E3E8F0] rounded-[8px] flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
-          <div className="ses-info flex flex-col sm:flex-row sm:items-center gap-2">
+        {/* Operational Session Banner (Slim Info Strip) */}
+        <div className="px-3.5 py-2.5 bg-white border border-[#E2E8F0] rounded-[8px] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 shadow-2xs">
+          <div className="flex items-center gap-2 text-[12.5px] text-[#334155] flex-wrap">
             <StatusBadge
               tone="positive"
-              label="Sesi operasional aktif · kunci 16.00 WITA (contoh)"
+              label="Sesi operasional aktif"
             />
-            <span className="meta text-[12.5px] text-[#64748B]">
-              Berlaku untuk seluruh kelas · tidak memutus siswa yang sedang mengerjakan (D-07, D-43)
+            <span className="text-[#64748B]">
+              Terkunci otomatis pukul 16.00 WITA · Siswa yang sedang ujian tidak diputus
             </span>
           </div>
           <div>
-            <Link href="/admin/settings" className="btn ghost text-[12.5px]">
+            <Link href="/admin/settings" className="btn ghost text-[12px] h-7 px-2.5 whitespace-nowrap">
               Pengaturan sesi
             </Link>
           </div>

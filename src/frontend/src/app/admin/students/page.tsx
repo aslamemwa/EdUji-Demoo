@@ -197,7 +197,7 @@ export default function AdminStudentsPage() {
       setActiveStudent(null);
       showToast(
         res.mode === 'SOFT_DELETE'
-          ? `Siswa ${activeStudent.name} dialihkan ke status non-aktif (soft delete) karena memiliki riwayat ujian (D-62).`
+          ? `Siswa ${activeStudent.name} dialihkan ke status non-aktif karena memiliki riwayat ujian.`
           : `Siswa ${activeStudent.name} berhasil dihapus permanen dari sistem.`
       );
     } catch (err: any) {
@@ -224,13 +224,9 @@ export default function AdminStudentsPage() {
           </div>
         )}
 
-        {/* Page Header (H.head W19) */}
+        {/* Page Header */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-3 border-b border-[#E3E8F0] gap-3">
           <div>
-            <div className="flex items-center gap-2 mb-1">
-              <span className="wf">W19</span>
-              <span className="sample">SIMULASI</span>
-            </div>
             <h1 className="text-[22px] font-bold tracking-tight text-[#0D1526]">
               Data Master Sekolah
             </h1>
@@ -422,7 +418,7 @@ export default function AdminStudentsPage() {
         </DataTable>
 
         <p className="meta mt-2">
-          Sesuai batasan MVP (D-21, D-45, D-62): Penghapusan siswa dengan riwayat ujian secara otomatis menonaktifkan siswa tanpa merusak lembar jawaban dan nilai rekam akademik.
+          Penghapusan siswa dengan riwayat ujian secara otomatis menonaktifkan siswa tanpa merusak lembar jawaban dan rekam akademik.
         </p>
 
         {/* Modal Tambah Siswa (A.sAdd D-58) */}
@@ -479,7 +475,7 @@ export default function AdminStudentsPage() {
               />
             </div>
             <p className="meta">
-              Setiap siswa hanya memiliki satu ID permanen yang ditetapkan Admin (D-58). ID tetap sama bila siswa dipindah kelas dan dimasukkan siswa saat verifikasi di Android. ID bukan kata sandi dan bukan akun login.
+              Setiap siswa hanya memiliki satu ID permanen yang ditetapkan Admin. ID tetap sama bila siswa dipindah kelas dan dimasukkan siswa saat verifikasi di Android. ID bukan kata sandi dan bukan akun login.
             </p>
           </form>
         </ModalDialog>
@@ -627,8 +623,8 @@ export default function AdminStudentsPage() {
           }}
           title={
             activeStudent?.hasExamHistory
-              ? 'Hapus Siswa dari Roster Aktif? (D-62 Data Protection)'
-              : 'Hapus Siswa Secara Permanen? (D-62)'
+              ? 'Hapus Siswa dari Roster Aktif?'
+              : 'Hapus Siswa Secara Permanen?'
           }
           actions={
             <>
@@ -647,7 +643,7 @@ export default function AdminStudentsPage() {
                 onClick={handleExecuteDeleteOrDeactivate}
                 className="btn danger"
               >
-                {activeStudent?.hasExamHistory ? 'Nonaktifkan Siswa (D-62)' : 'Hapus Permanen'}
+                {activeStudent?.hasExamHistory ? 'Nonaktifkan Siswa' : 'Hapus Permanen'}
               </button>
             </>
           }
@@ -661,7 +657,7 @@ export default function AdminStudentsPage() {
               {activeStudent.hasExamHistory ? (
                 <>
                   <div className="note tone-info">
-                    <b>Perlindungan Data Rekam Akademik (D-62):</b> Siswa ini memiliki rekam riwayat akademik/ujian. Sesuai D-62, penghapusan dari daftar siswa aktif dilakukan dengan cara <b>menonaktifkan</b> siswa agar seluruh lembar jawaban, nilai, dan relasi remedial tetap utuh.
+                    <b>Perlindungan Data Rekam Akademik:</b> Siswa ini memiliki rekam riwayat akademik/ujian. Penghapusan dari daftar siswa aktif dilakukan dengan cara <b>menonaktifkan</b> siswa agar seluruh lembar jawaban, nilai, dan relasi remedial tetap utuh.
                   </div>
 
                   <p className="font-semibold text-[#0D1526] mb-1">Dampak bagi siswa:</p>

@@ -111,18 +111,14 @@ export default function TeacherQuestionBanksPage() {
           </div>
         )}
 
-        {/* Page Header (H.head W06) */}
+        {/* Page Header */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-3 border-b border-[#E3E8F0] gap-3">
           <div>
-            <div className="flex items-center gap-2 mb-1">
-              <span className="wf">W06</span>
-              <span className="sample">SIMULASI</span>
-            </div>
             <h1 className="text-[22px] font-bold tracking-tight text-[#0D1526]">
               Bank Soal
             </h1>
             <p className="text-[13px] text-[#64748B] mt-0.5">
-              Repositori soal lintas mata pelajaran yang dapat dipakai ulang <span className="sample-pill">CONTOH VISUAL</span>
+              Repositori butir soal lintas mata pelajaran yang dapat dipakai ulang dalam berbagai ujian
             </p>
           </div>
 
@@ -200,7 +196,7 @@ export default function TeacherQuestionBanksPage() {
 
           <div className="text-[12px] text-[#64748B]">
             Menampilkan <span className="font-mono font-bold text-[#0D1526]">{filteredQuestions.length}</span> dari{' '}
-            <span className="font-mono font-bold text-[#0D1526]">{questions.length}</span> soal (contoh)
+            <span className="font-mono font-bold text-[#0D1526]">{questions.length}</span> butir soal terdaftar
           </div>
         </div>
 

@@ -193,7 +193,7 @@ function GradingContent() {
     setHistory(updatedHistory);
 
     // Toast sesuai prototype pages-2.js:423
-    showToast(`SIMULASI: Nilai ${scoreVal} / ${curItem.max} disimpan (Selesai dinilai).`);
+    showToast(`Nilai ${scoreVal} / ${curItem.max} berhasil disimpan.`);
 
     // Simpan ke localStorage
     if (typeof window !== 'undefined') {
@@ -260,18 +260,7 @@ function GradingContent() {
           {/* Header */}
           <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-[#CBD5E1]">
             <div>
-              <div className="flex items-center gap-2">
-                <span className="text-[11px] font-bold text-[#2563EB] bg-[#EFF6FF] px-2 py-0.5 rounded uppercase font-mono">
-                  W15
-                </span>
-                <span className="text-[12px] text-[#64748B]">
-                  Pemeriksaan Jawaban Manual
-                </span>
-                <span className="text-[11px] font-bold text-[#D97706] bg-[#FEF3C7] border border-[#FDE68A] px-2 py-0.5 rounded uppercase">
-                  Contoh
-                </span>
-              </div>
-              <h1 className="text-[20px] font-bold text-[#0D1526] mt-0.5">
+              <h1 className="text-[20px] font-bold text-[#0D1526]">
                 Pemeriksaan Jawaban Manual
               </h1>
               <p className="text-[13px] text-[#64748B]">
@@ -402,18 +391,7 @@ function GradingContent() {
         {/* Header Bar */}
         <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-[#CBD5E1]">
           <div>
-            <div className="flex items-center gap-2">
-              <span className="text-[11px] font-bold text-[#2563EB] bg-[#EFF6FF] px-2 py-0.5 rounded uppercase font-mono">
-                W15
-              </span>
-              <span className="text-[12px] text-[#64748B]">
-                Pemeriksaan Jawaban Manual
-              </span>
-              <span className="text-[11px] font-bold text-[#D97706] bg-[#FEF3C7] border border-[#FDE68A] px-2 py-0.5 rounded uppercase">
-                Contoh
-              </span>
-            </div>
-            <h1 className="text-[20px] font-bold text-[#0D1526] mt-0.5">
+            <h1 className="text-[20px] font-bold text-[#0D1526]">
               Pemeriksaan Jawaban Manual
             </h1>
             <p className="text-[13px] text-[#64748B]">
@@ -593,7 +571,7 @@ function GradingContent() {
             <div className="flex items-center gap-2 text-[13px] text-[#166534]">
               <CheckCircle2 className="w-4 h-4 text-[#16A34A] shrink-0" />
               <span>
-                <b>Selesai dinilai</b> — Nilai <b className="font-mono">{lastSaved.score} / {lastSaved.max} poin</b> untuk <b>{lastSaved.student} (Soal {lastSaved.qNo})</b> berhasil disimpan di memori (Simulasi frontend).
+                <b>Selesai dinilai</b> — Nilai <b className="font-mono">{lastSaved.score} / {lastSaved.max} poin</b> untuk <b>{lastSaved.student} (Soal {lastSaved.qNo})</b> berhasil disimpan.
               </span>
             </div>
             <div>
@@ -733,7 +711,7 @@ function GradingContent() {
             <div>
               <h2 className="text-[16px] font-bold text-[#0D1526]">Beri Nilai Guru</h2>
               <p className="text-[12.5px] text-[#64748B] mt-0.5 leading-relaxed">
-                Penilaian dilakukan langsung oleh Guru (tanpa penilaian otomatis AI). Penyimpanan pada prototipe ini bersifat simulasi di memori browser.
+                Penilaian akademik dilakukan sepenuhnya oleh Guru mata pelajaran.
               </p>
             </div>
 
@@ -871,27 +849,19 @@ function GradingContent() {
               >
                 Lewati
               </button>
-              <button
-                type="button"
-                disabled={isAdmin}
-                onClick={handleSimFail}
-                className="px-3 py-2 text-[12.5px] font-medium text-[#64748B] hover:text-[#991B1B] bg-white hover:bg-[#FEF2F2] disabled:opacity-40 disabled:cursor-not-allowed rounded-[4px] transition-colors"
-              >
-                Simulasi gagal simpan
-              </button>
             </div>
 
             <p className="text-[11.5px] text-[#64748B] pt-1">
-              Setiap penyimpanan dan perubahan nilai tercatat di riwayat audit (baseline §5.8).
+              Setiap penyimpanan dan perubahan nilai tercatat di riwayat audit.
             </p>
           </div>
         </div>
 
-        {/* Riwayat Penilaian pada Sesi Simulasi Ini */}
+        {/* Riwayat Penilaian */}
         {history.length > 0 && (
           <div className="p-4 bg-white border border-[#CBD5E1] rounded-[8px] space-y-2">
             <h3 className="text-[14px] font-bold text-[#0D1526]">
-              Riwayat Penilaian & Koreksi Nilai (Simulasi Sesi Ini)
+              Riwayat Penilaian & Koreksi Nilai
             </h3>
             <div className="divide-y divide-[#E2E8F0]">
               {history.map((h) => (

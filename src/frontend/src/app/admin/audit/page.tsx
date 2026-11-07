@@ -39,13 +39,9 @@ function AuditContent() {
   return (
     <AppShell initialRole={isAdmin ? 'admin' : 'teacher'} currentPath="/admin/audit">
       <div className="space-y-6">
-        {/* Page Header (Layar W21) */}
+        {/* Page Header */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-3 border-b border-[#CBD5E1] gap-3">
           <div>
-            <div className="flex items-center gap-2 mb-1">
-              <span className="wf">W21</span>
-              <span className="sample">SIMULASI</span>
-            </div>
             <h1 className="text-[22px] font-bold tracking-tight text-[#0D1526]">
               {isAdmin ? 'Audit Log & Peristiwa Keamanan' : 'Peristiwa Keamanan Ujian'}
             </h1>

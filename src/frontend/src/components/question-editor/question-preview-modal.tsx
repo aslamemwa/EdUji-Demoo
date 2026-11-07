@@ -55,7 +55,7 @@ export function QuestionPreviewModal({
     >
       <div className="space-y-4">
         <p className="meta mb-2">
-          Simulasi keterbacaan soal seperti yang tampil pada perangkat aplikasi Android siswa <span className="sample-pill">CONTOH VISUAL</span>
+          Keterbacaan tampilan soal seperti yang akan dilihat oleh siswa pada aplikasi ujian
         </p>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
@@ -218,7 +218,7 @@ export function QuestionPreviewModal({
                   )}
                   {question.type === 'js' && (
                     <div className="space-y-1">
-                      <span className="meta">Alternatif jawaban sah (D-64):</span>
+                      <span className="meta">Alternatif jawaban sah:</span>
                       <div className="flex flex-wrap gap-1.5 pt-0.5">
                         {(question.keys || []).filter((k) => k.trim()).map((k, idx) => (
                           <span
@@ -233,7 +233,7 @@ export function QuestionPreviewModal({
                   )}
                   {question.type === 'es' && (
                     <div className="space-y-1">
-                      <span className="meta">Rubrik pedoman penskoran (D-16):</span>
+                      <span className="meta">Rubrik pedoman penskoran:</span>
                       <p className="text-[12.5px] text-[#334155] bg-white p-2 rounded border border-[#E2E8F0]">
                         {question.rubric || 'Tidak ada rubrik khusus (guru memberi skor manual 0 s.d. poin maksimal).'}
                       </p>

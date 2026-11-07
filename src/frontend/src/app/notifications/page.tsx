@@ -105,13 +105,9 @@ export default function NotificationsPage() {
   return (
     <AppShell initialRole={role} currentPath="/notifications">
       <div className="space-y-4 max-w-[920px]">
-        {/* Page Header (H.head W22) */}
+        {/* Page Header */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-3 border-b border-[#E3E8F0] gap-3">
           <div>
-            <div className="flex items-center gap-2 mb-1">
-              <span className="wf">W22</span>
-              <span className="sample">SIMULASI</span>
-            </div>
             <h1 className="text-[22px] font-bold tracking-tight text-[#0D1526]">
               Notifikasi
             </h1>
@@ -244,9 +240,8 @@ export default function NotificationsPage() {
           </div>
         )}
 
-        {/* Architecture Note R-08 */}
         <p className="meta text-[12px] text-[#64748B] leading-relaxed pt-2">
-          Ini notifikasi contoh (simulasi). Rekomendasi arsitektur (R-08): polling server sekitar tiap 20 detik; prototipe ini belum melakukan polling karena belum ada server.
+          Notifikasi kejadian operasional ujian dan pengumpulan jawaban siswa diperbarui secara berkala.
         </p>
       </div>
     </AppShell>

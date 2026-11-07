@@ -41,7 +41,7 @@ export default function TeacherPublicationPage() {
         : p
     );
     setPublications(updated);
-    showToast(`SIMULASI: Status publikasi ${activeModalItem.title} Kelas ${activeModalItem.cls} diubah di memori.`);
+    showToast(`Status publikasi ${activeModalItem.title} Kelas ${activeModalItem.cls} berhasil diperbarui.`);
     setActiveModalItem(null);
   };
 
@@ -66,21 +66,10 @@ export default function TeacherPublicationPage() {
         {/* Header Bar */}
         <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-[#CBD5E1]">
           <div>
-            <div className="flex items-center gap-2">
-              <span className="text-[11px] font-bold text-[#2563EB] bg-[#EFF6FF] px-2 py-0.5 rounded uppercase font-mono">
-                W17
-              </span>
-              <span className="text-[12px] text-[#64748B]">
-                Publikasi Hasil
-              </span>
-              <span className="text-[11px] font-bold text-[#D97706] bg-[#FEF3C7] border border-[#FDE68A] px-2 py-0.5 rounded uppercase">
-                Contoh
-              </span>
-            </div>
-            <h1 className="text-[20px] font-bold text-[#0D1526] mt-0.5">
+            <h1 className="text-[20px] font-bold text-[#0D1526]">
               Publikasi Hasil
             </h1>
-            <p className="text-[13px] text-[#64748B]">
+            <p className="text-[13px] text-[#64748B] mt-0.5">
               Daftar ujian lintas kelas yang hasilnya belum dipublikasikan ke siswa
             </p>
           </div>
@@ -96,7 +85,7 @@ export default function TeacherPublicationPage() {
 
         {/* Notice Meta */}
         <div className="p-3 bg-[#F8FAFC] border border-[#CBD5E1] rounded-[6px] text-[12.5px] text-[#475569] leading-relaxed">
-          Pilih <b>Buka detail ujian</b> untuk memeriksa nilai akhir siswa lalu memublikasikan hasil melalui tombol <b>Publikasi hasil</b> pada ujian terkait (status simulasi prototipe).
+          Pilih <b>Buka detail ujian</b> untuk memeriksa nilai akhir siswa lalu memublikasikan hasil melalui tombol <b>Publikasi hasil</b> pada ujian terkait.
         </div>
 
         {/* Download notice banner */}
@@ -288,14 +277,6 @@ export default function TeacherPublicationPage() {
                 <p>
                   Ringkasan kelengkapan saat ini: Perlu Diperiksa <b className="font-mono">2</b> · Terlambat menunggu keputusan <b className="font-mono">1</b> · Nilai Akhir selesai <b className="font-mono">24</b> dari <b className="font-mono">27</b>.
                 </p>
-
-                <div className="p-3 bg-[#EFF6FF] border border-[#BFDBFE] rounded-[6px] text-[12px] text-[#1E40AF]">
-                  <b>Catatan Terbuka OQ-18:</b> Bentuk hasil yang akan tampil pada aplikasi Android siswa (H-1 hanya konfirmasi, H-2 nilai sementara berlabel, atau H-3 nilai akhir) mengikuti keputusan kebijakan nanti.
-                </div>
-
-                <p className="text-[11.5px] text-[#64748B]">
-                  Konfirmasi di bawah hanya mengubah penanda di memori simulasi.
-                </p>
               </div>
 
               <div className="flex items-center justify-end gap-2 pt-3 border-t border-[#CBD5E1]">
@@ -311,7 +292,7 @@ export default function TeacherPublicationPage() {
                   onClick={handleConfirmPublish}
                   className="px-4 py-2 text-[12.5px] font-semibold text-white bg-[#2563EB] rounded-[4px] hover:bg-[#1D4ED8] transition-colors shadow-sm"
                 >
-                  Simulasikan Publikasi
+                  Publikasikan Hasil
                 </button>
               </div>
             </div>

@@ -40,7 +40,7 @@ export function Header({
   onToggleSidebar,
   onRoleChange,
 }: HeaderProps) {
-  const displayName = userName || (role === 'admin' ? 'Admin Contoh' : 'Guru Contoh');
+  const displayName = userName || (role === 'admin' ? 'Administrator' : 'Dewan Guru');
 
   return (
     <header className="h-[52px] bg-white/95 backdrop-blur-[8px] border-b border-[#E3E8F0] flex items-center gap-2.5 px-4 relative flex-none z-40 select-none">
@@ -83,7 +83,7 @@ export function Header({
             <LockOpen className="w-3.5 h-3.5 text-[#15803D] flex-none" />
             <span>Sesi operasional aktif</span>
             <small className="text-[#64748B] text-[11.5px] font-normal hidden lg:inline">
-              · kunci 16.00 WITA (contoh)
+              · kunci 16.00 WITA
             </small>
           </div>
         )}
@@ -106,25 +106,16 @@ export function Header({
           <Link
             href="/account"
             className="inline-flex items-center gap-1.5 h-[34px] px-2.5 text-[#1E293B] text-[13px] font-medium transition-colors hover:bg-[#F8FAFC]"
-            title="Pengaturan Akun Pribadi (W23)"
+            title="Pengaturan Akun Pribadi"
           >
             <User className="w-4 h-4 text-[#475569]" />
             <span className="hidden md:inline">{displayName}</span>
           </Link>
-          <button
-            type="button"
-            onClick={() => {
-              if (onRoleChange) {
-                onRoleChange(role === 'admin' ? 'teacher' : 'admin');
-              }
-            }}
-            className="h-[34px] px-2 text-[#475569] hover:text-[#0F172A] hover:bg-[#F1F5F9] border-l border-[#E3E8F0] transition-colors"
-            title="Klik untuk beralih mode simulasi (Admin ↔ Guru)"
-          >
-            <span className="font-mono text-[10.5px] font-semibold text-[#475569] bg-[#F1F5F9] border border-[#CBD5E1] rounded px-1.5 leading-4">
+          <div className="h-[34px] px-2 flex items-center bg-[#F8FAFC] border-l border-[#E3E8F0]">
+            <span className="font-mono text-[10.5px] font-semibold text-[#475569] bg-white border border-[#CBD5E1] rounded px-1.5 leading-4">
               {role.toUpperCase()}
             </span>
-          </button>
+          </div>
         </div>
       </div>
     </header>

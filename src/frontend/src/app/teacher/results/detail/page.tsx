@@ -84,18 +84,7 @@ function DetailContent() {
         {/* Header Bar */}
         <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-[#CBD5E1]">
           <div>
-            <div className="flex items-center gap-2">
-              <span className="text-[11px] font-bold text-[#2563EB] bg-[#EFF6FF] px-2 py-0.5 rounded uppercase font-mono">
-                W14
-              </span>
-              <span className="text-[12px] text-[#64748B]">
-                Rincian Jawaban & Penilaian Siswa
-              </span>
-              <span className="text-[11px] font-bold text-[#D97706] bg-[#FEF3C7] border border-[#FDE68A] px-2 py-0.5 rounded uppercase">
-                Contoh
-              </span>
-            </div>
-            <h1 className="text-[20px] font-bold text-[#0D1526] mt-0.5">
+            <h1 className="text-[20px] font-bold text-[#0D1526]">
               Rincian Jawaban & Penilaian Siswa
             </h1>
             <p className="text-[13px] text-[#64748B]">
@@ -523,9 +512,8 @@ function DetailContent() {
           </div>
         )}
 
-        {/* Baseline D-10 Notice */}
         <p className="text-[12px] text-[#64748B] leading-relaxed">
-          Waktu penerimaan jawaban menggunakan waktu resmi server (UTC/WITA). Jam perangkat siswa tidak dipercaya sebagai bukti waktu menjawab (D-10). Jawaban terlambat tetap disimpan utuh.
+          Waktu penerimaan jawaban menggunakan waktu resmi server sekolah (WITA). Jawaban yang masuk tetap disimpan utuh.
         </p>
 
         {/* Footer Action Bar */}
@@ -550,10 +538,10 @@ function DetailContent() {
           )}
         </div>
 
-        {/* Riwayat Penilaian & Koreksi Nilai (Simulasi Sesi Ini) - Sesuai prototype pages-2.js:353 */}
+        {/* Riwayat Penilaian & Koreksi Nilai */}
         <div className="p-5 bg-white border border-[#CBD5E1] rounded-[8px] space-y-3 shadow-sm">
           <h2 className="text-[15px] font-bold text-[#0D1526]">
-            Riwayat Penilaian & Koreksi Nilai (Simulasi Sesi Ini)
+            Riwayat Penilaian & Koreksi Nilai
           </h2>
           {history.length > 0 ? (
             <div className="divide-y divide-[#E2E8F0]">
@@ -565,14 +553,14 @@ function DetailContent() {
                     {h.note ? <i> — &quot;{h.note}&quot;</i> : ''}
                   </span>
                   <span className="text-[11px] text-[#64748B] font-mono">
-                    {h.timestamp || 'Simulasi sesi ini'}
+                    {h.timestamp || '-'}
                   </span>
                 </div>
               ))}
             </div>
           ) : (
             <p className="text-[12.5px] text-[#64748B] italic m-0">
-              Belum ada koreksi atau penyimpanan nilai manual pada sesi simulasi ini.
+              Belum ada riwayat koreksi manual untuk siswa ini.
             </p>
           )}
         </div>

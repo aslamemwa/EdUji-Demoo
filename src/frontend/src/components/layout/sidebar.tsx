@@ -166,6 +166,7 @@ export function Sidebar({
             <Link
               key={item.id}
               href={item.href}
+              prefetch={true}
               onClick={() => onNavigate(item.href)}
               title={item.label}
               className={cn(

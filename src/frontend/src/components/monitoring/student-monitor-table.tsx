@@ -73,7 +73,7 @@ export function StudentMonitorTable({ participants, tab }: StudentMonitorTablePr
                 {p.needsReview && (
                   <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#1D4ED8] bg-[#EFF6FF] px-2 py-0.5 rounded border border-[#BFDBFE]">
                     <FileCheck className="w-3 h-3 text-[#1D4ED8]" />
-                    <span>Esai menunggu skor (D-16)</span>
+                    <span>Esai menunggu skor</span>
                   </span>
                 )}
 

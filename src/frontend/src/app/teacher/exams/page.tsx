@@ -8,6 +8,7 @@ import { StatusBadge } from '@/components/ui/status-badge';
 import { ModalDialog } from '@/components/ui/modal-dialog';
 import { ExamPreviewModal } from '@/components/exam-editor/exam-preview-modal';
 import { formatExamSummary } from '@/lib/exam-utils';
+import { formatDateWita } from '@/lib/date-utils';
 import { examsService } from '@/lib/api/services/exams.service';
 import {
   ExamItem,
@@ -239,19 +240,19 @@ export default function TeacherExamsPage() {
           </div>
         )}
 
-        {/* Page Header (Layar W09) */}
+        {/* Page Header */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-4 border-b border-[#E3E8F0] gap-3">
           <div>
             <div className="flex items-center gap-2 text-[12.5px] text-[#64748B] mb-1 font-medium">
               <Link href="/teacher/dashboard" className="hover:text-[#0D1526]">EdUji</Link>
               <span className="text-[#CBD5E1]">›</span>
-              <span className="text-[#0F172A] font-semibold">Ujian dan Soal (W09)</span>
+              <span className="text-[#0F172A] font-semibold">Ujian dan Soal</span>
             </div>
             <h1 className="text-xl font-bold tracking-tight text-[#0D1526]">
               Ujian dan Soal
             </h1>
             <p className="text-[13.5px] text-[#475569] mt-0.5">
-              Kelola draf, ujian mendatang, ujian aktif, dan soal pada satu tempat <span className="sample-badge text-[10.5px] uppercase font-mono font-semibold px-1.5 py-0.5 rounded bg-[#EFF6FF] text-[#1D4ED8] border border-[#BFDBFE]">CONTOH VISUAL</span>
+              Kelola draf persiapan, ujian aktif, dan bank soal dalam satu kendali
             </p>
           </div>
 
@@ -339,7 +340,7 @@ export default function TeacherExamsPage() {
           </div>
 
           <div className="text-[12.5px] text-[#64748B] font-medium">
-            Total: <span className="font-mono font-bold text-[#0D1526]">{filteredExams.length}</span> ujian terdaftar (contoh)
+            Total: <span className="font-mono font-bold text-[#0D1526]">{filteredExams.length}</span> ujian terdaftar
           </div>
         </div>
 
@@ -389,7 +390,7 @@ export default function TeacherExamsPage() {
           </div>
         </div>
 
-        {/* Tabel Wadah Ujian (Sentence Case Headers) */}
+        {/* Tabel Wadah Ujian */}
         <DataTable
           headers={[
             <input
@@ -400,7 +401,6 @@ export default function TeacherExamsPage() {
               className="w-4 h-4 text-[#0D1526] rounded border-[#CBD5E1]"
             />,
             'Ujian',
-            'Mata pelajaran',
             'Tanggal',
             'Kesiapan',
             'Kelas & akses',
@@ -430,10 +430,14 @@ export default function TeacherExamsPage() {
                   />
                 </td>
 
-                {/* Title & Info Subtitle */}
+                {/* Title & Info Subtitle dengan Tag Mapel */}
                 <td className="px-3.5 py-3.5 max-w-sm">
                   <div className="font-bold text-[13.5px] text-[#0D1526]">{e.title}</div>
-                  <div className="text-[12px] text-[#64748B] flex items-center gap-2 mt-0.5 flex-wrap">
+                  <div className="text-[12px] text-[#64748B] flex items-center gap-2 mt-1 flex-wrap">
+                    <span className="px-1.5 py-0.2 rounded text-[11px] font-semibold bg-[#F1F5F9] text-[#334155] border border-[#CBD5E1]">
+                      {e.subject}
+                    </span>
+                    <span>·</span>
                     <span>{summaryStr}</span>
                     <span>·</span>
                     <span className="font-mono">{e.durationMinutes} Menit</span>
@@ -442,14 +446,9 @@ export default function TeacherExamsPage() {
                   </div>
                 </td>
 
-                {/* Subject */}
-                <td className="px-3.5 py-3.5 whitespace-nowrap text-[13px] text-[#334155] font-medium">
-                  {e.subject}
-                </td>
-
-                {/* Date */}
-                <td className="px-3.5 py-3.5 whitespace-nowrap text-[12px] text-[#64748B]">
-                  {e.created}
+                {/* Date WITA */}
+                <td className="px-3.5 py-3.5 whitespace-nowrap text-[12px] text-[#475569] font-medium">
+                  {formatDateWita(e.created)}
                 </td>
 
                 {/* Kesiapan Badge */}
@@ -505,23 +504,24 @@ export default function TeacherExamsPage() {
                   )}
                 </td>
 
-                {/* Aksi Sesuai Prototype lines 500-505 */}
+                {/* Aksi Berbasis Kelompok Ikon Kompak + Hover Tooltip */}
                 <td className="px-3.5 py-3.5 whitespace-nowrap">
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex items-center gap-1">
                     {e.archived ? (
                       <>
                         <button
                           type="button"
                           onClick={() => setPreviewExam(e)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 text-[12px] font-medium text-[#334155] bg-white border border-[#CBD5E1] hover:bg-[#F8FAFC] rounded transition-colors"
+                          className="p-1.5 text-[#334155] bg-white border border-[#CBD5E1] hover:bg-[#F8FAFC] rounded transition-colors"
+                          title="Pratinjau Soal Ujian"
+                          aria-label={`Pratinjau ${e.title}`}
                         >
                           <Eye className="w-3.5 h-3.5 text-[#64748B]" />
-                          <span>Pratinjau</span>
                         </button>
                         <button
                           type="button"
                           onClick={() => handleDeleteClick(e)}
-                          className="p-1 text-[#DC2626] hover:bg-[#FEF2F2] rounded transition-colors"
+                          className="p-1.5 text-[#DC2626] bg-white border border-[#CBD5E1] hover:bg-[#FEF2F2] rounded transition-colors"
                           title="Hapus Permanen"
                           aria-label={`Hapus ${e.title}`}
                         >
@@ -532,23 +532,25 @@ export default function TeacherExamsPage() {
                       <>
                         <Link
                           href={`/teacher/exams/new?id=${e.id}`}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 text-[12px] font-medium text-[#334155] bg-white border border-[#CBD5E1] hover:bg-[#F8FAFC] rounded transition-colors"
+                          className="p-1.5 text-[#334155] bg-white border border-[#CBD5E1] hover:bg-[#F8FAFC] rounded transition-colors inline-flex"
+                          title="Lanjutkan Penyusunan Ujian"
+                          aria-label={`Lanjutkan ${e.title}`}
                         >
                           <Edit3 className="w-3.5 h-3.5 text-[#64748B]" />
-                          <span>Lanjutkan</span>
                         </Link>
                         <button
                           type="button"
                           onClick={() => setPreviewExam(e)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 text-[12px] font-medium text-[#334155] bg-white border border-[#CBD5E1] hover:bg-[#F8FAFC] rounded transition-colors"
+                          className="p-1.5 text-[#334155] bg-white border border-[#CBD5E1] hover:bg-[#F8FAFC] rounded transition-colors"
+                          title="Pratinjau Soal Ujian"
+                          aria-label={`Pratinjau ${e.title}`}
                         >
                           <Eye className="w-3.5 h-3.5 text-[#64748B]" />
-                          <span>Pratinjau</span>
                         </button>
                         <button
                           type="button"
                           onClick={() => handleArchiveClick(e)}
-                          className="p-1 text-[#64748B] hover:text-[#0D1526] hover:bg-[#F1F5F9] rounded transition-colors"
+                          className="p-1.5 text-[#64748B] bg-white border border-[#CBD5E1] hover:text-[#0D1526] hover:bg-[#F1F5F9] rounded transition-colors"
                           title="Arsipkan Ujian"
                           aria-label={`Arsipkan ${e.title}`}
                         >
@@ -557,7 +559,7 @@ export default function TeacherExamsPage() {
                         <button
                           type="button"
                           onClick={() => handleDeleteClick(e)}
-                          className="p-1 text-[#DC2626] hover:bg-[#FEF2F2] rounded transition-colors"
+                          className="p-1.5 text-[#DC2626] bg-white border border-[#CBD5E1] hover:bg-[#FEF2F2] rounded transition-colors"
                           title="Hapus Ujian"
                           aria-label={`Hapus ${e.title}`}
                         >
@@ -569,46 +571,49 @@ export default function TeacherExamsPage() {
                         {e.classes.length > 0 && (
                           <Link
                             href={`/teacher/monitoring?exam=${e.id}&class=${e.classes[0]}`}
-                            className={`inline-flex items-center gap-1 px-2.5 py-1 text-[12px] font-semibold rounded transition-colors ${
+                            title="Pantau Pengerjaan Siswa"
+                            aria-label={`Pantau ${e.title}`}
+                            className={`p-1.5 rounded transition-colors inline-flex ${
                               hasOpenClass
                                 ? 'text-[#15803D] bg-[#F0FDF4] border border-[#BBF7D0] hover:bg-[#DCFCE7]'
                                 : 'text-[#334155] bg-white border border-[#CBD5E1] hover:bg-[#F8FAFC]'
                             }`}
                           >
                             <Activity className="w-3.5 h-3.5" />
-                            <span>Pantau</span>
                           </Link>
                         )}
                         <Link
                           href={`/teacher/exams/new?id=${e.id}`}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 text-[12px] font-medium text-[#334155] bg-white border border-[#CBD5E1] hover:bg-[#F8FAFC] rounded transition-colors"
+                          title="Kelola Butir Soal"
+                          aria-label={`Kelola butir soal ${e.title}`}
+                          className="p-1.5 text-[#334155] bg-white border border-[#CBD5E1] hover:bg-[#F8FAFC] rounded transition-colors inline-flex"
                         >
                           <Edit3 className="w-3.5 h-3.5 text-[#64748B]" />
-                          <span>Kelola Soal</span>
                         </Link>
                         <button
                           type="button"
                           onClick={() => setPreviewExam(e)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 text-[12px] font-medium text-[#334155] bg-white border border-[#CBD5E1] hover:bg-[#F8FAFC] rounded transition-colors"
+                          title="Pratinjau Soal Ujian"
+                          aria-label={`Pratinjau ${e.title}`}
+                          className="p-1.5 text-[#334155] bg-white border border-[#CBD5E1] hover:bg-[#F8FAFC] rounded transition-colors"
                         >
                           <Eye className="w-3.5 h-3.5 text-[#64748B]" />
-                          <span>Pratinjau</span>
                         </button>
                         <button
                           type="button"
                           onClick={() => handleArchiveClick(e)}
-                          className="p-1 text-[#64748B] hover:text-[#0D1526] hover:bg-[#F1F5F9] rounded transition-colors"
                           title="Arsipkan Ujian"
                           aria-label={`Arsipkan ${e.title}`}
+                          className="p-1.5 text-[#64748B] bg-white border border-[#CBD5E1] hover:text-[#0D1526] hover:bg-[#F1F5F9] rounded transition-colors"
                         >
                           <Archive className="w-3.5 h-3.5" />
                         </button>
                         <button
                           type="button"
                           onClick={() => handleDeleteClick(e)}
-                          className="p-1 text-[#DC2626] hover:bg-[#FEF2F2] rounded transition-colors"
                           title="Hapus Ujian"
                           aria-label={`Hapus ${e.title}`}
+                          className="p-1.5 text-[#DC2626] bg-white border border-[#CBD5E1] hover:bg-[#FEF2F2] rounded transition-colors"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>

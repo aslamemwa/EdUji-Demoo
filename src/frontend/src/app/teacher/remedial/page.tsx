@@ -72,7 +72,7 @@ function RemedialContent() {
         // ignore
       }
     }
-    showToast('SIMULASI: izin remedial dicabut di memori.');
+    showToast('Izin remedial berhasil dicabut.');
     setRevokeModalGrant(null);
   };
 
@@ -90,18 +90,7 @@ function RemedialContent() {
         {/* Header Bar */}
         <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-[#CBD5E1]">
           <div>
-            <div className="flex items-center gap-2">
-              <span className="text-[11px] font-bold text-[#2563EB] bg-[#EFF6FF] px-2 py-0.5 rounded uppercase font-mono">
-                W18
-              </span>
-              <span className="text-[12px] text-[#64748B]">
-                Pengelolaan Izin Remedial
-              </span>
-              <span className="text-[11px] font-bold text-[#D97706] bg-[#FEF3C7] border border-[#FDE68A] px-2 py-0.5 rounded uppercase">
-                Contoh
-              </span>
-            </div>
-            <h1 className="text-[20px] font-bold text-[#0D1526] mt-0.5">
+            <h1 className="text-[20px] font-bold text-[#0D1526]">
               Pengelolaan Izin Remedial
             </h1>
             <p className="text-[13px] text-[#64748B]">
@@ -227,7 +216,7 @@ function RemedialContent() {
 
         {/* Baseline D-11, D-42 Note */}
         <p className="text-[12.5px] text-[#64748B] leading-relaxed">
-          Dasar remedial (D-11, D-42): 1 izin hanya berlaku untuk 1 siswa pada roster, 1 ujian, dan 1 percobaan tambahan (dibuat sebagai record ExamAttempt baru tanpa menimpa nilai lama). Tidak membuka akses ujian bagi siswa lain.
+          Dasar remedial: 1 izin hanya berlaku untuk 1 siswa pada roster, 1 ujian, dan 1 percobaan tambahan. Tidak membuka akses ujian bagi siswa lain.
         </p>
 
         {/* Modal Cabut Izin */}
@@ -299,7 +288,7 @@ function RemedialContent() {
                 </div>
 
                 <p className="text-[12px] text-[#64748B]">
-                  Percobaan remedial menghasilkan record ExamAttempt terisolasi tanpa menimpa riwayat nilai ujian pertama siswa (D-11).
+                  Percobaan remedial menghasilkan catatan pengerjaan terisolasi tanpa menimpa riwayat nilai ujian pertama siswa.
                 </p>
               </div>
 

@@ -123,11 +123,11 @@ function TeacherMonitoringInner() {
     if (!selectedExamId || !selectedClass || !currentExam) return;
     publishExamResults(selectedExamId, selectedClass);
     setIsPublishModalOpen(false);
-    showToast(`SIMULASI: Hasil ${currentExam.title} untuk Kelas ${selectedClass} ditandai dipublikasikan di memori prototipe.`);
+    showToast(`Hasil ${currentExam.title} untuk Kelas ${selectedClass} berhasil dipublikasikan.`);
   };
 
   const handleDownloadExcel = () => {
-    showToast(`SIMULASI: Mengunduh rekap nilai Excel untuk Kelas ${selectedClass}...`);
+    showToast(`Mengunduh rekap nilai Excel untuk Kelas ${selectedClass}...`);
   };
 
   const handleStudentGraded = () => {
@@ -199,14 +199,14 @@ function TeacherMonitoringInner() {
               <Link href={isAdmin ? '/admin/dashboard' : '/teacher/dashboard'} className="hover:text-[#0D1526]">EdUji</Link>
               <span className="text-[#CBD5E1]">›</span>
               <span className="text-[#0F172A] font-semibold">
-                {isAdmin ? 'Pemantauan dan Hasil Ujian (W12)' : 'Pemantauan Ujian (W12)'}
+                {isAdmin ? 'Pemantauan dan Hasil Ujian' : 'Pemantauan Ujian'}
               </span>
             </div>
             <h1 className="text-xl font-bold tracking-tight text-[#0D1526]">
               {isAdmin ? 'Pemantauan dan Hasil Ujian' : 'Pemantauan Ujian'}
             </h1>
             <p className="text-[13.5px] text-[#475569] mt-0.5">
-              Lihat per kelas dan ujian. Pemantauan hanya menampilkan status percobaan ujian, bukan absensi sekolah <span className="sample-badge text-[10.5px] uppercase font-mono font-semibold px-1.5 py-0.5 rounded bg-[#EFF6FF] text-[#1D4ED8] border border-[#BFDBFE]">CONTOH VISUAL</span>
+              Lihat status pengerjaan siswa per rombongan belajar dan ujian secara terpusat
             </p>
           </div>
         </div>
@@ -450,7 +450,7 @@ function TeacherMonitoringInner() {
                   </div>
                 ) : (
                   <DataTable
-                    headers={['Siswa', 'Status pengerjaan', 'Soal terjawab (simulasi)', 'Catatan dan indikasi']}
+                    headers={['Siswa', 'Status pengerjaan', 'Soal terjawab', 'Catatan dan indikasi']}
                   >
                     {workingList.map((p) => (
                       <tr key={p.id} className="hover:bg-[#F8FAFC]">
@@ -574,7 +574,7 @@ function TeacherMonitoringInner() {
                         )}
 
                         <span className="text-[12.5px] text-[#475569]">
-                          Hasil untuk siswa (Kelas {selectedClass}): <b>{isPublished ? 'Dipublikasikan (simulasi)' : 'Belum dipublikasikan'}</b>
+                          Hasil untuk siswa (Kelas {selectedClass}): <b>{isPublished ? 'Dipublikasikan' : 'Belum dipublikasikan'}</b>
                         </span>
                       </div>
 

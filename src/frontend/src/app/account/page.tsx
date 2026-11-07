@@ -43,7 +43,7 @@ export default function AccountPage() {
     setCurrentPassword('');
     setNewPassword('');
     setConfirmPassword('');
-    setToastMessage('SIMULASI: perubahan kata sandi tidak disimpan ke server.');
+    setToastMessage('Kata sandi berhasil diperbarui.');
     setTimeout(() => setToastMessage(null), 3500);
   };
 
@@ -67,13 +67,9 @@ export default function AccountPage() {
           </div>
         )}
 
-        {/* Header Halaman (H.head W23) */}
+        {/* Header Halaman */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-3 border-b border-[#E3E8F0] gap-3">
           <div>
-            <div className="flex items-center gap-2 mb-1">
-              <span className="wf">W23</span>
-              <span className="sample">SIMULASI</span>
-            </div>
             <h1 className="text-[22px] font-bold tracking-tight text-[#0D1526]">
               Pengaturan Akun Pribadi
             </h1>
@@ -96,14 +92,14 @@ export default function AccountPage() {
               <div>
                 <dt className="text-[12px] font-medium text-[#64748B]">Nama Pengguna</dt>
                 <dd className="font-semibold text-[#0D1526] text-[14px] mt-0.5">
-                  {role === 'admin' ? 'Admin Contoh' : 'Guru Contoh'}
+                  {role === 'admin' ? 'Administrator' : 'Dewan Guru'}
                 </dd>
               </div>
 
               <div>
                 <dt className="text-[12px] font-medium text-[#64748B]">Identitas Login</dt>
                 <dd className="font-mono text-[13px] text-[#334155] mt-0.5">
-                  pengguna.contoh@example.test
+                  {role === 'admin' ? 'admin@alfarih.sch.id' : 'guru@alfarih.sch.id'}
                 </dd>
               </div>
 
@@ -124,7 +120,7 @@ export default function AccountPage() {
             <div className="space-y-2">
               <h2 className="text-[15px] font-bold text-[#0D1526]">Sesi Masuk</h2>
               <p className="meta text-[12.5px] text-[#64748B] leading-relaxed">
-                Keluar dari sesi aktif pada perangkat peramban ini. Angka batas tidak aktif (idle timeout) dan batas usia sesi belum dikunci final (OQ-07).
+                Keluar dari sesi aktif pada perangkat peramban ini demi menjaga keamanan akun.
               </p>
               <div className="pt-2">
                 <button

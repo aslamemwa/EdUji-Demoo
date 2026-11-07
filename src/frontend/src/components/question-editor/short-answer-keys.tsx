@@ -31,7 +31,7 @@ export function ShortAnswerKeys({ keys, onChange }: ShortAnswerKeysProps) {
     <div className="space-y-3">
       <div className="flex items-center justify-between">
         <label className="f m-0" htmlFor="qjs">
-          Jawaban singkat yang diterima (D-64)
+          Jawaban singkat yang diterima (Kunci Alternatif)
         </label>
         <span className="meta">
           {currentKeys.length} variasi kunci
@@ -86,10 +86,10 @@ export function ShortAnswerKeys({ keys, onChange }: ShortAnswerKeysProps) {
         <span>+ Tambah variasi</span>
       </button>
 
-      {/* Catatan Terbuka / Regulasi D-64 */}
+      {/* Petunjuk Penilaian */}
       <div className="open">
-        <b className="t">TERBUKA / BASELINE · D-64</b>
-        Penilaian otomatis menggunakan normalisasi <em>trim + case-insensitive</em> dengan tanda baca dipertahankan. Guru dapat memasukkan beberapa alternatif jawaban benar (D-64). Jawaban yang tidak cocok masuk ke antrean pemeriksaan guru.
+        <b className="t">PETUNJUK PENILAIAN</b>
+        Penilaian otomatis menggunakan normalisasi <em>trim + case-insensitive</em> dengan tanda baca dipertahankan. Guru dapat memasukkan beberapa alternatif jawaban benar. Jawaban yang tidak cocok langsung masuk ke antrean pemeriksaan guru.
       </div>
     </div>
   );
