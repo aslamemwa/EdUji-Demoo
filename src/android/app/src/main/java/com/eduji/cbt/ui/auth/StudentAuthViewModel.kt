@@ -63,7 +63,7 @@ class StudentAuthViewModel(application: Application) : AndroidViewModel(applicat
     private val sessionDao = db.studentSessionDao()
     private val localAnswerDao = db.localAnswerDao()
     private val snapshotCache = ExamSnapshotCache(application)
-    private val api = ApiClient.getService()
+    private val api get() = ApiClient.getService()
 
     private val _uiState = MutableStateFlow(AuthUiState())
     val uiState: StateFlow<AuthUiState> = _uiState.asStateFlow()
@@ -72,6 +72,17 @@ class StudentAuthViewModel(application: Application) : AndroidViewModel(applicat
         refreshLocalSession()
         loadSchoolProfile()
         loadClasses()
+    }
+
+    fun getServerUrl(): String = com.eduji.cbt.data.local.ServerPreferences.getBaseUrl(getApplication())
+
+    fun updateServerUrl(newUrl: String) {
+        val trimmed = newUrl.trim()
+        if (trimmed.isNotEmpty()) {
+            com.eduji.cbt.data.local.ServerPreferences.saveBaseUrl(getApplication(), trimmed)
+            loadSchoolProfile()
+            loadClasses()
+        }
     }
 
     private suspend fun buildUnfinishedSummaries(studentUid: String): List<UnfinishedAttemptSummary> {

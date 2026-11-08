@@ -169,7 +169,7 @@ class ExamTakingViewModel(application: Application) : AndroidViewModel(applicati
     private val localSecurityEventDao = db.localSecurityEventDao()
     private val snapshotCache = ExamSnapshotCache(application)
     private val mediaCache = ExamMediaCache(application)
-    private val api = ApiClient.getService()
+    private val api get() = ApiClient.getService()
     private val syncManager = ExamSyncManager(
         localAnswerDao = localAnswerDao,
         localSecurityEventDao = localSecurityEventDao,

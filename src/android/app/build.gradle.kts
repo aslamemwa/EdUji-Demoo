@@ -22,6 +22,17 @@ android {
         }
     }
 
+    signingConfigs {
+        create("release") {
+            storeFile = file("eduji-release-key.jks")
+            storePassword = System.getenv("EDUJI_KEYSTORE_PASSWORD") ?: "eduji_sdit_alfarih_keystore_2026"
+            keyAlias = System.getenv("EDUJI_KEY_ALIAS") ?: "eduji-release"
+            keyPassword = System.getenv("EDUJI_KEY_PASSWORD") ?: "eduji_sdit_alfarih_keystore_2026"
+            enableV1Signing = true
+            enableV2Signing = true
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = true
@@ -30,7 +41,7 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            signingConfig = signingConfigs.getByName("debug") // will be replaced with release keystore in ST7-05
+            signingConfig = signingConfigs.getByName("release")
         }
         debug {
             isMinifyEnabled = false
@@ -108,4 +119,23 @@ dependencies {
     androidTestImplementation(libs.androidx.ui.test.junit4)
     debugImplementation(libs.androidx.ui.tooling)
     debugImplementation(libs.androidx.ui.test.manifest)
+}
+
+// Automatically create EdUji-Siswa-v1.0.apk per Dokumen 08 §2
+tasks.register("copyReleaseApk") {
+    description = "Copies app-release.apk to EdUji-Siswa-v1.0.apk per project spec"
+    doLast {
+        val releaseDir = layout.buildDirectory.dir("outputs/apk/release").get().asFile
+        val sourceApk = File(releaseDir, "app-release.apk")
+        if (sourceApk.exists()) {
+            sourceApk.copyTo(File(releaseDir, "EdUji-Siswa-v1.0.apk"), overwrite = true)
+            val projectTargetDir = project.file("build/outputs/apk/release")
+            projectTargetDir.mkdirs()
+            sourceApk.copyTo(File(projectTargetDir, "EdUji-Siswa-v1.0.apk"), overwrite = true)
+        }
+    }
+}
+
+tasks.matching { it.name == "assembleRelease" }.configureEach {
+    finalizedBy("copyReleaseApk")
 }

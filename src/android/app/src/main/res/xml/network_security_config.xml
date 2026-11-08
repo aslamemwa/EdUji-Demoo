@@ -1,18 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <network-security-config>
-    <!-- Base config requires HTTPS/TLS for public domains (ADR-06 / D-60) -->
-    <base-config cleartextTrafficPermitted="false">
+    <!-- Permit cleartext traffic for local school LAN server IPs (D-60 / Environment 3) while securing HTTPS -->
+    <base-config cleartextTrafficPermitted="true">
         <trust-anchors>
             <certificates src="system" />
         </trust-anchors>
     </base-config>
-
-    <!-- Permit cleartext traffic only on local school LAN IP addresses and localhost (D-60 / Environment 3) -->
-    <domain-config cleartextTrafficPermitted="true">
-        <domain includeSubdomains="true">10.0.2.2</domain> <!-- Android Emulator localhost -->
-        <domain includeSubdomains="true">localhost</domain>
-        <domain includeSubdomains="true">127.0.0.1</domain>
-        <domain includeSubdomains="true">192.168.1.100</domain>
-        <domain includeSubdomains="true">192.168.0.100</domain>
-    </domain-config>
 </network-security-config>

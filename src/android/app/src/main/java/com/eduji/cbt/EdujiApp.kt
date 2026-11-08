@@ -11,6 +11,7 @@ class EdujiApp : Application() {
     override fun onCreate() {
         super.onCreate()
         instance = this
+        com.eduji.cbt.data.local.ServerPreferences.init(this)
         database = EdujiDatabase.getInstance(this)
     }
 
