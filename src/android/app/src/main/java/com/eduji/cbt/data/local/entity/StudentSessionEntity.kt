@@ -32,6 +32,12 @@ data class StudentSessionEntity(
     @ColumnInfo(name = "device_session_id")
     val deviceSessionId: String,
 
+    @ColumnInfo(name = "last_verified_at")
+    val lastVerifiedAt: String, // ISO-8601 UTC
+
+    @ColumnInfo(name = "session_token")
+    val sessionToken: String? = null,
+
     @ColumnInfo(name = "active_attempt_id")
     val activeAttemptId: String? = null,
 
@@ -39,8 +45,5 @@ data class StudentSessionEntity(
     val activeExamId: String? = null,
 
     @ColumnInfo(name = "is_active_session")
-    val isActiveSession: Boolean = true,
-
-    @ColumnInfo(name = "last_verified_at")
-    val lastVerifiedAt: String // ISO-8601 UTC
+    val isActiveSession: Boolean = true
 )

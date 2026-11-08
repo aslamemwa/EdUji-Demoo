@@ -14,7 +14,7 @@ import com.eduji.cbt.data.local.entity.StudentSessionEntity
         LocalAnswerEntity::class,
         StudentSessionEntity::class
     ],
-    version = 1,
+    version = 2,
     exportSchema = false
 )
 abstract class EdujiDatabase : RoomDatabase() {

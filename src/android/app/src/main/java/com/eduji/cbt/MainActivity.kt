@@ -4,49 +4,31 @@ import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import com.eduji.cbt.R
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.activity.viewModels
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import com.eduji.cbt.R
 import com.eduji.cbt.security.KioskSecurityManager
+import com.eduji.cbt.ui.auth.ClassSelectionScreen
+import com.eduji.cbt.ui.auth.IdVerificationScreen
+import com.eduji.cbt.ui.auth.RosterSelectionScreen
+import com.eduji.cbt.ui.auth.StudentAuthViewModel
+import com.eduji.cbt.ui.exam.ExamListScreen
+import com.eduji.cbt.ui.navigation.Screen
+import com.eduji.cbt.ui.portal.StudentPortalScreen
 import com.eduji.cbt.ui.theme.EdujiCanvas
-import com.eduji.cbt.ui.theme.EdujiPositive
-import com.eduji.cbt.ui.theme.EdujiPositiveBg
-import com.eduji.cbt.ui.theme.EdujiPrimary
-import com.eduji.cbt.ui.theme.EdujiSlate200
-import com.eduji.cbt.ui.theme.EdujiSlate500
-import com.eduji.cbt.ui.theme.EdujiSlate700
-import com.eduji.cbt.ui.theme.EdujiSlate800
-import com.eduji.cbt.ui.theme.EdujiSlate900
-import com.eduji.cbt.ui.theme.EdujiSlateDark
-import com.eduji.cbt.ui.theme.EdujiSurface
 import com.eduji.cbt.ui.theme.EdujiTheme
 
 class MainActivity : ComponentActivity() {
+
+    private val authViewModel: StudentAuthViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -57,11 +39,12 @@ class MainActivity : ComponentActivity() {
                     modifier = Modifier.fillMaxSize(),
                     color = EdujiCanvas
                 ) {
-                    SplashScreenInitial(
-                        onStartClick = {
+                    StudentAppNavigation(
+                        viewModel = authViewModel,
+                        onExamCommence = { exam ->
                             Toast.makeText(
                                 this,
-                                "ST7-00 Fondasi Siap. Masuk ST7-01 untuk Alur Siswa M01-M02.",
+                                "Ujian '${exam.title}' dipilih. Memasuki ST7-02 (Lembar Soal CBT).",
                                 Toast.LENGTH_SHORT
                             ).show()
                         }
@@ -85,121 +68,68 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-fun SplashScreenInitial(
-    onStartClick: () -> Unit
+fun StudentAppNavigation(
+    viewModel: StudentAuthViewModel,
+    onExamCommence: (com.eduji.cbt.data.remote.dto.ExamListItemDto) -> Unit
 ) {
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(EdujiCanvas)
-            .padding(24.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Card(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(16.dp)),
-            colors = CardDefaults.cardColors(containerColor = EdujiSurface),
-            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(28.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
-            ) {
-                // School / App Badge
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(EdujiPositiveBg)
-                        .padding(horizontal = 12.dp, vertical = 6.dp)
-                ) {
-                    Text(
-                        text = "SDIT AL-FARIH",
-                        color = EdujiPositive,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 1.sp
-                    )
-                }
+    val state by viewModel.uiState.collectAsState()
 
-                Spacer(modifier = Modifier.height(16.dp))
-
-                Text(
-                    text = "EdUji CBT",
-                    fontSize = 28.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = EdujiSlateDark
-                )
-
-                Text(
-                    text = "Aplikasi Ujian Siswa (Offline-First)",
-                    fontSize = 14.sp,
-                    color = EdujiSlate500,
-                    textAlign = TextAlign.Center
-                )
-
-                Spacer(modifier = Modifier.height(20.dp))
-
-                // Foundation Status Box
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(EdujiCanvas)
-                        .padding(14.dp)
-                ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        StatusRow("Engine UI", "Jetpack Compose (Material 3)")
-                        StatusRow("Database", "Room SQLite local_answers")
-                        StatusRow("Security", "Kiosk Lock-Task & Anti-Screenshot")
-                        StatusRow("Min Android", "v8.0 Oreo (API 26)")
-                        StatusRow("Biaya Lisensi", "Rp0 (Zero Cost)")
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(24.dp))
-
-                Button(
-                    onClick = onStartClick,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(48.dp),
-                    shape = RoundedCornerShape(10.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = EdujiSlateDark,
-                        contentColor = Color.White
-                    )
-                ) {
-                    Text(
-                        text = "Mulai Aplikasi Siswa",
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
-            }
-        }
+    var currentScreen by remember(state.currentSession) {
+        mutableStateOf<Screen>(
+            if (state.currentSession != null) Screen.StudentPortal else Screen.ClassSelection
+        )
     }
-}
 
-@Composable
-private fun StatusRow(label: String, value: String) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween
-    ) {
-        Text(
-            text = label,
-            fontSize = 12.sp,
-            color = EdujiSlate500
-        )
-        Text(
-            text = value,
-            fontSize = 12.sp,
-            fontWeight = FontWeight.Medium,
-            color = EdujiSlate800
-        )
+    when (currentScreen) {
+        is Screen.ClassSelection -> {
+            ClassSelectionScreen(
+                viewModel = viewModel,
+                onClassSelected = {
+                    currentScreen = Screen.RosterSelection
+                }
+            )
+        }
+        is Screen.RosterSelection -> {
+            RosterSelectionScreen(
+                viewModel = viewModel,
+                onBackClick = {
+                    currentScreen = Screen.ClassSelection
+                },
+                onStudentSelected = {
+                    currentScreen = Screen.IdVerification
+                }
+            )
+        }
+        is Screen.IdVerification -> {
+            IdVerificationScreen(
+                viewModel = viewModel,
+                onBackClick = {
+                    currentScreen = Screen.RosterSelection
+                },
+                onVerifiedSuccess = {
+                    currentScreen = Screen.StudentPortal
+                }
+            )
+        }
+        is Screen.StudentPortal -> {
+            StudentPortalScreen(
+                viewModel = viewModel,
+                onOpenExamList = {
+                    currentScreen = Screen.ExamList
+                },
+                onSwitchStudent = {
+                    currentScreen = Screen.ClassSelection
+                }
+            )
+        }
+        is Screen.ExamList -> {
+            ExamListScreen(
+                viewModel = viewModel,
+                onBackClick = {
+                    currentScreen = Screen.StudentPortal
+                },
+                onSelectExam = onExamCommence
+            )
+        }
     }
 }

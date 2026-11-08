@@ -48,7 +48,7 @@ export class ExamsController {
    * Mengambil daftar paket ujian dengan filter & pagination
    */
   @Get()
-  @Roles('TEACHER', 'ADMIN')
+  @Roles('TEACHER', 'ADMIN', 'STUDENT')
   async getExams(@Query() query: QueryExamDto) {
     return this.examsService.getExams(query);
   }

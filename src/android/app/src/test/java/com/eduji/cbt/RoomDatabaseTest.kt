@@ -90,6 +90,10 @@ class RoomDatabaseTest {
         assertEquals("4A", session.classGroupName)
         assertTrue(session.isActiveSession)
         assertNull(session.activeAttemptId)
+        assertNull(session.sessionToken)
+
+        val authenticatedSession = session.copy(sessionToken = "sample-jwt-token-xyz")
+        assertEquals("sample-jwt-token-xyz", authenticatedSession.sessionToken)
     }
 
     @Test

@@ -4,6 +4,21 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 @Serializable
+data class ApiResponse<T>(
+    @SerialName("success")
+    val success: Boolean = true,
+
+    @SerialName("statusCode")
+    val statusCode: Int? = null,
+
+    @SerialName("message")
+    val message: String? = null,
+
+    @SerialName("data")
+    val data: T? = null
+)
+
+@Serializable
 data class ClassGroupDto(
     @SerialName("id")
     val id: String,
@@ -16,6 +31,21 @@ data class ClassGroupDto(
 )
 
 @Serializable
+data class RosterResponseData(
+    @SerialName("classGroupId")
+    val classGroupId: String? = null,
+
+    @SerialName("className")
+    val className: String? = null,
+
+    @SerialName("totalStudents")
+    val totalStudents: Int = 0,
+
+    @SerialName("roster")
+    val roster: List<StudentRosterItemDto> = emptyList()
+)
+
+@Serializable
 data class StudentRosterItemDto(
     @SerialName("id")
     val id: String,
@@ -23,12 +53,18 @@ data class StudentRosterItemDto(
     @SerialName("studentId")
     val studentId: String,
 
+    @SerialName("name")
+    val name: String = "",
+
     @SerialName("fullName")
-    val fullName: String,
+    val fullName: String = "",
 
     @SerialName("isActive")
     val isActive: Boolean = true
-)
+) {
+    val displayName: String
+        get() = if (fullName.isNotBlank()) fullName else name
+}
 
 @Serializable
 data class VerifyIdentityRequest(
@@ -61,16 +97,81 @@ data class StudentProfileDto(
 )
 
 @Serializable
-data class VerifyIdentityResponse(
-    @SerialName("message")
-    val message: String,
-
+data class VerifyIdentityData(
     @SerialName("sessionToken")
     val sessionToken: String,
 
     @SerialName("student")
     val student: StudentProfileDto
 )
+
+@Serializable
+data class VerifyIdentityResponse(
+    @SerialName("message")
+    val message: String = "",
+
+    @SerialName("sessionToken")
+    val sessionToken: String = "",
+
+    @SerialName("student")
+    val student: StudentProfileDto? = null
+)
+
+@Serializable
+data class ClassAccessDto(
+    @SerialName("status")
+    val status: String? = "NOT_OPEN",
+
+    @SerialName("at")
+    val at: String? = null,
+
+    @SerialName("ov")
+    val ov: String? = null
+)
+
+@Serializable
+data class ExamListItemDto(
+    @SerialName("id")
+    val id: String,
+
+    @SerialName("title")
+    val title: String,
+
+    @SerialName("subject")
+    val subject: String? = null,
+
+    @SerialName("teacherName")
+    val teacherName: String? = null,
+
+    @SerialName("status")
+    val status: String? = "ACTIVE",
+
+    @SerialName("durationMinutes")
+    val durationMinutes: Int? = 60,
+
+    @SerialName("questionsCount")
+    val questionsCount: Int? = 0,
+
+    @SerialName("totalPoints")
+    val totalPoints: Double? = 100.0,
+
+    @SerialName("accessMap")
+    val accessMap: Map<String, ClassAccessDto> = emptyMap()
+) {
+    fun isAccessOpen(className: String): Boolean {
+        val acc = accessMap[className]
+        return acc?.status == "OPEN"
+    }
+
+    fun getAccessStatusText(className: String): String {
+        val acc = accessMap[className]
+        return when (acc?.status) {
+            "OPEN" -> "Sedang Berlangsung"
+            "ACCESS_CLOSED" -> "Terkunci (Ditutup)"
+            else -> "Belum Dibuka"
+        }
+    }
+}
 
 @Serializable
 data class ExamQuestionSnapshotDto(
