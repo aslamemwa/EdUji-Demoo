@@ -28,6 +28,7 @@ import {
   Activity,
   Info,
   CheckCircle,
+  ChevronDown,
 } from 'lucide-react';
 
 export default function TeacherExamsPage() {
@@ -38,6 +39,7 @@ export default function TeacherExamsPage() {
   const [selectedClass, setSelectedClass] = useState('Semua');
   const [selectedStatus, setSelectedStatus] = useState('Semua');
   const [selectedIds, setSelectedIds] = useState<Record<string, boolean>>({});
+  const [openActionId, setOpenActionId] = useState<string | null>(null);
 
   // Modals & Preview State
   const [archiveTarget, setArchiveTarget] = useState<ExamItem | null>(null);
@@ -281,34 +283,34 @@ export default function TeacherExamsPage() {
               className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-[6px] bg-[#0D1526] text-white text-[13px] font-semibold hover:bg-[#1E293B] transition-colors shadow-xs flex-1 sm:flex-initial text-center"
             >
               <Plus className="w-4 h-4 text-white" />
-              <span>+ Buat Ujian Baru</span>
+              <span>Buat Ujian Baru</span>
             </Link>
           </div>
         </div>
 
-        {/* Filter Controls Bar Responsif (HP, Tablet, Desktop) */}
-        <div className="bg-white p-3.5 rounded-[8px] border border-[#E3E8F0] space-y-3 sm:space-y-0 sm:flex sm:flex-wrap sm:items-center sm:justify-between sm:gap-3">
-          <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 flex-1 min-w-0">
-            {/* Input Pencarian Lebar Penuh di Mobile */}
-            <div className="relative w-full sm:w-64 md:w-80 shrink-0">
-              <Search className="w-4 h-4 text-[#94A3B8] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Cari judul ujian atau mata pelajaran..."
-                className="w-full pl-9 pr-3.5 py-1.5 text-[12.5px] sm:text-[13px] border border-[#CBD5E1] rounded-[6px] focus:outline-none focus:border-[#0D1526] bg-white"
-              />
-            </div>
+        {/* Filter Controls Bar 2-Tier Bebas Tabrakan (HP, Tablet, Desktop) */}
+        <div className="bg-white p-3.5 rounded-[8px] border border-[#E3E8F0] space-y-3">
+          {/* Tier 1: Input Pencarian Full Width */}
+          <div className="relative w-full">
+            <Search className="w-4 h-4 text-[#94A3B8] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Cari judul ujian atau mata pelajaran..."
+              className="w-full pl-9 pr-3.5 py-2 text-[12.5px] sm:text-[13px] border border-[#CBD5E1] rounded-[6px] focus:outline-none focus:border-[#0D1526] bg-white"
+            />
+          </div>
 
-            {/* Filter Dropdown Berdampingan di Mobile dan Inline di Desktop */}
-            <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 w-full sm:w-auto">
+          {/* Tier 2: Filter Dropdown & Counter Wrap-Safe */}
+          <div className="flex flex-wrap items-center justify-between gap-2.5 pt-1">
+            <div className="flex flex-wrap items-center gap-2.5">
               <div className="flex items-center gap-1.5">
                 <span className="text-[12px] font-semibold text-[#64748B] shrink-0">Kelas:</span>
                 <select
                   value={selectedClass}
                   onChange={(e) => setSelectedClass(e.target.value)}
-                  className="w-full sm:w-auto px-2.5 py-1.5 text-[12px] sm:text-[12.5px] border border-[#CBD5E1] rounded-[6px] focus:outline-none focus:border-[#0D1526] bg-white font-medium"
+                  className="px-2.5 py-1.5 text-[12px] sm:text-[12.5px] border border-[#CBD5E1] rounded-[6px] focus:outline-none focus:border-[#0D1526] bg-white font-medium"
                   aria-label="Filter kelas"
                 >
                   <option value="Semua">Semua kelas</option>
@@ -325,7 +327,7 @@ export default function TeacherExamsPage() {
                 <select
                   value={selectedStatus}
                   onChange={(e) => setSelectedStatus(e.target.value)}
-                  className="w-full sm:w-auto px-2.5 py-1.5 text-[12px] sm:text-[12.5px] border border-[#CBD5E1] rounded-[6px] focus:outline-none focus:border-[#0D1526] bg-white font-medium"
+                  className="px-2.5 py-1.5 text-[12px] sm:text-[12.5px] border border-[#CBD5E1] rounded-[6px] focus:outline-none focus:border-[#0D1526] bg-white font-medium"
                   aria-label="Filter status ujian"
                 >
                   <option value="Semua">Semua status</option>
@@ -337,29 +339,29 @@ export default function TeacherExamsPage() {
                   <option value="ARCHIVED">Diarsipkan</option>
                 </select>
               </div>
+
+              {(searchQuery || selectedClass !== 'Semua' || selectedStatus !== 'Semua') && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchQuery('');
+                    setSelectedClass('Semua');
+                    setSelectedStatus('Semua');
+                  }}
+                  className="text-[12px] text-[#1D4ED8] hover:underline font-medium ml-1"
+                >
+                  Reset Filter
+                </button>
+              )}
             </div>
 
-            {(searchQuery || selectedClass !== 'Semua' || selectedStatus !== 'Semua') && (
-              <button
-                type="button"
-                onClick={() => {
-                  setSearchQuery('');
-                  setSelectedClass('Semua');
-                  setSelectedStatus('Semua');
-                }}
-                className="text-[12px] text-[#1D4ED8] hover:underline font-medium self-start sm:self-auto"
-              >
-                Reset Filter
-              </button>
-            )}
-          </div>
-
-          <div className="text-[12px] text-[#64748B] font-medium pt-1.5 sm:pt-0 border-t sm:border-t-0 border-[#F1F5F9] text-right sm:text-left shrink-0">
-            Total:{' '}
-            <span className="font-bold text-[#0D1526] font-mono">
-              {filteredExams.length}
-            </span>{' '}
-            ujian terdaftar
+            <div className="text-[12px] text-[#64748B] font-medium shrink-0 ml-auto">
+              Total:{' '}
+              <span className="font-bold text-[#0D1526] font-mono">
+                {filteredExams.length}
+              </span>{' '}
+              ujian terdaftar
+            </div>
           </div>
         </div>
 
@@ -419,10 +421,9 @@ export default function TeacherExamsPage() {
               aria-label="Pilih semua ujian pada daftar"
               className="w-4 h-4 text-[#0D1526] rounded border-[#CBD5E1]"
             />,
-            'Ujian',
-            'Tanggal',
+            'Judul Ujian',
             'Kesiapan',
-            'Kelas & akses',
+            'Status Akses',
             'Aksi',
           ]}
           isEmpty={filteredExams.length === 0}
@@ -432,12 +433,11 @@ export default function TeacherExamsPage() {
             const isChecked = !!selectedIds[e.id];
             const openCls = getOpenClasses(e);
             const hasOpenClass = openCls.length > 0;
-            const summaryStr = formatExamSummary(e.questions || []);
 
             return (
               <tr key={e.id} className="hover:bg-[#F8FAFC] transition-colors">
                 {/* Checkbox */}
-                <td className="px-3.5 py-3.5 w-10">
+                <td className="px-3.5 py-3 w-10">
                   <input
                     type="checkbox"
                     checked={isChecked}
@@ -449,29 +449,15 @@ export default function TeacherExamsPage() {
                   />
                 </td>
 
-                {/* Title & Info Subtitle dengan Tag Mapel */}
-                <td className="px-3.5 py-3.5 max-w-sm">
-                  <div className="font-bold text-[13.5px] text-[#0D1526]">{e.title}</div>
-                  <div className="text-[12px] text-[#64748B] flex items-center gap-2 mt-1 flex-wrap">
-                    <span className="px-1.5 py-0.2 rounded text-[11px] font-semibold bg-[#F1F5F9] text-[#334155] border border-[#CBD5E1]">
-                      {e.subject}
-                    </span>
-                    <span>·</span>
-                    <span>{summaryStr}</span>
-                    <span>·</span>
-                    <span className="font-mono">{e.durationMinutes} Menit</span>
-                    <span>·</span>
-                    <span>Oleh: {e.teacherName}</span>
-                  </div>
-                </td>
-
-                {/* Date WITA */}
-                <td className="px-3.5 py-3.5 whitespace-nowrap text-[12px] text-[#475569] font-medium">
-                  {formatDateWita(e.created)}
+                {/* Judul Ujian (Murni Satu Baris Tegas Tanpa Badge Mapel Berulang) */}
+                <td className="px-3.5 py-3 whitespace-nowrap">
+                  <span className="font-semibold text-[13.5px] text-[#0D1526]">
+                    {e.title}
+                  </span>
                 </td>
 
                 {/* Kesiapan Badge */}
-                <td className="px-3.5 py-3.5 whitespace-nowrap">
+                <td className="px-3.5 py-3 whitespace-nowrap">
                   {e.archived ? (
                     <StatusBadge tone="neutral" label="Diarsipkan" />
                   ) : e.prep === 'READY' ? (
@@ -481,161 +467,115 @@ export default function TeacherExamsPage() {
                   )}
                 </td>
 
-                {/* Kelas & Akses */}
-                <td className="px-3.5 py-3.5">
+                {/* Status Akses Ringkas */}
+                <td className="px-3.5 py-3 whitespace-nowrap">
                   {e.prep === 'DRAFT' ? (
-                    <div className="flex flex-col gap-0.5">
-                      <span className="text-[12px] text-[#64748B] italic">Belum bisa dibuka</span>
-                      {e.classes.length > 0 && (
-                        <span className="text-[11.5px] text-[#64748B]">
-                          Target: {e.classes.map((c) => `Kelas ${c}`).join(', ')}
-                        </span>
-                      )}
-                    </div>
+                    <span className="text-[12px] text-[#64748B] italic">Belum dibuka (Draf)</span>
+                  ) : selectedClass !== 'Semua' ? (
+                    (() => {
+                      const acc = e.accessMap[selectedClass] || { status: 'NOT_OPEN' };
+                      if (acc.status === 'OPEN') return <StatusBadge tone="positive" label="Sedang Berlangsung" />;
+                      if (acc.status === 'ACCESS_CLOSED') return <StatusBadge tone="critical" label="Akses Ditutup" />;
+                      if (acc.status === 'COMPLETED') return <StatusBadge tone="info" label="Selesai" />;
+                      return <StatusBadge tone="neutral" label="Belum Dibuka" />;
+                    })()
                   ) : (
-                    <div className="flex flex-col gap-1.5">
-                      {e.classes.map((cls) => {
-                        const acc = e.accessMap[cls] || { status: 'NOT_OPEN' };
-                        let tone: 'positive' | 'neutral' | 'critical' | 'info' = 'neutral';
-                        let label = 'Belum Dibuka';
-
-                        if (acc.status === 'OPEN') {
-                          tone = 'positive';
-                          label = 'Sedang Berlangsung';
-                        } else if (acc.status === 'ACCESS_CLOSED') {
-                          tone = 'critical';
-                          label = 'Akses Ditutup';
-                        } else if (acc.status === 'COMPLETED') {
-                          tone = 'info';
-                          label = 'Selesai';
-                        }
-
-                        return (
-                          <div key={cls} className="flex items-center gap-1.5 text-[11.5px]">
-                            <span className="px-1.5 py-0.5 font-mono font-semibold bg-white border border-[#CBD5E1] rounded text-[#334155]">
-                              Kelas {cls}
-                            </span>
-                            <StatusBadge tone={tone} label={label} />
-                          </div>
-                        );
-                      })}
-                    </div>
+                    (() => {
+                      if (hasOpenClass) return <StatusBadge tone="positive" label="Sedang Berlangsung" />;
+                      const allClosed = e.classes.length > 0 && e.classes.every(
+                        (c) => e.accessMap[c]?.status === 'COMPLETED' || e.accessMap[c]?.status === 'ACCESS_CLOSED'
+                      );
+                      if (allClosed) return <StatusBadge tone="info" label="Selesai" />;
+                      return <StatusBadge tone="neutral" label="Belum Dibuka" />;
+                    })()
                   )}
                 </td>
 
-                {/* Aksi Berbasis Kelompok Ikon Kompak + Hover Tooltip */}
-                <td className="px-3.5 py-3.5 whitespace-nowrap">
-                  <div className="flex items-center gap-1">
-                    {e.archived ? (
+                {/* Aksi Dropdown Menu */}
+                <td className="px-3.5 py-3 whitespace-nowrap text-right">
+                  <div className="relative inline-block text-left">
+                    <button
+                      type="button"
+                      onClick={() => setOpenActionId(openActionId === e.id ? null : e.id)}
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-[12px] font-semibold text-[#0D1526] bg-white border border-[#CBD5E1] rounded-[6px] hover:bg-[#F8FAFC] shadow-2xs transition-colors"
+                      aria-expanded={openActionId === e.id}
+                      aria-label={`Pilihan aksi untuk ${e.title}`}
+                    >
+                      <span>Aksi</span>
+                      <ChevronDown className="w-3.5 h-3.5 text-[#64748B]" />
+                    </button>
+
+                    {openActionId === e.id && (
                       <>
-                        <button
-                          type="button"
-                          onClick={() => setPreviewExam(e)}
-                          className="p-1.5 text-[#334155] bg-white border border-[#CBD5E1] hover:bg-[#F8FAFC] rounded transition-colors"
-                          title="Pratinjau Soal Ujian"
-                          aria-label={`Pratinjau ${e.title}`}
-                        >
-                          <Eye className="w-3.5 h-3.5 text-[#64748B]" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteClick(e)}
-                          className="p-1.5 text-[#DC2626] bg-white border border-[#CBD5E1] hover:bg-[#FEF2F2] rounded transition-colors"
-                          title="Hapus Permanen"
-                          aria-label={`Hapus ${e.title}`}
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </>
-                    ) : e.prep === 'DRAFT' ? (
-                      <>
-                        <Link
-                          href={`/teacher/exams/new?id=${e.id}`}
-                          className="p-1.5 text-[#334155] bg-white border border-[#CBD5E1] hover:bg-[#F8FAFC] rounded transition-colors inline-flex"
-                          title="Lanjutkan Penyusunan Ujian"
-                          aria-label={`Lanjutkan ${e.title}`}
-                        >
-                          <Edit3 className="w-3.5 h-3.5 text-[#64748B]" />
-                        </Link>
-                        <button
-                          type="button"
-                          onClick={() => setPreviewExam(e)}
-                          className="p-1.5 text-[#334155] bg-white border border-[#CBD5E1] hover:bg-[#F8FAFC] rounded transition-colors"
-                          title="Pratinjau Soal Ujian"
-                          aria-label={`Pratinjau ${e.title}`}
-                        >
-                          <Eye className="w-3.5 h-3.5 text-[#64748B]" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleArchiveClick(e)}
-                          className="p-1.5 text-[#64748B] bg-white border border-[#CBD5E1] hover:text-[#0D1526] hover:bg-[#F1F5F9] rounded transition-colors"
-                          title="Arsipkan Ujian"
-                          aria-label={`Arsipkan ${e.title}`}
-                        >
-                          <Archive className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteClick(e)}
-                          className="p-1.5 text-[#DC2626] bg-white border border-[#CBD5E1] hover:bg-[#FEF2F2] rounded transition-colors"
-                          title="Hapus Ujian"
-                          aria-label={`Hapus ${e.title}`}
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </>
-                    ) : (
-                      <>
-                        {e.classes.length > 0 && (
-                          <Link
-                            href={`/teacher/monitoring?exam=${e.id}&class=${e.classes[0]}`}
-                            title="Pantau Pengerjaan Siswa"
-                            aria-label={`Pantau ${e.title}`}
-                            className={`p-1.5 rounded transition-colors inline-flex ${
-                              hasOpenClass
-                                ? 'text-[#15803D] bg-[#F0FDF4] border border-[#BBF7D0] hover:bg-[#DCFCE7]'
-                                : 'text-[#334155] bg-white border border-[#CBD5E1] hover:bg-[#F8FAFC]'
-                            }`}
-                          >
-                            <Activity className="w-3.5 h-3.5" />
-                          </Link>
-                        )}
-                        <Link
-                          href={`/teacher/exams/new?id=${e.id}`}
-                          title="Kelola Butir Soal"
-                          aria-label={`Kelola butir soal ${e.title}`}
-                          className="p-1.5 text-[#334155] bg-white border border-[#CBD5E1] hover:bg-[#F8FAFC] rounded transition-colors inline-flex"
-                        >
-                          <Edit3 className="w-3.5 h-3.5 text-[#64748B]" />
-                        </Link>
-                        <button
-                          type="button"
-                          onClick={() => setPreviewExam(e)}
-                          title="Pratinjau Soal Ujian"
-                          aria-label={`Pratinjau ${e.title}`}
-                          className="p-1.5 text-[#334155] bg-white border border-[#CBD5E1] hover:bg-[#F8FAFC] rounded transition-colors"
-                        >
-                          <Eye className="w-3.5 h-3.5 text-[#64748B]" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleArchiveClick(e)}
-                          title="Arsipkan Ujian"
-                          aria-label={`Arsipkan ${e.title}`}
-                          className="p-1.5 text-[#64748B] bg-white border border-[#CBD5E1] hover:text-[#0D1526] hover:bg-[#F1F5F9] rounded transition-colors"
-                        >
-                          <Archive className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteClick(e)}
-                          title="Hapus Ujian"
-                          aria-label={`Hapus ${e.title}`}
-                          className="p-1.5 text-[#DC2626] bg-white border border-[#CBD5E1] hover:bg-[#FEF2F2] rounded transition-colors"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
+                        <div
+                          className="fixed inset-0 z-30"
+                          onClick={() => setOpenActionId(null)}
+                        />
+                        <div className="absolute right-0 mt-1 w-44 rounded-[8px] bg-white border border-[#E3E8F0] shadow-lg z-40 py-1 divide-y divide-[#F1F5F9] text-left animate-in fade-in zoom-in-95 duration-100">
+                          <div className="py-1">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setOpenActionId(null);
+                                setPreviewExam(e);
+                              }}
+                              className="w-full text-left px-3 py-1.5 text-[12px] text-[#334155] hover:bg-[#F8FAFC] flex items-center gap-2 font-medium transition-colors"
+                            >
+                              <Eye className="w-3.5 h-3.5 text-[#64748B]" />
+                              <span>Pratinjau</span>
+                            </button>
+
+                            {!e.archived && e.prep === 'DRAFT' && (
+                              <Link
+                                href={`/teacher/exams/new?id=${e.id}`}
+                                onClick={() => setOpenActionId(null)}
+                                className="w-full text-left px-3 py-1.5 text-[12px] text-[#334155] hover:bg-[#F8FAFC] flex items-center gap-2 font-medium transition-colors"
+                              >
+                                <Edit3 className="w-3.5 h-3.5 text-[#64748B]" />
+                                <span>Sunting Draf</span>
+                              </Link>
+                            )}
+
+                            {!e.archived && e.prep === 'READY' && e.classes.length > 0 && (
+                              <Link
+                                href={`/teacher/monitoring?exam=${e.id}&class=${e.classes[0]}`}
+                                onClick={() => setOpenActionId(null)}
+                                className="w-full text-left px-3 py-1.5 text-[12px] text-[#15803D] hover:bg-[#F0FDF4] flex items-center gap-2 font-semibold transition-colors"
+                              >
+                                <Activity className="w-3.5 h-3.5 text-[#15803D]" />
+                                <span>Pantau</span>
+                              </Link>
+                            )}
+                          </div>
+
+                          <div className="py-1">
+                            {!e.archived && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setOpenActionId(null);
+                                  handleArchiveClick(e);
+                                }}
+                                className="w-full text-left px-3 py-1.5 text-[12px] text-[#475569] hover:bg-[#F8FAFC] flex items-center gap-2 font-medium transition-colors"
+                              >
+                                <Archive className="w-3.5 h-3.5 text-[#64748B]" />
+                                <span>Arsipkan</span>
+                              </button>
+                            )}
+
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setOpenActionId(null);
+                                handleDeleteClick(e);
+                              }}
+                              className="w-full text-left px-3 py-1.5 text-[12px] text-[#DC2626] hover:bg-[#FEF2F2] flex items-center gap-2 font-medium transition-colors"
+                            >
+                              <Trash2 className="w-3.5 h-3.5 text-[#DC2626]" />
+                              <span>Hapus</span>
+                            </button>
+                          </div>
+                        </div>
                       </>
                     )}
                   </div>
@@ -695,7 +635,7 @@ export default function TeacherExamsPage() {
                 <button
                   type="button"
                   onClick={() => setArchiveTarget(null)}
-                  className="px-3.5 py-1.5 rounded-[6px] border border-[#CBD5E1] bg-white text-[13px] font-medium text-[#334155] hover:bg-[#F8FAFC]"
+                  className="px-3.5 py-1.5 rounded-[6px] bg-[#DC2626] hover:bg-[#B91C1C] text-white text-[13px] font-medium shadow-xs transition-colors"
                 >
                   Batal
                 </button>
@@ -739,7 +679,7 @@ export default function TeacherExamsPage() {
                 <button
                   type="button"
                   onClick={() => setIsBulkArchiveModalOpen(false)}
-                  className="px-3.5 py-1.5 rounded-[6px] border border-[#CBD5E1] bg-white text-[13px] font-medium text-[#334155] hover:bg-[#F8FAFC]"
+                  className="px-3.5 py-1.5 rounded-[6px] bg-[#DC2626] hover:bg-[#B91C1C] text-white text-[13px] font-medium shadow-xs transition-colors"
                 >
                   Batal
                 </button>
@@ -785,14 +725,14 @@ export default function TeacherExamsPage() {
                 <button
                   type="button"
                   onClick={() => setDeleteTarget(null)}
-                  className="px-3.5 py-1.5 rounded-[6px] border border-[#CBD5E1] bg-white text-[13px] font-medium text-[#334155] hover:bg-[#F8FAFC]"
+                  className="px-3.5 py-1.5 rounded-[6px] bg-[#DC2626] hover:bg-[#B91C1C] text-white text-[13px] font-medium shadow-xs transition-colors"
                 >
                   Batal
                 </button>
                 <button
                   type="button"
                   onClick={handleConfirmDelete}
-                  className="px-4 py-1.5 rounded-[6px] bg-[#DC2626] text-white text-[13px] font-semibold hover:bg-[#B91C1C]"
+                  className="px-4 py-1.5 rounded-[6px] bg-[#0D1526] text-white text-[13px] font-semibold hover:bg-[#1E293B] transition-colors"
                 >
                   Hapus Permanen
                 </button>
@@ -829,14 +769,14 @@ export default function TeacherExamsPage() {
                 <button
                   type="button"
                   onClick={() => setIsBulkDeleteModalOpen(false)}
-                  className="px-3.5 py-1.5 rounded-[6px] border border-[#CBD5E1] bg-white text-[13px] font-medium text-[#334155] hover:bg-[#F8FAFC]"
+                  className="px-3.5 py-1.5 rounded-[6px] bg-[#DC2626] hover:bg-[#B91C1C] text-white text-[13px] font-medium shadow-xs transition-colors"
                 >
                   Batal
                 </button>
                 <button
                   type="button"
                   onClick={handleConfirmBulkDelete}
-                  className="px-4 py-1.5 rounded-[6px] bg-[#DC2626] text-white text-[13px] font-semibold hover:bg-[#B91C1C]"
+                  className="px-4 py-1.5 rounded-[6px] bg-[#0D1526] text-white text-[13px] font-semibold hover:bg-[#1E293B] transition-colors"
                 >
                   Konfirmasi Hapus Permanen ({selectedCount})
                 </button>

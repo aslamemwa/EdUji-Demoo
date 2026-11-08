@@ -172,7 +172,7 @@ export function AppShell({
         <main
           id="main"
           tabIndex={-1}
-          className="flex-1 min-w-0 overflow-y-auto overflow-x-hidden outline-none bg-[#F3F5F9] touch-scroll"
+          className="flex-1 min-w-0 overflow-y-auto overflow-x-hidden outline-none bg-[#F3F5F9] bg-canvas-ornament touch-scroll"
         >
           <div className="p-3.5 sm:p-5 md:px-7 md:py-6 pb-12 pb-safe max-w-[1280px] mx-auto w-full">
             {children}

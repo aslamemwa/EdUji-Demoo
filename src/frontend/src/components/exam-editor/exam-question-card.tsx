@@ -97,9 +97,9 @@ export function ExamQuestionCard({
     <div className="p-4 rounded-[8px] border border-[#E3E8F0] bg-white shadow-xs space-y-3.5 transition-shadow hover:shadow-sm">
       {/* Header Bar */}
       <div className="flex flex-wrap items-center justify-between gap-2.5 pb-2.5 border-b border-[#F1F5F9]">
-        <div className="flex items-center gap-2.5 flex-wrap">
+        <div className="flex items-center gap-1.5 sm:gap-2.5 flex-wrap">
           {/* Question Index Badge */}
-          <span className="w-6 h-6 rounded bg-[#0D1526] text-white flex items-center justify-center font-mono font-bold text-[12px] shrink-0">
+          <span className="w-5 h-5 sm:w-6 sm:h-6 rounded bg-[#0D1526] text-white flex items-center justify-center font-mono font-bold text-[11px] sm:text-[12px] shrink-0">
             {index + 1}
           </span>
 
@@ -107,7 +107,7 @@ export function ExamQuestionCard({
           <select
             value={question.type}
             onChange={(e) => handleTypeChange(e.target.value as QuestionType)}
-            className="px-2 py-1 text-[12.5px] border border-[#CBD5E1] rounded-[4px] bg-[#F8FAFC] font-semibold text-[#0D1526] focus:outline-none focus:border-[#0D1526]"
+            className="px-1.5 py-1 sm:px-2 text-[11.5px] sm:text-[12.5px] border border-[#CBD5E1] rounded-[4px] bg-[#F8FAFC] font-semibold text-[#0D1526] focus:outline-none focus:border-[#0D1526]"
             aria-label={`Tipe soal nomor ${index + 1}`}
           >
             {(Object.keys(QUESTION_TYPE_LABELS) as QuestionType[]).map((t) => (
@@ -118,21 +118,21 @@ export function ExamQuestionCard({
           </select>
 
           {/* Points Input */}
-          <div className="flex items-center gap-1 bg-[#F8FAFC] border border-[#CBD5E1] px-2 py-0.5 rounded-[4px]">
-            <span className="text-[11.5px] text-[#64748B] font-medium">Poin</span>
+          <div className="flex items-center gap-1 bg-[#F8FAFC] border border-[#CBD5E1] px-1.5 py-0.5 sm:px-2 rounded-[4px]">
+            <span className="text-[11px] sm:text-[11.5px] text-[#64748B] font-medium">Poin</span>
             <input
               type="number"
               min={1}
               max={100}
               value={question.points || 1}
               onChange={(e) => onUpdate({ points: Math.max(1, parseInt(e.target.value) || 1) })}
-              className="w-12 bg-transparent text-[12.5px] font-mono font-bold text-[#0D1526] focus:outline-none text-right"
+              className="w-8 sm:w-11 bg-transparent text-[11.5px] sm:text-[12.5px] font-mono font-bold text-[#0D1526] focus:outline-none text-right"
               aria-label={`Poin soal nomor ${index + 1}`}
             />
           </div>
 
           {/* Required Checkbox */}
-          <label className="inline-flex items-center gap-1.5 cursor-pointer text-[12px] text-[#475569] font-medium select-none ml-1">
+          <label className="inline-flex items-center gap-1 sm:gap-1.5 cursor-pointer text-[11px] sm:text-[12px] text-[#475569] font-medium select-none ml-0.5 sm:ml-1">
             <input
               type="checkbox"
               checked={question.required !== false}
@@ -350,14 +350,14 @@ export function ExamQuestionCard({
               <button
                 type="button"
                 onClick={() => setIsDeleteConfirmOpen(false)}
-                className="px-3.5 py-1.5 rounded-[6px] border border-[#CBD5E1] bg-white text-[13px] font-medium text-[#334155] hover:bg-[#F8FAFC]"
+                className="px-3.5 py-1.5 rounded-[6px] bg-[#DC2626] hover:bg-[#B91C1C] text-white text-[13px] font-medium shadow-xs transition-colors"
               >
                 Batal
               </button>
               <button
                 type="button"
                 onClick={handleConfirmDelete}
-                className="px-4 py-1.5 rounded-[6px] bg-[#DC2626] text-white text-[13px] font-semibold hover:bg-[#B91C1C]"
+                className="px-4 py-1.5 rounded-[6px] bg-[#0D1526] text-white text-[13px] font-semibold hover:bg-[#1E293B] transition-colors"
               >
                 Hapus Soal
               </button>

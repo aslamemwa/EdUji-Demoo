@@ -135,7 +135,7 @@ function ResultsContent() {
   ];
 
   const monUrl = isAdmin ? '/teacher/monitoring?role=admin' : '/teacher/monitoring';
-  const monLabelText = isAdmin ? 'Pemantauan dan Hasil Ujian' : 'Hasil dan Penilaian';
+  const monLabelText = 'Pemantauan Ujian';
 
   return (
     <AppShell initialRole={isAdmin ? 'admin' : 'teacher'} currentPath="/teacher/results">
@@ -182,9 +182,9 @@ function ResultsContent() {
 
                 <Link
                   href="/teacher/publication"
-                  className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-[12px] font-semibold text-white bg-[#2563EB] rounded-[4px] hover:bg-[#1D4ED8] transition-colors shadow-sm"
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-[12px] font-semibold text-white bg-[#0D1526] hover:bg-[#1E293B] rounded-[4px] transition-colors shadow-sm"
                 >
-                  <span>Publikasi & Ekspor…</span>
+                  <span>Buka Menu Publikasi Hasil</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </Link>
               </>
@@ -331,7 +331,7 @@ function ResultsContent() {
                     </td>
 
                     <td className="py-3 px-4 text-right">
-                      <div className="flex items-center justify-end gap-1.5">
+                      <div className="flex items-center justify-end gap-1.5 flex-wrap">
                         {!isAdmin && r.hasGradingAction && (
                           <Link
                             href={`/teacher/grading?student=${encodeURIComponent(r.student)}`}
@@ -342,6 +342,14 @@ function ResultsContent() {
                             }`}
                           >
                             {r.pendingCount > 0 ? 'Beri nilai' : 'Ubah nilai'}
+                          </Link>
+                        )}
+                        {!isAdmin && (r.isRemedial || (r.finalScore !== null && r.finalScore < 75)) && (
+                          <Link
+                            href={`/teacher/remedial/new?student=${encodeURIComponent(r.student)}`}
+                            className="px-2.5 py-1 text-[11px] font-semibold text-[#0284C7] bg-[#E0F2FE] border border-[#BAE6FD] rounded hover:bg-[#BAE6FD] transition-colors"
+                          >
+                            Izin Remedial
                           </Link>
                         )}
                         <Link

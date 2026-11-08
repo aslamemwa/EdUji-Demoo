@@ -13,8 +13,6 @@ import { authStore } from '@/lib/api/auth-store';
 import {
   StudentParticipant,
   getParticipantsForExam,
-  isExamPublished,
-  publishExamResults,
   getStudentDetail,
   computeStudentSummary,
 } from '@/lib/mock-monitoring';
@@ -24,7 +22,7 @@ import {
   Clock,
   ShieldAlert,
   ArrowLeft,
-  FileCheck,
+  ArrowRight,
   HelpCircle,
   Lock,
 } from 'lucide-react';
@@ -38,14 +36,10 @@ function TeacherMonitoringInner() {
 
   const [selectedClass, setSelectedClass] = useState<string | null>(null);
   const [selectedExamId, setSelectedExamId] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<'working' | 'submitted' | 'results'>('working');
-  const [onlyUngraded, setOnlyUngraded] = useState<boolean>(false);
+  const [activeTab, setActiveTab] = useState<'working' | 'submitted'>('working');
 
   // Active student detail modal (W13)
   const [activeStudent, setActiveStudent] = useState<StudentParticipant | null>(null);
-
-  // Publish modal
-  const [isPublishModalOpen, setIsPublishModalOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   const [exams, setExams] = useState<ExamItem[]>([]);
@@ -66,6 +60,7 @@ function TeacherMonitoringInner() {
       setSelectedExamId('e1');
     }
     setExams(getMockExams());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams]);
 
   useEffect(() => {
@@ -120,40 +115,6 @@ function TeacherMonitoringInner() {
       if (revCount > 0) ungraded++;
     });
     return { submitted: sub.length, ungradedStudents: ungraded };
-  };
-
-  const currentStats = (selectedExamId && selectedClass)
-    ? getExamStats(selectedExamId, selectedClass)
-    : { submitted: 0, ungradedStudents: 0 };
-
-  const isPublished = (selectedExamId && selectedClass)
-    ? isExamPublished(selectedExamId, selectedClass)
-    : false;
-
-  const handleShowUngradedStudents = (examId: string, cls: string) => {
-    setSelectedClass(cls);
-    setSelectedExamId(examId);
-    setActiveTab('results');
-    setOnlyUngraded(true);
-  };
-
-  const handlePublishClick = () => {
-    if (currentStats.ungradedStudents > 0) {
-      setIsPublishModalOpen(true);
-    } else {
-      doPublish();
-    }
-  };
-
-  const doPublish = () => {
-    if (!selectedExamId || !selectedClass || !currentExam) return;
-    publishExamResults(selectedExamId, selectedClass);
-    setIsPublishModalOpen(false);
-    showToast(`Hasil ${currentExam.title} untuk Kelas ${selectedClass} berhasil dipublikasikan.`);
-  };
-
-  const handleDownloadExcel = () => {
-    showToast(`Mengunduh rekap nilai Excel untuk Kelas ${selectedClass}...`);
   };
 
   const handleStudentGraded = () => {
@@ -244,7 +205,6 @@ function TeacherMonitoringInner() {
                 setSelectedClass(val);
                 setSelectedExamId(null);
                 setActiveTab('working');
-                setOnlyUngraded(false);
               }}
               className="w-full px-3 py-2 text-[13px] border border-[#CBD5E1] rounded-[6px] bg-white font-medium text-[#0D1526] focus:outline-none focus:border-[#0D1526]"
             >
@@ -330,13 +290,12 @@ function TeacherMonitoringInner() {
                         {stats.ungradedStudents > 0 && (
                           <div className="text-[11.5px] text-[#B45309] font-medium mt-0.5 flex items-center gap-1.5">
                             <span><b>{stats.ungradedStudents}</b> siswa belum diperiksa</span>
-                            <button
-                              type="button"
-                              onClick={() => handleShowUngradedStudents(e.id, selectedClass)}
+                            <Link
+                              href={`/teacher/results?exam=${e.id}&class=${selectedClass}`}
                               className="text-[#1D4ED8] hover:underline font-semibold"
                             >
-                              Tampilkan
-                            </button>
+                              Periksa di Hasil &amp; Penilaian
+                            </Link>
                           </div>
                         )}
                       </td>
@@ -346,7 +305,6 @@ function TeacherMonitoringInner() {
                           onClick={() => {
                             setSelectedExamId(e.id);
                             setActiveTab('working');
-                            setOnlyUngraded(false);
                           }}
                           className="px-3 py-1 text-[12px] font-medium text-[#334155] bg-white border border-[#CBD5E1] rounded-[4px] hover:bg-[#F8FAFC]"
                         >
@@ -369,12 +327,11 @@ function TeacherMonitoringInner() {
                   type="button"
                   onClick={() => {
                     setSelectedExamId(null);
-                    setOnlyUngraded(false);
                   }}
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 text-[12px] font-medium text-[#334155] bg-white border border-[#CBD5E1] rounded-[4px] hover:bg-[#F8FAFC] transition-colors"
                 >
                   <ArrowLeft className="w-3.5 h-3.5 text-[#64748B]" />
-                  <span>← Ganti ujian</span>
+                  <span>Ganti ujian</span>
                 </button>
               </div>
 
@@ -388,10 +345,11 @@ function TeacherMonitoringInner() {
                   </Link>
                 ) : (
                   <Link
-                    href="/teacher/results"
-                    className="px-3 py-1.5 text-[12px] font-medium text-[#334155] bg-white border border-[#CBD5E1] rounded-[4px] hover:bg-[#F8FAFC]"
+                    href={`/teacher/results?exam=${selectedExamId}&class=${selectedClass}`}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-[12px] font-medium text-[#2563EB] bg-[#EFF6FF] border border-[#BFDBFE] rounded-[4px] hover:bg-[#DBEAFE] transition-colors"
                   >
-                    Izin remedial
+                    <span>Hasil &amp; Penilaian</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
                   </Link>
                 )}
               </div>
@@ -405,13 +363,12 @@ function TeacherMonitoringInner() {
               </h2>
             </div>
 
-            {/* 3 Tab Kanonis - Prototype lines 1248-1254 & 1666 */}
+            {/* 2 Tab Operasional Pengawasan Live (PRD §5.5, Anti-Timer D-07, Darurat D-20) */}
             <div className="border-b border-[#E3E8F0] flex gap-4 sm:gap-6 text-[13px] sm:text-[13.5px] font-medium overflow-x-auto touch-scroll no-scrollbar whitespace-nowrap">
               <button
                 type="button"
                 onClick={() => {
                   setActiveTab('working');
-                  setOnlyUngraded(false);
                 }}
                 className={`pb-2.5 relative flex items-center gap-1.5 transition-colors shrink-0 ${
                   activeTab === 'working' ? 'text-[#0D1526] font-semibold' : 'text-[#64748B] hover:text-[#0D1526]'
@@ -428,7 +385,6 @@ function TeacherMonitoringInner() {
                 type="button"
                 onClick={() => {
                   setActiveTab('submitted');
-                  setOnlyUngraded(false);
                 }}
                 className={`pb-2.5 relative flex items-center gap-1.5 transition-colors shrink-0 ${
                   activeTab === 'submitted' ? 'text-[#0D1526] font-semibold' : 'text-[#64748B] hover:text-[#0D1526]'
@@ -437,22 +393,6 @@ function TeacherMonitoringInner() {
                 <CheckCircle2 className="w-4 h-4 text-[#1D4ED8]" />
                 <span>Sudah mengirim ({submittedList.length})</span>
                 {activeTab === 'submitted' && (
-                  <span className="absolute bottom-0 left-0 right-0 h-[2px] bg-[#0D1526] rounded-t-sm" />
-                )}
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setActiveTab('results');
-                }}
-                className={`pb-2.5 relative flex items-center gap-1.5 transition-colors shrink-0 ${
-                  activeTab === 'results' ? 'text-[#0D1526] font-semibold' : 'text-[#64748B] hover:text-[#0D1526]'
-                }`}
-              >
-                <FileCheck className="w-4 h-4 text-[#475569]" />
-                <span>Nilai dan hasil</span>
-                {activeTab === 'results' && (
                   <span className="absolute bottom-0 left-0 right-0 h-[2px] bg-[#0D1526] rounded-t-sm" />
                 )}
               </button>
@@ -507,16 +447,16 @@ function TeacherMonitoringInner() {
 
             {/* TAB 2: SUBMITTED (SUDAH MENGIRIM) - Prototype lines 1670-1672 */}
             {activeTab === 'submitted' && (
-              <div className="space-y-3">
+              <div className="space-y-4">
                 {submittedList.length === 0 ? (
                   <div className="p-8 text-center text-[#64748B] bg-white rounded-[8px] border border-[#E3E8F0]">
                     <h3 className="text-[14px] font-bold text-[#0D1526]">
-                      Tidak ada siswa pada kelompok ini.
+                      Belum ada siswa yang mengirim jawaban pada ujian ini.
                     </h3>
                   </div>
                 ) : (
                   <DataTable
-                    headers={['Siswa', 'Status pengerjaan', 'Soal terjawab', 'Pemeriksaan']}
+                    headers={['Siswa', 'Status pengerjaan', 'Soal terjawab', 'Pemeriksaan', 'Aksi']}
                   >
                     {submittedList.map((p) => (
                       <tr key={p.id} className="hover:bg-[#F8FAFC]">
@@ -547,154 +487,38 @@ function TeacherMonitoringInner() {
                             )}
                           </div>
                         </td>
+                        <td className="px-3.5 py-3 whitespace-nowrap">
+                          <button
+                            type="button"
+                            onClick={() => setActiveStudent(p)}
+                            className="px-3 py-1 text-[12px] font-medium text-[#334155] bg-white border border-[#CBD5E1] rounded-[4px] hover:bg-[#F8FAFC] transition-colors"
+                          >
+                            Tinjau Jawaban
+                          </button>
+                        </td>
                       </tr>
                     ))}
                   </DataTable>
                 )}
-              </div>
-            )}
 
-            {/* TAB 3: RESULTS (NILAI DAN HASIL) - Prototype lines 1673-1724 */}
-            {activeTab === 'results' && (
-              <div className="space-y-4">
-                {submittedList.length === 0 ? (
-                  <div className="p-8 text-center text-[#64748B] bg-white rounded-[8px] border border-[#E3E8F0]">
-                    <h3 className="text-[14px] font-bold text-[#0D1526]">
-                      Belum ada jawaban yang dikirim.
-                    </h3>
-                  </div>
-                ) : (
-                  <>
-                    {/* Top Results Bar - Prototype lines 1713-1717 */}
-                    <div className="p-3.5 bg-white border border-[#CBD5E1] rounded-[8px] flex items-center justify-between flex-wrap gap-3">
-                      <div className="flex items-center gap-3 flex-wrap">
-                        {currentStats.ungradedStudents > 0 ? (
-                          <span className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-[#B45309] bg-[#FFFBEB] px-2.5 py-1 rounded border border-[#FDE68A]">
-                            <HelpCircle className="w-3.5 h-3.5" />
-                            <span><b>{currentStats.ungradedStudents}</b> siswa belum diperiksa</span>
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-[#15803D] bg-[#F0FDF4] px-2.5 py-1 rounded border border-[#BBF7D0]">
-                            <CheckCircle2 className="w-3.5 h-3.5" />
-                            <span>Semua jawaban telah diperiksa</span>
-                          </span>
-                        )}
-
-                        {currentStats.ungradedStudents > 0 && (
-                          <button
-                            type="button"
-                            onClick={() => setOnlyUngraded(!onlyUngraded)}
-                            className="text-[12px] font-medium text-[#334155] bg-white border border-[#CBD5E1] px-2.5 py-1 rounded-[4px] hover:bg-[#F8FAFC]"
-                          >
-                            {onlyUngraded
-                              ? `Tampilkan semua (${submittedList.length})`
-                              : 'Tampilkan'}
-                          </button>
-                        )}
-
-                        <span className="text-[12.5px] text-[#475569]">
-                          Hasil untuk siswa (Kelas {selectedClass}): <b>{isPublished ? 'Dipublikasikan' : 'Belum dipublikasikan'}</b>
-                        </span>
-                      </div>
-
-                      {!isAdmin && (
-                        <div className="flex items-center gap-2 flex-wrap w-full sm:w-auto">
-                          <button
-                            type="button"
-                            onClick={handlePublishClick}
-                            className="flex-1 sm:flex-initial px-3.5 py-1.5 text-[12px] font-semibold text-white bg-[#0D1526] hover:bg-[#1E293B] rounded-[4px] shadow-xs transition-colors text-center"
-                          >
-                            {isPublished ? 'Publikasi hasil (Terpublikasi)' : 'Publikasi hasil'}
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={handleDownloadExcel}
-                            className="flex-1 sm:flex-initial px-3 py-1.5 text-[12px] font-medium text-[#334155] bg-white border border-[#CBD5E1] hover:bg-[#F8FAFC] rounded-[4px] transition-colors text-center"
-                          >
-                            Unduh rekap nilai (Excel)
-                          </button>
-                        </div>
-                      )}
-                    </div>
-
-                    {/* Tabel Rekap Nilai Siswa - Prototype line 1720 */}
-                    <DataTable
-                      headers={['Siswa', 'Nilai sementara otomatis', 'Pemeriksaan', 'Nilai akhir', 'Aksi']}
-                    >
-                      {(onlyUngraded
-                        ? submittedList.filter((p) => p.needsReview || (p.pendingReviewCount || 0) > 0)
-                        : submittedList
-                      ).map((p) => {
-                        const rec = getStudentDetail(currentExam, selectedClass, p.id);
-                        const sum = computeStudentSummary(currentExam, rec);
-                        const provVal = p.provScore !== undefined ? p.provScore : sum.prov;
-                        const revCount = p.pendingReviewCount !== undefined ? p.pendingReviewCount : sum.pendingReviewCount;
-                        const finVal = p.finalScore !== undefined ? p.finalScore : sum.finalScore;
-                        const totMax = sum.totalMax || currentExam.totalPoints || 100;
-
-                        return (
-                          <tr key={p.id} className="hover:bg-[#F8FAFC]">
-                            <td className="px-3.5 py-3">
-                              <div className="font-semibold text-[#0D1526]">{p.studentName}</div>
-                              <div className="font-mono text-[11.5px] text-[#64748B]">{p.studentId} · Kelas {selectedClass}</div>
-                            </td>
-
-                            <td className="px-3.5 py-3 whitespace-nowrap text-[13px] text-[#334155]">
-                              <b className="font-mono text-[#0D1526]">{provVal} / {totMax}</b>{' '}
-                              <span className="text-[11.5px] text-[#64748B]">(Nilai sementara)</span>
-                            </td>
-
-                            <td className="px-3.5 py-3 whitespace-nowrap">
-                              {revCount > 0 ? (
-                                <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#B45309] bg-[#FFFBEB] px-2 py-0.5 rounded border border-[#FDE68A]">
-                                  <HelpCircle className="w-3.5 h-3.5 text-[#B45309]" />
-                                  <span>Perlu diperiksa ({revCount})</span>
-                                </span>
-                              ) : (
-                                <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#15803D] bg-[#F0FDF4] px-2 py-0.5 rounded border border-[#BBF7D0]">
-                                  <CheckCircle2 className="w-3.5 h-3.5 text-[#15803D]" />
-                                  <span>Selesai dinilai</span>
-                                </span>
-                              )}
-                            </td>
-
-                            <td className="px-3.5 py-3 whitespace-nowrap text-[13px]">
-                              {finVal === null || finVal === undefined ? (
-                                <span className="text-[12px] text-[#64748B]">
-                                  Belum final (menunggu pemeriksaan)
-                                </span>
-                              ) : (
-                                <span className="font-mono font-bold text-[#15803D]">
-                                  {finVal} / {totMax} <span className="text-[11.5px] font-normal text-[#64748B]">(Nilai akhir)</span>
-                                </span>
-                              )}
-                            </td>
-
-                            <td className="px-3.5 py-3 whitespace-nowrap">
-                              <button
-                                type="button"
-                                onClick={() => setActiveStudent(p)}
-                                className="px-3 py-1 text-[12px] font-medium text-[#334155] bg-white border border-[#CBD5E1] rounded-[4px] hover:bg-[#F8FAFC] transition-colors"
-                              >
-                                Detail
-                              </button>
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </DataTable>
-
-                    {/* Bottom notes - Prototype lines 1721-1722 */}
-                    <p className="text-[12px] text-[#64748B]">
-                      Jawaban esai atau isian singkat yang belum diperiksa tidak pernah dihitung sebagai nilai 0 secara diam-diam. Nilai Akhir hanya ditampilkan setelah seluruh jawaban yang perlu diperiksa selesai dinilai oleh Guru.
+                {/* Banner Arahkan ke Menu Hasil & Penilaian Resmi */}
+                <div className="p-4 bg-white border border-[#CBD5E1] rounded-[8px] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 shadow-xs">
+                  <div>
+                    <h4 className="text-[13.5px] font-bold text-[#0D1526]">
+                      Pemeriksaan Esai &amp; Rekap Nilai Resmi
+                    </h4>
+                    <p className="text-[12.5px] text-[#64748B] mt-0.5">
+                      Pemeriksaan manual butir esai guru, rekap nilai kelas format SDIT Al-Farih (Kop Madrasah &amp; KKM 75), dan ekspor Excel dikelola terpusat di menu <b>Hasil dan Penilaian</b>.
                     </p>
-
-                    <div className="p-3 bg-[#F8FAFC] rounded-[6px] border border-[#E2E8F0] text-[12px] text-[#64748B]">
-                      <b>OQ-18 / OQ-12:</b> Siapa yang berwenang memublikasikan hasil dan apakah nilai sementara boleh dipublikasikan sebelum pemeriksaan selesai belum ditetapkan.
-                    </div>
-                  </>
-                )}
+                  </div>
+                  <Link
+                    href={`/teacher/results?exam=${selectedExamId}&class=${selectedClass}`}
+                    className="inline-flex items-center justify-center gap-1.5 px-4 py-2 text-[12.5px] font-semibold text-white bg-[#0D1526] hover:bg-[#1E293B] rounded-[6px] transition-colors shrink-0"
+                  >
+                    <span>Buka Hasil &amp; Penilaian</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </Link>
+                </div>
               </div>
             )}
 
@@ -709,41 +533,6 @@ function TeacherMonitoringInner() {
                 onGraded={handleStudentGraded}
                 isAdminView={isAdmin}
               />
-            )}
-
-            {/* Modal Peringatan Publikasi - Prototype lines 1606-1614 */}
-            {isPublishModalOpen && (
-              <ModalDialog
-                isOpen={true}
-                onClose={() => setIsPublishModalOpen(false)}
-                title="Publikasikan Hasil Ujian?"
-                maxWidth="max-w-md"
-              >
-                <div className="space-y-3">
-                  <p className="text-[13px] text-[#334155]">
-                    Masih ada <b className="font-mono">{currentStats.ungradedStudents}</b> siswa yang belum diperiksa pada ujian <b>{currentExam.title}</b> (Kelas {selectedClass}).
-                  </p>
-                  <p className="text-[12px] text-[#64748B]">
-                    Apakah Anda tetap ingin memublikasikan hasil sekarang?
-                  </p>
-                  <div className="flex items-center justify-end gap-2 pt-2">
-                    <button
-                      type="button"
-                      onClick={() => setIsPublishModalOpen(false)}
-                      className="px-3.5 py-1.5 rounded-[6px] border border-[#CBD5E1] bg-white text-[13px] font-medium text-[#334155] hover:bg-[#F8FAFC]"
-                    >
-                      Batal
-                    </button>
-                    <button
-                      type="button"
-                      onClick={doPublish}
-                      className="px-4 py-1.5 rounded-[6px] bg-[#0D1526] text-white text-[13px] font-semibold hover:bg-[#1E293B]"
-                    >
-                      Ya, tetap publikasikan
-                    </button>
-                  </div>
-                </div>
-              </ModalDialog>
             )}
           </div>
         )}

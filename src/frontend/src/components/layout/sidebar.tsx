@@ -13,6 +13,8 @@ import {
   Send,
   Bell,
   PanelLeft,
+  Activity,
+  History,
 } from 'lucide-react';
 import { UserRole, NavItem } from '@/types/navigation';
 import { cn } from '@/lib/utils';
@@ -87,17 +89,20 @@ export function Sidebar({
     },
     {
       id: 'teacher-mon',
-      label: 'Hasil dan Penilaian',
+      label: 'Pemantauan Ujian',
       href: '/teacher/monitoring',
+      iconName: 'activity',
+      match: ['/teacher/monitoring', '/monitoring'],
+    },
+    {
+      id: 'teacher-results',
+      label: 'Hasil dan Penilaian',
+      href: '/teacher/results',
       iconName: 'checkSq',
       match: [
-        '/teacher/monitoring',
         '/teacher/results',
         '/teacher/grading',
         '/teacher/results/detail',
-        '/teacher/remedial',
-        '/remedial',
-        '/monitoring',
       ],
     },
     {
@@ -106,6 +111,13 @@ export function Sidebar({
       href: '/teacher/publication',
       iconName: 'send',
       match: ['/teacher/publication', '/publication'],
+    },
+    {
+      id: 'teacher-remedial',
+      label: 'Izin Remedial',
+      href: '/teacher/remedial',
+      iconName: 'history',
+      match: ['/teacher/remedial', '/remedial'],
     },
     {
       id: 'teacher-notif',
@@ -128,6 +140,10 @@ export function Sidebar({
         return <Lock className={iconClass} />;
       case 'chart':
         return <BarChart3 className={iconClass} />;
+      case 'activity':
+        return <Activity className={iconClass} />;
+      case 'history':
+        return <History className={iconClass} />;
       case 'school':
         return <School className={iconClass} />;
       case 'sliders':

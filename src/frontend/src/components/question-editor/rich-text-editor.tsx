@@ -163,10 +163,10 @@ export function RichTextEditor({
 
   return (
     <div className="w-full border border-[#CBD5E1] rounded-[8px] bg-white overflow-hidden shadow-2xs focus-within:border-[#0D1526] focus-within:ring-2 focus-within:ring-[#0D1526]/10 transition-all">
-      {/* Toolbar Atas */}
-      <div className="flex flex-wrap items-center gap-1 p-2 bg-[#F8FAFC] border-b border-[#E2E8F0] select-none text-[12.5px] text-[#334155]">
-        {/* Format Dasar (Bold, Italic, Underline) */}
-        <div className="flex items-center gap-0.5 pr-1 border-r border-[#CBD5E1]">
+      {/* Toolbar Atas Berorientasi Responsif */}
+      <div className="flex flex-wrap items-center gap-1.5 p-1.5 sm:p-2 bg-[#F8FAFC] border-b border-[#E2E8F0] select-none text-[12px] text-[#334155]">
+        {/* Grup 1: Format Dasar (B, I, U) */}
+        <div className="inline-flex items-center gap-0.5 bg-white border border-[#CBD5E1] rounded-[5px] p-0.5">
           <button
             type="button"
             onMouseDown={(e) => {
@@ -175,9 +175,9 @@ export function RichTextEditor({
             }}
             title="Tebalkan kata yang diblok (Ctrl+B)"
             aria-label="Tebal"
-            className="p-1.5 rounded hover:bg-[#E2E8F0] text-[#0D1526] transition-colors"
+            className="w-6 h-6 sm:w-7 sm:h-7 flex items-center justify-center rounded hover:bg-[#F1F5F9] text-[#0D1526] transition-colors"
           >
-            <Bold className="w-4 h-4" />
+            <Bold className="w-3.5 h-3.5" />
           </button>
           <button
             type="button"
@@ -187,9 +187,9 @@ export function RichTextEditor({
             }}
             title="Miringkan kata yang diblok (Ctrl+I)"
             aria-label="Miring"
-            className="p-1.5 rounded hover:bg-[#E2E8F0] text-[#0D1526] transition-colors"
+            className="w-6 h-6 sm:w-7 sm:h-7 flex items-center justify-center rounded hover:bg-[#F1F5F9] text-[#0D1526] transition-colors"
           >
-            <Italic className="w-4 h-4" />
+            <Italic className="w-3.5 h-3.5" />
           </button>
           <button
             type="button"
@@ -199,15 +199,15 @@ export function RichTextEditor({
             }}
             title="Garis bawahi kata yang diblok (Ctrl+U)"
             aria-label="Garis Bawah"
-            className="p-1.5 rounded hover:bg-[#E2E8F0] text-[#0D1526] transition-colors"
+            className="w-6 h-6 sm:w-7 sm:h-7 flex items-center justify-center rounded hover:bg-[#F1F5F9] text-[#0D1526] transition-colors"
           >
-            <Underline className="w-4 h-4" />
+            <Underline className="w-3.5 h-3.5" />
           </button>
         </div>
 
-        {/* Pengatur Ukuran Font Per-Seleksi Kata/Blok */}
-        <div className="flex items-center gap-1 px-1.5 border-r border-[#CBD5E1]">
-          <Type className="w-3.5 h-3.5 text-[#64748B]" />
+        {/* Grup 2: Ukuran Font + A+ / A- */}
+        <div className="inline-flex items-center gap-1 bg-white border border-[#CBD5E1] rounded-[5px] px-1 py-0.5">
+          <Type className="w-3.5 h-3.5 text-[#64748B] shrink-0" />
           <select
             value={selectedFontSize}
             onChange={(e) => {
@@ -215,9 +215,9 @@ export function RichTextEditor({
               applyFontSize(sz);
             }}
             onMouseDown={(e) => e.stopPropagation()}
-            title="Pilih ukuran font untuk kata/kalimat yang diblok"
+            title="Ukuran font"
             aria-label="Ukuran Font"
-            className="h-7 px-1.5 bg-white border border-[#CBD5E1] rounded text-[12px] font-medium text-[#0D1526] focus:outline-none"
+            className="h-6 sm:h-7 bg-transparent text-[11.5px] font-medium text-[#0D1526] focus:outline-none cursor-pointer"
           >
             <option value="12">12 px</option>
             <option value="14">14 px</option>
@@ -228,14 +228,15 @@ export function RichTextEditor({
             <option value="28">28 px</option>
             <option value="32">32 px (Sangat Besar)</option>
           </select>
+          <div className="w-[1px] h-4 bg-[#E2E8F0] mx-0.5" />
           <button
             type="button"
             onMouseDown={(e) => {
               e.preventDefault();
               adjustFontSize(2);
             }}
-            title="Perbesar font teks yang diblok (A+)"
-            className="h-7 px-2 rounded bg-white hover:bg-[#E2E8F0] border border-[#CBD5E1] text-[11.5px] font-bold text-[#0D1526] transition-colors"
+            title="Perbesar font (A+)"
+            className="h-6 sm:h-7 px-1.5 rounded hover:bg-[#F1F5F9] text-[11px] font-bold text-[#0D1526] transition-colors"
           >
             A+
           </button>
@@ -245,23 +246,23 @@ export function RichTextEditor({
               e.preventDefault();
               adjustFontSize(-2);
             }}
-            title="Perkecil font teks yang diblok (A-)"
-            className="h-7 px-2 rounded bg-white hover:bg-[#E2E8F0] border border-[#CBD5E1] text-[11.5px] font-bold text-[#0D1526] transition-colors"
+            title="Perkecil font (A-)"
+            className="h-6 sm:h-7 px-1.5 rounded hover:bg-[#F1F5F9] text-[11px] font-bold text-[#0D1526] transition-colors"
           >
             A-
           </button>
         </div>
 
-        {/* Pemilih Font Arab / Standar */}
-        <div className="flex items-center gap-1 px-1.5 border-r border-[#CBD5E1]">
+        {/* Grup 3: Font Arab Khusus */}
+        <div className="inline-flex items-center gap-1 bg-white border border-[#CBD5E1] rounded-[5px] p-0.5">
           <button
             type="button"
             onMouseDown={(e) => {
               e.preventDefault();
               applyArabicFont('sakkal');
             }}
-            title="Terapkan font resmi Arab Sakkal Majalla pada teks terpilih"
-            className="h-7 px-2 rounded bg-white hover:bg-[#E2E8F0] border border-[#CBD5E1] text-[11.5px] font-semibold text-[#0D1526] transition-colors"
+            title="Font Sakkal Majalla"
+            className="h-6 sm:h-7 px-2 rounded hover:bg-[#F1F5F9] text-[11px] sm:text-[11.5px] font-semibold text-[#0D1526] transition-colors"
           >
             Sakkal Majalla
           </button>
@@ -271,30 +272,30 @@ export function RichTextEditor({
               e.preventDefault();
               applyArabicFont('amiri');
             }}
-            title="Terapkan font Arab Amiri pada teks terpilih"
-            className="h-7 px-2 rounded bg-white hover:bg-[#E2E8F0] border border-[#CBD5E1] text-[11.5px] font-semibold text-[#0D1526] transition-colors"
+            title="Font Amiri"
+            className="h-6 sm:h-7 px-2 rounded hover:bg-[#F1F5F9] text-[11px] sm:text-[11.5px] font-semibold text-[#0D1526] transition-colors"
           >
             Amiri
           </button>
         </div>
 
-        {/* Kontrol Arah Teks (Rata Kiri LTR / Rata Kanan RTL) */}
-        <div className="flex items-center gap-0.5 px-1.5">
+        {/* Grup 4: Arah LTR / RTL */}
+        <div className="inline-flex items-center gap-0.5 bg-white border border-[#CBD5E1] rounded-[5px] p-0.5">
           <button
             type="button"
             onMouseDown={(e) => {
               e.preventDefault();
               toggleDirection('ltr');
             }}
-            title="Rata Kiri / Kiri ke Kanan (LTR)"
+            title="Rata Kiri (LTR)"
             aria-label="Arah LTR"
-            className={`p-1.5 rounded transition-colors ${
+            className={`w-6 h-6 sm:w-7 sm:h-7 flex items-center justify-center rounded transition-colors ${
               direction === 'ltr'
-                ? 'bg-[#E2E8F0] text-[#0D1526] font-bold shadow-2xs'
-                : 'text-[#64748B] hover:bg-[#E2E8F0]'
+                ? 'bg-[#E2E8F0] text-[#0D1526] font-bold'
+                : 'text-[#64748B] hover:bg-[#F1F5F9]'
             }`}
           >
-            <AlignLeft className="w-4 h-4" />
+            <AlignLeft className="w-3.5 h-3.5" />
           </button>
           <button
             type="button"
@@ -302,15 +303,15 @@ export function RichTextEditor({
               e.preventDefault();
               toggleDirection('rtl');
             }}
-            title="Rata Kanan / Kanan ke Kiri (RTL Bahasa Arab)"
+            title="Rata Kanan (RTL)"
             aria-label="Arah RTL"
-            className={`p-1.5 rounded transition-colors ${
+            className={`w-6 h-6 sm:w-7 sm:h-7 flex items-center justify-center rounded transition-colors ${
               direction === 'rtl'
-                ? 'bg-[#E2E8F0] text-[#0D1526] font-bold shadow-2xs'
-                : 'text-[#64748B] hover:bg-[#E2E8F0]'
+                ? 'bg-[#E2E8F0] text-[#0D1526] font-bold'
+                : 'text-[#64748B] hover:bg-[#F1F5F9]'
             }`}
           >
-            <AlignRight className="w-4 h-4" />
+            <AlignRight className="w-3.5 h-3.5" />
           </button>
         </div>
 

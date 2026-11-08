@@ -32,6 +32,7 @@ import {
   ShieldCheck,
   ChevronDown,
   Settings,
+  Upload,
 } from 'lucide-react';
 
 function ExamEditorInner() {
@@ -390,7 +391,7 @@ function ExamEditorInner() {
       addMockExam(examData);
     }
 
-    showToast('Ujian ditandai siap digunakan. Status akses semua kelas: Belum dibuka.');
+    showToast('Soal berhasil di-upload ke server (Siap Digunakan). Status akses semua kelas: Belum dibuka.');
     setTimeout(() => {
       router.push('/teacher/exams');
     }, 1000);
@@ -496,7 +497,7 @@ function ExamEditorInner() {
             </p>
           </div>
 
-          {/* Pengaturan Ujian Lengkap (Accordion: Dapat Disembunyikan & Ditampilkan Sesuai Dashboard) */}
+          {/* Pengaturan Ujian Lengkap (Accordion Minimalis — Hanya Judul & Dropdown) */}
           <div className="pt-3 border-t border-[#E3E8F0]">
             <button
               type="button"
@@ -508,35 +509,14 @@ function ExamEditorInner() {
                 <div className="w-7 h-7 rounded-[6px] bg-[#F1F5F9] border border-[#E2E8F0] flex items-center justify-center shrink-0">
                   <Settings className="w-4 h-4 text-[#475569]" />
                 </div>
-                <div className="min-w-0">
-                  <div className="text-[13px] font-semibold text-[#0D1526] flex items-center gap-2 flex-wrap">
-                    <span>Pengaturan ujian</span>
-                    <span className="text-[11.5px] font-normal text-[#64748B]">
-                      (Acak urutan, durasi & toleransi keterlambatan)
-                    </span>
-                  </div>
-                  {!isSettingsExpanded && (
-                    <div className="flex items-center gap-1.5 flex-wrap mt-0.5">
-                      <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-medium bg-[#F1F5F9] text-[#475569] border border-[#E2E8F0]">
-                        {shuffleQ ? 'Acak Soal: Ya' : 'Acak Soal: Tidak'}
-                      </span>
-                      <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-medium bg-[#F1F5F9] text-[#475569] border border-[#E2E8F0]">
-                        {shuffleOpt ? 'Acak Pilihan: Ya' : 'Acak Pilihan: Tidak'}
-                      </span>
-                      <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-medium bg-[#F1F5F9] text-[#475569] border border-[#E2E8F0]">
-                        {limitDuration ? `Durasi: ${durationMinutes} mnt` : 'Durasi: Bebas'}
-                      </span>
-                      <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-medium bg-[#F1F5F9] text-[#475569] border border-[#E2E8F0]">
-                        {limitLate ? `Toleransi: ${lateToleranceMinutes} mnt` : 'Toleransi: Bebas'}
-                      </span>
-                    </div>
-                  )}
-                </div>
+                <span className="text-[13.5px] font-semibold text-[#0D1526]">
+                  Pengaturan Ujian
+                </span>
               </div>
 
               <div className="flex items-center gap-1.5 shrink-0 ml-2">
                 <span className="text-[11.5px] font-medium text-[#64748B] hidden sm:inline">
-                  {isSettingsExpanded ? 'Sembunyikan' : 'Tampilkan'}
+                  {isSettingsExpanded ? 'Sembunyikan' : 'Atur'}
                 </span>
                 <ChevronDown
                   className={`w-4 h-4 text-[#64748B] transition-transform duration-200 ${
@@ -772,38 +752,43 @@ function ExamEditorInner() {
         </div>
 
         {/* Action Bar Bawah Statis & Responsif (HP, Tablet, Desktop) */}
-        <div className="mt-6 pt-4 border-t border-[#E3E8F0] flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3">
-          <Link
-            href="/teacher/exams"
-            className="w-full sm:w-auto text-center px-4 py-2 rounded-[6px] border border-[#CBD5E1] bg-white text-[13px] font-medium text-[#334155] hover:bg-[#F8FAFC] transition-colors order-2 sm:order-1"
-          >
-            Batal
-          </Link>
-
-          <div className="flex flex-wrap sm:flex-nowrap items-center gap-2.5 w-full sm:w-auto justify-end order-1 sm:order-2">
-            <button
-              type="button"
-              onClick={handleSaveDraft}
-              className="flex-1 sm:flex-initial px-4 py-2 rounded-[6px] border border-[#CBD5E1] bg-white text-[13px] font-medium text-[#334155] hover:bg-[#F8FAFC] transition-colors text-center"
+        <div className="mt-6 pt-4 border-t border-[#E3E8F0] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div className="order-3 sm:order-1">
+            <Link
+              href="/teacher/exams"
+              className="w-full sm:w-auto inline-flex items-center justify-center px-4 py-2 rounded-[6px] border border-[#CBD5E1] bg-white hover:bg-[#F1F5F9] text-[#475569] text-[13px] font-medium transition-colors"
             >
-              Simpan draf
-            </button>
+              Batal
+            </Link>
+          </div>
 
-            <button
-              type="button"
-              onClick={() => setIsPreviewModalOpen(true)}
-              className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-[6px] border border-[#CBD5E1] bg-white text-[13px] font-medium text-[#334155] hover:bg-[#F8FAFC] transition-colors text-center"
-            >
-              <Eye className="w-4 h-4 text-[#64748B]" />
-              <span>Pratinjau</span>
-            </button>
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full sm:w-auto justify-end order-1 sm:order-2">
+            <div className="flex items-center gap-2.5 w-full sm:w-auto order-2 sm:order-1">
+              <button
+                type="button"
+                onClick={handleSaveDraft}
+                className="flex-1 sm:flex-initial px-4 py-2 rounded-[6px] border border-[#CBD5E1] bg-white text-[13px] font-medium text-[#334155] hover:bg-[#F8FAFC] transition-colors text-center"
+              >
+                Simpan draf
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setIsPreviewModalOpen(true)}
+                className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-[6px] border border-[#CBD5E1] bg-white text-[13px] font-medium text-[#334155] hover:bg-[#F8FAFC] transition-colors text-center"
+              >
+                <Eye className="w-4 h-4 text-[#64748B]" />
+                <span>Pratinjau</span>
+              </button>
+            </div>
 
             <button
               type="button"
               onClick={handlePublishClick}
-              className="w-full sm:w-auto px-5 py-2 rounded-[6px] bg-[#0D1526] text-white text-[13px] font-semibold hover:bg-[#1E293B] shadow-xs transition-colors text-center"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-[6px] bg-[#0D1526] text-white text-[13px] font-semibold hover:bg-[#1E293B] shadow-sm transition-colors text-center order-1 sm:order-2"
             >
-              Tandai siap digunakan
+              <Upload className="w-4 h-4 text-white" />
+              <span>Upload Soal</span>
             </button>
           </div>
         </div>
@@ -835,17 +820,17 @@ function ExamEditorInner() {
           questions={attachedQuestions}
         />
 
-        {/* Modal Konfirmasi Tandai Siap Digunakan Sesuai Prototype lines 987-990 */}
+        {/* Modal Konfirmasi Upload Soal (Baseline D-40 & D-39) */}
         {isPublishModalOpen && (
           <ModalDialog
             isOpen={true}
             onClose={() => setIsPublishModalOpen(false)}
-            title="Tandai ujian siap digunakan?"
+            title="Upload soal dan tandai siap digunakan?"
             maxWidth="max-w-md"
           >
             <div className="space-y-3">
               <p className="text-[13px] text-[#334155]">
-                <b>{title.trim()}</b> ({summaryText}) akan muncul di daftar Admin untuk kelas: <b>{selectedClasses.join(', ')}</b>.
+                Paket soal <b>{title.trim()}</b> ({summaryText}) akan di-upload ke server sekolah untuk kelas: <b>{selectedClasses.join(', ')}</b>.
               </p>
               <div className="p-3 bg-[#FFFBEB] rounded-[6px] border border-[#FDE68A] text-[12px] text-[#B45309]">
                 Tindakan ini <b>tidak membuka akses siswa</b>. Admin yang membuka akses per kelas (Baseline D-40 &amp; D-39).
@@ -854,16 +839,17 @@ function ExamEditorInner() {
                 <button
                   type="button"
                   onClick={() => setIsPublishModalOpen(false)}
-                  className="px-3.5 py-1.5 rounded-[6px] border border-[#CBD5E1] bg-white text-[13px] font-medium text-[#334155] hover:bg-[#F8FAFC]"
+                  className="px-3.5 py-1.5 rounded-[6px] border border-[#CBD5E1] bg-white hover:bg-[#F8FAFC] text-[#475569] text-[13px] font-medium transition-colors"
                 >
                   Batal
                 </button>
                 <button
                   type="button"
                   onClick={handleConfirmPublish}
-                  className="px-4 py-1.5 rounded-[6px] bg-[#0D1526] text-white text-[13px] font-semibold hover:bg-[#1E293B]"
+                  className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-[6px] bg-[#0D1526] text-white text-[13px] font-semibold hover:bg-[#1E293B]"
                 >
-                  Tandai siap digunakan
+                  <Upload className="w-3.5 h-3.5" />
+                  <span>Upload Soal</span>
                 </button>
               </div>
             </div>

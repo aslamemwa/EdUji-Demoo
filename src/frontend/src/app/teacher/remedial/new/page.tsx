@@ -1,8 +1,8 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, Suspense } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { AppShell } from '@/components/layout/app-shell';
 import {
   RemedialGrant,
@@ -26,15 +26,20 @@ const EXAMS = [
   'Evaluasi Bahasa Indonesia',
 ];
 
-export default function TeacherNewRemedialGrantPage() {
+function NewRemedialGrantInner() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+
+  const paramStudent = searchParams.get('student');
+  const paramClass = searchParams.get('class');
+  const paramExam = searchParams.get('exam');
 
   const [grants, setGrants] = useState<RemedialGrant[]>(INITIAL_REMEDIAL_GRANTS);
 
   // Form State
-  const [selectedClass, setSelectedClass] = useState<string>('4A');
+  const [selectedClass, setSelectedClass] = useState<string>(paramClass || '4A');
   const [selectedStudentUid, setSelectedStudentUid] = useState<string>('');
-  const [selectedExam, setSelectedExam] = useState<string>(EXAMS[0]);
+  const [selectedExam, setSelectedExam] = useState<string>(paramExam || EXAMS[0]);
   const [expiryOption, setExpiryOption] = useState<'endOfDay' | 'custom'>('endOfDay');
   const [customExpiry, setCustomExpiry] = useState<string>('');
   const [allowOutsideHours, setAllowOutsideHours] = useState<boolean>(false);
@@ -52,6 +57,19 @@ export default function TeacherNewRemedialGrantPage() {
       }
     }
   }, []);
+
+  // Pre-select student if param passed
+  useEffect(() => {
+    if (paramStudent) {
+      const found = ROSTER_STUDENTS.find(
+        (s) => s.name.toLowerCase() === paramStudent.toLowerCase() || s.sid.toLowerCase() === paramStudent.toLowerCase()
+      );
+      if (found) {
+        setSelectedClass(found.cls);
+        setSelectedStudentUid(found.uid);
+      }
+    }
+  }, [paramStudent]);
 
   // Filter roster siswa berdasarkan kelas yang dipilih
   const classStudents = ROSTER_STUDENTS.filter((s) => s.cls === selectedClass);
@@ -364,5 +382,13 @@ export default function TeacherNewRemedialGrantPage() {
         </div>
       </div>
     </AppShell>
+  );
+}
+
+export default function TeacherNewRemedialGrantPage() {
+  return (
+    <Suspense fallback={<div className="p-6 text-[13px] text-[#64748B]">Memuat formulir izin remedial...</div>}>
+      <NewRemedialGrantInner />
+    </Suspense>
   );
 }

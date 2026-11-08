@@ -668,3 +668,13 @@ p.meta, span.meta {
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
 }
+
+/* Ornamen Halus Kanvas EdUji (Elegan, Mewah, Tidak Rame — UI_UX_GUIDELINES §1 & §4) */
+.bg-canvas-ornament {
+  background-color: #F3F5F9;
+  background-image: 
+    radial-gradient(circle at 100% 0%, rgba(37, 99, 235, 0.035) 0%, transparent 45%),
+    radial-gradient(circle at 0% 100%, rgba(30, 58, 138, 0.025) 0%, transparent 45%),
+    radial-gradient(rgba(15, 23, 42, 0.028) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 20px 20px;
+}
