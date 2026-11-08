@@ -52,6 +52,7 @@ fun RosterSelectionScreen(
 ) {
     val state by viewModel.uiState.collectAsState()
     val className = state.selectedClass?.name ?: "Kelas"
+    val schoolTitle = state.schoolName.ifBlank { "SDIT Al-Farih" }
 
     // Deteksi nama kembar pada rombel yang sama (Baseline D-58 / Prototype A03B)
     val names = state.roster.map { it.displayName }
@@ -65,7 +66,7 @@ fun RosterSelectionScreen(
     ) {
         StudentHeader(
             title = "Siapa namamu?",
-            subtitle = "KELAS $className · SDIT AL-FARIH",
+            subtitle = "KELAS $className · ${schoolTitle.uppercase()}",
             onBackClick = onBackClick
         )
 

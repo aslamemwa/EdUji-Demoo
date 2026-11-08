@@ -30,7 +30,7 @@ object ApiClient {
         coerceInputValues = true
     }
 
-    private val okHttpClient: OkHttpClient by lazy {
+    private val httpClientInstance: OkHttpClient by lazy {
         val logging = HttpLoggingInterceptor().apply {
             level = HttpLoggingInterceptor.Level.BODY
         }
@@ -50,12 +50,37 @@ object ApiClient {
     @Volatile
     private var apiServiceInstance: EdujiApiService? = null
 
+    fun getOkHttpClient(): OkHttpClient = httpClientInstance
+
+    /**
+     * Mengubah referensi berkas gambar relatif (misal `/uploads/media/abc.webp`) menjadi URL absolut
+     * terhadap origin server aktif, atau mempertahankan URL penuh / data URI apa adanya (D-37, D-72).
+     */
+    fun resolveAssetUrl(rawRef: String?): String? {
+        val trimmed = rawRef?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+        if (
+            trimmed.startsWith("data:image/", ignoreCase = true) ||
+            trimmed.startsWith("http://", ignoreCase = true) ||
+            trimmed.startsWith("https://", ignoreCase = true)
+        ) {
+            return trimmed
+        }
+        val cleanBase = baseUrl.trimEnd('/')
+        val serverOrigin = if (cleanBase.endsWith("/api/v1", ignoreCase = true)) {
+            cleanBase.dropLast("/api/v1".length)
+        } else {
+            cleanBase
+        }
+        val normalizedPath = if (trimmed.startsWith("/")) trimmed else "/$trimmed"
+        return "$serverOrigin$normalizedPath"
+    }
+
     fun getService(): EdujiApiService {
         return apiServiceInstance ?: synchronized(this) {
             val contentType = "application/json".toMediaType()
             val retrofit = Retrofit.Builder()
                 .baseUrl(baseUrl)
-                .client(okHttpClient)
+                .client(httpClientInstance)
                 .addConverterFactory(json.asConverterFactory(contentType))
                 .build()
 

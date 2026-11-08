@@ -7,6 +7,7 @@ import com.eduji.cbt.data.remote.dto.ClassGroupDto
 import com.eduji.cbt.data.remote.dto.ExamDetailDto
 import com.eduji.cbt.data.remote.dto.ExamListItemDto
 import com.eduji.cbt.data.remote.dto.RosterResponseData
+import com.eduji.cbt.data.remote.dto.SchoolProfileDto
 import com.eduji.cbt.data.remote.dto.StudentRosterItemDto
 import com.eduji.cbt.data.remote.dto.SubmitAttemptRequest
 import com.eduji.cbt.data.remote.dto.SubmitAttemptResponse
@@ -22,6 +23,12 @@ import retrofit2.http.Path
 import retrofit2.http.Query
 
 interface EdujiApiService {
+
+    /**
+     * Mengambil profil sekolah & status sesi operasional global publik (D-03, D-61, D-69)
+     */
+    @GET("master-data/school-profile")
+    suspend fun getSchoolProfile(): Response<ApiResponse<SchoolProfileDto>>
 
     /**
      * Mengambil daftar rombel kelas aktif (M01 / A02)
@@ -56,13 +63,13 @@ interface EdujiApiService {
     ): Response<ApiResponse<List<ExamListItemDto>>>
 
     /**
-     * Mengambil detail paket ujian lengkap beserta butir soal snapshot (M03 / A07)
+     * Mengambil detail paket ujian lengkap beserta butir soal snapshot (M03 / A06 & A07)
      */
     @GET("exams/{id}")
     suspend fun getExamById(
         @Path("id") examId: String,
         @Header("Authorization") bearerToken: String
-    ): Response<ExamDetailDto>
+    ): Response<ApiResponse<ExamDetailDto>>
 
     /**
      * Autosave batch lembar jawaban offline-first ke backend NestJS (Dokumen 09)
@@ -72,7 +79,7 @@ interface EdujiApiService {
         @Path("id") examId: String,
         @Header("Authorization") bearerToken: String,
         @Body request: AutosaveBatchRequest
-    ): Response<AutosaveBatchResponse>
+    ): Response<ApiResponse<AutosaveBatchResponse>>
 
     /**
      * Submit lembar ujian siswa (A09 / A10)
@@ -82,5 +89,5 @@ interface EdujiApiService {
         @Path("id") examId: String,
         @Header("Authorization") bearerToken: String,
         @Body request: SubmitAttemptRequest
-    ): Response<SubmitAttemptResponse>
+    ): Response<ApiResponse<SubmitAttemptResponse>>
 }

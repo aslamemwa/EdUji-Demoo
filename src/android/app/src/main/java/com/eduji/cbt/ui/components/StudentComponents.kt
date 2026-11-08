@@ -1,5 +1,6 @@
 package com.eduji.cbt.ui.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -10,19 +11,14 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -31,7 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.eduji.cbt.ui.theme.EdujiBorder
@@ -68,10 +64,10 @@ fun StudentHeader(
         if (onBackClick != null) {
             Box(
                 modifier = Modifier
-                    .size(40.dp)
-                    .clip(RoundedCornerShape(8.dp))
+                    .size(48.dp)
+                    .clip(RoundedCornerShape(10.dp))
                     .background(EdujiSurface)
-                    .border(1.dp, EdujiBorder, RoundedCornerShape(8.dp))
+                    .border(1.dp, EdujiBorder, RoundedCornerShape(10.dp))
                     .clickable { onBackClick() },
                 contentAlignment = Alignment.Center
             ) {
@@ -91,7 +87,9 @@ fun StudentHeader(
                     text = subtitle,
                     fontSize = 12.sp,
                     color = EdujiSlate500,
-                    fontWeight = FontWeight.Medium
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
             Text(
@@ -187,10 +185,10 @@ fun PrimaryLargeButton(
         enabled = enabled && !isLoading,
         modifier = modifier
             .fillMaxWidth()
-            .height(50.dp),
+            .heightIn(min = 56.dp),
         shape = RoundedCornerShape(10.dp),
         colors = ButtonDefaults.buttonColors(
-            containerColor = EdujiSlateDark,
+            containerColor = EdujiPrimary,
             contentColor = Color.White,
             disabledContainerColor = EdujiSlate200,
             disabledContentColor = EdujiSlate500
@@ -205,7 +203,7 @@ fun PrimaryLargeButton(
         } else {
             Text(
                 text = text,
-                fontSize = 15.sp,
+                fontSize = 16.sp,
                 fontWeight = FontWeight.SemiBold
             )
         }
@@ -224,15 +222,13 @@ fun SecondaryLargeButton(
         enabled = enabled,
         modifier = modifier
             .fillMaxWidth()
-            .height(50.dp),
+            .heightIn(min = 56.dp),
         shape = RoundedCornerShape(10.dp),
         colors = ButtonDefaults.outlinedButtonColors(
             containerColor = EdujiSurface,
             contentColor = EdujiSlate800
         ),
-        border = ButtonDefaults.outlinedButtonBorder.copy(
-            brush = androidx.compose.ui.graphics.SolidColor(EdujiBorder)
-        )
+        border = BorderStroke(1.dp, EdujiBorder)
     ) {
         Text(
             text = text,

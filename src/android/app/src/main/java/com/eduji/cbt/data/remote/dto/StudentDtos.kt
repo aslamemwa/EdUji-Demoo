@@ -118,12 +118,42 @@ data class VerifyIdentityResponse(
 )
 
 @Serializable
+data class SchoolProfileDto(
+    @SerialName("schoolName")
+    val schoolName: String = "SDIT Al-Farih",
+
+    @SerialName("timezone")
+    val timezone: String = "Asia/Makassar",
+
+    @SerialName("logoPath")
+    val logoPath: String? = null,
+
+    @SerialName("lockTime")
+    val lockTime: String? = null,
+
+    @SerialName("isManuallyClosed")
+    val isManuallyClosed: Boolean = false,
+
+    @SerialName("sessionStatus")
+    val sessionStatus: String = "OPEN"
+) {
+    val isOperationalClosed: Boolean
+        get() = isManuallyClosed || sessionStatus != "OPEN"
+}
+
+@Serializable
 data class ClassAccessDto(
     @SerialName("status")
     val status: String? = "NOT_OPEN",
 
     @SerialName("at")
     val at: String? = null,
+
+    @SerialName("autoOpen")
+    val autoOpen: String? = null,
+
+    @SerialName("autoClose")
+    val autoClose: String? = null,
 
     @SerialName("ov")
     val ov: String? = null
@@ -156,55 +186,164 @@ data class ExamListItemDto(
     val totalPoints: Double? = 100.0,
 
     @SerialName("accessMap")
-    val accessMap: Map<String, ClassAccessDto> = emptyMap()
+    val accessMap: Map<String, ClassAccessDto> = emptyMap(),
+
+    @SerialName("studentAttemptState")
+    val studentAttemptState: String? = null,
+
+    @SerialName("hasActiveRemedial")
+    val hasActiveRemedial: Boolean = false,
+
+    @SerialName("allowedAttemptNumber")
+    val allowedAttemptNumber: Int = 1,
+
+    @SerialName("canStudentStart")
+    val canStudentStart: Boolean? = null,
+
+    @SerialName("studentAccessReason")
+    val studentAccessReason: String? = null,
+
+    @SerialName("isOperationalSessionClosed")
+    val isOperationalSessionClosed: Boolean = false
 ) {
-    fun isAccessOpen(className: String): Boolean {
-        val acc = accessMap[className]
-        return acc?.status == "OPEN"
+    fun getRawClassAccessStatus(className: String): String {
+        if (status == "CLOSED") return "COMPLETED"
+        when (studentAccessReason) {
+            "COMPLETED" -> return "COMPLETED"
+            "ACCESS_CLOSED", "OPERATIONAL_SESSION_CLOSED" -> return "ACCESS_CLOSED"
+            "OPEN" -> return "OPEN"
+            "NOT_OPEN" -> return "NOT_OPEN"
+        }
+        val accStatus = accessMap[className]?.status?.trim()?.uppercase()
+        return accStatus?.takeIf { it.isNotBlank() } ?: "NOT_OPEN"
     }
 
+    /**
+     * Evaluasi apakah siswa diizinkan membuka ujian ini berdasarkan 4-variabel server (D-46).
+     * Fallback ke status `ExamClassAccess = OPEN` hanya bila field `canStudentStart` belum ada.
+     */
+    fun isAccessOpen(className: String): Boolean {
+        return canStudentStart ?: (getRawClassAccessStatus(className) == "OPEN")
+    }
+
+    val isAlreadySubmittedWithoutRemedial: Boolean
+        get() = studentAttemptState == "SUBMITTED" && !hasActiveRemedial
+
+    val isRemedialReady: Boolean
+        get() = hasActiveRemedial && (canStudentStart != false)
+
+    /**
+     * Label status kanonis Bahasa Indonesia sesuai D-48 & A04/A12.
+     */
     fun getAccessStatusText(className: String): String {
-        val acc = accessMap[className]
-        return when (acc?.status) {
-            "OPEN" -> "Sedang Berlangsung"
-            "ACCESS_CLOSED" -> "Terkunci (Ditutup)"
+        if (isAlreadySubmittedWithoutRemedial) return "Sudah Dikerjakan"
+        if (isRemedialReady) return "Izin Aktif"
+        return when (getRawClassAccessStatus(className)) {
+            "OPEN" -> "Sedang Dibuka"
+            "ACCESS_CLOSED" -> "Akses Ditutup"
+            "COMPLETED" -> "Selesai"
             else -> "Belum Dibuka"
+        }
+    }
+
+    /**
+     * Pesan statis resmi sesuai PROJECT_BASELINE.md §5.10, D-45, & A04.
+     */
+    fun getStaticStatusMessage(className: String): String? {
+        if (isAlreadySubmittedWithoutRemedial) {
+            return "Kamu sudah pernah mengirimkan ujian ini. Kalau ikut ujian ulang (remedial), minta izin kepada Bapak/Ibu Guru."
+        }
+        if (isRemedialReady) {
+            return "Izin ujian ulang: 1 kali"
+        }
+        if (studentAccessReason == "OPERATIONAL_SESSION_CLOSED") {
+            return "Hari ini ujian sudah ditutup"
+        }
+        return when (getRawClassAccessStatus(className)) {
+            "OPEN" -> null
+            "ACCESS_CLOSED" -> "Akses ujian ditutup"
+            "COMPLETED" -> "Ujian sudah selesai"
+            else -> "Ujian belum dimulai"
         }
     }
 }
 
 @Serializable
-data class ExamQuestionSnapshotDto(
-    @SerialName("title")
-    val title: String? = null,
+data class ExamSettingsDto(
+    @SerialName("shuffleQ")
+    val shuffleQ: Boolean = false,
 
-    @SerialName("type")
-    val type: String? = null, // MULTIPLE_CHOICE | TRUE_FALSE | SHORT_ANSWER | ESSAY
+    @SerialName("shuffleOpt")
+    val shuffleOpt: Boolean = false
+)
+
+@Serializable
+data class QuestionOptionDetailDto(
+    @SerialName("label")
+    val label: String = "",
 
     @SerialName("content")
-    val content: String? = null,
-
-    @SerialName("options")
-    val options: List<String>? = null,
-
-    @SerialName("weight")
-    val weight: Double? = 1.0
+    val content: String = ""
 )
 
 @Serializable
 data class ExamQuestionItemDto(
-    @SerialName("question_id")
-    val questionId: String,
+    @SerialName("id")
+    val id: String,
 
-    @SerialName("display_order")
-    val displayOrder: Int? = 1,
+    @SerialName("examQuestionId")
+    val examQuestionId: String? = null,
 
-    @SerialName("weight_override")
-    val weightOverride: Double? = null,
+    @SerialName("displayOrder")
+    val displayOrder: Int = 1,
 
-    @SerialName("question_snapshot")
-    val questionSnapshot: ExamQuestionSnapshotDto? = null
-)
+    @SerialName("type")
+    val type: String = "pg", // "pg" | "bs" | "js" | "es"
+
+    @SerialName("subject")
+    val subject: String? = null,
+
+    @SerialName("text")
+    val text: String = "",
+
+    @SerialName("points")
+    val points: Double = 1.0,
+
+    @SerialName("weight")
+    val weight: Double = 1.0,
+
+    @SerialName("required")
+    val required: Boolean = true,
+
+    @SerialName("attachmentRef")
+    val attachmentRef: String? = null,
+
+    @SerialName("options")
+    val options: List<String> = emptyList(),
+
+    @SerialName("optionsDetail")
+    val optionsDetail: List<QuestionOptionDetailDto> = emptyList()
+) {
+    /**
+     * Maps frontend/backend short question code ('pg', 'bs', 'js', 'es')
+     * to canonical database/Room enum (Dokumen 09 §1 & D-17).
+     */
+    val canonicalQuestionType: String
+        get() = when (type.trim().lowercase()) {
+            "pg", "multiple_choice" -> "MULTIPLE_CHOICE"
+            "bs", "true_false" -> "TRUE_FALSE"
+            "js", "short_answer" -> "SHORT_ANSWER"
+            "es", "essay" -> "ESSAY"
+            else -> "MULTIPLE_CHOICE"
+        }
+
+    val effectivePoints: Double
+        get() = when {
+            points > 0.0 -> points
+            weight > 0.0 -> weight
+            else -> 1.0
+        }
+}
 
 @Serializable
 data class ExamDetailDto(
@@ -214,17 +353,62 @@ data class ExamDetailDto(
     @SerialName("title")
     val title: String,
 
-    @SerialName("subject_name")
-    val subjectName: String? = null,
+    @SerialName("subject")
+    val subject: String? = null,
 
-    @SerialName("teacher_name")
-    val teacherName: String? = null,
+    @SerialName("subjectId")
+    val subjectId: String? = null,
+
+    @SerialName("prep")
+    val prep: String? = null,
 
     @SerialName("status")
     val status: String? = null,
 
-    @SerialName("questions_count")
-    val questionsCount: Int? = 0,
+    @SerialName("teacherName")
+    val teacherName: String? = null,
+
+    @SerialName("durationMinutes")
+    val durationMinutes: Int = 60,
+
+    @SerialName("lateToleranceMinutes")
+    val lateToleranceMinutes: Int = 15,
+
+    @SerialName("settings")
+    val settings: ExamSettingsDto = ExamSettingsDto(),
+
+    @SerialName("classes")
+    val classes: List<String> = emptyList(),
+
+    @SerialName("accessMap")
+    val accessMap: Map<String, ClassAccessDto> = emptyMap(),
+
+    @SerialName("questionsCount")
+    val questionsCount: Int = 0,
+
+    @SerialName("totalPoints")
+    val totalPoints: Double = 0.0,
+
+    @SerialName("archived")
+    val archived: Boolean = false,
+
+    @SerialName("studentAttemptState")
+    val studentAttemptState: String? = null,
+
+    @SerialName("hasActiveRemedial")
+    val hasActiveRemedial: Boolean = false,
+
+    @SerialName("allowedAttemptNumber")
+    val allowedAttemptNumber: Int = 1,
+
+    @SerialName("canStudentStart")
+    val canStudentStart: Boolean? = null,
+
+    @SerialName("studentAccessReason")
+    val studentAccessReason: String? = null,
+
+    @SerialName("isOperationalSessionClosed")
+    val isOperationalSessionClosed: Boolean = false,
 
     @SerialName("questions")
     val questions: List<ExamQuestionItemDto> = emptyList()
@@ -310,15 +494,42 @@ data class SubmitAttemptRequest(
 
 @Serializable
 data class SubmitAttemptResponse(
-    @SerialName("message")
-    val message: String? = null,
+    @SerialName("id")
+    val id: String? = null,
 
-    @SerialName("attemptId")
-    val attemptId: String? = null,
+    @SerialName("examId")
+    val examId: String? = null,
+
+    @SerialName("studentId")
+    val studentId: String? = null,
+
+    @SerialName("studentName")
+    val studentName: String? = null,
+
+    @SerialName("attemptNumber")
+    val attemptNumber: Int = 1,
+
+    @SerialName("state")
+    val state: String? = "SUBMITTED",
+
+    @SerialName("arrivalStatus")
+    val arrivalStatus: String? = null, // ON_TIME | LATE
+
+    @SerialName("hasLateAnswers")
+    val hasLateAnswers: Boolean = false,
 
     @SerialName("provisionalScore")
     val provisionalScore: Double? = null,
 
-    @SerialName("arrivalStatus")
-    val arrivalStatus: String? = null // ON_TIME | LATE
+    @SerialName("finalScore")
+    val finalScore: Double? = null,
+
+    @SerialName("gradingState")
+    val gradingState: String? = null, // FULLY_GRADED | NEEDS_REVIEW | UNGRADED
+
+    @SerialName("totalExamPoints")
+    val totalExamPoints: Double? = null,
+
+    @SerialName("submittedAt")
+    val submittedAt: String? = null
 )

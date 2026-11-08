@@ -23,4 +23,4 @@
 
 # Keep DTO data classes
 -keep class com.eduji.cbt.data.remote.dto.** { *; }
--keep class com.eduji.cbt.data.local.entity.** { *; }
+-keep class com.eduji.cbt.data.local.** { *; }

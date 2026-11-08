@@ -46,20 +46,22 @@ export class ExamsController {
 
   /**
    * Mengambil daftar paket ujian dengan filter & pagination
+   * (Untuk role STUDENT: menyertakan evaluasi 4-variabel D-46, status percobaan D-12/D-45, & sesi D-69)
    */
   @Get()
   @Roles('TEACHER', 'ADMIN', 'STUDENT')
-  async getExams(@Query() query: QueryExamDto) {
-    return this.examsService.getExams(query);
+  async getExams(@Query() query: QueryExamDto, @Req() req: any) {
+    return this.examsService.getExams(query, req.user);
   }
 
   /**
    * Mengambil detail satu paket ujian lengkap
+   * (Untuk role STUDENT: memvalidasi hak akses kelas/remedial & menyensor kunci jawaban sesuai Baseline §5.11)
    */
   @Get(':id')
   @Roles('TEACHER', 'ADMIN', 'STUDENT')
-  async getExamById(@Param('id') id: string) {
-    return this.examsService.getExamById(id);
+  async getExamById(@Param('id') id: string, @Req() req: any) {
+    return this.examsService.getExamById(id, req.user);
   }
 
   /**

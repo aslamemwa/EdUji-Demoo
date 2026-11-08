@@ -55,6 +55,7 @@ fun ClassSelectionScreen(
 ) {
     val state by viewModel.uiState.collectAsState()
     val grades = listOf(3, 4, 5, 6)
+    val schoolTitle = state.schoolName.ifBlank { "SDIT Al-Farih" }
 
     Column(
         modifier = Modifier
@@ -64,7 +65,7 @@ fun ClassSelectionScreen(
     ) {
         StudentHeader(
             title = if (state.selectedGrade == null) "Kamu kelas berapa?" else "Kelompokmu yang mana?",
-            subtitle = if (state.selectedGrade == null) "SDIT AL-FARIH" else "Kelas ${state.selectedGrade} · SDIT AL-FARIH",
+            subtitle = if (state.selectedGrade == null) schoolTitle else "Kelas ${state.selectedGrade} · $schoolTitle",
             onBackClick = if (state.selectedGrade != null) {
                 { viewModel.selectGrade(null) }
             } else null
@@ -127,6 +128,7 @@ fun ClassSelectionScreen(
                     filteredClasses.forEach { classGroup ->
                         RombelSelectionCard(
                             classGroup = classGroup,
+                            schoolName = schoolTitle,
                             onClick = {
                                 viewModel.selectClass(classGroup)
                                 onClassSelected()
@@ -179,6 +181,7 @@ private fun ClassGradeCard(
 @Composable
 private fun RombelSelectionCard(
     classGroup: ClassGroupDto,
+    schoolName: String,
     onClick: () -> Unit
 ) {
     Card(
@@ -204,7 +207,7 @@ private fun RombelSelectionCard(
                     color = EdujiSlateDark
                 )
                 Text(
-                    text = "Rombongan Belajar SDIT Al-Farih",
+                    text = "Rombongan Belajar $schoolName",
                     fontSize = 12.sp,
                     color = EdujiSlate500
                 )

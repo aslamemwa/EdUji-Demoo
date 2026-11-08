@@ -3,6 +3,7 @@ import {
   NotFoundException,
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Logger,
 } from '@nestjs/common';
 import { DatabaseService } from '../../database/database.service';
@@ -181,9 +182,13 @@ export class ExamsService {
   }
 
   /**
-   * Menampilkan daftar paket ujian dengan filter & pagination
+   * Menampilkan daftar paket ujian dengan filter & pagination.
+   * Bila dipanggil oleh role STUDENT, menyertakan hasil evaluasi akses 4-variabel (D-46, D-69, D-42, D-12).
    */
-  async getExams(query: QueryExamDto) {
+  async getExams(
+    query: QueryExamDto,
+    actor?: { id?: string; role?: string; classGroupId?: string },
+  ) {
     const conditions: string[] = ['e.is_archived = FALSE'];
     const values: any[] = [];
     let idx = 1;
@@ -212,6 +217,11 @@ export class ExamsService {
         conditions.push(`e.status = $${idx++}`);
         values.push(statusFilter);
       }
+    }
+
+    // Siswa tidak pernah melihat draf ujian yang belum dipublikasikan
+    if (actor?.role === 'STUDENT') {
+      conditions.push(`e.status != 'DRAFT'`);
     }
 
     // Filter pencarian judul atau nama mapel
@@ -291,15 +301,48 @@ export class ExamsService {
       }, {} as Record<string, any[]>);
     }
 
-    return res.rows.map((exam) =>
-      this.formatExamResponse(exam, classAccessMap[exam.id] || [], []),
-    );
+    const isStudentActor = actor?.role === 'STUDENT' && Boolean(actor?.id);
+    let studentCtxMap: Record<string, any> = {};
+    if (isStudentActor && examIds.length > 0) {
+      const examsById = res.rows.reduce((acc, row) => {
+        acc[row.id] = row;
+        return acc;
+      }, {} as Record<string, any>);
+      studentCtxMap = await this.evaluateStudentExamsContext(
+        actor!.id!,
+        actor?.classGroupId,
+        examIds,
+        classAccessMap,
+        examsById,
+      );
+    }
+
+    return res.rows.map((exam) => {
+      const base = this.formatExamResponse(
+        exam,
+        classAccessMap[exam.id] || [],
+        [],
+        isStudentActor,
+      );
+      if (isStudentActor && studentCtxMap[exam.id]) {
+        return {
+          ...base,
+          ...studentCtxMap[exam.id],
+        };
+      }
+      return base;
+    });
   }
 
   /**
-   * Detail satu paket ujian lengkap dengan butir soal snapshot dan accessMap
+   * Detail satu paket ujian lengkap dengan butir soal snapshot dan accessMap.
+   * Jika dipanggil oleh role STUDENT, wajib memvalidasi evaluasi 4-variabel (D-46, D-69, D-43, D-42, D-12)
+   * dan menyensor seluruh atribut kunci jawaban (Baseline §5.11).
    */
-  async getExamById(id: string) {
+  async getExamById(
+    id: string,
+    actor?: { id?: string; role?: string; classGroupId?: string },
+  ) {
     const qRes = await this.databaseService.query(
       `SELECT 
          e.*,
@@ -323,6 +366,7 @@ export class ExamsService {
     }
 
     const exam = qRes.rows[0];
+    const isStudentActor = actor?.role === 'STUDENT';
 
     // Ambil rombel dan akses
     const accessRes = await this.databaseService.query(
@@ -343,6 +387,46 @@ export class ExamsService {
       [id],
     );
 
+    let studentCtx: any = null;
+
+    if (isStudentActor) {
+      if (exam.status === 'DRAFT' || Boolean(exam.is_archived)) {
+        throw new ForbiddenException('Paket ujian ini belum tersedia untuk siswa.');
+      }
+
+      if (!actor?.id) {
+        throw new ForbiddenException('Identitas siswa tidak ditemukan.');
+      }
+
+      const ctxMap = await this.evaluateStudentExamsContext(
+        actor.id,
+        actor.classGroupId,
+        [id],
+        { [id]: accessRes.rows },
+        { [id]: exam },
+      );
+      studentCtx = ctxMap[id];
+
+      if (!studentCtx?.canStudentStart) {
+        switch (studentCtx?.studentAccessReason) {
+          case 'ALREADY_SUBMITTED':
+            throw new ForbiddenException(
+              'Kamu sudah pernah mengirimkan ujian ini. Kalau kamu akan ikut ujian ulang (remedial), minta izin dulu kepada Bapak/Ibu Guru.',
+            );
+          case 'OPERATIONAL_SESSION_CLOSED':
+            throw new ForbiddenException(
+              'Hari ini ujian sudah ditutup. Sesi ujian sekolah sudah selesai untuk hari ini.',
+            );
+          case 'COMPLETED':
+            throw new ForbiddenException('Ujian sudah selesai.');
+          case 'ACCESS_CLOSED':
+            throw new ForbiddenException('Akses ujian ditutup oleh sekolah.');
+          default:
+            throw new ForbiddenException('Ujian belum dimulai untuk kelasmu.');
+        }
+      }
+    }
+
     // Ambil butir soal
     const questionsRes = await this.databaseService.query(
       `SELECT 
@@ -361,7 +445,223 @@ export class ExamsService {
       [id],
     );
 
-    return this.formatExamResponse(exam, accessRes.rows, questionsRes.rows);
+    const formatted = this.formatExamResponse(
+      exam,
+      accessRes.rows,
+      questionsRes.rows,
+      isStudentActor,
+    );
+
+    if (isStudentActor && studentCtx) {
+      return {
+        ...formatted,
+        ...studentCtx,
+      };
+    }
+
+    return formatted;
+  }
+
+  /**
+   * Mesin Evaluasi Akses 4-Variabel Siswa (D-46):
+   * Memeriksa kombinasi (1) OperationalSession (D-69), (2) ExamClassAccess (D-39/D-59),
+   * (3) RemedialGrant (D-11/D-42), dan (4) ExamAttempt (D-12/D-43/D-45).
+   */
+  private async evaluateStudentExamsContext(
+    studentUuid: string,
+    classGroupId: string | undefined,
+    examIds: string[],
+    classAccessMap: Record<string, any[]>,
+    examsById: Record<string, any>,
+  ): Promise<
+    Record<
+      string,
+      {
+        studentAttemptState: 'IN_PROGRESS' | 'SUBMITTED' | 'REMEDIAL_AVAILABLE' | null;
+        hasActiveRemedial: boolean;
+        allowedAttemptNumber: number;
+        canStudentStart: boolean;
+        studentAccessReason: string;
+        isOperationalSessionClosed: boolean;
+      }
+    >
+  > {
+    const opRes = await this.databaseService.query(
+      'SELECT is_manually_closed FROM operational_sessions WHERE is_singleton = TRUE LIMIT 1',
+    );
+    const isSessionManuallyClosed = Boolean(opRes.rows[0]?.is_manually_closed);
+
+    const attemptsRes = await this.databaseService.query(
+      `SELECT exam_id, attempt_number, state
+       FROM exam_attempts
+       WHERE student_id = $1 AND exam_id = ANY($2::uuid[])
+       ORDER BY attempt_number DESC`,
+      [studentUuid, examIds],
+    );
+
+    const grantsRes = await this.databaseService.query(
+      `SELECT id, exam_id, allowed_attempt_number, allows_outside_operational_hours
+       FROM remedial_grants
+       WHERE student_id = $1
+         AND exam_id = ANY($2::uuid[])
+         AND status = 'ACTIVE'
+         AND (valid_until IS NULL OR valid_until > NOW())
+       ORDER BY allowed_attempt_number DESC`,
+      [studentUuid, examIds],
+    );
+
+    const attemptsByExam: Record<string, any[]> = {};
+    for (const row of attemptsRes.rows) {
+      if (!attemptsByExam[row.exam_id]) attemptsByExam[row.exam_id] = [];
+      attemptsByExam[row.exam_id].push(row);
+    }
+
+    const grantsByExam: Record<string, any[]> = {};
+    for (const row of grantsRes.rows) {
+      if (!grantsByExam[row.exam_id]) grantsByExam[row.exam_id] = [];
+      grantsByExam[row.exam_id].push(row);
+    }
+
+    const nowMs = Date.now();
+    const result: Record<string, any> = {};
+
+    for (const examId of examIds) {
+      const exam = examsById[examId];
+      const examAttempts = attemptsByExam[examId] || [];
+      const examGrants = grantsByExam[examId] || [];
+      const accessRows = classAccessMap[examId] || [];
+      const classAccess = accessRows.find((r) => r.class_group_id === classGroupId);
+
+      const inProgress = examAttempts.find((a) => a.state === 'IN_PROGRESS');
+      const submittedAttempts = examAttempts.filter((a) => a.state === 'SUBMITTED');
+      const maxSubmittedNum = submittedAttempts.reduce(
+        (max, a) => Math.max(max, Number(a.attempt_number || 1)),
+        0,
+      );
+
+      // Cari izin remedial aktif yang belum terpakai pada nomor percobaannya (D-42)
+      const unusedGrant = examGrants.find(
+        (g) =>
+          !submittedAttempts.some(
+            (sa) => Number(sa.attempt_number) === Number(g.allowed_attempt_number),
+          ),
+      );
+
+      // 1. D-43: Percobaan IN_PROGRESS di database tidak diputus oleh penutupan sesi/jam penguncian
+      if (inProgress) {
+        result[examId] = {
+          studentAttemptState: 'IN_PROGRESS',
+          hasActiveRemedial: Boolean(unusedGrant),
+          allowedAttemptNumber: Number(inProgress.attempt_number || 1),
+          canStudentStart: true,
+          studentAccessReason: 'IN_PROGRESS_RESUME',
+          isOperationalSessionClosed: isSessionManuallyClosed,
+        };
+        continue;
+      }
+
+      // 2. D-11 & D-42: Siswa memiliki izin remedial aktif yang belum terpakai
+      if (unusedGrant) {
+        const blockedByClosedSession =
+          isSessionManuallyClosed && !Boolean(unusedGrant.allows_outside_operational_hours);
+        result[examId] = {
+          studentAttemptState: maxSubmittedNum > 0 ? 'REMEDIAL_AVAILABLE' : null,
+          hasActiveRemedial: true,
+          allowedAttemptNumber: Number(unusedGrant.allowed_attempt_number || maxSubmittedNum + 1),
+          canStudentStart: !blockedByClosedSession,
+          studentAccessReason: blockedByClosedSession
+            ? 'OPERATIONAL_SESSION_CLOSED'
+            : 'REMEDIAL_OPEN',
+          isOperationalSessionClosed: isSessionManuallyClosed,
+        };
+        continue;
+      }
+
+      // 3. D-12 & D-45: Default 1 percobaan per siswa per ujian (percobaan sudah digunakan)
+      if (maxSubmittedNum >= 1) {
+        result[examId] = {
+          studentAttemptState: 'SUBMITTED',
+          hasActiveRemedial: false,
+          allowedAttemptNumber: maxSubmittedNum,
+          canStudentStart: false,
+          studentAccessReason: 'ALREADY_SUBMITTED',
+          isOperationalSessionClosed: isSessionManuallyClosed,
+        };
+        continue;
+      }
+
+      // 4. D-69: Penutupan darurat sesi operasional global melampaui FORCE_OPEN untuk ujian baru
+      if (isSessionManuallyClosed) {
+        result[examId] = {
+          studentAttemptState: null,
+          hasActiveRemedial: false,
+          allowedAttemptNumber: 1,
+          canStudentStart: false,
+          studentAccessReason: 'OPERATIONAL_SESSION_CLOSED',
+          isOperationalSessionClosed: true,
+        };
+        continue;
+      }
+
+      // 5. D-39 & D-59: Evaluasi ExamClassAccess kelas siswa beserta jadwal auto_open_at / auto_close_at
+      // (D-59: COMPLETED tidak pernah diubah scheduler; override manual mengalahkan jadwal otomatis)
+      const rawClassStatus = classAccess?.access_status || 'NOT_OPEN';
+      const isManualOverride = Boolean(classAccess?.is_manual_override);
+      const autoClosePassed =
+        !isManualOverride &&
+        rawClassStatus !== 'COMPLETED' &&
+        Boolean(classAccess?.auto_close_at) &&
+        new Date(classAccess.auto_close_at).getTime() <= nowMs;
+      const autoOpenReached =
+        !isManualOverride &&
+        rawClassStatus === 'NOT_OPEN' &&
+        Boolean(classAccess?.auto_open_at) &&
+        new Date(classAccess.auto_open_at).getTime() <= nowMs &&
+        !autoClosePassed;
+
+      if (exam?.status === 'CLOSED' || rawClassStatus === 'COMPLETED') {
+        result[examId] = {
+          studentAttemptState: null,
+          hasActiveRemedial: false,
+          allowedAttemptNumber: 1,
+          canStudentStart: false,
+          studentAccessReason: 'COMPLETED',
+          isOperationalSessionClosed: false,
+        };
+      } else if (rawClassStatus === 'ACCESS_CLOSED' || autoClosePassed) {
+        result[examId] = {
+          studentAttemptState: null,
+          hasActiveRemedial: false,
+          allowedAttemptNumber: 1,
+          canStudentStart: false,
+          studentAccessReason: 'ACCESS_CLOSED',
+          isOperationalSessionClosed: false,
+        };
+      } else if (
+        (exam?.status === 'ACTIVE' || exam?.status === 'PUBLISHED') &&
+        (rawClassStatus === 'OPEN' || autoOpenReached)
+      ) {
+        result[examId] = {
+          studentAttemptState: null,
+          hasActiveRemedial: false,
+          allowedAttemptNumber: 1,
+          canStudentStart: true,
+          studentAccessReason: 'OPEN',
+          isOperationalSessionClosed: false,
+        };
+      } else {
+        result[examId] = {
+          studentAttemptState: null,
+          hasActiveRemedial: false,
+          allowedAttemptNumber: 1,
+          canStudentStart: false,
+          studentAccessReason: 'NOT_OPEN',
+          isOperationalSessionClosed: false,
+        };
+      }
+    }
+
+    return result;
   }
 
   /**
@@ -709,15 +1009,81 @@ export class ExamsService {
 
       const attemptNum = dto.attemptNumber || 1;
 
+      // D-12 & D-13: Proteksi anti-timpa percobaan lama sekaligus idempotensi retry jaringan.
+      // Jika percobaan (student_id, exam_id, attempt_number) sudah berstatus SUBMITTED di database,
+      // kembalikan tanda terima asli secara idempoten tanpa menimpa jawaban atau timestamp lama.
+      const existingAttemptRes = await client.query(
+        `SELECT * FROM exam_attempts
+         WHERE student_id = $1 AND exam_id = $2 AND attempt_number = $3
+         FOR UPDATE`,
+        [student.id, examId, attemptNum],
+      );
+
+      if (
+        existingAttemptRes.rows.length > 0 &&
+        existingAttemptRes.rows[0].state === 'SUBMITTED'
+      ) {
+        const existingAttempt = existingAttemptRes.rows[0];
+        const existingAnsRes = await client.query(
+          `SELECT question_id AS "questionId", answer_value AS "answerValue", final_score AS "finalScore", review_state AS "reviewState"
+           FROM answers
+           WHERE exam_attempt_id = $1`,
+          [existingAttempt.id],
+        );
+        const storedEval = this.scoringEngine.evaluateAttempt(
+          examQuestionsRes.rows,
+          existingAnsRes.rows,
+        );
+        await client.query('COMMIT');
+
+        return {
+          id: existingAttempt.id,
+          examId,
+          studentId: student.student_id,
+          studentName: student.full_name,
+          attemptNumber: attemptNum,
+          state: 'SUBMITTED',
+          arrivalStatus: existingAttempt.arrival_status,
+          hasLateAnswers: Boolean(existingAttempt.has_late_answers),
+          provisionalScore:
+            existingAttempt.provisional_score !== null
+              ? Number(existingAttempt.provisional_score)
+              : storedEval.provisionalScore,
+          finalScore:
+            existingAttempt.final_score !== null
+              ? Number(existingAttempt.final_score)
+              : null,
+          gradingState: existingAttempt.grading_state || storedEval.gradingState,
+          totalExamPoints: storedEval.totalExamPoints,
+          submittedAt: existingAttempt.submitted_at,
+          evaluatedAnswers: storedEval.answersEvaluated,
+        };
+      }
+
+      // Periksa bila percobaan ini menggunakan izin remedial aktif (D-42)
+      const grantRes = await client.query(
+        `SELECT id FROM remedial_grants
+         WHERE exam_id = $1
+           AND student_id = $2
+           AND allowed_attempt_number = $3
+           AND status = 'ACTIVE'
+           AND (valid_until IS NULL OR valid_until > NOW())
+         LIMIT 1
+         FOR UPDATE`,
+        [examId, student.id, attemptNum],
+      );
+      const remedialGrantId = grantRes.rows[0]?.id || null;
+
       // Simpan atau perbarui lembar pengerjaan siswa (exam_attempts)
       const attemptRes = await client.query(
         `INSERT INTO exam_attempts (
-           exam_id, student_id, class_group_id, attempt_number,
+           exam_id, student_id, class_group_id, remedial_grant_id, attempt_number,
            state, arrival_status, has_late_answers, provisional_score,
            grading_state, final_score, started_at, submitted_at, updated_at
-         ) VALUES ($1, $2, $3, $4, 'SUBMITTED', $5, $6, $7, $8, $9, $10, NOW(), NOW())
+         ) VALUES ($1, $2, $3, $4, $5, 'SUBMITTED', $6, $7, $8, $9, $10, $11, NOW(), NOW())
          ON CONFLICT (student_id, exam_id, attempt_number)
          DO UPDATE SET
+           remedial_grant_id = COALESCE(exam_attempts.remedial_grant_id, EXCLUDED.remedial_grant_id),
            state = 'SUBMITTED',
            arrival_status = EXCLUDED.arrival_status,
            has_late_answers = EXCLUDED.has_late_answers,
@@ -731,6 +1097,7 @@ export class ExamsService {
           examId,
           student.id,
           classGroupId,
+          remedialGrantId,
           attemptNum,
           arrivalStatus,
           isLate,
@@ -742,6 +1109,13 @@ export class ExamsService {
       );
 
       const savedAttempt = attemptRes.rows[0];
+
+      if (remedialGrantId) {
+        await client.query(
+          `UPDATE remedial_grants SET status = 'USED', updated_at = NOW() WHERE id = $1`,
+          [remedialGrantId],
+        );
+      }
 
       // Simpan rincian jawaban butir soal (answers)
       for (const ans of evalResult.answersEvaluated) {
@@ -965,9 +1339,15 @@ export class ExamsService {
   }
 
   /**
-   * Pemformatan amplop respons kanonis selaras antarmuka frontend Stage 4 (ExamItem)
+   * Pemformatan amplop respons kanonis selaras antarmuka frontend Stage 4 (ExamItem).
+   * Bila sanitizeForStudent = true, kunci jawaban (correctOptionIndex, correctBool, keys, rubric, isCorrect) dihapus.
    */
-  private formatExamResponse(exam: any, accessRows: any[], questionRows: any[]) {
+  private formatExamResponse(
+    exam: any,
+    accessRows: any[],
+    questionRows: any[],
+    sanitizeForStudent = false,
+  ) {
     const classes = accessRows.map((r) => r.class_name);
     const accessMap: Record<string, any> = {};
 
@@ -1019,7 +1399,7 @@ export class ExamsService {
 
       const options = Array.isArray(snap.options) ? snap.options : [];
 
-      return {
+      const baseQuestion = {
         id: qr.question_id,
         examQuestionId: qr.exam_question_id,
         displayOrder: qr.display_order,
@@ -1032,6 +1412,23 @@ export class ExamsService {
         usedInExamsCount: 1,
         attachmentRef: snap.attachment_ref,
         options: options.map((o: any) => (typeof o === 'object' ? o.content : String(o))),
+      };
+
+      if (sanitizeForStudent) {
+        return {
+          ...baseQuestion,
+          optionsDetail: options.map((o: any, idx: number) => ({
+            label:
+              typeof o === 'object' && o.label
+                ? String(o.label)
+                : String.fromCharCode(65 + idx),
+            content: typeof o === 'object' ? String(o.content ?? '') : String(o),
+          })),
+        };
+      }
+
+      return {
+        ...baseQuestion,
         optionsDetail: options,
         correctOptionIndex: options.findIndex((o: any) => o.isCorrect === true),
         correctBool: snap.question_type === 'TRUE_FALSE' ? snap.answer_key === 'TRUE' : undefined,
