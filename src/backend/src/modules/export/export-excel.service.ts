@@ -250,7 +250,11 @@ export class ExportExcelService {
 
         let statusText = 'MENUNGGU KOREKSI';
         let statusColor = 'FFD97706'; // Amber / Orange
-        if (isFinal && finalScore !== null) {
+        if (att.state === 'IN_PROGRESS') {
+          // ST7-04: Lembar autosave yang belum dikirim siswa tidak boleh terbaca sebagai nilai resmi
+          statusText = 'BELUM DIKUMPULKAN';
+          statusColor = 'FF64748B'; // Slate
+        } else if (isFinal && finalScore !== null) {
           if (finalScore >= kkm) {
             statusText = 'TUNTAS';
             statusColor = 'FF166534'; // Hijau Tuntas

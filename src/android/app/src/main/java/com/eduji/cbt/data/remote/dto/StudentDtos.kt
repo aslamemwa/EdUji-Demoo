@@ -433,9 +433,27 @@ data class AutosaveItemDto(
 )
 
 @Serializable
+data class AutosaveUpdatedRevisionDto(
+    @SerialName("question_id")
+    val questionId: String,
+
+    @SerialName("new_revision")
+    val newRevision: Int,
+
+    @SerialName("local_mutation_seq")
+    val localMutationSeq: Int = 0
+)
+
+@Serializable
 data class AutosaveBatchRequest(
     @SerialName("device_session_id")
     val deviceSessionId: String,
+
+    @SerialName("student_id")
+    val studentId: String,
+
+    @SerialName("attempt_number")
+    val attemptNumber: Int = 1,
 
     @SerialName("answers")
     val answers: List<AutosaveItemDto>
@@ -450,7 +468,13 @@ data class AutosaveBatchResponse(
     val syncedCount: Int = 0,
 
     @SerialName("server_recorded_at")
-    val serverRecordedAt: String? = null
+    val serverRecordedAt: String? = null,
+
+    @SerialName("updated_revisions")
+    val updatedRevisions: List<AutosaveUpdatedRevisionDto> = emptyList(),
+
+    @SerialName("attempt_state")
+    val attemptState: String? = null
 )
 
 /**

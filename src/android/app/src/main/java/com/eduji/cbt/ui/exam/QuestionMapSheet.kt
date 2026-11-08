@@ -273,12 +273,13 @@ fun QuestionMapSheet(
                     }
                 }
 
-                if (failedCount > 0 || !state.isOnline) {
+                if (failedCount > 0 || localOnlyCount > 0 || !state.isOnline) {
                     Spacer(modifier = Modifier.height(8.dp))
                     val retryLabel = when {
                         state.isCheckingSync -> "Memeriksa sinyal…"
                         !state.isOnline -> "Menunggu sinyal (Ketuk untuk periksa)"
-                        else -> "Kirim Ulang Sekarang"
+                        failedCount > 0 -> "Kirim Ulang Sekarang"
+                        else -> "Sinkronkan Sekarang"
                     }
                     Box(
                         modifier = Modifier

@@ -18,6 +18,8 @@ import com.eduji.cbt.data.remote.dto.ExamDetailDto
 import com.eduji.cbt.data.remote.dto.ReportSecurityEventRequest
 import com.eduji.cbt.data.remote.dto.SubmitAttemptRequest
 import com.eduji.cbt.data.remote.dto.SubmitAttemptResponse
+import com.eduji.cbt.data.sync.ExamSyncManager
+import com.eduji.cbt.data.sync.SyncResult
 import com.eduji.cbt.security.LockTaskOsState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -168,6 +170,11 @@ class ExamTakingViewModel(application: Application) : AndroidViewModel(applicati
     private val snapshotCache = ExamSnapshotCache(application)
     private val mediaCache = ExamMediaCache(application)
     private val api = ApiClient.getService()
+    private val syncManager = ExamSyncManager(
+        localAnswerDao = localAnswerDao,
+        localSecurityEventDao = localSecurityEventDao,
+        api = api
+    )
 
     private val persistenceMutex = Mutex()
     private val securityEventMutex = Mutex()
@@ -722,64 +729,75 @@ class ExamTakingViewModel(application: Application) : AndroidViewModel(applicati
     }
 
     /**
-     * Memeriksa kembali sinyal server saat siswa mengetuk `[Kirim Ulang Sekarang]` pada Peta Soal A08.
-     * Catatan Arsitektur: Endpoint `POST /exams/:id/autosave` dibangun pada substage `ST7-04`, sehingga
-     * pada `ST7-02` fungsi ini memverifikasi sinyal ke server secara jujur tanpa memalsukan status `SYNCED`.
+     * Memeriksa kembali sinyal server dan menyinkronkan jawaban tertunda saat siswa mengetuk `[Kirim Ulang Sekarang]`
+     * pada Peta Soal A08 (ST7-04, API_DESIGN.md §3.3).
      */
     fun retrySyncNow() {
         if (_uiState.value.isCheckingSync) return
         viewModelScope.launch {
             _uiState.update { it.copy(isCheckingSync = true) }
-            val reachable = withContext(Dispatchers.IO) {
-                runCatching {
-                    val resp = api.getSchoolProfile()
-                    resp.isSuccessful || resp.code() in 400..499
-                }.getOrDefault(false)
-            }
-            val currentExam = _uiState.value.exam
-            if (reachable && currentExam != null) {
-                viewModelScope.launch(Dispatchers.IO) {
-                    mediaCache.prefetchExamMedia(currentExam)
-                }
-            }
-            _uiState.update { state ->
-                val healedMap = if (reachable) {
-                    // Kembalikan item SYNC_FAILED ke LOCAL_ONLY karena sinyal telah pulih dan siap dikirim saat Submit (atau Autosave di ST7-04)
-                    state.answersMap.mapValues { (_, entity) ->
-                        if (entity.syncStatus == LocalAnswerEntity.SYNC_STATUS_SYNC_FAILED) {
-                            entity.copy(syncStatus = LocalAnswerEntity.SYNC_STATUS_LOCAL_ONLY)
-                        } else {
-                            entity
-                        }
-                    }
-                } else {
-                    state.answersMap
-                }
-                state.copy(
-                    isOnline = reachable,
-                    isCheckingSync = false,
-                    answersMap = healedMap
-                )
-            }
-            if (reachable) {
-                val attId = _uiState.value.attemptId
-                if (attId != null) {
-                    withContext(Dispatchers.IO) {
-                        val failedIds = localAnswerDao.getAnswersForAttempt(attId)
-                            .filter { it.syncStatus == LocalAnswerEntity.SYNC_STATUS_SYNC_FAILED }
-                            .map { it.questionId }
-                        if (failedIds.isNotEmpty()) {
-                            localAnswerDao.updateSyncStatus(
-                                attemptId = attId,
-                                questionIds = failedIds,
-                                status = LocalAnswerEntity.SYNC_STATUS_LOCAL_ONLY,
-                                syncTime = Instant.now().toString()
+            val state = _uiState.value
+            val examId = state.exam?.id
+            val attemptId = state.attemptId
+            val session = withContext(Dispatchers.IO) { sessionDao.getActiveSession() }
+
+            if (examId != null && attemptId != null && session != null) {
+                val bearer = session.sessionToken?.takeIf { it.isNotBlank() }?.let { "Bearer $it" } ?: ""
+                val devSessionId = session.deviceSessionId.ifBlank { UUID.randomUUID().toString() }
+
+                val syncResult = syncManager.syncPendingBatch(
+                    examId = examId,
+                    attemptId = attemptId,
+                    studentId = session.studentId,
+                    attemptNumber = state.attemptNumber,
+                    deviceSessionId = devSessionId,
+                    bearerToken = bearer,
+                    onStatusChange = { questionIds, status ->
+                        _uiState.update { currentState ->
+                            val updatedMap = currentState.answersMap.toMutableMap()
+                            for (qid in questionIds) {
+                                val existing = updatedMap[qid]
+                                if (existing != null) {
+                                    updatedMap[qid] = existing.copy(syncStatus = status)
+                                }
+                            }
+                            currentState.copy(
+                                answersMap = updatedMap,
+                                isOnline = (status != LocalAnswerEntity.SYNC_STATUS_SYNC_FAILED)
                             )
                         }
                     }
+                )
+
+                val isReachable = when (syncResult) {
+                    is SyncResult.Success -> true
+                    is SyncResult.Idle -> {
+                        withContext(Dispatchers.IO) {
+                            runCatching {
+                                val resp = api.getSchoolProfile()
+                                resp.isSuccessful || resp.code() in 400..499
+                            }.getOrDefault(false)
+                        }
+                    }
+                    is SyncResult.Offline -> false
+                    is SyncResult.Error -> true
                 }
-                flushPendingSecurityEvents()
+                val currentExam = _uiState.value.exam
+                if (isReachable && currentExam != null) {
+                    viewModelScope.launch(Dispatchers.IO) {
+                        mediaCache.prefetchExamMedia(currentExam)
+                    }
+                }
+                _uiState.update {
+                    it.copy(
+                        isOnline = isReachable,
+                        isCheckingSync = false
+                    )
+                }
+            } else {
+                _uiState.update { it.copy(isCheckingSync = false) }
             }
+            flushPendingSecurityEvents()
         }
     }
 
@@ -859,6 +877,7 @@ class ExamTakingViewModel(application: Application) : AndroidViewModel(applicati
                     snapshotCache.saveAttemptMeta(meta.copy(pendingSubmitSync = false))
                 }
             }
+            triggerDebouncedSync()
         }
     }
 
@@ -914,6 +933,7 @@ class ExamTakingViewModel(application: Application) : AndroidViewModel(applicati
                     }
                 )
             }
+            triggerDebouncedSync()
         }
     }
 
@@ -1157,6 +1177,7 @@ class ExamTakingViewModel(application: Application) : AndroidViewModel(applicati
         val state = _uiState.value
         if (state.isSubmitting) return
 
+        syncManager.cancelPendingDebounce()
         viewModelScope.launch {
             _uiState.update { it.copy(isSubmitting = true, submissionError = null) }
 
@@ -1347,5 +1368,51 @@ class ExamTakingViewModel(application: Application) : AndroidViewModel(applicati
                 onPendingOffline()
             }
         }
+    }
+
+    private fun triggerDebouncedSync() {
+        val state = _uiState.value
+        val examId = state.exam?.id ?: return
+        val attemptId = state.attemptId ?: return
+        if (state.studentUid.isBlank()) return
+        val attemptNumber = state.attemptNumber
+
+        viewModelScope.launch(Dispatchers.IO) {
+            val session = sessionDao.getActiveSession() ?: return@launch
+            val deviceSessionId = session.deviceSessionId.ifBlank { UUID.randomUUID().toString() }
+            val token = session.sessionToken?.takeIf { it.isNotBlank() } ?: return@launch
+            val bearer = "Bearer $token"
+            val studentId = session.studentId
+
+            syncManager.scheduleDebouncedSync(
+                scope = viewModelScope,
+                examId = examId,
+                attemptId = attemptId,
+                studentId = studentId,
+                attemptNumber = attemptNumber,
+                deviceSessionId = deviceSessionId,
+                bearerToken = bearer,
+                onStatusChange = { questionIds, status ->
+                    _uiState.update { currentState ->
+                        val updatedMap = currentState.answersMap.toMutableMap()
+                        for (qid in questionIds) {
+                            val existing = updatedMap[qid]
+                            if (existing != null) {
+                                updatedMap[qid] = existing.copy(syncStatus = status)
+                            }
+                        }
+                        currentState.copy(
+                            answersMap = updatedMap,
+                            isOnline = (status != LocalAnswerEntity.SYNC_STATUS_SYNC_FAILED)
+                        )
+                    }
+                }
+            )
+        }
+    }
+
+    override fun onCleared() {
+        super.onCleared()
+        syncManager.cancelPendingDebounce()
     }
 }

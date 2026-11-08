@@ -80,6 +80,7 @@ interface EdujiApiService {
     suspend fun autosaveBatch(
         @Path("id") examId: String,
         @Header("Authorization") bearerToken: String,
+        @Header("Idempotency-Key") idempotencyKey: String? = null,
         @Body request: AutosaveBatchRequest
     ): Response<ApiResponse<AutosaveBatchResponse>>
 

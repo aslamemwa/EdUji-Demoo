@@ -13,6 +13,7 @@ import {
   HttpCode,
   HttpStatus,
   ForbiddenException,
+  Headers,
 } from '@nestjs/common';
 import { ExamsService } from './exams.service';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
@@ -27,6 +28,7 @@ import { UpdateClassAccessDto } from './dto/update-class-access.dto';
 import { SubmitAttemptDto } from './dto/submit-attempt.dto';
 import { GradeEssayDto } from './dto/grade-essay.dto';
 import { ReportSecurityEventDto } from './dto/report-security-event.dto';
+import { AutosaveBatchDto } from './dto/autosave-batch.dto';
 
 @Controller('exams')
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -228,6 +230,30 @@ export class ExamsController {
     }
     const ip = req.ip || req.connection?.remoteAddress || '127.0.0.1';
     return this.examsService.submitExamAttempt(examId, dto, ip);
+  }
+
+  /**
+   * Autosave batch jawaban parsial offline-first dari Room SQLite Android (ST7-04).
+   * Idempoten via header `Idempotency-Key` dan resolusi revisi server-authoritative per butir
+   * (API_DESIGN.md §3.3, SECURITY_OFFLINE_DESIGN.md §3.3, Baseline D-13 / D-43).
+   */
+  @Post(':id/autosave')
+  @Roles('STUDENT', 'TEACHER', 'ADMIN')
+  @HttpCode(HttpStatus.OK)
+  async autosaveAnswers(
+    @Param('id') examId: string,
+    @Body() dto: AutosaveBatchDto,
+    @Headers('idempotency-key') idempotencyKey: string | undefined,
+    @Req() req: any,
+  ) {
+    if (req.user?.role === 'STUDENT') {
+      const uStudentId = req.user.studentId;
+      const uId = req.user.id;
+      if (dto.student_id !== uId && dto.student_id !== uStudentId) {
+        throw new ForbiddenException('Siswa hanya berhak menyimpan lembar jawaban miliknya sendiri.');
+      }
+    }
+    return this.examsService.autosaveAnswers(examId, dto, idempotencyKey);
   }
 
   /**

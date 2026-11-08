@@ -4,9 +4,12 @@ import {
   BadRequestException,
   ConflictException,
   ForbiddenException,
+  HttpException,
+  InternalServerErrorException,
+  UnprocessableEntityException,
   Logger,
 } from '@nestjs/common';
-import { randomUUID } from 'crypto';
+import { createHash, randomUUID } from 'crypto';
 import { DatabaseService } from '../../database/database.service';
 import { ScoringEngineService } from './scoring-engine.service';
 import { CreateExamDto } from './dto/create-exam.dto';
@@ -16,6 +19,7 @@ import { AddExamQuestionDto } from './dto/add-exam-question.dto';
 import { UpdateClassAccessDto } from './dto/update-class-access.dto';
 import { SubmitAttemptDto } from './dto/submit-attempt.dto';
 import { ReportSecurityEventDto } from './dto/report-security-event.dto';
+import { AutosaveBatchDto, AutosaveAnswerItemDto, GENERIC_UUID_PATTERN } from './dto/autosave-batch.dto';
 
 @Injectable()
 export class ExamsService {
@@ -1196,6 +1200,294 @@ export class ExamsService {
   }
 
   /**
+   * Autosave batch jawaban parsial dari Room SQLite Android (ST7-04).
+   *
+   * Kepatuhan Regulasi:
+   * - D-13 / D-43: Autosave hanya "cermin progres". Jawaban lokal di HP tetap sumber kebenaran sampai
+   *   Submit resmi (`submit-attempt`) yang selalu menimpa seluruh butir secara otoritatif.
+   * - D-43: Percobaan `IN_PROGRESS` yang sudah tercatat tidak pernah diputus oleh penutupan akses/sesi.
+   * - D-31 / A16: Percobaan BARU hanya boleh tercipta bila server memvalidasi akses siswa saat itu juga.
+   * - F-01 (SECURITY_OFFLINE_DESIGN.md §3.3): Revisi server-authoritative per butir. Kiriman tertunda
+   *   dari perangkat yang tidak aktif dengan `base_revision` basi ditolak (`STALE_DEVICE_MUTATION`)
+   *   tanpa menimpa jawaban yang lebih baru. Perangkat aktif mendapat kelonggaran karena urutan
+   *   pengirimannya dijamin FIFO oleh mesin sinkronisasi Android.
+   * - F-03 (API_DESIGN.md §3.3): Header `Idempotency-Key` + `request_hash` SHA-256 pada tabel
+   *   `idempotency_keys` (scope `AUTOSAVE_ANSWERS`) dalam satu transaksi ACID.
+   */
+  async autosaveAnswers(examId: string, dto: AutosaveBatchDto, idempotencyKey?: string) {
+    if (!GENERIC_UUID_PATTERN.test(String(examId || ''))) {
+      throw new BadRequestException('ID paket ujian tidak sah.');
+    }
+
+    const normalizedKey = idempotencyKey?.trim().toLowerCase() || null;
+    if (normalizedKey && !GENERIC_UUID_PATTERN.test(normalizedKey)) {
+      throw new BadRequestException('Header Idempotency-Key harus berupa UUID.');
+    }
+
+    const examRes = await this.databaseService.query(
+      'SELECT id, status, is_archived FROM exams WHERE id = $1',
+      [examId],
+    );
+    if (examRes.rows.length === 0) {
+      throw new NotFoundException(`Paket ujian dengan ID '${examId}' tidak ditemukan.`);
+    }
+    const examRow = examRes.rows[0];
+    if (examRow.status === 'DRAFT' || Boolean(examRow.is_archived)) {
+      throw new ForbiddenException('Paket ujian ini belum tersedia untuk siswa.');
+    }
+
+    const studentRes = await this.databaseService.query(
+      'SELECT id, student_id, full_name, class_group_id FROM students WHERE id::text = $1 OR student_id = $1',
+      [dto.student_id.trim()],
+    );
+    if (studentRes.rows.length === 0) {
+      throw new NotFoundException(`Siswa dengan ID '${dto.student_id}' tidak ditemukan.`);
+    }
+    const student = studentRes.rows[0];
+    const attemptNum = Math.max(1, Math.floor(Number(dto.attempt_number || 1)));
+    const deviceSessionId = dto.device_session_id.trim().toLowerCase();
+
+    // Satu butir soal cukup diwakili mutasi lokal terakhirnya (local_mutation_seq tertinggi)
+    const latestByQuestion = new Map<string, AutosaveAnswerItemDto>();
+    for (const item of dto.answers) {
+      const qid = item.question_id.trim().toLowerCase();
+      const prev = latestByQuestion.get(qid);
+      if (!prev || Number(item.local_mutation_seq || 0) >= Number(prev.local_mutation_seq || 0)) {
+        latestByQuestion.set(qid, item);
+      }
+    }
+    const questionIds = Array.from(latestByQuestion.keys());
+
+    // Hanya butir yang memang terdaftar pada paket ujian ini yang boleh disimpan (FK exam_questions)
+    const eqRes = await this.databaseService.query(
+      'SELECT question_id FROM exam_questions WHERE exam_id = $1 AND question_id = ANY($2::uuid[])',
+      [examId, questionIds],
+    );
+    const validQuestionIds = new Set<string>(
+      eqRes.rows.map((r: any) => String(r.question_id).toLowerCase()),
+    );
+
+    // D-31 / A16: Percobaan baru wajib lolos Mesin Evaluasi Akses 4-Variabel (D-46) saat ini juga
+    const existingAttemptRes = await this.databaseService.query(
+      `SELECT id FROM exam_attempts
+       WHERE student_id = $1 AND exam_id = $2 AND attempt_number = $3
+       LIMIT 1`,
+      [student.id, examId, attemptNum],
+    );
+    if (existingAttemptRes.rows.length === 0) {
+      const accessCtx: any = await this.getExamById(examId, {
+        id: student.id,
+        role: 'STUDENT',
+        classGroupId: student.class_group_id,
+      });
+      if (Number(accessCtx?.allowedAttemptNumber || 1) !== attemptNum) {
+        throw new ForbiddenException(
+          'Nomor percobaan ujian tidak sesuai dengan izin yang berlaku. Jawabanmu tetap aman di perangkat ini.',
+        );
+      }
+    }
+
+    const requestHash = createHash('sha256')
+      .update(
+        JSON.stringify({
+          device_session_id: deviceSessionId,
+          student: student.id,
+          attempt_number: attemptNum,
+          answers: dto.answers.map((a) => ({
+            question_id: a.question_id,
+            answer_value: a.answer_value ?? null,
+            base_revision: a.base_revision ?? 0,
+            local_mutation_seq: a.local_mutation_seq ?? 0,
+            client_recorded_at: a.client_recorded_at ?? null,
+          })),
+        }),
+      )
+      .digest('hex');
+
+    const client = await this.databaseService.getClient();
+    try {
+      await client.query('BEGIN');
+
+      await client.query(
+        `INSERT INTO exam_attempts (
+           exam_id, student_id, class_group_id, attempt_number, state,
+           active_device_session_id, started_at, updated_at
+         ) VALUES ($1, $2, $3, $4, 'IN_PROGRESS', $5, NOW(), NOW())
+         ON CONFLICT (student_id, exam_id, attempt_number) DO NOTHING`,
+        [examId, student.id, student.class_group_id, attemptNum, deviceSessionId],
+      );
+
+      const attemptRes = await client.query(
+        `SELECT id, state, active_device_session_id
+         FROM exam_attempts
+         WHERE student_id = $1 AND exam_id = $2 AND attempt_number = $3
+         FOR UPDATE`,
+        [student.id, examId, attemptNum],
+      );
+      const attempt = attemptRes.rows[0];
+      const serverRecordedAt = new Date().toISOString();
+
+      // F-03: Pemutaran ulang respons tersimpan untuk retry jaringan dengan kunci idempotensi yang sama
+      if (normalizedKey) {
+        const keyRes = await client.query(
+          `SELECT request_hash, status, response_body
+           FROM idempotency_keys
+           WHERE attempt_id = $1 AND scope = 'AUTOSAVE_ANSWERS' AND key = $2`,
+          [attempt.id, normalizedKey],
+        );
+        if (keyRes.rows.length > 0) {
+          const keyRow = keyRes.rows[0];
+          if (keyRow.request_hash !== requestHash) {
+            throw new UnprocessableEntityException(
+              'IDEMPOTENCY_KEY_PAYLOAD_MISMATCH: Idempotency-Key sudah dipakai untuk isi paket jawaban yang berbeda.',
+            );
+          }
+          if (keyRow.status === 'COMPLETED' && keyRow.response_body) {
+            await client.query('COMMIT');
+            const storedBody =
+              typeof keyRow.response_body === 'string'
+                ? JSON.parse(keyRow.response_body)
+                : keyRow.response_body;
+            return { ...storedBody, replayed: true };
+          }
+        }
+      }
+
+      // D-12 / D-13: Lembar yang sudah SUBMITTED tidak pernah ditimpa oleh autosave tertunda
+      if (attempt.state === 'SUBMITTED') {
+        await client.query('COMMIT');
+        return {
+          success: true,
+          attempt_state: 'SUBMITTED',
+          synced_count: 0,
+          server_recorded_at: serverRecordedAt,
+          updated_revisions: [],
+          rejected: Array.from(latestByQuestion.values()).map((item) => ({
+            question_id: item.question_id,
+            reason: 'ATTEMPT_ALREADY_SUBMITTED',
+            current_revision: null,
+          })),
+          replayed: false,
+        };
+      }
+
+      const validIdList = questionIds.filter((qid) => validQuestionIds.has(qid));
+      const currentRevRes =
+        validIdList.length > 0
+          ? await client.query(
+              `SELECT question_id, revision_number
+               FROM answers
+               WHERE exam_attempt_id = $1 AND question_id = ANY($2::uuid[])`,
+              [attempt.id, validIdList],
+            )
+          : { rows: [] as any[] };
+      const currentRevMap = new Map<string, number>();
+      for (const row of currentRevRes.rows) {
+        currentRevMap.set(String(row.question_id).toLowerCase(), Number(row.revision_number));
+      }
+
+      const activeDevice = attempt.active_device_session_id
+        ? String(attempt.active_device_session_id).toLowerCase()
+        : null;
+      const isActiveDevice = !activeDevice || activeDevice === deviceSessionId;
+
+      const updatedRevisions: Array<{
+        question_id: string;
+        new_revision: number;
+        local_mutation_seq: number;
+      }> = [];
+      const rejected: Array<{ question_id: string; reason: string; current_revision: number | null }> = [];
+
+      for (const [qid, item] of latestByQuestion.entries()) {
+        if (!validQuestionIds.has(qid)) {
+          rejected.push({ question_id: item.question_id, reason: 'QUESTION_NOT_IN_EXAM', current_revision: null });
+          continue;
+        }
+
+        const currentRevision = currentRevMap.get(qid);
+        const baseRevision = Number(item.base_revision ?? 0);
+        if (currentRevision !== undefined && baseRevision < currentRevision && !isActiveDevice) {
+          rejected.push({
+            question_id: item.question_id,
+            reason: 'STALE_DEVICE_MUTATION',
+            current_revision: currentRevision,
+          });
+          continue;
+        }
+
+        let clientRecordedAt = new Date(serverRecordedAt);
+        if (item.client_recorded_at) {
+          const parsed = new Date(item.client_recorded_at);
+          if (!Number.isNaN(parsed.getTime())) clientRecordedAt = parsed;
+        }
+
+        const upsertRes = await client.query(
+          `INSERT INTO answers (
+             exam_attempt_id, exam_id, question_id, answer_value,
+             revision_number, client_recorded_at, received_at
+           ) VALUES ($1, $2, $3, $4, 1, $5, NOW())
+           ON CONFLICT (exam_attempt_id, question_id)
+           DO UPDATE SET
+             answer_value = EXCLUDED.answer_value,
+             revision_number = answers.revision_number + 1,
+             client_recorded_at = EXCLUDED.client_recorded_at,
+             received_at = NOW()
+           RETURNING revision_number`,
+          [attempt.id, examId, qid, item.answer_value ?? null, clientRecordedAt],
+        );
+
+        updatedRevisions.push({
+          question_id: item.question_id,
+          new_revision: Number(upsertRes.rows[0].revision_number),
+          local_mutation_seq: Number(item.local_mutation_seq || 0),
+        });
+      }
+
+      if (updatedRevisions.length > 0) {
+        // Perangkat yang berhasil menulis menjadi sesi perangkat aktif attempt ini (F-01)
+        await client.query(
+          `UPDATE exam_attempts
+           SET active_device_session_id = $1, updated_at = NOW()
+           WHERE id = $2`,
+          [deviceSessionId, attempt.id],
+        );
+      }
+
+      const responseBody = {
+        success: true,
+        attempt_state: 'IN_PROGRESS',
+        synced_count: updatedRevisions.length,
+        server_recorded_at: serverRecordedAt,
+        updated_revisions: updatedRevisions,
+        rejected,
+        replayed: false,
+      };
+
+      if (normalizedKey) {
+        await client.query(
+          `INSERT INTO idempotency_keys (
+             key, scope, attempt_id, request_hash, status, response_code, response_body, expires_at
+           ) VALUES ($1, 'AUTOSAVE_ANSWERS', $2, $3, 'COMPLETED', 200, $4::jsonb, NOW() + INTERVAL '24 hours')
+           ON CONFLICT (attempt_id, scope, key) DO NOTHING`,
+          [normalizedKey, attempt.id, requestHash, JSON.stringify(responseBody)],
+        );
+      }
+
+      await client.query('COMMIT');
+      return responseBody;
+    } catch (err: any) {
+      await client.query('ROLLBACK').catch(() => undefined);
+      if (err instanceof HttpException) throw err;
+      this.logger.error(`Gagal memproses autosave batch: ${err?.message}`);
+      throw new InternalServerErrorException(
+        'Server belum berhasil menyimpan cadangan jawaban. Jawabanmu tetap aman di perangkat ini.',
+      );
+    } finally {
+      client.release();
+    }
+  }
+
+  /**
    * Penilaian Manual Guru untuk Butir Esai (D-50, D-63)
    */
   async gradeEssay(
@@ -1218,6 +1510,12 @@ export class ExamsService {
     );
     if (attemptRes.rows.length === 0) {
       throw new NotFoundException(`Lembar pengerjaan '${dto.attemptId}' tidak ditemukan pada paket ujian ini.`);
+    }
+    // ST7-04: Lembar IN_PROGRESS (hasil autosave) masih dapat berubah dan akan ditimpa saat Submit resmi
+    if (attemptRes.rows[0].state !== 'SUBMITTED') {
+      throw new BadRequestException(
+        'Siswa masih mengerjakan ujian ini. Penilaian esai baru dapat dilakukan setelah lembar jawaban dikirim.',
+      );
     }
 
     // Perbarui butir jawaban
