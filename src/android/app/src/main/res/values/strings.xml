@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">EdUji Siswa</string>
+    <string name="school_name">SDIT Al-Farih</string>
+    <string name="tagline">Sistem Ujian Digital Sekolah (CBT Offline-First)</string>
+
+    <!-- General actions -->
+    <string name="btn_login">Verifikasi &amp; Masuk</string>
+    <string name="btn_start_exam">Mulai Ujian</string>
+    <string name="btn_next">Berikutnya →</string>
+    <string name="btn_previous">← Sebelumnya</string>
+    <string name="btn_submit_exam">Kirim Ujian</string>
+    <string name="btn_retry">Coba Lagi</string>
+    <string name="btn_switch_student">Ganti Siswa ↩</string>
+    <string name="btn_question_map">▦ Peta Soal</string>
+
+    <!-- Status messages -->
+    <string name="status_online">Sinyal Terhubung</string>
+    <string name="status_offline">Tanpa Sinyal (Offline)</string>
+    <string name="status_synced">☁✓ Tersinkron ke Server</string>
+    <string name="status_local_only">📱 Tersimpan di Perangkat</string>
+    <string name="status_syncing">⟳ Menyinkronkan…</string>
+    <string name="status_sync_failed">☁! Belum Terkirim</string>
+
+    <!-- Security & Kiosk -->
+    <string name="kiosk_lock_title">Mode Ujian Terkunci</string>
+    <string name="kiosk_lock_desc">Aplikasi ini terkunci untuk menjaga kejujuran ujian. Dilarang berpindah aplikasi.</string>
+    <string name="kiosk_warning_app_switched">Peringatan: Terdeteksi perpindahan aplikasi. Insiden ini telah dilaporkan ke Guru Pengawas.</string>
+</resources>

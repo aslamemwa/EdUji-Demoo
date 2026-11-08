@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Base application theme using Material3 -->
+    <style name="Theme.EdujiCBT" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:statusBarColor">@color/eduji_slate_dark</item>
+        <item name="android:navigationBarColor">@color/eduji_slate_dark</item>
+        <item name="android:windowBackground">@color/eduji_canvas</item>
+    </style>
+</resources>
