@@ -6,6 +6,7 @@ import {
   ForbiddenException,
   Logger,
 } from '@nestjs/common';
+import { randomUUID } from 'crypto';
 import { DatabaseService } from '../../database/database.service';
 import { ScoringEngineService } from './scoring-engine.service';
 import { CreateExamDto } from './dto/create-exam.dto';
@@ -14,6 +15,7 @@ import { QueryExamDto } from './dto/query-exam.dto';
 import { AddExamQuestionDto } from './dto/add-exam-question.dto';
 import { UpdateClassAccessDto } from './dto/update-class-access.dto';
 import { SubmitAttemptDto } from './dto/submit-attempt.dto';
+import { ReportSecurityEventDto } from './dto/report-security-event.dto';
 
 @Injectable()
 export class ExamsService {
@@ -1110,6 +1112,16 @@ export class ExamsService {
 
       const savedAttempt = attemptRes.rows[0];
 
+      // Tautkan event keamanan Kiosk (mis. APP_SWITCHED) yang tercatat sebelum submit ke attempt resmi ini
+      await client.query(
+        `UPDATE security_events
+         SET exam_attempt_id = $1
+         WHERE student_id = $2
+           AND exam_attempt_id IS NULL
+           AND detail LIKE $3`,
+        [savedAttempt.id, student.id, `%[examId=${examId}|attempt=${attemptNum}]%`],
+      );
+
       if (remedialGrantId) {
         await client.query(
           `UPDATE remedial_grants SET status = 'USED', updated_at = NOW() WHERE id = $1`,
@@ -1286,7 +1298,16 @@ export class ExamsService {
         ea.grading_state AS "gradingState",
         ea.final_score AS "finalScore",
         ea.started_at AS "startedAt",
-        ea.submitted_at AS "submittedAt"
+        ea.submitted_at AS "submittedAt",
+        (
+          SELECT COUNT(*)::int
+          FROM security_events se
+          WHERE se.student_id = ea.student_id
+            AND (
+              se.exam_attempt_id = ea.id
+              OR se.detail LIKE '%[examId=' || ea.exam_id::text || '|attempt=' || ea.attempt_number::text || ']%'
+            )
+        ) AS "securityEventCount"
       FROM exam_attempts ea
       JOIN students st ON st.id = ea.student_id
       JOIN class_groups cg ON cg.id = ea.class_group_id
@@ -1303,6 +1324,190 @@ export class ExamsService {
 
     const res = await this.databaseService.query(query, params);
     return res.rows;
+  }
+
+  /**
+   * Mencatat peristiwa keamanan Kiosk Android secara idempoten ke tabel `security_events`
+   * serta membuat notifikasi observasional untuk Guru pengampu tanpa mendiskualifikasi siswa (D-22).
+   */
+  async reportSecurityEvent(
+    examId: string,
+    dto: ReportSecurityEventDto,
+    ip: string,
+  ) {
+    const exam = await this.getExamById(examId);
+
+    const studentRes = await this.databaseService.query(
+      `SELECT st.id, st.student_id, st.full_name, st.class_group_id, cg.name AS class_name
+       FROM students st
+       JOIN class_groups cg ON cg.id = st.class_group_id
+       WHERE st.id::text = $1 OR st.student_id = $1`,
+      [dto.studentId.trim()],
+    );
+
+    if (studentRes.rows.length === 0) {
+      throw new NotFoundException(`Siswa dengan ID '${dto.studentId}' tidak ditemukan.`);
+    }
+
+    const student = studentRes.rows[0];
+    const attemptNum = Math.max(1, Number(dto.attemptNumber || 1));
+    const normalizedEventType =
+      dto.eventType === 'APP_SWITCH_DETECTED' ? 'APP_SWITCHED' : dto.eventType;
+
+    const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    const rawEventId = dto.eventId?.trim();
+    const eventUuid = rawEventId && uuidRegex.test(rawEventId) ? rawEventId.toLowerCase() : randomUUID();
+
+    // Cari exam_attempt bila sudah pernah dibuat sebelumnya
+    const attemptRes = await this.databaseService.query(
+      `SELECT id FROM exam_attempts
+       WHERE student_id = $1 AND exam_id = $2 AND attempt_number = $3
+       LIMIT 1`,
+      [student.id, examId, attemptNum],
+    );
+    const examAttemptId: string | null = attemptRes.rows.length > 0 ? attemptRes.rows[0].id : null;
+
+    const defaultDetailByType: Record<string, string> = {
+      APP_SWITCHED: 'Siswa terdeteksi keluar sementara dari layar aplikasi ujian atau berpindah aplikasi.',
+      APP_SWITCH_DETECTED: 'Siswa terdeteksi keluar sementara dari layar aplikasi ujian atau berpindah aplikasi.',
+      MULTI_WINDOW_DETECTED: 'Perangkat terdeteksi mencoba mode layar terbelah (split-screen / multi-window).',
+      KIOSK_UNPINNED: 'Penguncian layar (Screen Pinning) dilepas pada perangkat siswa.',
+      EXAM_EXIT_CONFIRMED: 'Siswa keluar sementara dari layar pengerjaan ke beranda dengan konfirmasi izin pengawas.',
+    };
+
+    const humanDetail =
+      dto.detail?.trim() ||
+      defaultDetailByType[normalizedEventType] ||
+      `Peristiwa keamanan terdeteksi (${normalizedEventType}).`;
+    const metaTag = `[examId=${examId}|attempt=${attemptNum}]`;
+    const storedDetail = humanDetail.includes(metaTag) ? humanDetail : `${metaTag} ${humanDetail}`;
+
+    let occurredAtDate = new Date();
+    if (dto.occurredAt) {
+      const parsed = new Date(dto.occurredAt);
+      if (!Number.isNaN(parsed.getTime())) {
+        occurredAtDate = parsed;
+      }
+    }
+
+    const insertRes = await this.databaseService.query(
+      `INSERT INTO security_events (id, exam_attempt_id, student_id, event_type, detail, occurred_at)
+       VALUES ($1, $2, $3, $4, $5, $6)
+       ON CONFLICT (id) DO NOTHING
+       RETURNING id, occurred_at`,
+      [eventUuid, examAttemptId, student.id, normalizedEventType, storedDetail, occurredAtDate],
+    );
+
+    const isInserted = insertRes.rows.length > 0;
+
+    if (isInserted) {
+      await this.logAudit(
+        null,
+        'SECURITY_EVENT_RECORDED',
+        'security_events',
+        eventUuid,
+        null,
+        {
+          examId,
+          examTitle: exam.title,
+          studentId: student.id,
+          studentCode: student.student_id,
+          studentName: student.full_name,
+          className: student.class_name,
+          attemptNumber: attemptNum,
+          eventType: normalizedEventType,
+          detail: humanDetail,
+        },
+        ip,
+      );
+
+      // Buat notifikasi observasional idempoten untuk Guru pembuat ujian (Baseline §5.11 & D-22)
+      if (exam.createdBy && uuidRegex.test(String(exam.createdBy))) {
+        try {
+          await this.databaseService.query(
+            `INSERT INTO notifications (
+               recipient_user_id, type, title, content, link_url, event_key
+             ) VALUES ($1, $2, $3, $4, $5, $6)
+             ON CONFLICT (event_key) DO NOTHING`,
+            [
+              exam.createdBy,
+              'Keamanan',
+              `Catatan Pengawasan: ${student.full_name} (${student.class_name})`,
+              `${student.full_name} (${student.student_id}) tercatat ${normalizedEventType} saat mengerjakan "${exam.title}". Jawaban siswa tetap aman dan tidak digugurkan otomatis.`,
+              `/teacher/exams/${examId}/monitor`,
+              `SEC_EVT_${eventUuid}`,
+            ],
+          );
+        } catch (notifErr: any) {
+          this.logger.warn(`Gagal membuat notifikasi peristiwa keamanan: ${notifErr.message}`);
+        }
+      }
+    }
+
+    return {
+      id: eventUuid,
+      examId,
+      examAttemptId,
+      studentId: student.student_id,
+      studentName: student.full_name,
+      className: student.class_name,
+      attemptNumber: attemptNum,
+      eventType: normalizedEventType,
+      detail: humanDetail,
+      occurredAt: occurredAtDate.toISOString(),
+      duplicate: !isInserted,
+    };
+  }
+
+  /**
+   * Mengambil daftar peristiwa keamanan pada paket ujian (observasional — D-22)
+   */
+  async getSecurityEvents(examId: string, classGroupId?: string) {
+    await this.getExamById(examId);
+
+    let query = `
+      SELECT
+        se.id,
+        COALESCE(ea.exam_id, $1::uuid) AS "examId",
+        se.exam_attempt_id AS "examAttemptId",
+        st.id AS "studentUuid",
+        st.student_id AS "studentId",
+        st.full_name AS "studentName",
+        cg.id AS "classGroupId",
+        cg.name AS "className",
+        COALESCE(ea.attempt_number, 1) AS "attemptNumber",
+        se.event_type AS "eventType",
+        se.detail,
+        se.occurred_at AS "occurredAt"
+      FROM security_events se
+      LEFT JOIN exam_attempts ea ON ea.id = se.exam_attempt_id
+      JOIN students st ON st.id = se.student_id
+      JOIN class_groups cg ON cg.id = st.class_group_id
+      WHERE (ea.exam_id = $1 OR se.detail LIKE $2)
+    `;
+    const params: any[] = [examId, `%[examId=${examId}|%`];
+
+    if (classGroupId) {
+      params.push(classGroupId);
+      query += ` AND (cg.id::text = $3 OR LOWER(cg.name) = LOWER($3))`;
+    }
+
+    query += ` ORDER BY se.occurred_at DESC`;
+
+    const res = await this.databaseService.query(query, params);
+    return res.rows.map((row: any) => {
+      const rawDetail = String(row.detail || '');
+      const cleanDetail = rawDetail.replace(/^\[examId=[^\]]+\]\s*/, '');
+      const parsedAttemptMatch = rawDetail.match(/\|attempt=(\d+)\]/);
+      const resolvedAttempt = parsedAttemptMatch
+        ? Number(parsedAttemptMatch[1])
+        : Number(row.attemptNumber || 1);
+      return {
+        ...row,
+        attemptNumber: resolvedAttempt,
+        detail: cleanDetail,
+      };
+    });
   }
 
   /**

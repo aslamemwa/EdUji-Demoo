@@ -26,6 +26,7 @@ import { UpdateExamStatusDto } from './dto/update-exam-status.dto';
 import { UpdateClassAccessDto } from './dto/update-class-access.dto';
 import { SubmitAttemptDto } from './dto/submit-attempt.dto';
 import { GradeEssayDto } from './dto/grade-essay.dto';
+import { ReportSecurityEventDto } from './dto/report-security-event.dto';
 
 @Controller('exams')
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -227,6 +228,43 @@ export class ExamsController {
     }
     const ip = req.ip || req.connection?.remoteAddress || '127.0.0.1';
     return this.examsService.submitExamAttempt(examId, dto, ip);
+  }
+
+  /**
+   * Pelaporan peristiwa keamanan Kiosk Android secara idempoten & observasional (D-21, D-22, OQ-17)
+   * Tidak pernah menggugurkan atau mendiskualifikasi lembar ujian siswa secara sepihak.
+   */
+  @Post(':id/security-events')
+  @Roles('STUDENT', 'TEACHER', 'ADMIN')
+  @HttpCode(HttpStatus.OK)
+  async reportSecurityEvent(
+    @Param('id') examId: string,
+    @Body() dto: ReportSecurityEventDto,
+    @Req() req: any,
+  ) {
+    if (req.user?.role === 'STUDENT') {
+      const uStudentId = req.user.studentId;
+      const uId = req.user.id;
+      if (dto.studentId !== uId && dto.studentId !== uStudentId) {
+        throw new ForbiddenException(
+          'Siswa hanya berhak melaporkan peristiwa pada sesi ujian miliknya sendiri.',
+        );
+      }
+    }
+    const ip = req.ip || req.connection?.remoteAddress || '127.0.0.1';
+    return this.examsService.reportSecurityEvent(examId, dto, ip);
+  }
+
+  /**
+   * Mengambil daftar peristiwa keamanan ujian untuk pemantauan Guru/Pengawas & Admin (D-22)
+   */
+  @Get(':id/security-events')
+  @Roles('TEACHER', 'ADMIN')
+  async getSecurityEvents(
+    @Param('id') examId: string,
+    @Query('classGroupId') classGroupId?: string,
+  ) {
+    return this.examsService.getSecurityEvents(examId, classGroupId);
   }
 
   /**

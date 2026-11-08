@@ -3,6 +3,7 @@ package com.eduji.cbt
 import com.eduji.cbt.data.local.ExamSheetArrangement
 import com.eduji.cbt.data.local.HtmlTextFormatter
 import com.eduji.cbt.data.local.entity.LocalAnswerEntity
+import com.eduji.cbt.data.local.entity.LocalSecurityEventEntity
 import com.eduji.cbt.data.local.entity.StudentSessionEntity
 import com.eduji.cbt.data.remote.ApiClient
 import com.eduji.cbt.data.remote.dto.AnswerItemDto
@@ -13,6 +14,8 @@ import com.eduji.cbt.data.remote.dto.ExamListItemDto
 import com.eduji.cbt.data.remote.dto.ExamQuestionItemDto
 import com.eduji.cbt.data.remote.dto.ExamSettingsDto
 import com.eduji.cbt.data.remote.dto.QuestionOptionDetailDto
+import com.eduji.cbt.data.remote.dto.ReportSecurityEventRequest
+import com.eduji.cbt.data.remote.dto.ReportSecurityEventResponse
 import com.eduji.cbt.data.remote.dto.SchoolProfileDto
 import com.eduji.cbt.data.remote.dto.SubmitAttemptRequest
 import com.eduji.cbt.data.remote.dto.SubmitAttemptResponse
@@ -375,5 +378,59 @@ class RoomDatabaseTest {
             sessionStatus = "LOCKED_MANUAL"
         )
         assertTrue(profileLocked.isOperationalClosed)
+    }
+
+    @Test
+    fun testLocalSecurityEventEntityAndBackendDtoAlignment_ST703() {
+        val localEvent = LocalSecurityEventEntity(
+            eventId = "9f6b1e10-2b3a-4c8d-9e12-112233445566",
+            examId = "exam-uuid-001",
+            attemptId = "att-det-001",
+            attemptNumber = 1,
+            studentUid = "stu-uuid-001",
+            studentId = "SD-1008",
+            eventType = LocalSecurityEventEntity.TYPE_APP_SWITCHED,
+            detail = "Siswa meninggalkan layar ujian sementara.",
+            occurredAt = "2026-11-08T15:30:00.000Z"
+        )
+
+        assertEquals(LocalSecurityEventEntity.SYNC_STATUS_LOCAL_ONLY, localEvent.syncStatus)
+        assertNull(localEvent.syncedAt)
+        assertEquals("APP_SWITCHED", localEvent.eventType)
+
+        val req = ReportSecurityEventRequest(
+            eventId = localEvent.eventId,
+            studentId = localEvent.studentId,
+            attemptNumber = localEvent.attemptNumber,
+            eventType = localEvent.eventType,
+            detail = localEvent.detail,
+            occurredAt = localEvent.occurredAt
+        )
+        val encodedReq = testJson.encodeToString(ReportSecurityEventRequest.serializer(), req)
+        assertTrue(encodedReq.contains("\"eventType\":\"APP_SWITCHED\""))
+        assertTrue(encodedReq.contains("\"studentId\":\"SD-1008\""))
+
+        val rawBackendResponse = """
+            {
+              "success": true,
+              "statusCode": 200,
+              "data": {
+                "id": "9f6b1e10-2b3a-4c8d-9e12-112233445566",
+                "examId": "exam-uuid-001",
+                "eventType": "APP_SWITCHED",
+                "occurredAt": "2026-11-08T15:30:00.000Z",
+                "duplicate": false
+              }
+            }
+        """.trimIndent()
+
+        val parsed = testJson.decodeFromString(
+            ApiResponse.serializer(ReportSecurityEventResponse.serializer()),
+            rawBackendResponse
+        )
+        assertNotNull(parsed.data)
+        assertEquals("9f6b1e10-2b3a-4c8d-9e12-112233445566", parsed.data!!.id)
+        assertEquals("APP_SWITCHED", parsed.data!!.eventType)
+        assertFalse(parsed.data!!.duplicate)
     }
 }

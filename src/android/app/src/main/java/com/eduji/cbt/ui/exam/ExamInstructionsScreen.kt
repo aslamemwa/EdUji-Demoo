@@ -287,6 +287,11 @@ fun ExamInstructionsScreen(
                         InstructionBullet("Jangan pindah ke aplikasi lain selama ujian.")
                     }
                 }
+
+                // Kotak perhatian keamanan sebelum mulai (Prototype Stage 3 android.js baris 382 & OQ-17)
+                WarningBox(
+                    message = "Penting: Jangan pindah ke aplikasi atau layar lain selama ujian berlangsung. Layar ujian akan dikunci agar kamu fokus mengerjakan."
+                )
             }
 
             Spacer(modifier = Modifier.height(14.dp))

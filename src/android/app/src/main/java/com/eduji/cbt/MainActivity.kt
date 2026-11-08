@@ -1,7 +1,7 @@
 package com.eduji.cbt
 
+import android.content.res.Configuration
 import android.os.Bundle
-import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -17,6 +18,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.eduji.cbt.data.local.entity.LocalSecurityEventEntity
 import com.eduji.cbt.security.KioskSecurityManager
 import com.eduji.cbt.ui.auth.ClassSelectionScreen
 import com.eduji.cbt.ui.auth.IdVerificationScreen
@@ -49,22 +51,117 @@ class MainActivity : ComponentActivity() {
                 ) {
                     StudentAppNavigation(
                         authViewModel = authViewModel,
-                        examTakingViewModel = examTakingViewModel
+                        examTakingViewModel = examTakingViewModel,
+                        onEnterExamKiosk = {
+                            val osState = KioskSecurityManager.startKioskMode(
+                                activity = this@MainActivity,
+                                requestOsLockTask = true
+                            )
+                            examTakingViewModel.updateLockTaskOsState(osState)
+                        },
+                        onExitExamKiosk = {
+                            if (KioskSecurityManager.isKioskModeActive()) {
+                                KioskSecurityManager.stopKioskMode(this@MainActivity)
+                                examTakingViewModel.updateLockTaskOsState(
+                                    KioskSecurityManager.getLockTaskOsState(this@MainActivity)
+                                )
+                            } else {
+                                KioskSecurityManager.lifecycleTracker.setExamGuardActive(false)
+                            }
+                        },
+                        onSyncExamGuardState = { guardActive, internalOverlayOpen ->
+                            KioskSecurityManager.lifecycleTracker.setExamGuardActive(guardActive)
+                            KioskSecurityManager.lifecycleTracker.setInternalOverlayOpen(internalOverlayOpen)
+                        }
                     )
                 }
             }
         }
     }
 
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        val signal = KioskSecurityManager.lifecycleTracker.onUserLeaveHint()
+        if (signal != null) {
+            examTakingViewModel.recordSecurityIncident(
+                eventType = signal.eventType,
+                detail = signal.detail,
+                showWarningImmediately = false
+            )
+        }
+    }
+
+    override fun onStop() {
+        super.onStop()
+        val signal = KioskSecurityManager.lifecycleTracker.onActivityStopped(
+            isChangingConfigurations = isChangingConfigurations,
+            isFinishing = isFinishing
+        )
+        if (signal != null) {
+            examTakingViewModel.recordSecurityIncident(
+                eventType = signal.eventType,
+                detail = signal.detail,
+                showWarningImmediately = false
+            )
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (KioskSecurityManager.isKioskModeActive()) {
+            val osState = KioskSecurityManager.enforceWindowProtectionOnResume(this)
+            examTakingViewModel.updateLockTaskOsState(osState)
+            val (shouldShowWarning, unpinSignal) =
+                KioskSecurityManager.lifecycleTracker.onActivityResumed(osState)
+            if (unpinSignal != null) {
+                examTakingViewModel.recordSecurityIncident(
+                    eventType = unpinSignal.eventType,
+                    detail = unpinSignal.detail,
+                    showWarningImmediately = true
+                )
+            } else if (shouldShowWarning) {
+                examTakingViewModel.showPendingAppSwitchWarning(
+                    LocalSecurityEventEntity.TYPE_APP_SWITCHED
+                )
+                examTakingViewModel.flushPendingSecurityEvents()
+            }
+        }
+    }
+
+    override fun onMultiWindowModeChanged(isInMultiWindowMode: Boolean, newConfig: Configuration) {
+        super.onMultiWindowModeChanged(isInMultiWindowMode, newConfig)
+        val signal = KioskSecurityManager.lifecycleTracker.onMultiWindowModeChanged(isInMultiWindowMode)
+        if (signal != null) {
+            examTakingViewModel.recordSecurityIncident(
+                eventType = signal.eventType,
+                detail = signal.detail,
+                showWarningImmediately = true
+            )
+        }
+    }
+
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
-        // If Kiosk Mode is active during exam, loss of focus indicates user switched app or floating window
-        if (!hasFocus && KioskSecurityManager.isKioskModeActive()) {
-            Toast.makeText(
-                this,
-                getString(R.string.kiosk_warning_app_switched),
-                Toast.LENGTH_LONG
-            ).show()
+        val focusSignal = KioskSecurityManager.lifecycleTracker.onWindowFocusChanged(hasFocus)
+        if (focusSignal != null) {
+            examTakingViewModel.recordSecurityIncident(
+                eventType = focusSignal.eventType,
+                detail = focusSignal.detail,
+                showWarningImmediately = true
+            )
+        }
+        if (hasFocus && KioskSecurityManager.isKioskModeActive()) {
+            KioskSecurityManager.hideSystemBars(this)
+            val osState = KioskSecurityManager.getLockTaskOsState(this)
+            examTakingViewModel.updateLockTaskOsState(osState)
+            val unpinSignal = KioskSecurityManager.lifecycleTracker.onLockTaskOsStateObserved(osState)
+            if (unpinSignal != null) {
+                examTakingViewModel.recordSecurityIncident(
+                    eventType = unpinSignal.eventType,
+                    detail = unpinSignal.detail,
+                    showWarningImmediately = true
+                )
+            }
         }
     }
 }
@@ -72,9 +169,13 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun StudentAppNavigation(
     authViewModel: StudentAuthViewModel,
-    examTakingViewModel: ExamTakingViewModel
+    examTakingViewModel: ExamTakingViewModel,
+    onEnterExamKiosk: () -> Unit = {},
+    onExitExamKiosk: () -> Unit = {},
+    onSyncExamGuardState: (Boolean, Boolean) -> Unit = { _, _ -> }
 ) {
     val state by authViewModel.uiState.collectAsState()
+    val examUiState by examTakingViewModel.uiState.collectAsState()
 
     // Tunggu pembacaan sesi lokal SQLite (~5ms) agar cold-start Force Stop recovery presisi
     if (!state.isSessionChecked) {
@@ -95,6 +196,26 @@ fun StudentAppNavigation(
             else -> Screen.StudentPortal
         }
         mutableStateOf(initialScreen)
+    }
+
+    val activeExamRouteId = (currentScreen as? Screen.ExamTaking)?.examId
+    LaunchedEffect(activeExamRouteId) {
+        if (activeExamRouteId != null) {
+            onEnterExamKiosk()
+        } else {
+            onExitExamKiosk()
+        }
+    }
+
+    LaunchedEffect(
+        activeExamRouteId,
+        examUiState.shouldEnforceActiveExamGuard,
+        examUiState.isAnyInternalOverlayVisible
+    ) {
+        onSyncExamGuardState(
+            activeExamRouteId != null && examUiState.shouldEnforceActiveExamGuard,
+            examUiState.isAnyInternalOverlayVisible
+        )
     }
 
     when (val screen = currentScreen) {
@@ -236,11 +357,11 @@ fun StudentAppNavigation(
                         essayCount = essayCount,
                         isPendingOfflineSubmit = true
                     )
-                }
+                },
+                onRequestRePinScreen = onEnterExamKiosk
             )
         }
         is Screen.ProvisionalScore -> {
-            val examUiState by examTakingViewModel.uiState.collectAsState()
             ProvisionalScoreScreen(
                 examTitle = screen.examTitle,
                 subjectName = screen.subjectName,

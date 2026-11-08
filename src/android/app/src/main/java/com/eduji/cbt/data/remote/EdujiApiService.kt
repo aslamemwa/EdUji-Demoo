@@ -6,6 +6,8 @@ import com.eduji.cbt.data.remote.dto.AutosaveBatchResponse
 import com.eduji.cbt.data.remote.dto.ClassGroupDto
 import com.eduji.cbt.data.remote.dto.ExamDetailDto
 import com.eduji.cbt.data.remote.dto.ExamListItemDto
+import com.eduji.cbt.data.remote.dto.ReportSecurityEventRequest
+import com.eduji.cbt.data.remote.dto.ReportSecurityEventResponse
 import com.eduji.cbt.data.remote.dto.RosterResponseData
 import com.eduji.cbt.data.remote.dto.SchoolProfileDto
 import com.eduji.cbt.data.remote.dto.StudentRosterItemDto
@@ -90,4 +92,14 @@ interface EdujiApiService {
         @Header("Authorization") bearerToken: String,
         @Body request: SubmitAttemptRequest
     ): Response<ApiResponse<SubmitAttemptResponse>>
+
+    /**
+     * Melaporkan peristiwa keamanan Kiosk Android secara observasional & idempoten (ST7-03 / D-22)
+     */
+    @POST("exams/{id}/security-events")
+    suspend fun reportSecurityEvent(
+        @Path("id") examId: String,
+        @Header("Authorization") bearerToken: String,
+        @Body request: ReportSecurityEventRequest
+    ): Response<ApiResponse<ReportSecurityEventResponse>>
 }

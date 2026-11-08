@@ -53,10 +53,13 @@ import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import com.eduji.cbt.data.local.ArrangedOption
 import com.eduji.cbt.data.local.ArrangedQuestion
 import com.eduji.cbt.data.local.entity.LocalAnswerEntity
+import com.eduji.cbt.data.local.entity.LocalSecurityEventEntity
 import com.eduji.cbt.data.remote.dto.SubmitAttemptResponse
+import com.eduji.cbt.security.LockTaskOsState
 import com.eduji.cbt.ui.components.PrimaryLargeButton
 import com.eduji.cbt.ui.components.SecondaryLargeButton
 import com.eduji.cbt.ui.components.WarningBox
@@ -106,7 +109,8 @@ fun ExamTakingScreen(
         subjectName: String,
         className: String,
         essayCount: Int
-    ) -> Unit = { _, _, _, _ -> }
+    ) -> Unit = { _, _, _, _ -> },
+    onRequestRePinScreen: () -> Unit = {}
 ) {
     val state by viewModel.uiState.collectAsState()
 
@@ -270,6 +274,13 @@ fun ExamTakingScreen(
                     )
                 }
             }
+
+            Spacer(modifier = Modifier.width(8.dp))
+
+            KioskLockIndicatorBadge(
+                lockState = state.lockTaskOsState,
+                onRequestPin = onRequestRePinScreen
+            )
         }
 
         Spacer(modifier = Modifier.height(10.dp))
@@ -545,12 +556,26 @@ fun ExamTakingScreen(
         )
     }
 
-    // Overlay Peringatan Keluar Ujian (ANDROID_WIREFRAMES.md §A07 baris 301)
+    // Overlay Peringatan Keluar Ujian dengan Konfirmasi Instruksi Pengawas (ANDROID_WIREFRAMES.md §A07 baris 301 & DoD ST7-03)
     if (state.isExitWarningVisible) {
         ExitExamWarningDialog(
             onStayInExam = { viewModel.setExitWarningVisible(false) },
             onConfirmExit = {
-                viewModel.pauseAndExitExam(onExited = onExitToPortal)
+                viewModel.confirmProctorExitExam(onExited = onExitToPortal)
+            }
+        )
+    }
+
+    // Overlay Peringatan Pindah Aplikasi Ramah Anak SD (ANDROID_WIREFRAMES.md §A07 baris 300 & Prototype android.js baris 461)
+    if (state.isAppSwitchWarningVisible) {
+        AppSwitchWarningDialog(
+            warningType = state.lastSecurityWarningType,
+            onContinueExam = {
+                val shouldRePin = state.lastSecurityWarningType == LocalSecurityEventEntity.TYPE_KIOSK_UNPINNED
+                viewModel.dismissAppSwitchWarning()
+                if (shouldRePin) {
+                    onRequestRePinScreen()
+                }
             }
         )
     }
@@ -1150,10 +1175,47 @@ private fun SyncStatusPill(
 }
 
 @Composable
+private fun KioskLockIndicatorBadge(
+    lockState: LockTaskOsState,
+    onRequestPin: () -> Unit
+) {
+    val isLockedOrPinned = lockState.isOsLockedOrPinned
+    val bg = if (isLockedOrPinned) EdujiPositiveBg else EdujiSlate100
+    val border = if (isLockedOrPinned) EdujiPositiveBorder else EdujiBorder
+    val fg = if (isLockedOrPinned) EdujiPositive else EdujiSlate700
+    val label = if (isLockedOrPinned) "🔒 Terkunci" else "🔒 Kunci Layar"
+
+    Box(
+        modifier = Modifier
+            .heightIn(min = 48.dp)
+            .clip(RoundedCornerShape(10.dp))
+            .background(bg)
+            .border(1.dp, border, RoundedCornerShape(10.dp))
+            .clickable(enabled = !isLockedOrPinned) { onRequestPin() }
+            .padding(horizontal = 10.dp, vertical = 8.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = label,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = fg
+        )
+    }
+}
+
+/**
+ * Dialog Peringatan Keluar Ujian (Prototype Stage 3 android.js baris 460 + DoD ST7-03):
+ * Mencegah siswa keluar tidak sengaja maupun keluar tanpa instruksi Bapak/Ibu Guru Pengawas,
+ * sembari menjamin jawaban lokal tetap aman 100% di perangkat (D-13, D-43).
+ */
+@Composable
 private fun ExitExamWarningDialog(
     onStayInExam: () -> Unit,
     onConfirmExit: () -> Unit
 ) {
+    var hasProctorInstruction by remember { mutableStateOf(false) }
+
     Dialog(onDismissRequest = onStayInExam) {
         Card(
             modifier = Modifier.fillMaxWidth(),
@@ -1167,26 +1229,160 @@ private fun ExitExamWarningDialog(
                     .padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
+                WarningBox(
+                    message = "Peringatan: Kamu menekan tombol keluar dari layar ujian."
+                )
+
                 Text(
                     text = "Keluar dari ujian?",
                     fontSize = 19.sp,
                     fontWeight = FontWeight.Bold,
                     color = EdujiSlateDark
                 )
+
                 Text(
-                    text = "Jawabanmu tetap tersimpan di perangkat ini dan tidak dihapus.",
+                    text = "Jawabanmu tetap tersimpan di perangkat ini dan tidak dihapus. Sebaiknya selesaikan ujian terlebih dahulu.",
                     fontSize = 14.sp,
                     color = EdujiSlate700,
                     lineHeight = 20.sp
                 )
-                Spacer(modifier = Modifier.height(4.dp))
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(if (hasProctorInstruction) EdujiCautionBg else EdujiSlate100)
+                        .border(
+                            width = 1.dp,
+                            color = if (hasProctorInstruction) EdujiCautionBorder else EdujiBorder,
+                            shape = RoundedCornerShape(10.dp)
+                        )
+                        .clickable { hasProctorInstruction = !hasProctorInstruction }
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(24.dp)
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(if (hasProctorInstruction) EdujiCaution else EdujiSurface)
+                            .border(
+                                width = 1.5.dp,
+                                color = if (hasProctorInstruction) EdujiCaution else EdujiSlate300,
+                                shape = RoundedCornerShape(6.dp)
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = if (hasProctorInstruction) "✓" else "",
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White
+                        )
+                    }
+
+                    Text(
+                        text = "Saya sudah mendapat instruksi dari Bapak/Ibu Guru Pengawas untuk keluar sementara.",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = EdujiSlate800,
+                        lineHeight = 17.sp,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(2.dp))
+
                 PrimaryLargeButton(
                     text = "Tetap di Ujian",
                     onClick = onStayInExam
                 )
+
                 SecondaryLargeButton(
-                    text = "Keluar",
+                    text = "Keluar ke Beranda",
+                    enabled = hasProctorInstruction,
                     onClick = onConfirmExit
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Dialog Peringatan Pindah Aplikasi Ramah Anak SD (ANDROID_WIREFRAMES.md §A07 baris 300,
+ * Prototype Stage 3 android.js baris 461, Baseline §5.11, & D-22):
+ * - Tidak pernah menggunakan kata "curang" atau mendiskualifikasi siswa.
+ * - Menjamin jawaban tetap aman di perangkat dan tidak hilang.
+ */
+@Composable
+private fun AppSwitchWarningDialog(
+    warningType: String?,
+    onContinueExam: () -> Unit
+) {
+    val bannerMessage = when (warningType) {
+        LocalSecurityEventEntity.TYPE_MULTI_WINDOW_DETECTED ->
+            "Peringatan: Mode layar terbelah atau jendela mengambang tidak diizinkan selama ujian."
+        LocalSecurityEventEntity.TYPE_KIOSK_UNPINNED ->
+            "Peringatan: Penguncian layar ujian terlepas saat kamu masih mengerjakan soal."
+        else ->
+            "Peringatan: Kamu terdeteksi keluar dari layar ujian atau membuka aplikasi lain."
+    }
+
+    val titleText = when (warningType) {
+        LocalSecurityEventEntity.TYPE_MULTI_WINDOW_DETECTED -> "Gunakan layar penuh untuk ujian"
+        LocalSecurityEventEntity.TYPE_KIOSK_UNPINNED -> "Kunci kembali layar ujianmu"
+        else -> "Kamu sempat membuka aplikasi lain"
+    }
+
+    Dialog(
+        onDismissRequest = {},
+        properties = DialogProperties(
+            dismissOnBackPress = false,
+            dismissOnClickOutside = false
+        )
+    ) {
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(16.dp),
+            colors = CardDefaults.cardColors(containerColor = EdujiSurface),
+            elevation = CardDefaults.cardElevation(defaultElevation = 6.dp)
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                WarningBox(message = bannerMessage)
+
+                Text(
+                    text = titleText,
+                    fontSize = 19.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = EdujiSlateDark
+                )
+
+                Text(
+                    text = "Kerjakan ujian di sini saja ya. Jawabanmu tetap aman dan tidak hilang.",
+                    fontSize = 14.sp,
+                    color = EdujiSlate700,
+                    lineHeight = 20.sp
+                )
+
+                Text(
+                    text = "Catatan aktivitas layar ini disimpan untuk Bapak/Ibu Guru Pengawas.",
+                    fontSize = 12.sp,
+                    color = EdujiSlate500,
+                    lineHeight = 17.sp
+                )
+
+                Spacer(modifier = Modifier.height(4.dp))
+
+                PrimaryLargeButton(
+                    text = "Lanjut Kerjakan",
+                    onClick = onContinueExam
                 )
             }
         }

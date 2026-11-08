@@ -533,3 +533,46 @@ data class SubmitAttemptResponse(
     @SerialName("submittedAt")
     val submittedAt: String? = null
 )
+
+/**
+ * Payload pelaporan peristiwa keamanan Kiosk Android secara observasional & idempoten
+ * ke `POST /api/v1/exams/{id}/security-events` (D-21, D-22, OQ-17).
+ */
+@Serializable
+data class ReportSecurityEventRequest(
+    @SerialName("eventId")
+    val eventId: String,
+
+    @SerialName("studentId")
+    val studentId: String,
+
+    @SerialName("attemptNumber")
+    val attemptNumber: Int = 1,
+
+    @SerialName("eventType")
+    val eventType: String,
+
+    @SerialName("detail")
+    val detail: String,
+
+    @SerialName("occurredAt")
+    val occurredAt: String
+)
+
+@Serializable
+data class ReportSecurityEventResponse(
+    @SerialName("id")
+    val id: String? = null,
+
+    @SerialName("examId")
+    val examId: String? = null,
+
+    @SerialName("eventType")
+    val eventType: String? = null,
+
+    @SerialName("occurredAt")
+    val occurredAt: String? = null,
+
+    @SerialName("duplicate")
+    val duplicate: Boolean = false
+)

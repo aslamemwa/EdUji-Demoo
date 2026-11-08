@@ -11,11 +11,14 @@ import com.eduji.cbt.data.local.ExamSheetArrangement
 import com.eduji.cbt.data.local.ExamSnapshotCache
 import com.eduji.cbt.data.local.LocalAttemptMeta
 import com.eduji.cbt.data.local.entity.LocalAnswerEntity
+import com.eduji.cbt.data.local.entity.LocalSecurityEventEntity
 import com.eduji.cbt.data.remote.ApiClient
 import com.eduji.cbt.data.remote.dto.AnswerItemDto
 import com.eduji.cbt.data.remote.dto.ExamDetailDto
+import com.eduji.cbt.data.remote.dto.ReportSecurityEventRequest
 import com.eduji.cbt.data.remote.dto.SubmitAttemptRequest
 import com.eduji.cbt.data.remote.dto.SubmitAttemptResponse
+import com.eduji.cbt.security.LockTaskOsState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -31,6 +34,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 import retrofit2.Response
 import java.time.Instant
+import java.util.UUID
 
 data class ExamTakingUiState(
     val isLoading: Boolean = false,
@@ -50,11 +54,28 @@ data class ExamTakingUiState(
     val isQuestionMapVisible: Boolean = false,
     val isConfirmSubmitVisible: Boolean = false,
     val isExitWarningVisible: Boolean = false,
+    val isAppSwitchWarningVisible: Boolean = false,
+    val lastSecurityWarningType: String? = null,
+    val appSwitchCount: Int = 0,
+    val lockTaskOsState: LockTaskOsState = LockTaskOsState.NONE,
     val isAccessClosedLocked: Boolean = false,
     val isExamCompletedLocked: Boolean = false,
     val isSubmitting: Boolean = false,
     val submissionError: String? = null
 ) {
+    val isAnyInternalOverlayVisible: Boolean
+        get() = isQuestionMapVisible ||
+            isConfirmSubmitVisible ||
+            isExitWarningVisible ||
+            isAppSwitchWarningVisible
+
+    val shouldEnforceActiveExamGuard: Boolean
+        get() = !isLoading &&
+            exam != null &&
+            !isAccessClosedLocked &&
+            !isSubmitting &&
+            errorMessage == null
+
     val totalQuestions: Int
         get() = arrangedQuestions.size
 
@@ -143,11 +164,13 @@ class ExamTakingViewModel(application: Application) : AndroidViewModel(applicati
     private val db = (application as EdujiApp).database
     private val localAnswerDao = db.localAnswerDao()
     private val sessionDao = db.studentSessionDao()
+    private val localSecurityEventDao = db.localSecurityEventDao()
     private val snapshotCache = ExamSnapshotCache(application)
     private val mediaCache = ExamMediaCache(application)
     private val api = ApiClient.getService()
 
     private val persistenceMutex = Mutex()
+    private val securityEventMutex = Mutex()
 
     private val _uiState = MutableStateFlow(ExamTakingUiState())
     val uiState: StateFlow<ExamTakingUiState> = _uiState.asStateFlow()
@@ -527,6 +550,9 @@ class ExamTakingViewModel(application: Application) : AndroidViewModel(applicati
                     snapshotCache.saveExamSnapshot(cachedExam)
                     snapshotCache.saveAttemptMeta(updatedMeta)
                 }
+                val persistedSwitchCnt = withContext(Dispatchers.IO) {
+                    localSecurityEventDao.countAppSwitchesForAttempt(attemptId)
+                }
                 viewModelScope.launch(Dispatchers.IO) {
                     mediaCache.prefetchExamMedia(cachedExam)
                 }
@@ -545,6 +571,7 @@ class ExamTakingViewModel(application: Application) : AndroidViewModel(applicati
                         arrangedQuestions = arranged,
                         currentQuestionIndex = restoredIndex,
                         answersMap = savedAnswers,
+                        appSwitchCount = persistedSwitchCnt,
                         isQuestionMapVisible = false,
                         isConfirmSubmitVisible = false,
                         isExitWarningVisible = false
@@ -552,6 +579,7 @@ class ExamTakingViewModel(application: Application) : AndroidViewModel(applicati
                 }
 
                 probeConnectivityAndAccessSilently(examId = examId, bearerToken = bearer)
+                flushPendingSecurityEvents()
                 return@launch
             }
 
@@ -602,6 +630,9 @@ class ExamTakingViewModel(application: Application) : AndroidViewModel(applicati
                         snapshotCache.saveExamSnapshot(remoteExam)
                         snapshotCache.saveAttemptMeta(updatedMeta)
                     }
+                    val remoteSwitchCnt = withContext(Dispatchers.IO) {
+                        localSecurityEventDao.countAppSwitchesForAttempt(remoteAttemptId)
+                    }
                     viewModelScope.launch(Dispatchers.IO) {
                         mediaCache.prefetchExamMedia(remoteExam)
                     }
@@ -622,9 +653,11 @@ class ExamTakingViewModel(application: Application) : AndroidViewModel(applicati
                             className = session.classGroupName,
                             arrangedQuestions = arranged,
                             currentQuestionIndex = restoredIndex,
-                            answersMap = remoteSavedAnswers
+                            answersMap = remoteSavedAnswers,
+                            appSwitchCount = remoteSwitchCnt
                         )
                     }
+                    flushPendingSecurityEvents()
                 } else {
                     val serverMsg = response.body()?.message ?: extractApiErrorMessage(response)
                     _uiState.update {
@@ -745,6 +778,7 @@ class ExamTakingViewModel(application: Application) : AndroidViewModel(applicati
                         }
                     }
                 }
+                flushPendingSecurityEvents()
             }
         }
     }
@@ -941,6 +975,152 @@ class ExamTakingViewModel(application: Application) : AndroidViewModel(applicati
         _uiState.update { it.copy(isExitWarningVisible = visible) }
     }
 
+    fun updateLockTaskOsState(osState: LockTaskOsState) {
+        _uiState.update { it.copy(lockTaskOsState = osState) }
+    }
+
+    fun showPendingAppSwitchWarning(warningType: String? = null) {
+        _uiState.update {
+            it.copy(
+                isAppSwitchWarningVisible = true,
+                lastSecurityWarningType = warningType ?: it.lastSecurityWarningType
+            )
+        }
+    }
+
+    fun dismissAppSwitchWarning() {
+        _uiState.update { it.copy(isAppSwitchWarningVisible = false) }
+    }
+
+    /**
+     * Mencatat peristiwa keamanan Kiosk (`APP_SWITCHED`, `MULTI_WINDOW_DETECTED`, `KIOSK_UNPINNED`,
+     * `EXAM_EXIT_CONFIRMED`) detik itu juga ke Room SQLite `local_security_events` agar tahan
+     * terhadap kondisi offline maupun Force Stop, lalu mencoba mengirimkannya ke backend secara
+     * idempoten tanpa mendiskualifikasi siswa (D-13, D-22, D-43, SECURITY_OFFLINE_DESIGN.md §5.1).
+     */
+    fun recordSecurityIncident(
+        eventType: String,
+        detail: String,
+        showWarningImmediately: Boolean = false
+    ) {
+        val eventId = UUID.randomUUID().toString()
+        val occurredAtIso = Instant.now().toString()
+        val snapshotState = _uiState.value
+
+        _uiState.update { current ->
+            val incrementedSwitchCount = if (eventType == LocalSecurityEventEntity.TYPE_APP_SWITCHED) {
+                current.appSwitchCount + 1
+            } else {
+                current.appSwitchCount
+            }
+            current.copy(
+                appSwitchCount = incrementedSwitchCount,
+                lastSecurityWarningType = eventType,
+                isAppSwitchWarningVisible = if (showWarningImmediately) true else current.isAppSwitchWarningVisible
+            )
+        }
+
+        viewModelScope.launch(Dispatchers.IO) {
+            securityEventMutex.withLock {
+                val session = sessionDao.getActiveSession() ?: return@withLock
+                val resolvedExamId = snapshotState.exam?.id
+                    ?: session.activeExamId
+                    ?: return@withLock
+                val resolvedAttemptNumber = snapshotState.attemptNumber.coerceAtLeast(1)
+                val resolvedAttemptId = snapshotState.attemptId
+                    ?: session.activeAttemptId
+                    ?: ExamSheetArrangement.buildDeterministicAttemptId(
+                        studentUid = session.studentUid,
+                        examId = resolvedExamId,
+                        attemptNumber = resolvedAttemptNumber
+                    )
+
+                val entity = LocalSecurityEventEntity(
+                    eventId = eventId,
+                    examId = resolvedExamId,
+                    attemptId = resolvedAttemptId,
+                    attemptNumber = resolvedAttemptNumber,
+                    studentUid = session.studentUid,
+                    studentId = session.studentId,
+                    eventType = eventType,
+                    detail = detail,
+                    occurredAt = occurredAtIso,
+                    syncStatus = LocalSecurityEventEntity.SYNC_STATUS_LOCAL_ONLY
+                )
+                localSecurityEventDao.insertSecurityEvent(entity)
+            }
+            flushPendingSecurityEvents()
+        }
+    }
+
+    /**
+     * Mengirimkan seluruh antrean `local_security_events` yang belum tersinkron ke endpoint
+     * `POST /api/v1/exams/{id}/security-events` secara idempoten (aman diulang saat sinyal pulih).
+     */
+    fun flushPendingSecurityEvents() {
+        viewModelScope.launch(Dispatchers.IO) {
+            securityEventMutex.withLock {
+                val session = sessionDao.getActiveSession() ?: return@withLock
+                val rawToken = session.sessionToken?.takeIf { it.isNotBlank() } ?: return@withLock
+                val bearer = "Bearer $rawToken"
+
+                val pendingEvents = localSecurityEventDao.getPendingEventsForStudent(session.studentUid)
+                if (pendingEvents.isEmpty()) return@withLock
+
+                for (evt in pendingEvents) {
+                    try {
+                        val response = api.reportSecurityEvent(
+                            examId = evt.examId,
+                            bearerToken = bearer,
+                            request = ReportSecurityEventRequest(
+                                eventId = evt.eventId,
+                                studentId = evt.studentId,
+                                attemptNumber = evt.attemptNumber,
+                                eventType = evt.eventType,
+                                detail = evt.detail,
+                                occurredAt = evt.occurredAt
+                            )
+                        )
+                        if (response.isSuccessful) {
+                            localSecurityEventDao.updateEventSyncStatus(
+                                eventId = evt.eventId,
+                                status = LocalSecurityEventEntity.SYNC_STATUS_SYNCED,
+                                syncedAt = Instant.now().toString()
+                            )
+                        } else {
+                            localSecurityEventDao.updateEventSyncStatus(
+                                eventId = evt.eventId,
+                                status = LocalSecurityEventEntity.SYNC_STATUS_SYNC_FAILED,
+                                syncedAt = null
+                            )
+                            break
+                        }
+                    } catch (_: Exception) {
+                        localSecurityEventDao.updateEventSyncStatus(
+                            eventId = evt.eventId,
+                            status = LocalSecurityEventEntity.SYNC_STATUS_SYNC_FAILED,
+                            syncedAt = null
+                        )
+                        break
+                    }
+                }
+            }
+        }
+    }
+
+    /**
+     * Keluar sementara ke Beranda Siswa setelah konfirmasi eksplisit instruksi Guru Pengawas
+     * (DoD ST7-03 & D-13/D-43: jawaban lokal tidak pernah dihapus).
+     */
+    fun confirmProctorExitExam(onExited: () -> Unit) {
+        recordSecurityIncident(
+            eventType = LocalSecurityEventEntity.TYPE_EXAM_EXIT_CONFIRMED,
+            detail = "Siswa keluar sementara dari layar pengerjaan ke Beranda Siswa atas konfirmasi instruksi Guru Pengawas.",
+            showWarningImmediately = false
+        )
+        pauseAndExitExam(onExited = onExited)
+    }
+
     /**
      * Keluar sementara dari layar pengerjaan ke Beranda Siswa tanpa menghapus jawaban lokal (D-13/D-43).
      */
@@ -1080,6 +1260,8 @@ class ExamTakingViewModel(application: Application) : AndroidViewModel(applicati
                             examId = null
                         )
                     }
+
+                    flushPendingSecurityEvents()
 
                     _uiState.update { stateAfter ->
                         val syncedMap = stateAfter.answersMap.mapValues { (_, entity) ->
