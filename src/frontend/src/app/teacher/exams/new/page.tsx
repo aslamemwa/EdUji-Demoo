@@ -646,42 +646,42 @@ function ExamEditorInner() {
               </span>
             </div>
 
-            <div className="flex items-center gap-2 flex-wrap">
+            <div className="flex items-center gap-2 flex-wrap w-full sm:w-auto">
               <button
                 type="button"
                 onClick={() => setIsBankModalOpen(true)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[6px] border border-[#CBD5E1] bg-white text-[12.5px] font-medium text-[#334155] hover:bg-[#F8FAFC] transition-colors"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-[6px] border border-[#CBD5E1] bg-white text-[12.5px] font-medium text-[#334155] hover:bg-[#F8FAFC] transition-colors shadow-xs"
               >
                 <BookOpen className="w-3.5 h-3.5 text-[#1D4ED8]" />
                 <span>+ Ambil dari Bank Soal</span>
               </button>
 
-              <div className="inline-flex rounded-[6px] border border-[#CBD5E1] overflow-hidden">
+              <div className="grid grid-cols-2 gap-1.5 w-full sm:w-auto sm:inline-flex sm:gap-0 sm:rounded-[6px] sm:border sm:border-[#CBD5E1] sm:overflow-hidden bg-transparent sm:bg-white shadow-2xs">
                 <button
                   type="button"
                   onClick={() => handleAddDirectQuestion('pg')}
-                  className="px-2.5 py-1.5 text-[12px] font-medium bg-white hover:bg-[#F8FAFC] text-[#334155] border-r border-[#CBD5E1]"
+                  className="px-2.5 py-1.5 text-[12px] font-medium bg-white hover:bg-[#F8FAFC] text-[#334155] border border-[#CBD5E1] rounded-[6px] sm:rounded-none sm:border-0 sm:border-r text-center transition-colors shadow-xs sm:shadow-none"
                 >
                   + Pilihan Ganda
                 </button>
                 <button
                   type="button"
                   onClick={() => handleAddDirectQuestion('es')}
-                  className="px-2.5 py-1.5 text-[12px] font-medium bg-white hover:bg-[#F8FAFC] text-[#334155] border-r border-[#CBD5E1]"
+                  className="px-2.5 py-1.5 text-[12px] font-medium bg-white hover:bg-[#F8FAFC] text-[#334155] border border-[#CBD5E1] rounded-[6px] sm:rounded-none sm:border-0 sm:border-r text-center transition-colors shadow-xs sm:shadow-none"
                 >
                   + Esai
                 </button>
                 <button
                   type="button"
                   onClick={() => handleAddDirectQuestion('bs')}
-                  className="px-2.5 py-1.5 text-[12px] font-medium bg-white hover:bg-[#F8FAFC] text-[#334155] border-r border-[#CBD5E1]"
+                  className="px-2.5 py-1.5 text-[12px] font-medium bg-white hover:bg-[#F8FAFC] text-[#334155] border border-[#CBD5E1] rounded-[6px] sm:rounded-none sm:border-0 sm:border-r text-center transition-colors shadow-xs sm:shadow-none"
                 >
                   + Benar/Salah
                 </button>
                 <button
                   type="button"
                   onClick={() => handleAddDirectQuestion('js')}
-                  className="px-2.5 py-1.5 text-[12px] font-medium bg-white hover:bg-[#F8FAFC] text-[#334155]"
+                  className="px-2.5 py-1.5 text-[12px] font-medium bg-white hover:bg-[#F8FAFC] text-[#334155] border border-[#CBD5E1] rounded-[6px] sm:rounded-none sm:border-0 text-center transition-colors shadow-xs sm:shadow-none"
                 >
                   + Jawaban Singkat
                 </button>
@@ -712,36 +712,36 @@ function ExamEditorInner() {
               ))}
 
               {/* Tambah Soal di Bawah Daftar Soal (Mencegah Harus Scroll ke Atas) */}
-              <div className="pt-3 pb-1 border-t border-[#E2E8F0] flex items-center justify-between flex-wrap gap-2">
+              <div className="pt-3 pb-1 border-t border-[#E2E8F0] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
                 <span className="text-[12.5px] font-semibold text-[#475569]">
                   Tambah butir soal nomor {attachedQuestions.length + 1}:
                 </span>
-                <div className="inline-flex rounded-[6px] border border-[#CBD5E1] overflow-hidden bg-white shadow-2xs">
+                <div className="grid grid-cols-2 gap-1.5 w-full sm:w-auto sm:inline-flex sm:gap-0 sm:rounded-[6px] sm:border sm:border-[#CBD5E1] sm:overflow-hidden bg-transparent sm:bg-white shadow-2xs">
                   <button
                     type="button"
                     onClick={() => handleAddDirectQuestion('pg')}
-                    className="px-3 py-1.5 text-[12px] font-semibold bg-white hover:bg-[#F8FAFC] text-[#334155] border-r border-[#CBD5E1] transition-colors"
+                    className="px-2.5 py-1.5 text-[12px] font-medium bg-white hover:bg-[#F8FAFC] text-[#334155] border border-[#CBD5E1] rounded-[6px] sm:rounded-none sm:border-0 sm:border-r text-center transition-colors shadow-xs sm:shadow-none"
                   >
                     + Pilihan Ganda
                   </button>
                   <button
                     type="button"
                     onClick={() => handleAddDirectQuestion('es')}
-                    className="px-3 py-1.5 text-[12px] font-semibold bg-white hover:bg-[#F8FAFC] text-[#334155] border-r border-[#CBD5E1] transition-colors"
+                    className="px-2.5 py-1.5 text-[12px] font-medium bg-white hover:bg-[#F8FAFC] text-[#334155] border border-[#CBD5E1] rounded-[6px] sm:rounded-none sm:border-0 sm:border-r text-center transition-colors shadow-xs sm:shadow-none"
                   >
                     + Esai
                   </button>
                   <button
                     type="button"
                     onClick={() => handleAddDirectQuestion('bs')}
-                    className="px-3 py-1.5 text-[12px] font-semibold bg-white hover:bg-[#F8FAFC] text-[#334155] border-r border-[#CBD5E1] transition-colors"
+                    className="px-2.5 py-1.5 text-[12px] font-medium bg-white hover:bg-[#F8FAFC] text-[#334155] border border-[#CBD5E1] rounded-[6px] sm:rounded-none sm:border-0 sm:border-r text-center transition-colors shadow-xs sm:shadow-none"
                   >
                     + Benar/Salah
                   </button>
                   <button
                     type="button"
                     onClick={() => handleAddDirectQuestion('js')}
-                    className="px-3 py-1.5 text-[12px] font-semibold bg-white hover:bg-[#F8FAFC] text-[#334155] transition-colors"
+                    className="px-2.5 py-1.5 text-[12px] font-medium bg-white hover:bg-[#F8FAFC] text-[#334155] border border-[#CBD5E1] rounded-[6px] sm:rounded-none sm:border-0 text-center transition-colors shadow-xs sm:shadow-none"
                   >
                     + Jawaban Singkat
                   </button>
@@ -756,7 +756,7 @@ function ExamEditorInner() {
           <div className="order-3 sm:order-1">
             <Link
               href="/teacher/exams"
-              className="w-full sm:w-auto inline-flex items-center justify-center px-4 py-2 rounded-[6px] border border-[#CBD5E1] bg-white hover:bg-[#F1F5F9] text-[#475569] text-[13px] font-medium transition-colors"
+              className="w-full sm:w-auto inline-flex items-center justify-center px-4 py-2 rounded-[6px] border border-[#DC2626] bg-white text-[#DC2626] hover:bg-[#DC2626] hover:text-white text-[13px] font-medium transition-colors shadow-xs text-center"
             >
               Batal
             </Link>
@@ -839,7 +839,7 @@ function ExamEditorInner() {
                 <button
                   type="button"
                   onClick={() => setIsPublishModalOpen(false)}
-                  className="px-3.5 py-1.5 rounded-[6px] border border-[#CBD5E1] bg-white hover:bg-[#F8FAFC] text-[#475569] text-[13px] font-medium transition-colors"
+                  className="px-3.5 py-1.5 rounded-[6px] border border-[#DC2626] bg-white text-[#DC2626] hover:bg-[#DC2626] hover:text-white text-[13px] font-medium transition-colors"
                 >
                   Batal
                 </button>

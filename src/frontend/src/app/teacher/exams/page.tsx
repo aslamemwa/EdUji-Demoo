@@ -269,10 +269,10 @@ export default function TeacherExamsPage() {
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto">
+          <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
             <Link
               href="/teacher/question-banks"
-              className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-[6px] border border-[#CBD5E1] bg-white text-[13px] font-medium text-[#334155] hover:bg-[#F8FAFC] transition-colors flex-1 sm:flex-initial text-center"
+              className="inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-[6px] border border-[#CBD5E1] bg-white text-[12px] sm:text-[12.5px] font-medium text-[#334155] hover:bg-[#F8FAFC] transition-colors flex-1 sm:flex-initial text-center whitespace-nowrap shadow-xs"
             >
               <BookOpen className="w-3.5 h-3.5 text-[#64748B]" />
               <span>Bank Soal</span>
@@ -280,16 +280,16 @@ export default function TeacherExamsPage() {
 
             <Link
               href="/teacher/exams/new"
-              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-[6px] bg-[#0D1526] text-white text-[13px] font-semibold hover:bg-[#1E293B] transition-colors shadow-xs flex-1 sm:flex-initial text-center"
+              className="inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 rounded-[6px] bg-[#0D1526] text-white text-[12px] sm:text-[12.5px] font-semibold hover:bg-[#1E293B] transition-colors shadow-xs flex-1 sm:flex-initial text-center whitespace-nowrap"
             >
-              <Plus className="w-4 h-4 text-white" />
+              <Plus className="w-3.5 h-3.5 text-white" />
               <span>Buat Ujian Baru</span>
             </Link>
           </div>
         </div>
 
         {/* Filter Controls Bar 2-Tier Bebas Tabrakan (HP, Tablet, Desktop) */}
-        <div className="bg-white p-3.5 rounded-[8px] border border-[#E3E8F0] space-y-3">
+        <div className="bg-white p-3 sm:p-3.5 rounded-[8px] border border-[#E3E8F0] space-y-2.5 overflow-hidden">
           {/* Tier 1: Input Pencarian Full Width */}
           <div className="relative w-full">
             <Search className="w-4 h-4 text-[#94A3B8] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -298,19 +298,19 @@ export default function TeacherExamsPage() {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Cari judul ujian atau mata pelajaran..."
-              className="w-full pl-9 pr-3.5 py-2 text-[12.5px] sm:text-[13px] border border-[#CBD5E1] rounded-[6px] focus:outline-none focus:border-[#0D1526] bg-white"
+              className="w-full pl-9 pr-3.5 py-2 text-[12px] sm:text-[13px] border border-[#CBD5E1] rounded-[6px] focus:outline-none focus:border-[#0D1526] bg-white"
             />
           </div>
 
           {/* Tier 2: Filter Dropdown & Counter Wrap-Safe */}
-          <div className="flex flex-wrap items-center justify-between gap-2.5 pt-1">
-            <div className="flex flex-wrap items-center gap-2.5">
-              <div className="flex items-center gap-1.5">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pt-0.5">
+            <div className="grid grid-cols-1 min-[360px]:grid-cols-2 sm:flex sm:items-center gap-2 w-full sm:w-auto">
+              <div className="flex items-center gap-1.5 w-full sm:w-auto min-w-0">
                 <span className="text-[12px] font-semibold text-[#64748B] shrink-0">Kelas:</span>
                 <select
                   value={selectedClass}
                   onChange={(e) => setSelectedClass(e.target.value)}
-                  className="px-2.5 py-1.5 text-[12px] sm:text-[12.5px] border border-[#CBD5E1] rounded-[6px] focus:outline-none focus:border-[#0D1526] bg-white font-medium"
+                  className="w-full sm:w-auto max-w-full min-w-0 truncate px-2.5 py-1.5 text-[12px] sm:text-[12.5px] border border-[#CBD5E1] rounded-[6px] focus:outline-none focus:border-[#0D1526] bg-white font-medium"
                   aria-label="Filter kelas"
                 >
                   <option value="Semua">Semua kelas</option>
@@ -322,18 +322,18 @@ export default function TeacherExamsPage() {
                 </select>
               </div>
 
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-1.5 w-full sm:w-auto min-w-0">
                 <span className="text-[12px] font-semibold text-[#64748B] shrink-0">Status:</span>
                 <select
                   value={selectedStatus}
                   onChange={(e) => setSelectedStatus(e.target.value)}
-                  className="px-2.5 py-1.5 text-[12px] sm:text-[12.5px] border border-[#CBD5E1] rounded-[6px] focus:outline-none focus:border-[#0D1526] bg-white font-medium"
+                  className="w-full sm:w-auto max-w-full min-w-0 truncate px-2.5 py-1.5 text-[12px] sm:text-[12.5px] border border-[#CBD5E1] rounded-[6px] focus:outline-none focus:border-[#0D1526] bg-white font-medium"
                   aria-label="Filter status ujian"
                 >
                   <option value="Semua">Semua status</option>
                   <option value="OPEN">Sedang berlangsung</option>
                   <option value="NOT_OPEN">Belum dimulai</option>
-                  <option value="CLOSED">Akses ditutup atau selesai</option>
+                  <option value="CLOSED">Akses ditutup</option>
                   <option value="READY">Siap digunakan</option>
                   <option value="DRAFT">Draf</option>
                   <option value="ARCHIVED">Diarsipkan</option>
