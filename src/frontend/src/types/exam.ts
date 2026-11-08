@@ -20,6 +20,7 @@ export interface ExamItem {
   prep: 'DRAFT' | 'READY';
   created: string;
   teacherName: string;
+  createdBy?: string;
   durationMinutes: number;
   lateToleranceMinutes: number;
   settings: ExamSettings;

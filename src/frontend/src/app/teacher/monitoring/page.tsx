@@ -9,6 +9,7 @@ import { StatusBadge } from '@/components/ui/status-badge';
 import { ModalDialog } from '@/components/ui/modal-dialog';
 import { StudentDetailModal } from '@/components/monitoring/student-detail-modal';
 import { ExamItem, getMockExams, getMockExamById } from '@/lib/mock-exams';
+import { authStore } from '@/lib/api/auth-store';
 import {
   StudentParticipant,
   getParticipantsForExam,
@@ -50,12 +51,20 @@ function TeacherMonitoringInner() {
   const [exams, setExams] = useState<ExamItem[]>([]);
   const [participants, setParticipants] = useState<StudentParticipant[]>([]);
 
-  // Sync params on mount
+  // Sync params on mount (default ke Kelas 4A dan ujian e1 agar tabel contoh pemantauan langsung tampil)
   useEffect(() => {
     const cls = searchParams.get('class');
     const ex = searchParams.get('exam');
-    if (cls && MASTER_CLASSES.includes(cls)) setSelectedClass(cls);
-    if (ex) setSelectedExamId(ex);
+    if (cls && MASTER_CLASSES.includes(cls)) {
+      setSelectedClass(cls);
+    } else if (!cls && !selectedClass) {
+      setSelectedClass('4A');
+    }
+    if (ex) {
+      setSelectedExamId(ex);
+    } else if (!ex && !selectedExamId) {
+      setSelectedExamId('e1');
+    }
     setExams(getMockExams());
   }, [searchParams]);
 
@@ -73,8 +82,25 @@ function TeacherMonitoringInner() {
   };
 
   const currentExam = selectedExamId ? getMockExamById(selectedExamId) : null;
+  const currentUser = authStore.getCurrentUser();
+  const isTeacher = currentUser?.role === 'TEACHER';
+
+  // Guru memantau ujian kelas saat dibuka aksesnya oleh admin (PRD §3.2, D-50, D-71)
   const readyClassExams = selectedClass
-    ? exams.filter((e) => e.classes.includes(selectedClass) && e.prep === 'READY' && !e.archived)
+    ? exams.filter((e) => {
+        if (!e.classes.includes(selectedClass) || e.prep !== 'READY' || e.archived) return false;
+        if (isTeacher && currentUser) {
+          const isSampleExam = e.id.startsWith('e'); // Data contoh bawaan sistem (e1 s.d. e5) selalu tersedia untuk pemantauan live
+          const teacherNameLower = (e.teacherName || '').toLowerCase();
+          const userFullLower = (currentUser.fullName || '').toLowerCase();
+          const userNameLower = (currentUser.username || '').toLowerCase();
+          const matchName = (userFullLower && teacherNameLower.includes(userFullLower)) ||
+                            (userNameLower && teacherNameLower.includes(userNameLower));
+          const matchId = (e as any).createdBy && (e as any).createdBy === currentUser.id;
+          return isSampleExam || matchName || matchId || !e.teacherName;
+        }
+        return true;
+      })
     : [];
 
   const workingList = participants.filter((p) => p.status === 'IN_PROGRESS');
@@ -195,17 +221,10 @@ function TeacherMonitoringInner() {
         {/* Page Header (Layar W12) - Prototype line 1630 */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-4 border-b border-[#E3E8F0] gap-3">
           <div>
-            <div className="flex items-center gap-2 text-[12.5px] text-[#64748B] mb-1 font-medium">
-              <Link href={isAdmin ? '/admin/dashboard' : '/teacher/dashboard'} className="hover:text-[#0D1526]">EdUji</Link>
-              <span className="text-[#CBD5E1]">›</span>
-              <span className="text-[#0F172A] font-semibold">
-                {isAdmin ? 'Pemantauan dan Hasil Ujian' : 'Pemantauan Ujian'}
-              </span>
-            </div>
-            <h1 className="text-xl font-bold tracking-tight text-[#0D1526]">
+            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[#0D1526]">
               {isAdmin ? 'Pemantauan dan Hasil Ujian' : 'Pemantauan Ujian'}
             </h1>
-            <p className="text-[13.5px] text-[#475569] mt-0.5">
+            <p className="text-[13px] sm:text-[13.5px] text-[#475569] mt-0.5">
               Lihat status pengerjaan siswa per rombongan belajar dan ujian secara terpusat
             </p>
           </div>

@@ -253,15 +253,10 @@ function AdminAccessControlInner() {
         {/* Page Header */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-4 border-b border-[#E3E8F0] gap-3">
           <div>
-            <div className="flex items-center gap-2 text-[12.5px] text-[#64748B] mb-1 font-medium">
-              <Link href="/admin/dashboard" className="hover:text-[#0D1526]">EdUji</Link>
-              <span className="text-[#CBD5E1]">›</span>
-              <span className="text-[#0F172A] font-semibold">Kontrol Akses Ujian</span>
-            </div>
-            <h1 className="text-xl font-bold tracking-tight text-[#0D1526]">
+            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[#0D1526]">
               Kontrol Akses Ujian
             </h1>
-            <p className="text-[13.5px] text-[#475569] mt-0.5">
+            <p className="text-[13px] sm:text-[13.5px] text-[#475569] mt-0.5">
               Pilih kelas, lalu atur akses ujian yang telah disiapkan Guru
             </p>
           </div>

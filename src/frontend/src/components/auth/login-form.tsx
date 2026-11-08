@@ -49,11 +49,26 @@ function LoginFormInner({ schoolName = 'SDIT Al-Farih' }: LoginFormProps) {
         password: trimmedPass,
       });
 
-      // Alihkan langsung ke dashboard tujuan tanpa jeda artifisial
+      // Bersihkan sisa data sesi / role lama di penyimpanan browser
+      if (typeof window !== 'undefined') {
+        localStorage.removeItem('eduji_current_role');
+      }
+
+      // Alihkan langsung ke dashboard tujuan yang valid sesuai hak akses pengguna
+      const isUserAdmin = data.user.role === 'ADMIN';
       const redirectParam = searchParams.get('redirect');
-      const targetUrl = (redirectParam && redirectParam.startsWith('/') && !redirectParam.includes('/login'))
-        ? redirectParam
-        : (data.user.role === 'ADMIN' ? '/admin/dashboard' : '/teacher/dashboard');
+      
+      let targetUrl = isUserAdmin ? '/admin/dashboard' : '/teacher/dashboard';
+      if (redirectParam && redirectParam.startsWith('/') && !redirectParam.includes('/login')) {
+        // Hanya izinkan redirect ke rute admin jika role adalah ADMIN
+        if (redirectParam.startsWith('/admin') && !isUserAdmin) {
+          targetUrl = '/teacher/dashboard';
+        } else if (redirectParam.startsWith('/teacher') && isUserAdmin) {
+          targetUrl = '/admin/dashboard';
+        } else {
+          targetUrl = redirectParam;
+        }
+      }
 
       router.replace(targetUrl);
     } catch (err: any) {
@@ -79,9 +94,9 @@ function LoginFormInner({ schoolName = 'SDIT Al-Farih' }: LoginFormProps) {
   return (
     <div className="w-full select-none">
       <div className="bg-white p-2 sm:p-2.5">
-        {/* Brand Header */}
-        <div className="flex items-start justify-between mb-1">
-          <div className="inline-flex items-center gap-3">
+        {/* Brand Header Centered */}
+        <div className="flex flex-col items-center justify-center text-center pt-1 pb-1">
+          <div className="inline-flex items-center justify-center gap-2.5">
             <span className="inline-flex items-center">
               <EdujiLogo className="w-7 h-6" />
             </span>
@@ -89,20 +104,17 @@ function LoginFormInner({ schoolName = 'SDIT Al-Farih' }: LoginFormProps) {
               EdUji
             </span>
           </div>
-        </div>
 
-        {/* Semboyan Startup EdUji */}
-        <div className="text-[12px] font-medium text-[#64748B] tracking-wide mt-1">
-          Ujian Cerdas, Jujur, Akurat
-        </div>
+          {/* Semboyan Elegan & Berwibawa */}
+          <div className="text-[12px] font-medium text-[#64748B] tracking-[0.04em] mt-1.5">
+            Standar Keunggulan Evaluasi Digital
+          </div>
 
-        {/* Title & Subtitle */}
-        <h1 className="text-[24px] leading-tight font-bold text-[#0D1526] tracking-[-0.02em] mt-[22px] mb-2">
-          Masuk ke Akun Anda
-        </h1>
-        <p className="text-[13.5px] leading-relaxed text-[#64748B] mb-[22px]">
-          Silakan masukkan nama pengguna dan kata sandi Anda untuk mengakses portal.
-        </p>
+          {/* Title */}
+          <h1 className="text-[22px] leading-tight font-bold text-[#0D1526] tracking-[-0.02em] mt-5 mb-5">
+            Masuk ke Akun Anda
+          </h1>
+        </div>
 
         {/* Notifikasi Sesi Kedaluwarsa */}
         {isSessionExpired && !validationError && (

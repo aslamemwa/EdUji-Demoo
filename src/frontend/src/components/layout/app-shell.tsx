@@ -35,8 +35,18 @@ export function AppShell({
     const unsubscribe = authStore.subscribe((user) => {
       if (user) {
         setUserName(user.fullName);
-        if (user.role === 'ADMIN') setRole('admin');
-        else if (user.role === 'TEACHER') setRole('teacher');
+        const derivedRole: UserRole = user.role === 'ADMIN' ? 'admin' : 'teacher';
+        setRole(derivedRole);
+
+        // Route Guard: Cegah Guru masuk ke rute Admin dan sebaliknya
+        if (typeof window !== 'undefined') {
+          const path = window.location.pathname;
+          if (user.role === 'TEACHER' && path.startsWith('/admin')) {
+            router.replace('/teacher/dashboard');
+          } else if (user.role === 'ADMIN' && path.startsWith('/teacher')) {
+            router.replace('/admin/dashboard');
+          }
+        }
       }
     });
 
@@ -46,20 +56,25 @@ export function AppShell({
     }
 
     return () => unsubscribe();
-  }, []);
+  }, [router]);
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
-      const params = new URLSearchParams(window.location.search);
-      const roleParam = params.get('role');
-      if (roleParam === 'teacher' || roleParam === 'admin') {
-        setRole(roleParam);
-      } else {
-        const storedRole = localStorage.getItem('eduji_current_role');
-        if (storedRole === 'admin' || storedRole === 'teacher') {
-          setRole(storedRole as UserRole);
+      const currentUser = authStore.getCurrentUser();
+      if (currentUser) {
+        const derivedRole: UserRole = currentUser.role === 'ADMIN' ? 'admin' : 'teacher';
+        setRole(derivedRole);
+        const path = window.location.pathname;
+        if (currentUser.role === 'TEACHER' && path.startsWith('/admin')) {
+          router.replace('/teacher/dashboard');
+          return;
+        } else if (currentUser.role === 'ADMIN' && path.startsWith('/teacher')) {
+          router.replace('/admin/dashboard');
+          return;
         }
       }
+
+      const params = new URLSearchParams(window.location.search);
       if (params.get('expand') === '1') {
         setCollapsed(false);
       }
@@ -69,16 +84,18 @@ export function AppShell({
         const notifs: NotificationItem[] = storedNotifs
           ? JSON.parse(storedNotifs)
           : INITIAL_NOTIFICATIONS;
-        const targetRole = roleParam || localStorage.getItem('eduji_current_role') || initialRole;
+        const currentActiveRole = currentUser
+          ? (currentUser.role === 'ADMIN' ? 'admin' : 'teacher')
+          : initialRole;
         const un = notifs.filter(
-          (n) => n.roles.includes(targetRole as 'teacher' | 'admin') && !n.read
+          (n) => n.roles.includes(currentActiveRole as 'teacher' | 'admin') && !n.read
         ).length;
         setUnreadCount(un);
       } catch {
         // ignore
       }
     }
-  }, [initialRole]);
+  }, [initialRole, router]);
 
   const handleToggleSidebar = () => {
     if (typeof window !== 'undefined' && window.innerWidth < 1024) {
@@ -94,14 +111,8 @@ export function AppShell({
   };
 
   const handleRoleChange = (newRole: UserRole) => {
+    // Role murni mengikuti akun yang sedang login, tidak bisa ditukar sembarangan di mode produksi
     setRole(newRole);
-    if (typeof window !== 'undefined') {
-      try {
-        localStorage.setItem('eduji_current_role', newRole);
-      } catch {
-        // ignore
-      }
-    }
     const target = newRole === 'admin' ? '/admin/dashboard' : '/teacher/dashboard';
     setActivePath(target);
     router.push(target);

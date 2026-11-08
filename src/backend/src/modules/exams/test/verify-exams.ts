@@ -350,8 +350,8 @@ async function run() {
     method: 'PATCH',
     token: teacherToken,
     body: {
-      autoOpenAt: '2026-11-07T08:00:00.000Z',
-      autoCloseAt: '2026-11-07T10:00:00.000Z',
+      autoOpenAt: new Date(Date.now() - 3600000).toISOString(),
+      autoCloseAt: new Date(Date.now() + 7200000).toISOString(),
     },
   });
   assert(

@@ -5,6 +5,7 @@ import { ModalDialog } from '@/components/ui/modal-dialog';
 import { QuestionItem } from '@/types/question';
 import { formatExamSummary, arrangePreviewQuestions } from '@/lib/exam-utils';
 import { ShieldCheck } from 'lucide-react';
+import { RichHtml } from '@/components/ui/rich-html';
 
 interface ExamPreviewModalProps {
   isOpen: boolean;
@@ -73,7 +74,7 @@ export function ExamPreviewModal({
                       dir={isArabic ? 'rtl' : 'ltr'}
                       className={`flex-1 ${isArabic ? 'font-arabic text-right text-[16px] leading-relaxed' : ''}`}
                     >
-                      {q.text || '(pertanyaan belum diisi)'}
+                      <RichHtml content={q.text} fallback="(pertanyaan belum diisi)" />
                     </div>
                   </div>
 
@@ -92,7 +93,7 @@ export function ExamPreviewModal({
                             }`}
                           >
                             <span className="font-semibold mr-1.5">{letter}.</span>
-                            <span>{opt || '…'}</span>
+                            <RichHtml content={opt} fallback="…" />
                           </div>
                         );
                       })}

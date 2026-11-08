@@ -28,7 +28,7 @@ export function DataTable({
       role="region"
       aria-label="Tabel data"
     >
-      <table className="w-full border-collapse text-left text-[13.5px] leading-5">
+      <table className="w-full min-w-[760px] border-collapse text-left text-[13px] sm:text-[13.5px] leading-5">
         <thead>
           <tr className="bg-[#F8FAFC] border-b border-[#E3E8F0]">
             {headers.map((h, i) => (

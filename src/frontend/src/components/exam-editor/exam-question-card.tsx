@@ -3,6 +3,8 @@
 import React, { useState } from 'react';
 import { QuestionItem, QuestionType, QUESTION_TYPE_LABELS } from '@/types/question';
 import { ShortAnswerKeys } from '@/components/question-editor/short-answer-keys';
+import { RichTextEditor } from '@/components/question-editor/rich-text-editor';
+import { RichOptionInput } from '@/components/question-editor/rich-option-input';
 import { ModalDialog } from '@/components/ui/modal-dialog';
 import {
   ArrowUp,
@@ -175,30 +177,19 @@ export function ExamQuestionCard({
         </div>
       </div>
 
-      {/* Question Text Editor */}
+      {/* Question Text Editor (Teks Kaya & Aksara Arab) */}
       <div>
-        <div className="flex items-center justify-between mb-1">
-          <label htmlFor={`qt-${question.id}-${index}`} className="text-[12px] font-semibold text-[#334155]">
+        <div className="flex items-center justify-between mb-1.5">
+          <label className="text-[12px] font-semibold text-[#334155]">
             Pertanyaan <span className="text-[11px] text-[#64748B] font-normal">(tulis pertanyaan dengan kalimat yang jelas untuk siswa SD)</span>
           </label>
         </div>
-        <textarea
-          id={`qt-${question.id}-${index}`}
-          rows={2}
-          dir={isArabic ? 'rtl' : 'ltr'}
-          value={question.text}
-          onChange={(e) => onUpdate({ text: e.target.value })}
+        <RichTextEditor
+          value={question.text || ''}
+          onChange={(html) => onUpdate({ text: html })}
           placeholder="Tuliskan pertanyaan ujian dengan jelas untuk siswa SD..."
-          className={`w-full px-3 py-2 text-[13.5px] border border-[#CBD5E1] rounded-[6px] focus:outline-none focus:border-[#0D1526] ${
-            isArabic ? 'font-arabic text-right leading-relaxed text-[15px]' : ''
-          }`}
-          aria-label={`Pertanyaan soal nomor ${index + 1}`}
+          minHeight="100px"
         />
-        {isArabic && (
-          <span className="text-[11px] text-[#1D4ED8] font-medium block mt-0.5">
-            Terdeteksi teks Arab — tata letak RTL otomatis diterapkan.
-          </span>
-        )}
       </div>
 
       {/* Type-Specific Interactive Section */}
@@ -243,18 +234,11 @@ export function ExamQuestionCard({
                       {labelLetter}
                     </span>
 
-                    <input
-                      type="text"
-                      dir={optIsArabic ? 'rtl' : 'ltr'}
+                    <RichOptionInput
                       value={opt}
-                      onChange={(e) => handleOptionTextChange(optIdx, e.target.value)}
+                      onChange={(val) => handleOptionTextChange(optIdx, val)}
                       placeholder={`Teks pilihan ${labelLetter}`}
-                      className={`flex-1 px-2.5 py-1.5 text-[13px] border rounded-[4px] focus:outline-none focus:border-[#0D1526] ${
-                        isCorrect
-                          ? 'border-[#86EFAC] bg-[#F0FDF4] font-medium'
-                          : 'border-[#CBD5E1] bg-white'
-                      } ${optIsArabic ? 'font-arabic text-right' : ''}`}
-                      aria-label={`Teks pilihan ${labelLetter} soal ${index + 1}`}
+                      isCorrect={isCorrect}
                     />
 
                     {options.length > 2 && (

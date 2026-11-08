@@ -10,6 +10,7 @@ import { ImportFromBankModal } from '@/components/exam-editor/import-from-bank-m
 import { ExamPreviewModal } from '@/components/exam-editor/exam-preview-modal';
 import { formatExamSummary } from '@/lib/exam-utils';
 import { examsService } from '@/lib/api/services/exams.service';
+import { authStore } from '@/lib/api/auth-store';
 import {
   QuestionItem,
   QuestionType,
@@ -29,6 +30,8 @@ import {
   CheckCircle,
   AlertTriangle,
   ShieldCheck,
+  ChevronDown,
+  Settings,
 } from 'lucide-react';
 
 function ExamEditorInner() {
@@ -43,10 +46,13 @@ function ExamEditorInner() {
   const [title, setTitle] = useState('');
   const [subject, setSubject] = useState<string>('Matematika');
   const [selectedClasses, setSelectedClasses] = useState<string[]>([]);
+  const [limitDuration, setLimitDuration] = useState<boolean>(false);
   const [durationMinutes, setDurationMinutes] = useState(60);
+  const [limitLate, setLimitLate] = useState<boolean>(false);
   const [lateToleranceMinutes, setLateToleranceMinutes] = useState(15);
   const [shuffleQ, setShuffleQ] = useState(false);
   const [shuffleOpt, setShuffleOpt] = useState(false);
+  const [isSettingsExpanded, setIsSettingsExpanded] = useState<boolean>(false);
 
   // Attached Questions (awal kosong sesuai blankDraft prototype)
   const [attachedQuestions, setAttachedQuestions] = useState<QuestionItem[]>([]);
@@ -67,8 +73,18 @@ function ExamEditorInner() {
         setTitle(existing.title);
         setSubject(existing.subject);
         setSelectedClasses(existing.classes || []);
-        setDurationMinutes(existing.durationMinutes || 60);
-        setLateToleranceMinutes(existing.lateToleranceMinutes || 15);
+        if (existing.durationMinutes && existing.durationMinutes > 0) {
+          setLimitDuration(true);
+          setDurationMinutes(existing.durationMinutes);
+        } else {
+          setLimitDuration(false);
+        }
+        if (existing.lateToleranceMinutes && existing.lateToleranceMinutes > 0) {
+          setLimitLate(true);
+          setLateToleranceMinutes(existing.lateToleranceMinutes);
+        } else {
+          setLimitLate(false);
+        }
         setShuffleQ(existing.settings?.shuffleQ ?? false);
         setShuffleOpt(existing.settings?.shuffleOpt ?? false);
         setAttachedQuestions(existing.questions || []);
@@ -208,22 +224,28 @@ function ExamEditorInner() {
     }
     setErrorList([]);
 
+    const currentUser = authStore.getCurrentUser();
+    const activeTeacherName = currentUser?.fullName || 'Guru SDIT Al-Farih';
+    const activeTeacherId = currentUser?.id;
+    const finalDuration = limitDuration ? durationMinutes : 0;
+    const finalLate = limitLate ? lateToleranceMinutes : 0;
+
     let savedId = examId;
     try {
       if (examId) {
         await examsService.updateExam(examId, {
           title: title.trim(),
           subject,
-          durationMinutes,
-          lateToleranceMinutes,
+          durationMinutes: finalDuration,
+          lateToleranceMinutes: finalLate,
           classes: selectedClasses,
         });
       } else {
         const created = await examsService.createExam({
           title: title.trim(),
           subject,
-          durationMinutes,
-          lateToleranceMinutes,
+          durationMinutes: finalDuration,
+          lateToleranceMinutes: finalLate,
           classes: selectedClasses,
         });
         if (created?.id) savedId = created.id;
@@ -246,9 +268,10 @@ function ExamEditorInner() {
       subject,
       prep: 'DRAFT',
       created: 'Hari ini',
-      teacherName: 'Ustadz Ahmad Fauzi, S.Pd.',
-      durationMinutes,
-      lateToleranceMinutes,
+      teacherName: activeTeacherName,
+      createdBy: activeTeacherId,
+      durationMinutes: finalDuration,
+      lateToleranceMinutes: finalLate,
       settings: {
         shuffleQ,
         shuffleOpt,
@@ -287,14 +310,20 @@ function ExamEditorInner() {
   const handleConfirmPublish = async () => {
     setIsPublishModalOpen(false);
 
+    const currentUser = authStore.getCurrentUser();
+    const activeTeacherName = currentUser?.fullName || 'Guru SDIT Al-Farih';
+    const activeTeacherId = currentUser?.id;
+    const finalDuration = limitDuration ? durationMinutes : 0;
+    const finalLate = limitLate ? lateToleranceMinutes : 0;
+
     let savedId = examId;
     try {
       if (examId) {
         await examsService.updateExam(examId, {
           title: title.trim(),
           subject,
-          durationMinutes,
-          lateToleranceMinutes,
+          durationMinutes: finalDuration,
+          lateToleranceMinutes: finalLate,
           classes: selectedClasses,
         });
         await examsService.updateStatus(examId, 'PUBLISHED');
@@ -302,8 +331,8 @@ function ExamEditorInner() {
         const created = await examsService.createExam({
           title: title.trim(),
           subject,
-          durationMinutes,
-          lateToleranceMinutes,
+          durationMinutes: finalDuration,
+          lateToleranceMinutes: finalLate,
           classes: selectedClasses,
         });
         if (created?.id) {
@@ -339,9 +368,10 @@ function ExamEditorInner() {
       subject,
       prep: 'READY',
       created: 'Hari ini',
-      teacherName: 'Ustadz Ahmad Fauzi, S.Pd.',
-      durationMinutes,
-      lateToleranceMinutes,
+      teacherName: activeTeacherName,
+      createdBy: activeTeacherId,
+      durationMinutes: finalDuration,
+      lateToleranceMinutes: finalLate,
       settings: {
         shuffleQ,
         shuffleOpt,
@@ -381,15 +411,6 @@ function ExamEditorInner() {
         {/* Page Header (Layar W10) */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-4 border-b border-[#E3E8F0] gap-3">
           <div>
-            <div className="flex items-center gap-2 text-[12.5px] text-[#64748B] mb-1 font-medium">
-              <Link href="/teacher/dashboard" className="hover:text-[#0D1526]">EdUji</Link>
-              <span className="text-[#CBD5E1]">›</span>
-              <Link href="/teacher/exams" className="hover:text-[#0D1526]">Ujian &amp; Soal</Link>
-              <span className="text-[#CBD5E1]">›</span>
-              <span className="text-[#0F172A] font-semibold">
-                {examId ? 'Lanjutkan Draf Ujian' : 'Buat Ujian Baru'}
-              </span>
-            </div>
             <h1 className="text-xl font-bold tracking-tight text-[#0D1526]">
               {examId ? 'Lanjutkan Draf Ujian' : 'Buat Ujian Baru'}
             </h1>
@@ -400,10 +421,10 @@ function ExamEditorInner() {
 
           <Link
             href="/teacher/exams"
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[6px] border border-[#CBD5E1] bg-white text-[13px] font-medium text-[#334155] hover:bg-[#F8FAFC] self-start sm:self-auto transition-colors"
+            className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-[6px] border border-[#CBD5E1] bg-white text-[13px] font-medium text-[#334155] hover:bg-[#F8FAFC] self-start sm:self-auto transition-colors"
           >
-            <ArrowLeft className="w-3.5 h-3.5 text-[#64748B]" />
-            <span>← Kembali</span>
+            <ArrowLeft className="w-4 h-4 text-[#64748B]" />
+            <span>Kembali ke Daftar Ujian</span>
           </Link>
         </div>
 
@@ -424,44 +445,22 @@ function ExamEditorInner() {
 
         {/* Panel: Konfigurasi Inti Ujian */}
         <div className="bg-white border border-[#E3E8F0] rounded-[8px] p-4 sm:p-5 shadow-xs space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <label htmlFor="exTitle" className="text-[12.5px] font-semibold text-[#0D1526] block mb-1">
-                Judul ujian
-              </label>
-              <input
-                id="exTitle"
-                type="text"
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                placeholder="Mis. Latihan Matematika Bab Pecahan"
-                className="w-full px-3 py-2 text-[13.5px] border border-[#CBD5E1] rounded-[6px] focus:outline-none focus:border-[#0D1526]"
-              />
-              <p className="text-[11.5px] text-[#64748B] mt-1">
-                Judul ini menjadi nama ujian yang terlihat oleh Guru, Admin, dan siswa.
-              </p>
-            </div>
-
-            <div>
-              <label htmlFor="exSubject" className="text-[12.5px] font-semibold text-[#0D1526] block mb-1">
-                Mata pelajaran
-              </label>
-              <select
-                id="exSubject"
-                value={subject}
-                onChange={(e) => setSubject(e.target.value)}
-                className="w-full px-3 py-2 text-[13.5px] border border-[#CBD5E1] rounded-[6px] focus:outline-none focus:border-[#0D1526] bg-white font-medium text-[#0D1526]"
-              >
-                {SUBJECT_OPTIONS.map((subj) => (
-                  <option key={subj} value={subj}>
-                    {subj}
-                  </option>
-                ))}
-              </select>
-              <p className="text-[11.5px] text-[#64748B] mt-1">
-                Tersinkronisasi dengan 6 mata pelajaran resmi SDIT Al-Farih.
-              </p>
-            </div>
+          {/* Judul Ujian (Lebar Penuh Tanpa Dropdown Mapel) */}
+          <div>
+            <label htmlFor="exTitle" className="text-[12.5px] font-semibold text-[#0D1526] block mb-1">
+              Judul ujian
+            </label>
+            <input
+              id="exTitle"
+              type="text"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="Mis. Latihan Matematika Bab Pecahan"
+              className="w-full px-3.5 py-2.5 text-[14px] border border-[#CBD5E1] rounded-[6px] focus:outline-none focus:border-[#0D1526] font-medium"
+            />
+            <p className="text-[11.5px] text-[#64748B] mt-1">
+              Judul ini menjadi nama ujian resmi yang terlihat oleh Guru, Admin, dan siswa.
+            </p>
           </div>
 
           {/* Rombel Sasaran */}
@@ -497,83 +496,161 @@ function ExamEditorInner() {
             </p>
           </div>
 
-          {/* Durasi & Toleransi Waktu */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-[#F1F5F9]">
-            <div>
-              <label htmlFor="exDuration" className="text-[12.5px] font-semibold text-[#0D1526] block mb-1">
-                Alokasi durasi pengerjaan (menit)
-              </label>
-              <input
-                id="exDuration"
-                type="number"
-                min={10}
-                max={240}
-                value={durationMinutes}
-                onChange={(e) => setDurationMinutes(parseInt(e.target.value) || 60)}
-                className="w-full px-3 py-1.5 text-[13px] border border-[#CBD5E1] rounded-[6px] font-mono font-bold"
-              />
-              <p className="text-[11.5px] text-[#64748B] mt-1">
-                Timer dihitung secara lokal di perangkat siswa saat siswa menekan Mulai Ujian.
-              </p>
-            </div>
-
-            <div>
-              <label htmlFor="exLate" className="text-[12.5px] font-semibold text-[#0D1526] block mb-1">
-                Toleransi keterlambatan masuk (menit)
-              </label>
-              <input
-                id="exLate"
-                type="number"
-                min={0}
-                max={60}
-                value={lateToleranceMinutes}
-                onChange={(e) => setLateToleranceMinutes(parseInt(e.target.value) || 15)}
-                className="w-full px-3 py-1.5 text-[13px] border border-[#CBD5E1] rounded-[6px] font-mono font-bold"
-              />
-              <p className="text-[11.5px] text-[#64748B] mt-1">
-                Siswa yang masuk melebihi toleransi dicatat sebagai LATE tanpa memutus pengerjaan.
-              </p>
-            </div>
-          </div>
-
-          {/* Pengaturan Pengacakan Sesuai Prototype lines 916-918 */}
-          <div className="pt-2 border-t border-[#F1F5F9] space-y-2">
-            <div className="text-[12.5px] font-semibold text-[#0D1526] block">
-              Pengaturan ujian
-            </div>
-            <div className="flex flex-col sm:flex-row gap-4">
-              <label className="inline-flex items-start gap-2 cursor-pointer select-none text-[13px] text-[#334155] font-medium">
-                <input
-                  type="checkbox"
-                  id="setSQ"
-                  checked={shuffleQ}
-                  onChange={(e) => setShuffleQ(e.target.checked)}
-                  className="mt-0.5 w-4 h-4 rounded border-[#CBD5E1] text-[#0D1526]"
-                />
-                <div>
-                  <span>Acak urutan soal</span>
-                  <span className="text-[11.5px] text-[#64748B] block font-normal">
-                    Setiap percobaan siswa mendapat urutan acak yang tetap selama percobaan itu. Urutan asli susunanmu tidak berubah.
-                  </span>
+          {/* Pengaturan Ujian Lengkap (Accordion: Dapat Disembunyikan & Ditampilkan Sesuai Dashboard) */}
+          <div className="pt-3 border-t border-[#E3E8F0]">
+            <button
+              type="button"
+              onClick={() => setIsSettingsExpanded(!isSettingsExpanded)}
+              className="w-full flex items-center justify-between py-2 text-left hover:bg-[#F8FAFC] rounded-[6px] px-2 -mx-2 transition-colors group cursor-pointer"
+              aria-expanded={isSettingsExpanded}
+            >
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-7 h-7 rounded-[6px] bg-[#F1F5F9] border border-[#E2E8F0] flex items-center justify-center shrink-0">
+                  <Settings className="w-4 h-4 text-[#475569]" />
                 </div>
-              </label>
-
-              <label className="inline-flex items-start gap-2 cursor-pointer select-none text-[13px] text-[#334155] font-medium">
-                <input
-                  type="checkbox"
-                  id="setSO"
-                  checked={shuffleOpt}
-                  onChange={(e) => setShuffleOpt(e.target.checked)}
-                  className="mt-0.5 w-4 h-4 rounded border-[#CBD5E1] text-[#0D1526]"
-                />
-                <div>
-                  <span>Acak urutan pilihan jawaban</span>
-                  <span className="text-[11.5px] text-[#64748B] block font-normal">
-                    Berlaku untuk soal pilihan ganda. Jawaban siswa tetap dipetakan ke pilihan aslinya.
-                  </span>
+                <div className="min-w-0">
+                  <div className="text-[13px] font-semibold text-[#0D1526] flex items-center gap-2 flex-wrap">
+                    <span>Pengaturan ujian</span>
+                    <span className="text-[11.5px] font-normal text-[#64748B]">
+                      (Acak urutan, durasi & toleransi keterlambatan)
+                    </span>
+                  </div>
+                  {!isSettingsExpanded && (
+                    <div className="flex items-center gap-1.5 flex-wrap mt-0.5">
+                      <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-medium bg-[#F1F5F9] text-[#475569] border border-[#E2E8F0]">
+                        {shuffleQ ? 'Acak Soal: Ya' : 'Acak Soal: Tidak'}
+                      </span>
+                      <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-medium bg-[#F1F5F9] text-[#475569] border border-[#E2E8F0]">
+                        {shuffleOpt ? 'Acak Pilihan: Ya' : 'Acak Pilihan: Tidak'}
+                      </span>
+                      <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-medium bg-[#F1F5F9] text-[#475569] border border-[#E2E8F0]">
+                        {limitDuration ? `Durasi: ${durationMinutes} mnt` : 'Durasi: Bebas'}
+                      </span>
+                      <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-medium bg-[#F1F5F9] text-[#475569] border border-[#E2E8F0]">
+                        {limitLate ? `Toleransi: ${lateToleranceMinutes} mnt` : 'Toleransi: Bebas'}
+                      </span>
+                    </div>
+                  )}
                 </div>
-              </label>
-            </div>
+              </div>
+
+              <div className="flex items-center gap-1.5 shrink-0 ml-2">
+                <span className="text-[11.5px] font-medium text-[#64748B] hidden sm:inline">
+                  {isSettingsExpanded ? 'Sembunyikan' : 'Tampilkan'}
+                </span>
+                <ChevronDown
+                  className={`w-4 h-4 text-[#64748B] transition-transform duration-200 ${
+                    isSettingsExpanded ? 'rotate-180' : ''
+                  }`}
+                />
+              </div>
+            </button>
+
+            {isSettingsExpanded && (
+              <div className="pt-3 pb-1 space-y-4">
+                {/* Opsi Pengacakan */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <label className="inline-flex items-start gap-2 cursor-pointer select-none text-[13px] text-[#334155] font-medium">
+                    <input
+                      type="checkbox"
+                      id="setSQ"
+                      checked={shuffleQ}
+                      onChange={(e) => setShuffleQ(e.target.checked)}
+                      className="mt-0.5 w-4 h-4 rounded border-[#CBD5E1] text-[#0D1526]"
+                    />
+                    <div>
+                      <span>Acak urutan soal</span>
+                      <span className="text-[11.5px] text-[#64748B] block font-normal">
+                        Setiap percobaan siswa mendapat urutan acak yang tetap selama percobaan itu. Urutan asli susunanmu tidak berubah.
+                      </span>
+                    </div>
+                  </label>
+
+                  <label className="inline-flex items-start gap-2 cursor-pointer select-none text-[13px] text-[#334155] font-medium">
+                    <input
+                      type="checkbox"
+                      id="setSO"
+                      checked={shuffleOpt}
+                      onChange={(e) => setShuffleOpt(e.target.checked)}
+                      className="mt-0.5 w-4 h-4 rounded border-[#CBD5E1] text-[#0D1526]"
+                    />
+                    <div>
+                      <span>Acak urutan pilihan jawaban</span>
+                      <span className="text-[11.5px] text-[#64748B] block font-normal">
+                        Berlaku untuk soal pilihan ganda. Jawaban siswa tetap dipetakan ke pilihan aslinya.
+                      </span>
+                    </div>
+                  </label>
+                </div>
+
+                {/* Checkbox Opsional Batasan Durasi & Toleransi Keterlambatan */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-3 border-t border-[#F1F5F9]">
+                  <div className="space-y-1.5">
+                    <label className="inline-flex items-start gap-2 cursor-pointer select-none text-[13px] text-[#334155] font-medium">
+                      <input
+                        type="checkbox"
+                        id="setLimitDuration"
+                        checked={limitDuration}
+                        onChange={(e) => setLimitDuration(e.target.checked)}
+                        className="mt-0.5 w-4 h-4 rounded border-[#CBD5E1] text-[#0D1526]"
+                      />
+                      <div>
+                        <span>Batasi durasi pengerjaan</span>
+                        <span className="text-[11.5px] text-[#64748B] block font-normal">
+                          Aktifkan untuk membatasi durasi per siswa. Jika tidak dicentang, durasi tidak dibatasi hitung mundur.
+                        </span>
+                      </div>
+                    </label>
+                    {limitDuration && (
+                      <div className="ml-6 flex items-center gap-2 mt-1">
+                        <input
+                          id="exDuration"
+                          type="number"
+                          min={10}
+                          max={240}
+                          value={durationMinutes}
+                          onChange={(e) => setDurationMinutes(parseInt(e.target.value) || 60)}
+                          className="w-24 px-3 py-1 text-[13px] border border-[#CBD5E1] rounded-[6px] font-mono font-bold"
+                        />
+                        <span className="text-[12.5px] text-[#475569] font-medium">menit</span>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="inline-flex items-start gap-2 cursor-pointer select-none text-[13px] text-[#334155] font-medium">
+                      <input
+                        type="checkbox"
+                        id="setLimitLate"
+                        checked={limitLate}
+                        onChange={(e) => setLimitLate(e.target.checked)}
+                        className="mt-0.5 w-4 h-4 rounded border-[#CBD5E1] text-[#0D1526]"
+                      />
+                      <div>
+                        <span>Batasi toleransi keterlambatan masuk</span>
+                        <span className="text-[11.5px] text-[#64748B] block font-normal">
+                          Aktifkan untuk menandai siswa yang masuk lewat toleransi sebagai LATE tanpa memutus ujian.
+                        </span>
+                      </div>
+                    </label>
+                    {limitLate && (
+                      <div className="ml-6 flex items-center gap-2 mt-1">
+                        <input
+                          id="exLate"
+                          type="number"
+                          min={0}
+                          max={60}
+                          value={lateToleranceMinutes}
+                          onChange={(e) => setLateToleranceMinutes(parseInt(e.target.value) || 15)}
+                          className="w-24 px-3 py-1 text-[13px] border border-[#CBD5E1] rounded-[6px] font-mono font-bold"
+                        />
+                        <span className="text-[12.5px] text-[#475569] font-medium">menit</span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
         </div>
 
@@ -653,24 +730,61 @@ function ExamEditorInner() {
                   onRemove={() => handleRemoveQuestion(idx)}
                 />
               ))}
+
+              {/* Tambah Soal di Bawah Daftar Soal (Mencegah Harus Scroll ke Atas) */}
+              <div className="pt-3 pb-1 border-t border-[#E2E8F0] flex items-center justify-between flex-wrap gap-2">
+                <span className="text-[12.5px] font-semibold text-[#475569]">
+                  Tambah butir soal nomor {attachedQuestions.length + 1}:
+                </span>
+                <div className="inline-flex rounded-[6px] border border-[#CBD5E1] overflow-hidden bg-white shadow-2xs">
+                  <button
+                    type="button"
+                    onClick={() => handleAddDirectQuestion('pg')}
+                    className="px-3 py-1.5 text-[12px] font-semibold bg-white hover:bg-[#F8FAFC] text-[#334155] border-r border-[#CBD5E1] transition-colors"
+                  >
+                    + Pilihan Ganda
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleAddDirectQuestion('es')}
+                    className="px-3 py-1.5 text-[12px] font-semibold bg-white hover:bg-[#F8FAFC] text-[#334155] border-r border-[#CBD5E1] transition-colors"
+                  >
+                    + Esai
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleAddDirectQuestion('bs')}
+                    className="px-3 py-1.5 text-[12px] font-semibold bg-white hover:bg-[#F8FAFC] text-[#334155] border-r border-[#CBD5E1] transition-colors"
+                  >
+                    + Benar/Salah
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleAddDirectQuestion('js')}
+                    className="px-3 py-1.5 text-[12px] font-semibold bg-white hover:bg-[#F8FAFC] text-[#334155] transition-colors"
+                  >
+                    + Jawaban Singkat
+                  </button>
+                </div>
+              </div>
             </div>
           )}
         </div>
 
-        {/* Sticky Action Bar Bawah Sesuai Prototype line 924-925 */}
-        <div className="sticky bottom-4 z-20 p-3.5 bg-white border border-[#CBD5E1] rounded-[8px] shadow-md flex items-center justify-between flex-wrap gap-3">
+        {/* Action Bar Bawah Statis & Responsif (HP, Tablet, Desktop) */}
+        <div className="mt-6 pt-4 border-t border-[#E3E8F0] flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3">
           <Link
             href="/teacher/exams"
-            className="px-4 py-2 rounded-[6px] border border-[#CBD5E1] bg-white text-[13px] font-medium text-[#334155] hover:bg-[#F8FAFC] transition-colors"
+            className="w-full sm:w-auto text-center px-4 py-2 rounded-[6px] border border-[#CBD5E1] bg-white text-[13px] font-medium text-[#334155] hover:bg-[#F8FAFC] transition-colors order-2 sm:order-1"
           >
             Batal
           </Link>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex flex-wrap sm:flex-nowrap items-center gap-2.5 w-full sm:w-auto justify-end order-1 sm:order-2">
             <button
               type="button"
               onClick={handleSaveDraft}
-              className="px-4 py-2 rounded-[6px] border border-[#CBD5E1] bg-white text-[13px] font-medium text-[#334155] hover:bg-[#F8FAFC] transition-colors"
+              className="flex-1 sm:flex-initial px-4 py-2 rounded-[6px] border border-[#CBD5E1] bg-white text-[13px] font-medium text-[#334155] hover:bg-[#F8FAFC] transition-colors text-center"
             >
               Simpan draf
             </button>
@@ -678,7 +792,7 @@ function ExamEditorInner() {
             <button
               type="button"
               onClick={() => setIsPreviewModalOpen(true)}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-[6px] border border-[#CBD5E1] bg-white text-[13px] font-medium text-[#334155] hover:bg-[#F8FAFC] transition-colors"
+              className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-[6px] border border-[#CBD5E1] bg-white text-[13px] font-medium text-[#334155] hover:bg-[#F8FAFC] transition-colors text-center"
             >
               <Eye className="w-4 h-4 text-[#64748B]" />
               <span>Pratinjau</span>
@@ -687,7 +801,7 @@ function ExamEditorInner() {
             <button
               type="button"
               onClick={handlePublishClick}
-              className="px-5 py-2 rounded-[6px] bg-[#0D1526] text-white text-[13px] font-semibold hover:bg-[#1E293B] shadow-xs transition-colors"
+              className="w-full sm:w-auto px-5 py-2 rounded-[6px] bg-[#0D1526] text-white text-[13px] font-semibold hover:bg-[#1E293B] shadow-xs transition-colors text-center"
             >
               Tandai siap digunakan
             </button>
