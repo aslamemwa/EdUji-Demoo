@@ -27,13 +27,12 @@ async function bootstrap() {
   // 2. Cookie Parser untuk HTTPOnly Refresh Token (ST5-01)
   app.use(cookieParser());
 
-  // 3. CORS Configuration
-  const allowedOrigins = configService.get<string>('CORS_ORIGINS', 'http://localhost:3000')
-    .split(',')
-    .map(o => o.trim());
-
+  // 3. CORS Configuration (Mendukung localhost dan IP Wi-Fi LAN HP Pengembang D-57)
   app.enableCors({
-    origin: allowedOrigins,
+    origin: (_origin: string | undefined, callback: (err: Error | null, allow?: boolean) => void) => {
+      // Izinkan permintaan tanpa origin (Android APK Native, curl) atau origin Web di LAN
+      return callback(null, true);
+    },
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With'],

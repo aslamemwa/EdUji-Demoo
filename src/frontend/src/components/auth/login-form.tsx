@@ -36,7 +36,7 @@ function LoginFormInner({ schoolName = 'SDIT Al-Farih' }: LoginFormProps) {
     const trimmedPass = password.trim();
 
     if (!trimmedUser || !trimmedPass) {
-      setValidationError('Email/username dan kata sandi wajib diisi.');
+      setValidationError('Username dan kata sandi wajib diisi.');
       return;
     }
 
@@ -80,7 +80,7 @@ function LoginFormInner({ schoolName = 'SDIT Al-Farih' }: LoginFormProps) {
       if (!err.response) {
         setValidationError('Tidak dapat terhubung ke server backend lokal (Port 4000). Pastikan backend aktif.');
       } else if (status === 401) {
-        setValidationError('Username/email atau kata sandi tidak cocok.');
+        setValidationError('Username atau kata sandi tidak cocok.');
       } else if (status === 403) {
         setValidationError('Akun Anda dinonaktifkan. Hubungi Administrator sekolah.');
       } else if (status === 429) {
@@ -133,13 +133,13 @@ function LoginFormInner({ schoolName = 'SDIT Al-Farih' }: LoginFormProps) {
 
         {/* Form Body */}
         <form onSubmit={handleSubmit}>
-          {/* Field Nama Pengguna / ID Akun */}
+          {/* Field Nama Pengguna / Username */}
           <div className="mb-3.5">
             <label
               htmlFor="identifier"
               className="block text-[11px] font-bold uppercase tracking-[0.04em] text-[#475569] mb-1.5"
             >
-              NAMA PENGGUNA / ID AKUN
+              NAMA PENGGUNA (USERNAME)
             </label>
             <input
               id="identifier"
@@ -149,7 +149,7 @@ function LoginFormInner({ schoolName = 'SDIT Al-Farih' }: LoginFormProps) {
                 setIdentifier(e.target.value);
                 setValidationError(null);
               }}
-              placeholder="Contoh: aslam atau fatimah"
+              placeholder="Contoh: admin atau guru"
               disabled={isSubmitting}
               className="w-full h-[40px] px-3 border border-[#CBD5E1] rounded-[6px] bg-white text-[13px] text-[#0D1526] focus:outline-none focus:border-[#0D1526] focus:ring-[2px] focus:ring-[#0D1526]/10 transition-all placeholder:text-[#94A3B8]"
             />
@@ -230,8 +230,34 @@ function LoginFormInner({ schoolName = 'SDIT Al-Farih' }: LoginFormProps) {
             )}
           </button>
 
+          {/* Quick Credential Helper for Instant Testing */}
+          <div className="mt-4 p-3 rounded-[8px] bg-[#F8FAFC] border border-[#E2E8F0] text-[12px] text-[#475569] space-y-2">
+            <div className="flex items-center justify-between text-[11.5px]">
+              <span className="font-bold text-[#0D1526]">Kredensial Pengujian:</span>
+              <span className="font-mono bg-[#E2E8F0] px-1.5 py-0.5 rounded text-[#0F172A] font-semibold">Password: AlFarih2026</span>
+            </div>
+            <div className="grid grid-cols-2 gap-2 text-[11px] pt-1.5 border-t border-[#E2E8F0]">
+              <button
+                type="button"
+                onClick={() => { setIdentifier('admin'); setPassword('AlFarih2026'); setValidationError(null); }}
+                className="text-left p-1.5 rounded bg-white hover:bg-[#F1F5F9] transition border border-[#CBD5E1] cursor-pointer shadow-xs"
+              >
+                <span className="font-bold text-[#0D1526] block">Akun Admin</span>
+                <span className="text-[#64748B]">Username: <code className="font-mono font-bold text-[#0D1526]">admin</code></span>
+              </button>
+              <button
+                type="button"
+                onClick={() => { setIdentifier('guru'); setPassword('AlFarih2026'); setValidationError(null); }}
+                className="text-left p-1.5 rounded bg-white hover:bg-[#F1F5F9] transition border border-[#CBD5E1] cursor-pointer shadow-xs"
+              >
+                <span className="font-bold text-[#0D1526] block">Akun Guru</span>
+                <span className="text-[#64748B]">Username: <code className="font-mono font-bold text-[#0D1526]">guru</code></span>
+              </button>
+            </div>
+          </div>
+
           {/* Catatan Bantuan Admin */}
-          <div className="text-center mt-5 text-[12px] text-[#64748B]">
+          <div className="text-center mt-4 text-[12px] text-[#64748B]">
             Butuh bantuan?{' '}
             <b className="font-semibold text-[#0D1526]">Hubungi Administrator Sekolah</b>
           </div>

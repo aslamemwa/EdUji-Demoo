@@ -13,8 +13,8 @@ object ServerPreferences {
     private const val PREFS_NAME = "eduji_server_config"
     private const val KEY_BASE_URL = "server_base_url"
 
-    // Default development fallback (10.0.2.2 untuk Android Emulator)
-    const val DEFAULT_BASE_URL = "http://10.0.2.2:4000/api/v1/"
+    // Default base URL: IP laptop server lokal pada jaringan Wi-Fi sekolah / rumah
+    const val DEFAULT_BASE_URL = "http://192.168.1.241:4000/api/v1/"
 
     fun getBaseUrl(context: Context): String {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
