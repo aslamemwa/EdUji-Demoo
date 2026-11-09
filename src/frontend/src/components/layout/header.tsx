@@ -43,7 +43,7 @@ export function Header({
   const displayName = userName || (role === 'admin' ? 'Administrator' : 'Dewan Guru');
 
   return (
-    <header className="h-[52px] bg-white/95 backdrop-blur-[8px] border-b border-[#E3E8F0] flex items-center gap-2.5 px-4 relative flex-none z-40 select-none">
+    <header className="sticky top-0 z-50 h-[52px] bg-white/95 backdrop-blur-[8px] border-b border-[#E3E8F0] flex items-center gap-2.5 px-4 flex-none select-none shadow-xs">
       {/* Tombol Panel / Burger */}
       <button
         type="button"

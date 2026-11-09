@@ -128,19 +128,22 @@ export function AppShell({
 
   return (
     <div className="h-screen h-[100dvh] flex flex-col overflow-hidden bg-[#F3F5F9] text-[#0F172A] font-sans">
-      {/* Banner Ketahanan Jaringan & Konektivitas */}
-      <ConnectivityBanner />
+      {/* Bagian Atas Web: Sticky Top (Nempel Permanen Saat Scroll) dengan Z-Index Tinggi */}
+      <div className="sticky top-0 z-50 flex-none w-full bg-white shadow-xs">
+        {/* Banner Ketahanan Jaringan & Konektivitas */}
+        <ConnectivityBanner />
 
-      {/* Header Global (Tinggi 52px) */}
-      <Header
-        role={role}
-        userName={userName || undefined}
-        appName="EdUji"
-        schoolName="SDIT Al-Farih"
-        unreadCount={unreadCount}
-        onToggleSidebar={handleToggleSidebar}
-        onRoleChange={handleRoleChange}
-      />
+        {/* Header Global (Tinggi 52px) */}
+        <Header
+          role={role}
+          userName={userName || undefined}
+          appName="EdUji"
+          schoolName="SDIT Al-Farih"
+          unreadCount={unreadCount}
+          onToggleSidebar={handleToggleSidebar}
+          onRoleChange={handleRoleChange}
+        />
+      </div>
 
       {/* Kontainer Layout Bawah: Sidebar + Area Utama */}
       <div className="flex-1 min-h-0 flex relative">
@@ -155,14 +158,14 @@ export function AppShell({
           />
         </div>
 
-        {/* Sidebar Mobile Drawer (< 1024px) */}
+        {/* Sidebar Mobile Drawer (< 1024px, Z-Index 60 di atas sticky header) */}
         {mobileDrawer && (
           <div
-            className="fixed inset-0 bg-[#0D1526]/70 backdrop-blur-md transition-all z-50 lg:hidden"
+            className="fixed inset-0 bg-[#0D1526]/70 backdrop-blur-md transition-all z-[60] lg:hidden"
             onClick={() => setMobileDrawer(false)}
           >
             <div
-              className="absolute left-0 top-0 bottom-0 w-[260px] max-w-[85vw] bg-white shadow-2xl z-50 flex flex-col transition-transform duration-200 ease-out"
+              className="absolute left-0 top-0 bottom-0 w-[260px] max-w-[85vw] bg-white shadow-2xl z-[60] flex flex-col transition-transform duration-200 ease-out"
               onClick={(e) => e.stopPropagation()}
             >
               <Sidebar
