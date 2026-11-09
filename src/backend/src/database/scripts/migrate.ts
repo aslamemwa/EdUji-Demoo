@@ -60,27 +60,33 @@ async function runMigrations() {
       );
     `);
 
-    // 2. Baca file migrasi 001_initial_schema.sql
-    const migrationFile = '001_initial_schema.sql';
-    const migrationPath = path.resolve(__dirname, '../../../database/migrations', migrationFile);
-
-    if (!fs.existsSync(migrationPath)) {
-      throw new Error(`File migrasi tidak ditemukan di: ${migrationPath}`);
+    // 2. Baca seluruh file migrasi di folder database/migrations
+    const migrationsDir = path.resolve(__dirname, '../../../database/migrations');
+    if (!fs.existsSync(migrationsDir)) {
+      throw new Error(`Folder migrasi tidak ditemukan di: ${migrationsDir}`);
     }
 
-    const { rows } = await client.query('SELECT name FROM _migrations WHERE name = $1', [migrationFile]);
-    if (rows.length > 0) {
-      console.log(`[INFO] Migrasi '${migrationFile}' sudah diterapkan sebelumnya pada ${rows[0].applied_at || 'riwayat'}. Melewati eksekusi.`);
-    } else {
-      console.log(`[EXEC] Menerapkan migrasi DDL 18 tabel: ${migrationFile}...`);
-      const sqlContent = fs.readFileSync(migrationPath, 'utf8');
+    const migrationFiles = fs.readdirSync(migrationsDir)
+      .filter((file) => file.endsWith('.sql'))
+      .sort();
 
-      await client.query('BEGIN');
-      await client.query(sqlContent);
-      await client.query('INSERT INTO _migrations (name) VALUES ($1)', [migrationFile]);
-      await client.query('COMMIT');
+    for (const migrationFile of migrationFiles) {
+      const migrationPath = path.join(migrationsDir, migrationFile);
+      const { rows } = await client.query('SELECT name FROM _migrations WHERE name = $1', [migrationFile]);
 
-      console.log(`[SUCCESS] Migrasi '${migrationFile}' berhasil diterapkan secara atomik!`);
+      if (rows.length > 0) {
+        console.log(`[INFO] Migrasi '${migrationFile}' sudah diterapkan sebelumnya. Melewati eksekusi.`);
+      } else {
+        console.log(`[EXEC] Menerapkan migrasi: ${migrationFile}...`);
+        const sqlContent = fs.readFileSync(migrationPath, 'utf8');
+
+        await client.query('BEGIN');
+        await client.query(sqlContent);
+        await client.query('INSERT INTO _migrations (name) VALUES ($1)', [migrationFile]);
+        await client.query('COMMIT');
+
+        console.log(`[SUCCESS] Migrasi '${migrationFile}' berhasil diterapkan secara atomik!`);
+      }
     }
 
     // 3. Verifikasi jumlah tabel yang terbentuk

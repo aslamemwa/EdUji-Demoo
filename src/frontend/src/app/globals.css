@@ -646,17 +646,30 @@ p.meta, span.meta {
   text-rendering: optimizeLegibility;
 }
 
-/* Anti Auto-Zoom on iOS Safari: Form fields maintain 16px minimum on touch screens */
+/* Standarisasi Dropdown Select EdUji (Anti-Bloat & Proporsional Sesuai UI_UX_GUIDELINES §12) */
+select {
+  font-size: 12.5px;
+  line-height: 1.35;
+  color: var(--text-primary);
+}
+
+select option {
+  font-size: 13px;
+  padding: 4px 8px;
+  color: var(--text-primary);
+  background-color: #FFFFFF;
+}
+
+/* Anti Auto-Zoom on iOS Safari: Form fields maintain 16px minimum on touch screens (Pengecualian khusus select agar tidak kegedean) */
 @media (max-width: 640px) {
-  input[type="text"]:not([class*="text-[16px]"]),
-  input[type="email"]:not([class*="text-[16px]"]),
-  input[type="password"]:not([class*="text-[16px]"]),
-  input[type="search"]:not([class*="text-[16px]"]),
-  input[type="number"]:not([class*="text-[16px]"]),
-  input[type="date"]:not([class*="text-[16px]"]),
-  input[type="time"]:not([class*="text-[16px]"]),
-  select,
-  textarea {
+  input[type="text"]:not([class*="text-[16px]"]):not([class*="text-[12px]"]):not([class*="text-[13px]"]),
+  input[type="email"]:not([class*="text-[16px]"]):not([class*="text-[12px]"]):not([class*="text-[13px]"]),
+  input[type="password"]:not([class*="text-[16px]"]):not([class*="text-[12px]"]):not([class*="text-[13px]"]),
+  input[type="search"]:not([class*="text-[16px]"]):not([class*="text-[12px]"]):not([class*="text-[13px]"]),
+  input[type="number"]:not([class*="text-[16px]"]):not([class*="text-[12px]"]):not([class*="text-[13px]"]),
+  input[type="date"]:not([class*="text-[16px]"]):not([class*="text-[12px]"]):not([class*="text-[13px]"]),
+  input[type="time"]:not([class*="text-[16px]"]):not([class*="text-[12px]"]):not([class*="text-[13px]"]),
+  textarea:not([class*="text-[12px]"]):not([class*="text-[13px]"]) {
     font-size: 16px !important;
   }
 }

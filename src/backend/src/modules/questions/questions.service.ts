@@ -104,7 +104,15 @@ export class QuestionsService {
 
     let answerKey: string | null = null;
     let altKeys: string[] = [];
-    const formattedOptions: Array<{ label: string; content: string; isCorrect: boolean; displayOrder: number }> = [];
+    const formattedOptions: Array<{
+      label: string;
+      content: string;
+      imageUrl?: string | null;
+      imageWidthPct?: number;
+      imageAlign?: string;
+      isCorrect: boolean;
+      displayOrder: number;
+    }> = [];
 
     // ========================================================================
     // FORMATTING LOGIC BERDASARKAN 4 TIPE SOAL (D-64)
@@ -112,7 +120,11 @@ export class QuestionsService {
     if (canonicalType === 'MULTIPLE_CHOICE') {
       const rawOptions = (dto.options || []).filter((opt: any) => {
         if (typeof opt === 'string') return opt.trim().length > 0;
-        if (typeof opt === 'object' && opt) return (opt.content || opt.text || '').trim().length > 0;
+        if (typeof opt === 'object' && opt) {
+          const hasText = (opt.content || opt.text || '').trim().length > 0;
+          const hasImg = Boolean(opt.imageUrl && opt.imageUrl.trim().length > 0);
+          return hasText || hasImg;
+        }
         return false;
       });
 
@@ -126,6 +138,9 @@ export class QuestionsService {
       rawOptions.forEach((opt: any, idx: number) => {
         const label = (typeof opt === 'object' && opt.label ? opt.label : defaultLabels[idx] || `OPT${idx + 1}`).toUpperCase();
         const text = typeof opt === 'object' ? (opt.content || opt.text || '') : String(opt);
+        const imageUrl = typeof opt === 'object' ? (opt.imageUrl || null) : null;
+        const imageWidthPct = typeof opt === 'object' && opt.imageWidthPct ? Number(opt.imageWidthPct) : 100;
+        const imageAlign = typeof opt === 'object' && opt.imageAlign ? opt.imageAlign : 'center';
         
         let isCorrect = false;
         if (typeof opt === 'object' && opt.isCorrect !== undefined) {
@@ -144,6 +159,9 @@ export class QuestionsService {
         formattedOptions.push({
           label,
           content: text.trim(),
+          imageUrl,
+          imageWidthPct,
+          imageAlign,
           isCorrect,
           displayOrder: idx + 1,
         });
@@ -166,8 +184,8 @@ export class QuestionsService {
       answerKey = isTrueCorrect ? 'TRUE' : 'FALSE';
 
       formattedOptions.push(
-        { label: 'A', content: 'Benar', isCorrect: isTrueCorrect, displayOrder: 1 },
-        { label: 'B', content: 'Salah', isCorrect: !isTrueCorrect, displayOrder: 2 },
+        { label: 'A', content: 'Benar', imageUrl: null, imageWidthPct: 100, imageAlign: 'center', isCorrect: isTrueCorrect, displayOrder: 1 },
+        { label: 'B', content: 'Salah', imageUrl: null, imageWidthPct: 100, imageAlign: 'center', isCorrect: !isTrueCorrect, displayOrder: 2 },
       );
     } else if (canonicalType === 'SHORT_ANSWER') {
       // D-64 Multi-Key Normalisasi Deterministik
@@ -206,11 +224,15 @@ export class QuestionsService {
     try {
       await client.query('BEGIN');
 
+      const attachmentWidthPct = dto.attachmentWidthPct ? Number(dto.attachmentWidthPct) : 100;
+      const attachmentAlign = dto.attachmentAlign || 'center';
+
       const qRes = await client.query(
         `INSERT INTO questions (
            subject_id, question_type, content, weight, 
-           answer_key, alt_keys, attachment_ref, attachment_size_bytes, created_by
-         ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+           answer_key, alt_keys, attachment_ref, attachment_size_bytes,
+           attachment_width_pct, attachment_align, created_by
+         ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
          RETURNING *`,
         [
           subjectId,
@@ -221,6 +243,8 @@ export class QuestionsService {
           JSON.stringify(altKeys),
           dto.attachmentRef || null,
           dto.attachmentSizeBytes || null,
+          attachmentWidthPct,
+          attachmentAlign,
           actorId,
         ],
       );
@@ -231,10 +255,22 @@ export class QuestionsService {
       const savedOptions: any[] = [];
       for (const opt of formattedOptions) {
         const optRes = await client.query(
-          `INSERT INTO question_options (question_id, option_label, content, is_correct, display_order)
-           VALUES ($1, $2, $3, $4, $5)
-           RETURNING id, option_label AS "label", content, is_correct AS "isCorrect", display_order AS "displayOrder"`,
-          [createdQuestion.id, opt.label, opt.content, opt.isCorrect, opt.displayOrder],
+          `INSERT INTO question_options (
+             question_id, option_label, content, is_correct, display_order,
+             image_url, image_width_pct, image_align
+           ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+           RETURNING id, option_label AS "label", content, is_correct AS "isCorrect", display_order AS "displayOrder",
+             image_url AS "imageUrl", image_width_pct AS "imageWidthPct", image_align AS "imageAlign"`,
+          [
+            createdQuestion.id,
+            opt.label,
+            opt.content,
+            opt.isCorrect,
+            opt.displayOrder,
+            opt.imageUrl || null,
+            opt.imageWidthPct || 100,
+            opt.imageAlign || 'center',
+          ],
         );
         savedOptions.push(optRes.rows[0]);
       }
@@ -326,7 +362,8 @@ export class QuestionsService {
 
     if (questionIds.length > 0) {
       const optRes = await this.databaseService.query(
-        `SELECT id, question_id, option_label AS "label", content, is_correct AS "isCorrect", display_order AS "displayOrder"
+        `SELECT id, question_id, option_label AS "label", content, is_correct AS "isCorrect", display_order AS "displayOrder",
+                image_url AS "imageUrl", image_width_pct AS "imageWidthPct", image_align AS "imageAlign"
          FROM question_options
          WHERE question_id = ANY($1::uuid[])
          ORDER BY display_order ASC`,
@@ -371,7 +408,8 @@ export class QuestionsService {
 
     const q = qRes.rows[0];
     const optRes = await this.databaseService.query(
-      `SELECT id, option_label AS "label", content, is_correct AS "isCorrect", display_order AS "displayOrder"
+      `SELECT id, option_label AS "label", content, is_correct AS "isCorrect", display_order AS "displayOrder",
+              image_url AS "imageUrl", image_width_pct AS "imageWidthPct", image_align AS "imageAlign"
        FROM question_options
        WHERE question_id = $1
        ORDER BY display_order ASC`,
@@ -416,6 +454,16 @@ export class QuestionsService {
         values.push(dto.attachmentRef);
       }
 
+      if (dto.attachmentWidthPct !== undefined) {
+        updates.push(`attachment_width_pct = $${idx++}`);
+        values.push(Number(dto.attachmentWidthPct));
+      }
+
+      if (dto.attachmentAlign !== undefined) {
+        updates.push(`attachment_align = $${idx++}`);
+        values.push(dto.attachmentAlign);
+      }
+
       if (dto.answerKey !== undefined) {
         updates.push(`answer_key = $${idx++}`);
         values.push(dto.answerKey);
@@ -452,10 +500,16 @@ export class QuestionsService {
             isCorrect = dto.correctOptionIndex === i;
           }
 
+          const imageUrl = typeof opt === 'object' ? (opt.imageUrl || null) : null;
+          const imageWidthPct = typeof opt === 'object' && opt.imageWidthPct ? Number(opt.imageWidthPct) : 100;
+          const imageAlign = typeof opt === 'object' && opt.imageAlign ? opt.imageAlign : 'center';
+
           await client.query(
-            `INSERT INTO question_options (question_id, option_label, content, is_correct, display_order)
-             VALUES ($1, $2, $3, $4, $5)`,
-            [id, label, text.trim(), isCorrect, i + 1],
+            `INSERT INTO question_options (
+               question_id, option_label, content, is_correct, display_order,
+               image_url, image_width_pct, image_align
+             ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+            [id, label, text.trim(), isCorrect, i + 1, imageUrl, imageWidthPct, imageAlign],
           );
         }
       }
@@ -533,6 +587,11 @@ export class QuestionsService {
       points: Number(q.weight),
       required: true,
       attachmentRef: q.attachment_ref,
+      attachmentWidthPct:
+        q.attachment_width_pct !== undefined && q.attachment_width_pct !== null
+          ? Number(q.attachment_width_pct)
+          : 100,
+      attachmentAlign: q.attachment_align || 'center',
       options: options.map((o) => o.content),
       optionsDetail: options,
       correctOptionIndex: options.findIndex((o) => o.isCorrect),

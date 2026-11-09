@@ -28,6 +28,7 @@ import {
   Activity,
   Info,
   CheckCircle,
+  CheckCircle2,
   ChevronDown,
 } from 'lucide-react';
 
@@ -180,11 +181,19 @@ export default function TeacherExamsPage() {
     setArchiveTarget(exam);
   };
 
-  const handleConfirmArchive = () => {
+  const handleConfirmArchive = async () => {
     if (!archiveTarget) return;
-    archiveMockExam(archiveTarget.id);
-    setExams(getMockExams());
-    showToast(`SIMULASI: 1 ujian diarsipkan. Nilai dan riwayat tetap tersimpan.`);
+    try {
+      if (archiveTarget.id.startsWith('e')) {
+        archiveMockExam(archiveTarget.id);
+      } else {
+        await examsService.updateExam(archiveTarget.id, { is_archived: true } as any);
+      }
+      showToast(`1 ujian diarsipkan. Nilai dan riwayat tetap tersimpan.`);
+      await fetchExams();
+    } catch (err: any) {
+      showToast(err?.response?.data?.message || err?.message || 'Gagal mengarsipkan ujian.');
+    }
     setArchiveTarget(null);
   };
 
@@ -198,11 +207,19 @@ export default function TeacherExamsPage() {
     setDeleteTarget(exam);
   };
 
-  const handleConfirmDelete = () => {
+  const handleConfirmDelete = async () => {
     if (!deleteTarget) return;
-    deleteMockExam(deleteTarget.id);
-    setExams(getMockExams());
-    showToast(`SIMULASI: 1 ujian dan data terkaitnya dihapus permanen.`);
+    try {
+      if (deleteTarget.id.startsWith('e')) {
+        deleteMockExam(deleteTarget.id);
+      } else {
+        await examsService.deleteExam(deleteTarget.id);
+      }
+      showToast(`1 ujian dan data terkaitnya dihapus permanen.`);
+      await fetchExams();
+    } catch (err: any) {
+      showToast(err?.response?.data?.message || err?.message || 'Gagal menghapus ujian.');
+    }
     setDeleteTarget(null);
   };
 
@@ -217,14 +234,26 @@ export default function TeacherExamsPage() {
     setIsBulkArchiveModalOpen(true);
   };
 
-  const handleConfirmBulkArchive = () => {
+  const handleConfirmBulkArchive = async () => {
     const selectedList = exams.filter((e) => selectedIds[e.id]);
-    selectedList.forEach((e) => archiveMockExam(e.id));
-    setExams(getMockExams());
     const count = selectedList.length;
+    try {
+      await Promise.all(
+        selectedList.map(async (e) => {
+          if (e.id.startsWith('e')) {
+            archiveMockExam(e.id);
+          } else {
+            await examsService.updateExam(e.id, { is_archived: true } as any);
+          }
+        })
+      );
+      showToast(`${count} ujian diarsipkan. Nilai dan riwayat tetap tersimpan.`);
+      await fetchExams();
+    } catch (err: any) {
+      showToast('Sebagian ujian gagal diarsipkan.');
+    }
     setSelectedIds({});
     setIsBulkArchiveModalOpen(false);
-    showToast(`SIMULASI: ${count} ujian diarsipkan. Nilai dan riwayat tetap tersimpan.`);
   };
 
   // T-03: Bulk Delete Check
@@ -238,14 +267,76 @@ export default function TeacherExamsPage() {
     setIsBulkDeleteModalOpen(true);
   };
 
-  const handleConfirmBulkDelete = () => {
+  const handleConfirmBulkDelete = async () => {
     const selectedList = exams.filter((e) => selectedIds[e.id]);
-    selectedList.forEach((e) => deleteMockExam(e.id));
-    setExams(getMockExams());
     const count = selectedList.length;
+    try {
+      await Promise.all(
+        selectedList.map(async (e) => {
+          if (e.id.startsWith('e')) {
+            deleteMockExam(e.id);
+          } else {
+            await examsService.deleteExam(e.id);
+          }
+        })
+      );
+      showToast(`${count} ujian dan data terkaitnya dihapus permanen.`);
+      await fetchExams();
+    } catch (err: any) {
+      showToast('Sebagian ujian gagal dihapus.');
+    }
     setSelectedIds({});
     setIsBulkDeleteModalOpen(false);
-    showToast(`SIMULASI: ${count} ujian dan data terkaitnya dihapus permanen.`);
+  };
+
+  const handlePreviewClick = async (exam: ExamItem) => {
+    setOpenActionId(null);
+    try {
+      const detail = await examsService.getExamById(exam.id);
+      if (detail && Array.isArray(detail.questions)) {
+        setPreviewExam({
+          ...exam,
+          questions: detail.questions.map((q: any) => ({
+            id: q.id || q.questionId,
+            type: q.type || 'SINGLE_CHOICE',
+            prompt: q.prompt || q.stem || '',
+            options: Array.isArray(q.options)
+              ? q.options.map((opt: any, idx: number) => ({
+                  id: opt.id || String.fromCharCode(65 + idx),
+                  text: typeof opt === 'string' ? opt : opt.text || '',
+                  isCorrect: Boolean(opt.isCorrect),
+                }))
+              : [],
+            points: Number(q.weight) || Number(q.points) || 1,
+          })),
+        });
+        return;
+      }
+    } catch (err) {
+      console.warn('Gagal memuat detail butir soal untuk pratinjau:', err);
+    }
+    setPreviewExam(exam);
+  };
+
+  const handleMarkReady = async (exam: ExamItem) => {
+    try {
+      if (exam.id.startsWith('e')) {
+        setExams((prev) =>
+          prev.map((it) => (it.id === exam.id ? { ...it, prep: 'READY' } : it))
+        );
+        showToast(`Ujian "${exam.title}" berhasil ditandai Siap Digunakan. Admin kini dapat membuka akses kelas.`);
+        return;
+      }
+      await examsService.updateStatus(exam.id, 'PUBLISHED');
+      showToast(`Ujian "${exam.title}" berhasil ditandai Siap Digunakan. Admin kini dapat membuka akses kelas.`);
+      await fetchExams();
+    } catch (err: any) {
+      const msg =
+        err?.response?.data?.message ||
+        err?.message ||
+        'Gagal menandai ujian sebagai siap digunakan.';
+      alert(Array.isArray(msg) ? msg.join('\n') : msg);
+    }
   };
 
   return (
@@ -515,10 +606,7 @@ export default function TeacherExamsPage() {
                           <div className="py-1">
                             <button
                               type="button"
-                              onClick={() => {
-                                setOpenActionId(null);
-                                setPreviewExam(e);
-                              }}
+                              onClick={() => handlePreviewClick(e)}
                               className="w-full text-left px-3 py-1.5 text-[12px] text-[#334155] hover:bg-[#F8FAFC] flex items-center gap-2 font-medium transition-colors"
                             >
                               <Eye className="w-3.5 h-3.5 text-[#64748B]" />
@@ -526,14 +614,28 @@ export default function TeacherExamsPage() {
                             </button>
 
                             {!e.archived && e.prep === 'DRAFT' && (
-                              <Link
-                                href={`/teacher/exams/new?id=${e.id}`}
-                                onClick={() => setOpenActionId(null)}
-                                className="w-full text-left px-3 py-1.5 text-[12px] text-[#334155] hover:bg-[#F8FAFC] flex items-center gap-2 font-medium transition-colors"
-                              >
-                                <Edit3 className="w-3.5 h-3.5 text-[#64748B]" />
-                                <span>Sunting Draf</span>
-                              </Link>
+                              <>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setOpenActionId(null);
+                                    handleMarkReady(e);
+                                  }}
+                                  className="w-full text-left px-3 py-1.5 text-[12px] text-[#15803D] hover:bg-[#F0FDF4] flex items-center gap-2 font-semibold transition-colors"
+                                >
+                                  <CheckCircle2 className="w-3.5 h-3.5 text-[#15803D]" />
+                                  <span>Tandai Siap Digunakan</span>
+                                </button>
+
+                                <Link
+                                  href={`/teacher/exams/new?id=${e.id}`}
+                                  onClick={() => setOpenActionId(null)}
+                                  className="w-full text-left px-3 py-1.5 text-[12px] text-[#334155] hover:bg-[#F8FAFC] flex items-center gap-2 font-medium transition-colors"
+                                >
+                                  <Edit3 className="w-3.5 h-3.5 text-[#64748B]" />
+                                  <span>Sunting Draf</span>
+                                </Link>
+                              </>
                             )}
 
                             {!e.archived && e.prep === 'READY' && e.classes.length > 0 && (

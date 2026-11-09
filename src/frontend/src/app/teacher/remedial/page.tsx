@@ -4,6 +4,7 @@ import React, { useState, useEffect, Suspense } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { AppShell } from '@/components/layout/app-shell';
+import { ModalDialog } from '@/components/ui/modal-dialog';
 import {
   RemedialGrant,
   INITIAL_REMEDIAL_GRANTS,
@@ -106,25 +107,25 @@ function RemedialContent() {
               className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-[12px] font-semibold text-white bg-[#2563EB] rounded-[4px] hover:bg-[#1D4ED8] transition-colors shadow-sm"
             >
               <Plus className="w-4 h-4" />
-              <span>+ Beri Izin Remedial</span>
+              <span>Beri Izin Remedial</span>
             </Link>
           )}
         </div>
 
         {/* Table of Remedial Grants */}
         <div className="bg-white border border-[#CBD5E1] rounded-[8px] overflow-hidden shadow-sm">
-          <div className="overflow-x-auto touch-scroll">
+          <div className="overflow-x-auto overflow-y-auto max-h-[60vh] touch-scroll relative">
             <table className="w-full text-left text-[13px] border-collapse">
-            <thead>
-              <tr className="bg-[#F8FAFC] text-[#334155] border-b border-[#CBD5E1]">
-                <th className="py-3 px-4 font-semibold">Siswa</th>
-                <th className="py-3 px-4 font-semibold text-center w-24">Kelas</th>
-                <th className="py-3 px-4 font-semibold">Ujian</th>
-                <th className="py-3 px-4 font-semibold text-center w-20">Kuota</th>
-                <th className="py-3 px-4 font-semibold text-center w-48">Masa Berlaku</th>
-                <th className="py-3 px-4 font-semibold text-center w-28">Luar Jam</th>
-                <th className="py-3 px-4 font-semibold text-center w-52">Status Izin</th>
-                <th className="py-3 px-4 font-semibold text-right w-36">Aksi</th>
+            <thead className="sticky top-0 z-10 bg-[#F8FAFC] shadow-[0_1px_0_0_#CBD5E1]">
+              <tr className="bg-[#F8FAFC] text-[#334155]">
+                <th className="py-3 px-4 font-semibold bg-[#F8FAFC]">Siswa</th>
+                <th className="py-3 px-4 font-semibold text-center w-24 bg-[#F8FAFC]">Kelas</th>
+                <th className="py-3 px-4 font-semibold bg-[#F8FAFC]">Ujian</th>
+                <th className="py-3 px-4 font-semibold text-center w-20 bg-[#F8FAFC]">Kuota</th>
+                <th className="py-3 px-4 font-semibold text-center w-48 bg-[#F8FAFC]">Masa Berlaku</th>
+                <th className="py-3 px-4 font-semibold text-center w-28 bg-[#F8FAFC]">Luar Jam</th>
+                <th className="py-3 px-4 font-semibold text-center w-52 bg-[#F8FAFC]">Status Izin</th>
+                <th className="py-3 px-4 font-semibold text-right w-36 bg-[#F8FAFC]">Aksi</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#E2E8F0]">
@@ -221,29 +222,13 @@ function RemedialContent() {
 
         {/* Modal Cabut Izin */}
         {revokeModalGrant && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 animate-fade-in">
-            <div className="w-full max-w-md bg-white rounded-[8px] p-6 space-y-4 shadow-xl">
-              <div className="flex items-center justify-between pb-3 border-b border-[#CBD5E1]">
-                <h3 className="text-[16px] font-bold text-[#0D1526]">Cabut Izin Remedial?</h3>
-                <button
-                  type="button"
-                  onClick={() => setRevokeModalGrant(null)}
-                  className="text-[#64748B] hover:text-[#0D1526]"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-
-              <div className="text-[13px] text-[#334155] leading-relaxed space-y-2">
-                <p>
-                  Izin remedial untuk <b>{revokeModalGrant.studentName}</b> pada ujian <b>{revokeModalGrant.examTitle}</b> belum digunakan oleh siswa dan akan diubah menjadi berstatus <b>Dicabut</b> (<code className="font-mono text-[12px] bg-[#F1F5F9] px-1 py-0.5 rounded">REVOKED</code>).
-                </p>
-                <p className="text-[12px] text-[#64748B]">
-                  Siswa tidak akan dapat memulai sesi remedial tambahan setelah izin ini dicabut.
-                </p>
-              </div>
-
-              <div className="flex items-center justify-end gap-2 pt-3 border-t border-[#CBD5E1]">
+          <ModalDialog
+            isOpen={true}
+            onClose={() => setRevokeModalGrant(null)}
+            title="Cabut Izin Remedial?"
+            maxWidth="max-w-md"
+            actions={
+              <>
                 <button
                   type="button"
                   onClick={() => setRevokeModalGrant(null)}
@@ -258,51 +243,51 @@ function RemedialContent() {
                 >
                   Cabut Izin
                 </button>
-              </div>
+              </>
+            }
+          >
+            <div className="text-[13px] text-[#334155] leading-relaxed space-y-2">
+              <p>
+                Izin remedial untuk <b>{revokeModalGrant.studentName}</b> pada ujian <b>{revokeModalGrant.examTitle}</b> belum digunakan oleh siswa dan akan diubah menjadi berstatus <b>Dicabut</b> (<code className="font-mono text-[12px] bg-[#F1F5F9] px-1 py-0.5 rounded">REVOKED</code>).
+              </p>
+              <p className="text-[12px] text-[#64748B]">
+                Siswa tidak akan dapat memulai sesi remedial tambahan setelah izin ini dicabut.
+              </p>
             </div>
-          </div>
+          </ModalDialog>
         )}
 
         {/* Modal Riwayat Izin */}
         {historyModalGrant && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 animate-fade-in">
-            <div className="w-full max-w-md bg-white rounded-[8px] p-6 space-y-4 shadow-xl">
-              <div className="flex items-center justify-between pb-3 border-b border-[#CBD5E1]">
-                <h3 className="text-[16px] font-bold text-[#0D1526]">Riwayat Izin Remedial</h3>
-                <button
-                  type="button"
-                  onClick={() => setHistoryModalGrant(null)}
-                  className="text-[#64748B] hover:text-[#0D1526]"
-                >
-                  <X className="w-5 h-5" />
-                </button>
+          <ModalDialog
+            isOpen={true}
+            onClose={() => setHistoryModalGrant(null)}
+            title="Riwayat Izin Remedial"
+            maxWidth="max-w-md"
+            actions={
+              <button
+                type="button"
+                onClick={() => setHistoryModalGrant(null)}
+                className="px-4 py-2 text-[12.5px] font-medium text-[#475569] bg-white border border-[#CBD5E1] rounded-[4px] hover:bg-[#F8FAFC] transition-colors"
+              >
+                Tutup
+              </button>
+            }
+          >
+            <div className="space-y-3 text-[13px] text-[#334155]">
+              <div className="p-3 bg-[#F8FAFC] border border-[#CBD5E1] rounded-[6px] space-y-1.5">
+                <div><span className="text-[#64748B]">Siswa:</span> <b>{historyModalGrant.studentName}</b> (ID: {historyModalGrant.sid})</div>
+                <div><span className="text-[#64748B]">Kelas:</span> Kelas {historyModalGrant.cls}</div>
+                <div><span className="text-[#64748B]">Ujian:</span> {historyModalGrant.examTitle}</div>
+                <div><span className="text-[#64748B]">Diberikan:</span> {historyModalGrant.issuedAt || 'Tercatat di sistem'}</div>
+                <div><span className="text-[#64748B]">Status:</span> <b>{historyModalGrant.status === 'USED' ? 'Sudah Digunakan' : historyModalGrant.status === 'REVOKED' ? 'Dicabut' : 'Izin Aktif'}</b></div>
               </div>
 
-              <div className="space-y-3 text-[13px] text-[#334155]">
-                <div className="p-3 bg-[#F8FAFC] border border-[#CBD5E1] rounded-[6px] space-y-1.5">
-                  <div><span className="text-[#64748B]">Siswa:</span> <b>{historyModalGrant.studentName}</b> (ID: {historyModalGrant.sid})</div>
-                  <div><span className="text-[#64748B]">Kelas:</span> Kelas {historyModalGrant.cls}</div>
-                  <div><span className="text-[#64748B]">Ujian:</span> {historyModalGrant.examTitle}</div>
-                  <div><span className="text-[#64748B]">Diberikan:</span> {historyModalGrant.issuedAt || 'Tercatat di sistem'}</div>
-                  <div><span className="text-[#64748B]">Status:</span> <b>{historyModalGrant.status === 'USED' ? 'Sudah Digunakan' : historyModalGrant.status === 'REVOKED' ? 'Dicabut' : 'Izin Aktif'}</b></div>
-                </div>
-
-                <p className="text-[12px] text-[#64748B]">
-                  Percobaan remedial menghasilkan catatan pengerjaan terisolasi tanpa menimpa riwayat nilai ujian pertama siswa.
-                </p>
-              </div>
-
-              <div className="flex items-center justify-end pt-3 border-t border-[#CBD5E1]">
-                <button
-                  type="button"
-                  onClick={() => setHistoryModalGrant(null)}
-                  className="px-4 py-2 text-[12.5px] font-medium text-[#475569] bg-white border border-[#CBD5E1] rounded-[4px] hover:bg-[#F8FAFC] transition-colors"
-                >
-                  Tutup
-                </button>
-              </div>
+              <p className="text-[12px] text-[#64748B]">
+                Percobaan remedial menghasilkan catatan pengerjaan terisolasi tanpa menimpa riwayat nilai ujian pertama siswa.
+              </p>
             </div>
-          </div>
+          </ModalDialog>
         )}
       </div>
     </AppShell>

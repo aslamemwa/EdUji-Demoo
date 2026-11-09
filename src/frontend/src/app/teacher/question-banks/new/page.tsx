@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { AppShell } from '@/components/layout/app-shell';
 import { QuestionForm } from '@/components/question-editor/question-form';
 import { QuestionItem } from '@/types/question';
+import { questionsService } from '@/lib/api/services/questions.service';
 import { addMockQuestion } from '@/lib/mock-questions';
 import { ArrowLeft, CheckCircle, AlertTriangle } from 'lucide-react';
 
@@ -28,7 +29,7 @@ export default function NewQuestionPage() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
-  const handleSave = () => {
+  const handleSave = async () => {
     // Validasi dasar
     if (!questionData.text || !questionData.text.trim()) {
       setErrorMessage('Pertanyaan tidak boleh kosong.');
@@ -36,9 +37,11 @@ export default function NewQuestionPage() {
     }
 
     if (questionData.type === 'pg') {
-      const filledOpts = (questionData.options || []).filter((o) => o.trim().length > 0);
+      const filledOpts = (questionData.optionsDetail && questionData.optionsDetail.length > 0)
+        ? questionData.optionsDetail.filter((o) => (o.content || '').trim().length > 0 || Boolean(o.imageUrl))
+        : (questionData.options || []).filter((o) => o.trim().length > 0);
       if (filledOpts.length < 2) {
-        setErrorMessage('Soal Pilihan Ganda minimal harus memiliki 2 pilihan jawaban.');
+        setErrorMessage('Soal Pilihan Ganda minimal harus memiliki 2 pilihan jawaban (teks atau gambar).');
         return;
       }
       if (questionData.correctOptionIndex === undefined) {
@@ -56,15 +59,39 @@ export default function NewQuestionPage() {
     }
 
     setErrorMessage(null);
+    let savedId: string | null = null;
+    try {
+      const created = await questionsService.createQuestion({
+        subject: questionData.subject || 'Matematika',
+        type: questionData.type || 'pg',
+        text: questionData.text.trim(),
+        points: questionData.points ?? 5,
+        options: questionData.optionsDetail || questionData.options,
+        correctOptionIndex: questionData.correctOptionIndex,
+        correctBool: questionData.correctBool,
+        keys: questionData.keys,
+        rubric: questionData.rubric,
+        attachmentRef: questionData.attachmentRef || null,
+        attachmentWidthPct: questionData.attachmentWidthPct || 100,
+        attachmentAlign: questionData.attachmentAlign || 'center',
+      });
+      if (created?.id) savedId = created.id;
+    } catch (err) {
+      console.warn('Backend createQuestion unreachable, fallback to local mock:', err);
+    }
+
     const newItem: QuestionItem = {
-      id: `q${Date.now()}`,
+      id: savedId || `q${Date.now()}`,
       type: questionData.type || 'pg',
       subject: questionData.subject || 'Matematika',
       points: questionData.points ?? 5,
       required: questionData.required !== false,
       text: questionData.text.trim(),
       attachmentRef: questionData.attachmentRef || null,
+      attachmentWidthPct: questionData.attachmentWidthPct || 100,
+      attachmentAlign: questionData.attachmentAlign || 'center',
       options: questionData.options,
+      optionsDetail: questionData.optionsDetail,
       correctOptionIndex: questionData.correctOptionIndex,
       correctBool: questionData.correctBool,
       keys: questionData.keys,
@@ -106,7 +133,7 @@ export default function NewQuestionPage() {
             className="btn ghost inline-flex items-center gap-1.5 self-start sm:self-auto"
           >
             <ArrowLeft className="w-3.5 h-3.5 text-[#64748B]" />
-            <span>← Kembali ke Bank Soal</span>
+            <span>Kembali ke Bank Soal</span>
           </Link>
         </div>
 

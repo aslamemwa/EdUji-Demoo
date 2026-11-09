@@ -160,7 +160,7 @@ export default function TeacherDashboardPage() {
               className="btn primary text-[12.5px] inline-flex items-center gap-1.5"
             >
               <Plus className="w-3.5 h-3.5" />
-              <span>+ Buat Ujian Baru</span>
+              <span>Buat Ujian Baru</span>
             </Link>
           </div>
         </div>

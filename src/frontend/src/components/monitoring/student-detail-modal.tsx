@@ -78,7 +78,7 @@ export function StudentDetailModal({
     <ModalDialog
       isOpen={isOpen}
       onClose={onClose}
-      title=""
+      title={`Detail Lembar Jawaban: ${student.studentName} (Kelas ${classId})`}
       maxWidth="max-w-3xl"
     >
       <div className="space-y-4">
@@ -89,52 +89,40 @@ export function StudentDetailModal({
           </div>
         )}
 
-        {/* Modal Header (Prototype lines 1564-1575) */}
-        <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#E3E8F0]">
+        {/* Modal Info Summary Bar */}
+        <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#E3E8F0] bg-[#F8FAFC] -mx-4 sm:-mx-5 -mt-4 sm:-mt-5 p-4 sm:p-5 mb-2">
           <div>
-            <h2 className="text-[17px] font-bold text-[#0D1526]">
-              {student.studentName}
-            </h2>
+            <div className="text-[13px] font-bold text-[#0D1526] flex items-center gap-2">
+              <span>{exam.title}</span>
+              <span className="text-[#64748B] font-normal">· {questionsList.length || student.totalQuestions} soal</span>
+            </div>
             <div className="text-[12px] text-[#64748B] flex items-center gap-1.5 mt-0.5">
-              <span>Kelas {classId}</span>
+              <span>NIS: <b className="font-mono text-[#0D1526]">{student.studentId}</b></span>
               <span>·</span>
-              <span className="font-medium text-[#0D1526]">{exam.title}</span>
-              <span>·</span>
-              <span>{questionsList.length || student.totalQuestions} soal</span>
+              <span>Status: <b className="text-[#0D1526]">{student.status === 'SUBMITTED' ? 'Selesai Dikirim' : student.status === 'IN_PROGRESS' ? 'Sedang Mengerjakan' : student.status}</b></span>
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
-            <div className="p-2.5 rounded-[6px] bg-[#F8FAFC] border border-[#CBD5E1] text-right">
-              <div className="text-[12.5px] text-[#334155] font-semibold">
-                Nilai sementara: <b className="font-mono text-[14px] text-[#0D1526]">{summary.prov} / {summary.totalMax}</b>
-              </div>
-              <div className="text-[11.5px] mt-0.5">
-                {summary.pendingReviewCount > 0 ? (
-                  <span className="text-[#B45309] font-semibold">
-                    Belum diperiksa: <b className="font-mono">{summary.pendingReviewCount} soal</b>
-                  </span>
-                ) : (
-                  <span className="text-[#15803D] font-semibold">
-                    ✓ Semua soal sudah dinilai (Selesai dinilai)
-                  </span>
-                )}
-              </div>
+          <div className="p-2 rounded-[6px] bg-white border border-[#CBD5E1] text-right shadow-2xs">
+            <div className="text-[12.5px] text-[#334155] font-semibold">
+              Nilai sementara: <b className="font-mono text-[14px] text-[#0D1526]">{summary.prov} / {summary.totalMax}</b>
             </div>
-
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label="Tutup panel detail siswa"
-              className="px-3 py-1.5 rounded-[6px] border border-[#CBD5E1] bg-white text-[13px] font-medium text-[#334155] hover:bg-[#F8FAFC] transition-colors"
-            >
-              ✕ Tutup
-            </button>
+            <div className="text-[11.5px] mt-0.5">
+              {summary.pendingReviewCount > 0 ? (
+                <span className="text-[#B45309] font-semibold">
+                  Belum diperiksa: <b className="font-mono">{summary.pendingReviewCount} soal</b>
+                </span>
+              ) : (
+                <span className="text-[#15803D] font-semibold">
+                  ✓ Semua soal sudah dinilai
+                </span>
+              )}
+            </div>
           </div>
         </div>
 
-        {/* List of Questions (Prototype lines 1472-1556) */}
-        <div className="max-h-[60vh] overflow-y-auto space-y-4 pr-1">
+        {/* List of Questions */}
+        <div className="space-y-4 pr-1">
           {questionsList.map((q, idx) => {
             const isArabic = /[\u0600-\u06FF]/.test(q.text);
             const ansItem = (detailRecord?.items || []).find((it) => it.qId === q.id) || (detailRecord?.items || [])[idx];

@@ -1,5 +1,16 @@
 export type QuestionType = 'pg' | 'bs' | 'js' | 'es';
 
+export interface QuestionOptionItem {
+  id?: string;
+  label?: string;
+  content: string;
+  imageUrl?: string | null;
+  imageWidthPct?: number; // 15..100
+  imageAlign?: 'left' | 'center' | 'right';
+  isCorrect?: boolean;
+  displayOrder?: number;
+}
+
 export interface QuestionItem {
   id: string;
   type: QuestionType;
@@ -8,8 +19,11 @@ export interface QuestionItem {
   points: number;
   required: boolean;
   attachmentRef?: string | null;
+  attachmentWidthPct?: number; // 15..100, default 100
+  attachmentAlign?: 'left' | 'center' | 'right';
   // Multiple Choice (pg)
   options?: string[];
+  optionsDetail?: QuestionOptionItem[];
   correctOptionIndex?: number;
   // True / False (bs)
   correctBool?: boolean;

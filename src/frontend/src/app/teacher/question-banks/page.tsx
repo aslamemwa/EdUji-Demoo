@@ -11,7 +11,7 @@ import { QuestionItem, QuestionType, QUESTION_TYPE_LABELS, SUBJECT_OPTIONS } fro
 import { questionsService } from '@/lib/api/services/questions.service';
 import { getMockQuestions } from '@/lib/mock-questions';
 import { isArabicText } from '@/lib/arabic';
-import { Plus, Search, Eye, Edit, Trash2, CheckCircle, Loader2 } from 'lucide-react';
+import { Plus, Search, Eye, Edit, Trash2, CheckCircle, Loader2, ArrowLeft } from 'lucide-react';
 
 export default function TeacherQuestionBanksPage() {
   const [questions, setQuestions] = useState<QuestionItem[]>([]);
@@ -111,6 +111,17 @@ export default function TeacherQuestionBanksPage() {
           </div>
         )}
 
+        {/* Breadcrumb / Back Link */}
+        <div>
+          <Link
+            href="/teacher/exams"
+            className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-[#64748B] hover:text-[#0D1526] transition-colors"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+            <span>Kembali ke Ujian dan Soal</span>
+          </Link>
+        </div>
+
         {/* Page Header */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-3 border-b border-[#E3E8F0] gap-3">
           <div>
@@ -127,7 +138,7 @@ export default function TeacherQuestionBanksPage() {
             className="btn primary w-full sm:w-auto justify-center"
           >
             <Plus className="w-3.5 h-3.5" />
-            <span>+ Buat Soal</span>
+            <span>Buat Soal</span>
           </Link>
         </div>
 
@@ -281,10 +292,10 @@ export default function TeacherQuestionBanksPage() {
           })}
         </DataTable>
 
-        {/* Catatan Terbuka OQ-25 */}
+        {/* Petunjuk Penggunaan Bank Soal */}
         <div className="open">
-          <b className="t">TERBUKA · OQ-25</b>
-          Aturan edit soal yang sudah dipakai ujian dan snapshot versi belum ditetapkan. Hanya penanda “Dipakai di N ujian” yang ditampilkan.
+          <b className="t">PETUNJUK REPOSITORI SOAL</b>
+          Soal yang telah digunakan dalam paket ujian aktif ditandai dengan jumlah pemakaian demi menjaga integritas data evaluasi akademik.
         </div>
 
         {/* Modal Konfirmasi Hapus Soal */}

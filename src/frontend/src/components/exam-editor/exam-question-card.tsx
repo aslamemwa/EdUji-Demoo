@@ -6,6 +6,7 @@ import { ShortAnswerKeys } from '@/components/question-editor/short-answer-keys'
 import { RichTextEditor } from '@/components/question-editor/rich-text-editor';
 import { RichOptionInput } from '@/components/question-editor/rich-option-input';
 import { ModalDialog } from '@/components/ui/modal-dialog';
+import { CanvaImageResizer } from '@/components/ui/canva-image-resizer';
 import {
   ArrowUp,
   ArrowDown,
@@ -190,6 +191,21 @@ export function ExamQuestionCard({
           placeholder="Tuliskan pertanyaan ujian dengan jelas untuk siswa SD..."
           minHeight="100px"
         />
+
+        {/* Lampiran Gambar Stimulus Soal */}
+        {question.attachmentRef && (
+          <div className="pt-2">
+            <CanvaImageResizer
+              src={question.attachmentRef}
+              alt="Stimulus Soal"
+              widthPct={question.attachmentWidthPct || 100}
+              align={question.attachmentAlign || 'center'}
+              onChangeWidthPct={(w) => onUpdate({ attachmentWidthPct: w })}
+              onChangeAlign={(a) => onUpdate({ attachmentAlign: a })}
+              onRemove={() => onUpdate({ attachmentRef: null, attachmentWidthPct: 100 })}
+            />
+          </div>
+        )}
       </div>
 
       {/* Type-Specific Interactive Section */}
@@ -264,7 +280,7 @@ export function ExamQuestionCard({
                 className="inline-flex items-center gap-1 text-[12px] font-medium text-[#1D4ED8] hover:underline pt-1"
               >
                 <Plus className="w-3.5 h-3.5" />
-                <span>+ Tambah pilihan</span>
+                <span>Tambah pilihan</span>
               </button>
             )}
           </div>

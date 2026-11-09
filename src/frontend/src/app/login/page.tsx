@@ -8,8 +8,8 @@ export const metadata: Metadata = {
 
 export default function LoginPage() {
   return (
-    <main className="min-h-screen min-h-[100dvh] bg-[#F3F5F9] bg-canvas-ornament flex items-center justify-center py-6 sm:py-8 px-3.5 sm:px-6">
-      <div className="w-full max-w-[420px] mx-auto">
+    <main className="min-h-screen min-h-[100dvh] bg-[#F3F5F9] bg-canvas-ornament flex items-center justify-center py-6 sm:py-8 px-4 sm:px-6">
+      <div className="w-full max-w-[365px] mx-auto">
         <LoginForm schoolName="SDIT Al-Farih" />
       </div>
     </main>

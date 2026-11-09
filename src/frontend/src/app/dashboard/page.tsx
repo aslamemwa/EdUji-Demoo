@@ -21,7 +21,7 @@ export default function DashboardCanonicalRedirect() {
 
   return (
     <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center p-6 text-[#64748B] text-[13px]">
-      Mengalihkan ke Dashboard (Layar W04/W05)...
+      Mengalihkan ke Dashboard...
     </div>
   );
 }

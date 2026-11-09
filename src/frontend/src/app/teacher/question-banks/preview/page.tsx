@@ -1,15 +1,17 @@
 'use client';
 
 import React, { useState, useEffect, Suspense } from 'react';
-import { useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { AppShell } from '@/components/layout/app-shell';
 import { QuestionItem, QUESTION_TYPE_LABELS } from '@/types/question';
+import { questionsService } from '@/lib/api/services/questions.service';
 import { MOCK_QUESTIONS, getMockQuestionById } from '@/lib/mock-questions';
 import { isArabicText } from '@/lib/arabic';
 import { ArrowLeft, Eye, ShieldCheck } from 'lucide-react';
 
 function QuestionPreviewContent() {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const qId = searchParams.get('id') || 'q1';
 
@@ -19,12 +21,51 @@ function QuestionPreviewContent() {
   const [simulatedAnswer, setSimulatedAnswer] = useState<string>('');
 
   useEffect(() => {
-    const found = getMockQuestionById(qId);
-    if (found) {
-      setQuestion(found);
-      setSimulatedAnswer('');
+    let isMounted = true;
+    async function loadQuestion() {
+      try {
+        const data = await questionsService.getQuestionById(qId);
+        if (data && isMounted) {
+          const mapped: QuestionItem = {
+            id: data.id,
+            subject: data.subject,
+            type: (data.type?.toLowerCase() === 'multiple_choice' ? 'pg' :
+                   data.type?.toLowerCase() === 'true_false' ? 'bs' :
+                   data.type?.toLowerCase() === 'short_answer' ? 'js' :
+                   data.type?.toLowerCase() === 'essay' ? 'es' : data.type?.toLowerCase() || 'pg') as any,
+            text: data.text,
+            points: Number(data.points) || 1,
+            required: true,
+            usedInExamsCount: Number(data.usedInExamsCount) || 0,
+            options: Array.isArray(data.options) ? data.options.map((opt: any) => typeof opt === 'string' ? opt : opt.optionText || '') : [],
+            attachmentRef: data.mediaUrl,
+          };
+          setQuestion(mapped);
+          setSimulatedAnswer('');
+          return;
+        }
+      } catch {
+        // Abaikan dan gunakan mock fallback
+      }
+      const found = getMockQuestionById(qId);
+      if (found && isMounted) {
+        setQuestion(found);
+        setSimulatedAnswer('');
+      }
     }
+    loadQuestion();
+    return () => {
+      isMounted = false;
+    };
   }, [qId]);
+
+  const handleBack = () => {
+    if (typeof window !== 'undefined' && window.history.length > 1) {
+      router.back();
+    } else {
+      router.replace('/teacher/question-banks');
+    }
+  };
 
   const isArabic = isArabicText(question.text || '');
   const optLetters = ['A', 'B', 'C', 'D', 'E'];
@@ -42,13 +83,14 @@ function QuestionPreviewContent() {
           </p>
         </div>
 
-        <Link
-          href="/teacher/question-banks"
+        <button
+          type="button"
+          onClick={handleBack}
           className="btn ghost inline-flex items-center gap-1.5 self-start sm:self-auto"
         >
           <ArrowLeft className="w-3.5 h-3.5 text-[#64748B]" />
-          <span>← Kembali ke Bank Soal</span>
-        </Link>
+          <span>Kembali ke Bank Soal</span>
+        </button>
       </div>
 
       {/* Grid 2 Panel W08 */}

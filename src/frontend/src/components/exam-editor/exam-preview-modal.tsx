@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { ModalDialog } from '@/components/ui/modal-dialog';
+import { CanvaImageResizer } from '@/components/ui/canva-image-resizer';
 import { QuestionItem } from '@/types/question';
 import { formatExamSummary, arrangePreviewQuestions } from '@/lib/exam-utils';
 import { ShieldCheck } from 'lucide-react';
@@ -55,7 +56,7 @@ export function ExamPreviewModal({
         </p>
 
         {/* Question List */}
-        <div id="pvBody" className="max-h-[52vh] overflow-y-auto space-y-4 pr-1.5 divide-y divide-[#F1F5F9]">
+        <div id="pvBody" className="space-y-4 divide-y divide-[#F1F5F9]">
           {questions.length === 0 ? (
             <p className="py-8 text-center text-[#64748B] text-[13px]">
               Belum ada soal untuk dipratinjau.
@@ -78,12 +79,28 @@ export function ExamPreviewModal({
                     </div>
                   </div>
 
+                  {/* Lampiran Gambar Stimulus (Canva Resizer) */}
+                  {q.attachmentRef && (
+                    <div className="pl-6 w-full">
+                      <CanvaImageResizer
+                        src={q.attachmentRef}
+                        alt="Stimulus Soal"
+                        widthPct={q.attachmentWidthPct || 100}
+                        align={q.attachmentAlign || 'center'}
+                        mode="readonly"
+                      />
+                    </div>
+                  )}
+
                   {/* PG Options */}
                   {q.type === 'pg' && (
                     <div className="space-y-1.5 pl-6">
                       {displayedOpts.map((opt, optIdx) => {
                         const letter = 'ABCDE'[optIdx];
                         const optIsArabic = /[\u0600-\u06FF]/.test(opt);
+                        const optDetail = q.optionsDetail?.[optIdx];
+                        const optImg = optDetail?.imageUrl;
+
                         return (
                           <div
                             key={optIdx}
@@ -92,8 +109,21 @@ export function ExamPreviewModal({
                               optIsArabic ? 'font-arabic text-right' : ''
                             }`}
                           >
-                            <span className="font-semibold mr-1.5">{letter}.</span>
-                            <RichHtml content={opt} fallback="…" />
+                            <div className="flex items-center gap-1.5">
+                              <span className="font-semibold">{letter}.</span>
+                              <RichHtml content={opt} fallback="…" />
+                            </div>
+                            {optImg && (
+                              <div className="pt-1.5">
+                                <CanvaImageResizer
+                                  src={optImg}
+                                  alt={`Gambar Opsi ${letter}`}
+                                  widthPct={optDetail?.imageWidthPct || 75}
+                                  align={optDetail?.imageAlign || 'left'}
+                                  mode="readonly"
+                                />
+                              </div>
+                            )}
                           </div>
                         );
                       })}

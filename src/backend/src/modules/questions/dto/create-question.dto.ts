@@ -12,9 +12,21 @@ export class QuestionOptionDto {
   @IsString()
   label?: string;
 
-  @IsNotEmpty({ message: 'Konten teks opsi wajib diisi.' })
+  @IsOptional()
   @IsString({ message: 'Konten opsi harus berupa teks.' })
-  content!: string;
+  content?: string;
+
+  @IsOptional()
+  @IsString()
+  imageUrl?: string | null;
+
+  @IsOptional()
+  @IsNumber()
+  imageWidthPct?: number;
+
+  @IsOptional()
+  @IsString()
+  imageAlign?: string;
 
   @IsOptional()
   isCorrect?: boolean;
@@ -89,4 +101,12 @@ export class CreateQuestionDto {
   @IsOptional()
   @IsNumber()
   attachmentSizeBytes?: number;
+
+  @IsOptional()
+  @IsNumber()
+  attachmentWidthPct?: number;
+
+  @IsOptional()
+  @IsString()
+  attachmentAlign?: string;
 }

@@ -44,7 +44,11 @@ export function AppShell({
           if (user.role === 'TEACHER' && path.startsWith('/admin')) {
             router.replace('/teacher/dashboard');
           } else if (user.role === 'ADMIN' && path.startsWith('/teacher')) {
-            router.replace('/admin/dashboard');
+            if (path === '/teacher/monitoring') {
+              router.replace('/admin/live-monitoring');
+            } else {
+              router.replace('/admin/dashboard');
+            }
           }
         }
       }
@@ -69,7 +73,11 @@ export function AppShell({
           router.replace('/teacher/dashboard');
           return;
         } else if (currentUser.role === 'ADMIN' && path.startsWith('/teacher')) {
-          router.replace('/admin/dashboard');
+          if (path === '/teacher/monitoring') {
+            router.replace('/admin/live-monitoring' + (window.location.search || ''));
+          } else {
+            router.replace('/admin/dashboard');
+          }
           return;
         }
       }
@@ -150,7 +158,7 @@ export function AppShell({
         {/* Sidebar Mobile Drawer (< 1024px) */}
         {mobileDrawer && (
           <div
-            className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 lg:hidden"
+            className="fixed inset-0 bg-[#0D1526]/70 backdrop-blur-md transition-all z-50 lg:hidden"
             onClick={() => setMobileDrawer(false)}
           >
             <div

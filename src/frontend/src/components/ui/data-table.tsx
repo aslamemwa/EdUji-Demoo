@@ -9,6 +9,7 @@ interface DataTableProps {
   isEmpty?: boolean;
   emptyMessage?: string;
   className?: string;
+  maxHeight?: string;
 }
 
 export function DataTable({
@@ -17,11 +18,13 @@ export function DataTable({
   isEmpty = false,
   emptyMessage = 'Tidak ada data untuk ditampilkan.',
   className,
+  maxHeight = 'max-h-[60vh]',
 }: DataTableProps) {
   return (
     <div
       className={cn(
-        'w-full overflow-x-auto touch-scroll border border-[#E3E8F0] rounded-[6px] bg-white shadow-xs',
+        'w-full overflow-x-auto overflow-y-auto touch-scroll border border-[#E3E8F0] rounded-[6px] bg-white shadow-xs relative',
+        maxHeight,
         className
       )}
       tabIndex={0}
@@ -29,12 +32,12 @@ export function DataTable({
       aria-label="Tabel data"
     >
       <table className="w-full min-w-[760px] border-collapse text-left text-[13px] sm:text-[13.5px] leading-5">
-        <thead>
-          <tr className="bg-[#F8FAFC] border-b border-[#E3E8F0]">
+        <thead className="sticky top-0 z-10 bg-[#F8FAFC] shadow-[0_1px_0_0_#E3E8F0]">
+          <tr className="bg-[#F8FAFC]">
             {headers.map((h, i) => (
               <th
                 key={i}
-                className="px-3.5 py-2.5 text-[12px] font-medium text-[#475569] tracking-[0.01em] whitespace-nowrap"
+                className="px-3.5 py-2.5 text-[12px] font-semibold text-[#475569] tracking-[0.01em] whitespace-nowrap bg-[#F8FAFC]"
               >
                 {h}
               </th>

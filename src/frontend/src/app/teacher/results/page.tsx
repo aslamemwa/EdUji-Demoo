@@ -377,11 +377,11 @@ function ResultsContent() {
         {/* Results Table */}
         <div className="bg-white border border-[#CBD5E1] rounded-[8px] overflow-hidden shadow-xs">
           {filteredParticipants.length > 0 ? (
-            <div className="overflow-x-auto touch-scroll">
+            <div className="overflow-x-auto overflow-y-auto max-h-[60vh] touch-scroll relative">
               <table className="w-full text-left text-[13px] border-collapse min-w-[760px]">
-                <thead>
-                  <tr className="bg-[#F8FAFC] text-[#334155] border-b border-[#CBD5E1]">
-                    <th className="py-3 px-3 w-10 text-center">
+                <thead className="sticky top-0 z-10 bg-[#F8FAFC] shadow-[0_1px_0_0_#CBD5E1]">
+                  <tr className="bg-[#F8FAFC] text-[#334155]">
+                    <th className="py-3 px-3 w-10 text-center bg-[#F8FAFC]">
                       <button
                         type="button"
                         onClick={handleToggleSelectAll}
@@ -396,13 +396,13 @@ function ResultsContent() {
                         )}
                       </button>
                     </th>
-                    <th className="py-3 px-4 font-semibold">Siswa</th>
-                    <th className="py-3 px-4 font-semibold text-center w-28">Status Ujian</th>
-                    <th className="py-3 px-4 font-semibold text-center w-48">Nilai Otomatis</th>
-                    <th className="py-3 px-4 font-semibold text-center w-44">Status Penilaian</th>
-                    <th className="py-3 px-4 font-semibold text-center w-52">Nilai Akhir</th>
-                    <th className="py-3 px-4 font-semibold text-center w-36">Publikasi</th>
-                    <th className="py-3 px-4 font-semibold text-right w-44">Aksi</th>
+                    <th className="py-3 px-4 font-semibold bg-[#F8FAFC]">Siswa</th>
+                    <th className="py-3 px-4 font-semibold text-center w-28 bg-[#F8FAFC]">Status Ujian</th>
+                    <th className="py-3 px-4 font-semibold text-center w-48 bg-[#F8FAFC]">Nilai Otomatis</th>
+                    <th className="py-3 px-4 font-semibold text-center w-44 bg-[#F8FAFC]">Status Penilaian</th>
+                    <th className="py-3 px-4 font-semibold text-center w-52 bg-[#F8FAFC]">Nilai Akhir</th>
+                    <th className="py-3 px-4 font-semibold text-center w-36 bg-[#F8FAFC]">Publikasi</th>
+                    <th className="py-3 px-4 font-semibold text-right w-44 bg-[#F8FAFC]">Aksi</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#E2E8F0]">

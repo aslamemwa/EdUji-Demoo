@@ -52,9 +52,9 @@ export function Sidebar({
     {
       id: 'admin-mon',
       label: 'Pemantauan dan Hasil Ujian',
-      href: '/teacher/monitoring?role=admin',
+      href: '/admin/live-monitoring',
       iconName: 'chart',
-      match: ['/teacher/monitoring', '/monitoring'],
+      match: ['/admin/live-monitoring', '/teacher/monitoring', '/monitoring'],
     },
     {
       id: 'admin-master',

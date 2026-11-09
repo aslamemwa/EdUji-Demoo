@@ -93,32 +93,32 @@ function LoginFormInner({ schoolName = 'SDIT Al-Farih' }: LoginFormProps) {
 
   return (
     <div className="w-full select-none">
-      <div className="bg-white p-2 sm:p-2.5">
+      <div className="bg-white border border-[#E2E8F0] rounded-[12px] shadow-sm p-6 sm:p-7">
         {/* Brand Header Centered */}
-        <div className="flex flex-col items-center justify-center text-center pt-1 pb-1">
-          <div className="inline-flex items-center justify-center gap-2.5">
+        <div className="flex flex-col items-center justify-center text-center pb-2">
+          <div className="inline-flex items-center justify-center gap-2">
             <span className="inline-flex items-center">
-              <EdujiLogo className="w-7 h-6" />
+              <EdujiLogo className="w-6 h-6" />
             </span>
-            <span className="text-[26px] font-extrabold text-[#0D1526] tracking-[-0.03em] leading-none">
+            <span className="text-[24px] font-extrabold text-[#0D1526] tracking-[-0.03em] leading-none">
               EdUji
             </span>
           </div>
 
           {/* Semboyan Elegan & Berwibawa */}
-          <div className="text-[12px] font-medium text-[#64748B] tracking-[0.04em] mt-1.5">
+          <div className="text-[11.5px] font-medium text-[#64748B] tracking-[0.02em] mt-1.5">
             Standar Keunggulan Evaluasi Digital
           </div>
 
           {/* Title */}
-          <h1 className="text-[22px] leading-tight font-bold text-[#0D1526] tracking-[-0.02em] mt-5 mb-5">
+          <h1 className="text-[19px] leading-tight font-bold text-[#0D1526] tracking-[-0.02em] mt-4 mb-4">
             Masuk ke Akun Anda
           </h1>
         </div>
 
         {/* Notifikasi Sesi Kedaluwarsa */}
         {isSessionExpired && !validationError && (
-          <div className="p-3 mb-4 rounded-md bg-[#FFFBEB] border border-[#FDE68A] text-[#92400E] text-[13px] flex items-center gap-2" role="alert">
+          <div className="p-3 mb-4 rounded-[6px] bg-[#FFFBEB] border border-[#FDE68A] text-[#92400E] text-[12.5px] flex items-center gap-2" role="alert">
             <ShieldAlert className="w-4 h-4 text-[#D97706] shrink-0" />
             <span>Sesi login Anda telah berakhir demi keamanan. Silakan masukkan kata sandi Anda kembali.</span>
           </div>
@@ -126,7 +126,7 @@ function LoginFormInner({ schoolName = 'SDIT Al-Farih' }: LoginFormProps) {
 
         {/* Notifikasi Pesan Kesalahan / Validasi */}
         {validationError && (
-          <div className="note tone-critical mb-4" role="alert">
+          <div className="note tone-critical mb-4 text-[12.5px] p-2.5 rounded-[6px]" role="alert">
             {validationError}
           </div>
         )}
@@ -134,10 +134,10 @@ function LoginFormInner({ schoolName = 'SDIT Al-Farih' }: LoginFormProps) {
         {/* Form Body */}
         <form onSubmit={handleSubmit}>
           {/* Field Nama Pengguna / ID Akun */}
-          <div className="mb-4">
+          <div className="mb-3.5">
             <label
               htmlFor="identifier"
-              className="block text-[11.5px] font-bold uppercase tracking-[0.04em] text-[#334155] mb-1.5"
+              className="block text-[11px] font-bold uppercase tracking-[0.04em] text-[#475569] mb-1.5"
             >
               NAMA PENGGUNA / ID AKUN
             </label>
@@ -151,7 +151,7 @@ function LoginFormInner({ schoolName = 'SDIT Al-Farih' }: LoginFormProps) {
               }}
               placeholder="Contoh: gurutest atau fatimah"
               disabled={isSubmitting}
-              className="w-full h-[44px] px-3.5 border border-[#CBD5E1] rounded-[8px] bg-white text-[14px] text-[#0D1526] focus:outline-none focus:border-[#0D1526] focus:ring-[3px] focus:ring-[#0D1526]/12 transition-all placeholder:text-[#94A3B8]"
+              className="w-full h-[40px] px-3 border border-[#CBD5E1] rounded-[6px] bg-white text-[13px] text-[#0D1526] focus:outline-none focus:border-[#0D1526] focus:ring-[2px] focus:ring-[#0D1526]/10 transition-all placeholder:text-[#94A3B8]"
             />
           </div>
 
@@ -160,15 +160,15 @@ function LoginFormInner({ schoolName = 'SDIT Al-Farih' }: LoginFormProps) {
             <div className="flex items-center justify-between mb-1.5">
               <label
                 htmlFor="pw"
-                className="text-[11.5px] font-bold uppercase tracking-[0.04em] text-[#334155]"
+                className="text-[11px] font-bold uppercase tracking-[0.04em] text-[#475569]"
               >
                 KATA SANDI
               </label>
               <button
                 type="button"
                 onClick={() => setShowForgotModal(true)}
-                className="text-[12px] font-semibold text-[#334155] hover:text-[#0D1526] transition-colors cursor-pointer"
-                title="Bantuan lupa kata sandi (OQ-07)"
+                className="text-[11.5px] font-semibold text-[#3B5BDB] hover:text-[#2B44B8] transition-colors cursor-pointer"
+                title="Bantuan lupa kata sandi"
               >
                 Lupa Kata Sandi?
               </button>
@@ -185,12 +185,12 @@ function LoginFormInner({ schoolName = 'SDIT Al-Farih' }: LoginFormProps) {
                 }}
                 placeholder="••••••••"
                 disabled={isSubmitting}
-                className="w-full h-[44px] pl-3.5 pr-10 border border-[#CBD5E1] rounded-[8px] bg-white text-[14px] text-[#0D1526] focus:outline-none focus:border-[#0D1526] focus:ring-[3px] focus:ring-[#0D1526]/12 transition-all placeholder:text-[#94A3B8]"
+                className="w-full h-[40px] pl-3 pr-9 border border-[#CBD5E1] rounded-[6px] bg-white text-[13px] text-[#0D1526] focus:outline-none focus:border-[#0D1526] focus:ring-[2px] focus:ring-[#0D1526]/10 transition-all placeholder:text-[#94A3B8]"
               />
               <button
                 type="button"
                 onClick={() => setShowPassword((prev) => !prev)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-[#64748B] hover:text-[#0D1526] transition-colors p-1"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#64748B] hover:text-[#0D1526] transition-colors p-1"
                 aria-label={showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
                 title={showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
               >
@@ -200,16 +200,16 @@ function LoginFormInner({ schoolName = 'SDIT Al-Farih' }: LoginFormProps) {
           </div>
 
           {/* Checkbox Ingat Saya */}
-          <div className="mb-[18px]">
-            <label className="inline-flex items-center gap-2 text-[13px] font-medium text-[#475569] cursor-pointer">
+          <div className="mb-4">
+            <label className="inline-flex items-center gap-2 text-[12px] font-medium text-[#475569] cursor-pointer">
               <input
                 type="checkbox"
                 checked={rememberMe}
                 onChange={(e) => setRememberMe(e.target.checked)}
-                className="w-4 h-4 rounded text-[#0D1526] accent-[#0D1526] cursor-pointer"
+                className="w-3.5 h-3.5 rounded text-[#0D1526] accent-[#0D1526] cursor-pointer"
               />
               <span>
-                Ingat Saya <span className="text-[12px] text-[#64748B]">(Tetap masuk di perangkat ini)</span>
+                Ingat Saya <span className="text-[11.5px] text-[#64748B]">(Tetap masuk di perangkat ini)</span>
               </span>
             </label>
           </div>
@@ -218,7 +218,7 @@ function LoginFormInner({ schoolName = 'SDIT Al-Farih' }: LoginFormProps) {
           <button
             type="submit"
             disabled={isSubmitting}
-            className="w-full h-[44px] rounded-[8px] bg-[#0D1526] border border-[#0D1526] text-white font-semibold text-[14px] flex items-center justify-center transition-all hover:bg-[#1E293B] hover:border-[#1E293B] active:translate-y-px disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
+            className="w-full h-[40px] rounded-[6px] bg-[#0D1526] border border-[#0D1526] text-white font-semibold text-[13.5px] flex items-center justify-center transition-all hover:bg-[#1E293B] hover:border-[#1E293B] active:translate-y-px disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer shadow-xs"
           >
             {isSubmitting ? (
               <span className="inline-flex items-center gap-2">
@@ -231,7 +231,7 @@ function LoginFormInner({ schoolName = 'SDIT Al-Farih' }: LoginFormProps) {
           </button>
 
           {/* Catatan Bantuan Admin */}
-          <div className="text-center mt-[22px] text-[12.5px] text-[#64748B]">
+          <div className="text-center mt-5 text-[12px] text-[#64748B]">
             Butuh bantuan?{' '}
             <b className="font-semibold text-[#0D1526]">Hubungi Administrator Sekolah</b>
           </div>
@@ -241,7 +241,7 @@ function LoginFormInner({ schoolName = 'SDIT Al-Farih' }: LoginFormProps) {
       {/* Modal Dialog Bantuan Lupa Kata Sandi */}
       {showForgotModal && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs select-none"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0D1526]/70 backdrop-blur-md transition-all select-none"
           onClick={() => setShowForgotModal(false)}
           role="dialog"
           aria-modal="true"

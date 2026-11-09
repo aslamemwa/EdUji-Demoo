@@ -75,4 +75,12 @@ export class UpdateQuestionDto {
   @IsOptional()
   @IsNumber()
   attachmentSizeBytes?: number;
+
+  @IsOptional()
+  @IsNumber()
+  attachmentWidthPct?: number;
+
+  @IsOptional()
+  @IsString()
+  attachmentAlign?: string;
 }

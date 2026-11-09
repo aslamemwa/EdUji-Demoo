@@ -12,7 +12,7 @@ export default function AuditCanonicalRedirect() {
 
   return (
     <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center p-6 text-[#64748B] text-[13px]">
-      Mengalihkan ke Audit Log &amp; Peristiwa Keamanan (Layar W21)...
+      Mengalihkan ke Audit Log &amp; Peristiwa Keamanan...
     </div>
   );
 }

@@ -12,7 +12,7 @@ export default function ClassesCanonicalRedirect() {
 
   return (
     <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center p-6 text-[#64748B] text-[13px]">
-      Mengalihkan ke Data Master Rombongan Belajar (Layar W19)...
+      Mengalihkan ke Data Master Rombongan Belajar...
     </div>
   );
 }

@@ -1,12 +1,30 @@
 'use client';
 
-import React, { useRef, useState } from 'react';
-import { QuestionItem, QuestionType, SUBJECT_OPTIONS } from '@/types/question';
+import React, { useRef, useState, useEffect } from 'react';
+import {
+  QuestionItem,
+  QuestionOptionItem,
+  QuestionType,
+  SUBJECT_OPTIONS,
+} from '@/types/question';
 import { ShortAnswerKeys } from './short-answer-keys';
 import { QuestionPreviewModal } from './question-preview-modal';
 import { RichTextEditor } from './rich-text-editor';
 import { isArabicText } from '@/lib/arabic';
-import { Image as ImageIcon, Trash2, Plus, Eye } from 'lucide-react';
+import { questionsService } from '@/lib/api/services/questions.service';
+import {
+  CanvaImageResizer,
+  ImageAlignment,
+} from '@/components/ui/canva-image-resizer';
+import {
+  Image as ImageIcon,
+  Trash2,
+  Plus,
+  Eye,
+  Loader2,
+  AlertCircle,
+  HelpCircle,
+} from 'lucide-react';
 
 interface QuestionFormProps {
   question: Partial<QuestionItem>;
@@ -24,22 +42,56 @@ export function QuestionForm({
   isEdit = false,
 }: QuestionFormProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const optionFileInputRefs = useRef<{ [idx: number]: HTMLInputElement | null }>({});
+  const bsFileInputRefs = useRef<{ [key: string]: HTMLInputElement | null }>({});
+
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const [isUploadingImage, setIsUploadingImage] = useState(false);
+  const [optionUploading, setOptionUploading] = useState<{ [idx: number]: boolean }>({});
+  const [bsUploading, setBsUploading] = useState<{ [key: string]: boolean }>({});
 
   const currentType = question.type || 'pg';
   const isArabic = isArabicText(question.text || '');
   const optLetters = ['A', 'B', 'C', 'D', 'E'];
 
+  // Normalize and ensure optionsDetail is in sync with options
+  useEffect(() => {
+    if (currentType === 'pg') {
+      const plainOpts = question.options || ['', '', '', ''];
+      const details = question.optionsDetail || [];
+
+      if (details.length !== plainOpts.length) {
+        const syncedDetails: QuestionOptionItem[] = plainOpts.map((text, i) => ({
+          label: optLetters[i] || `OPT${i + 1}`,
+          content: text,
+          imageUrl: details[i]?.imageUrl || null,
+          imageWidthPct: details[i]?.imageWidthPct || 100,
+          imageAlign: details[i]?.imageAlign || 'center',
+          isCorrect: question.correctOptionIndex === i,
+          displayOrder: i + 1,
+        }));
+        onChange({ ...question, optionsDetail: syncedDetails });
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentType, question.options?.length]);
+
   const handleTypeChange = (newType: QuestionType) => {
     const updated: Partial<QuestionItem> = {
       ...question,
       type: newType,
-      points: newType === 'es' ? 10 : (question.points || 5),
+      points: newType === 'es' ? 10 : question.points || 5,
     };
 
     if (newType === 'pg' && (!question.options || question.options.length < 2)) {
       updated.options = ['', '', '', ''];
+      updated.optionsDetail = [
+        { label: 'A', content: '', imageUrl: null, imageWidthPct: 100, imageAlign: 'center', isCorrect: true, displayOrder: 1 },
+        { label: 'B', content: '', imageUrl: null, imageWidthPct: 100, imageAlign: 'center', isCorrect: false, displayOrder: 2 },
+        { label: 'C', content: '', imageUrl: null, imageWidthPct: 100, imageAlign: 'center', isCorrect: false, displayOrder: 3 },
+        { label: 'D', content: '', imageUrl: null, imageWidthPct: 100, imageAlign: 'center', isCorrect: false, displayOrder: 4 },
+      ];
       updated.correctOptionIndex = 0;
     } else if (newType === 'bs' && question.correctBool === undefined) {
       updated.correctBool = true;
@@ -50,24 +102,118 @@ export function QuestionForm({
     onChange(updated);
   };
 
+  // Option text change
   const handleOptionChange = (idx: number, val: string) => {
     const opts = [...(question.options || ['', '', '', ''])];
     opts[idx] = val;
-    onChange({ ...question, options: opts });
+
+    const details = [...(question.optionsDetail || [])];
+    if (!details[idx]) {
+      details[idx] = {
+        label: optLetters[idx] || `OPT${idx + 1}`,
+        content: val,
+        imageUrl: null,
+        imageWidthPct: 100,
+        imageAlign: 'center',
+        isCorrect: question.correctOptionIndex === idx,
+        displayOrder: idx + 1,
+      };
+    } else {
+      details[idx] = { ...details[idx], content: val };
+    }
+
+    onChange({ ...question, options: opts, optionsDetail: details });
+  };
+
+  // Option image change
+  const handleOptionImageUpload = async (idx: number, e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (!files || files.length === 0) return;
+    const file = files[0];
+
+    if (file.size > 5 * 1024 * 1024) {
+      alert('Ukuran berkas melebihi batas 5 MB (Baseline D-72).');
+      return;
+    }
+
+    setOptionUploading((prev) => ({ ...prev, [idx]: true }));
+    try {
+      const uploadRes = await questionsService.uploadMedia(file, 'option');
+      if (uploadRes?.url) {
+        const details = [...(question.optionsDetail || [])];
+        if (!details[idx]) {
+          details[idx] = {
+            label: optLetters[idx] || `OPT${idx + 1}`,
+            content: (question.options && question.options[idx]) || '',
+            imageUrl: uploadRes.url,
+            imageWidthPct: 100,
+            imageAlign: 'center',
+            isCorrect: question.correctOptionIndex === idx,
+            displayOrder: idx + 1,
+          };
+        } else {
+          details[idx] = {
+            ...details[idx],
+            imageUrl: uploadRes.url,
+            imageWidthPct: details[idx].imageWidthPct || 100,
+            imageAlign: details[idx].imageAlign || 'center',
+          };
+        }
+        onChange({ ...question, optionsDetail: details });
+      }
+    } catch (err) {
+      console.warn('Gagal mengunggah gambar opsi:', err);
+      // Fallback local base64
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const details = [...(question.optionsDetail || [])];
+        if (details[idx]) {
+          details[idx] = { ...details[idx], imageUrl: ev.target?.result as string };
+          onChange({ ...question, optionsDetail: details });
+        }
+      };
+      reader.readAsDataURL(file);
+    } finally {
+      setOptionUploading((prev) => ({ ...prev, [idx]: false }));
+    }
+  };
+
+  const handleRemoveOptionImage = (idx: number) => {
+    const details = [...(question.optionsDetail || [])];
+    if (details[idx]) {
+      details[idx] = { ...details[idx], imageUrl: null };
+      onChange({ ...question, optionsDetail: details });
+    }
+    if (optionFileInputRefs.current[idx]) {
+      optionFileInputRefs.current[idx]!.value = '';
+    }
   };
 
   const handleAddOption = () => {
     const opts = [...(question.options || [])];
+    const details = [...(question.optionsDetail || [])];
     if (opts.length < 5) {
+      const newIdx = opts.length;
       opts.push('');
-      onChange({ ...question, options: opts });
+      details.push({
+        label: optLetters[newIdx] || `OPT${newIdx + 1}`,
+        content: '',
+        imageUrl: null,
+        imageWidthPct: 100,
+        imageAlign: 'center',
+        isCorrect: false,
+        displayOrder: newIdx + 1,
+      });
+      onChange({ ...question, options: opts, optionsDetail: details });
     }
   };
 
   const handleRemoveOption = (idx: number) => {
     const opts = [...(question.options || [])];
+    const details = [...(question.optionsDetail || [])];
     if (opts.length <= 2) return;
     opts.splice(idx, 1);
+    details.splice(idx, 1);
 
     let key = question.correctOptionIndex ?? 0;
     if (key === idx) {
@@ -76,10 +222,16 @@ export function QuestionForm({
       key -= 1;
     }
 
-    onChange({ ...question, options: opts, correctOptionIndex: key });
+    onChange({
+      ...question,
+      options: opts,
+      optionsDetail: details,
+      correctOptionIndex: key,
+    });
   };
 
-  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  // Question stem stimulus image upload
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     setUploadError(null);
     const files = e.target.files;
     if (!files || files.length === 0) return;
@@ -87,19 +239,66 @@ export function QuestionForm({
 
     // Validasi ukuran berkas 5 MB (Baseline D-72)
     if (file.size > 5 * 1024 * 1024) {
-      alert('Ukuran berkas melebihi batas 5 MB (Baseline D-72). Silakan gunakan gambar yang lebih kecil.');
+      setUploadError(
+        'Ukuran berkas melebihi batas 5 MB (Baseline D-72). Silakan gunakan gambar yang lebih kecil.',
+      );
       return;
     }
 
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      onChange({ ...question, attachmentRef: event.target?.result as string });
+    // Periksa resolusi maksimal (2560x1440)
+    const imgObj = new Image();
+    const objectUrl = URL.createObjectURL(file);
+    imgObj.onload = async () => {
+      URL.revokeObjectURL(objectUrl);
+      if (imgObj.naturalWidth > 2560 || imgObj.naturalHeight > 1440) {
+        setUploadError(
+          `Resolusi gambar asli (${imgObj.naturalWidth}×${imgObj.naturalHeight}px) cukup besar. Gambar akan dikompres otomatis ke resolusi optimal < 80 KB.`,
+        );
+      }
+
+      // Tampilkan pratinjau instan lokal
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        onChange({
+          ...question,
+          attachmentRef: event.target?.result as string,
+          attachmentWidthPct: question.attachmentWidthPct || 100,
+          attachmentAlign: question.attachmentAlign || 'center',
+        });
+      };
+      reader.readAsDataURL(file);
+
+      // Unggah ke backend media storage (kompresi otomatis WebP < 80 KB)
+      setIsUploadingImage(true);
+      try {
+        const uploadRes = await questionsService.uploadMedia(file, 'stem');
+        if (uploadRes?.url) {
+          onChange({
+            ...question,
+            attachmentRef: uploadRes.url,
+            attachmentWidthPct: question.attachmentWidthPct || 100,
+            attachmentAlign: question.attachmentAlign || 'center',
+          });
+        }
+      } catch (uploadErr) {
+        console.warn(
+          'Unggah gambar ke server gagal, menggunakan pratinjau lokal:',
+          uploadErr,
+        );
+      } finally {
+        setIsUploadingImage(false);
+      }
     };
-    reader.readAsDataURL(file);
+    imgObj.src = objectUrl;
   };
 
   const handleRemoveImage = () => {
-    onChange({ ...question, attachmentRef: null });
+    onChange({
+      ...question,
+      attachmentRef: null,
+      attachmentWidthPct: 100,
+      attachmentAlign: 'center',
+    });
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
     }
@@ -167,7 +366,12 @@ export function QuestionForm({
             min={1}
             max={100}
             value={question.points ?? 5}
-            onChange={(e) => onChange({ ...question, points: Math.max(1, parseInt(e.target.value) || 1) })}
+            onChange={(e) =>
+              onChange({
+                ...question,
+                points: Math.max(1, parseInt(e.target.value) || 1),
+              })
+            }
             className="w-full px-3 py-1.5 border border-[#CBD5E1] rounded-[6px] text-[13px] font-mono focus:outline-none focus:border-[#0D1526]"
           />
         </div>
@@ -177,7 +381,9 @@ export function QuestionForm({
             <input
               type="checkbox"
               checked={question.required !== false}
-              onChange={(e) => onChange({ ...question, required: e.target.checked })}
+              onChange={(e) =>
+                onChange({ ...question, required: e.target.checked })
+              }
               className="w-4 h-4 rounded text-[#0D1526] accent-[#0D1526]"
             />
             <span>Wajib diisi siswa</span>
@@ -198,71 +404,99 @@ export function QuestionForm({
         />
       </div>
 
-      {/* 4. Lampiran Gambar */}
+      {/* 4. Lampiran Gambar Stimulus Interaktif Canva Resizer */}
       <div className="space-y-2">
-        <label className="f m-0">
-          Lampiran Gambar Stimulus (Opsional)
-        </label>
-        <div className="flex flex-wrap items-center gap-3">
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="image/*"
-            onChange={handleImageUpload}
-            className="hidden"
-            id="qImgFile"
-          />
-          <label
-            htmlFor="qImgFile"
-            className="btn ghost text-[12.5px] h-[32px] cursor-pointer inline-flex items-center gap-1.5"
-          >
-            <ImageIcon className="w-3.5 h-3.5" />
-            <span>Pilih Berkas…</span>
+        <div className="flex items-center justify-between">
+          <label className="f m-0">
+            Lampiran Gambar Stimulus Soal (Opsional)
           </label>
-
-          {question.attachmentRef && (
-            <button
-              type="button"
-              onClick={handleRemoveImage}
-              className="btn ghost text-[12.5px] h-[32px] text-[#B91C1C] inline-flex items-center gap-1.5"
-            >
-              <Trash2 className="w-3.5 h-3.5" />
-              <span>Hapus Gambar</span>
-            </button>
-          )}
-
-          <span className="meta">
-            Maksimal 5 MB (format PNG, JPG, atau WebP).
+          <span className="text-[11.5px] text-[#64748B]">
+            Maks 5 MB · WebP <b className="font-mono">&lt; 80 KB</b> · Canva Drag Resizer
           </span>
         </div>
 
-        {uploadError && (
-          <div className="err text-[12.5px] text-[#B91C1C] font-medium pt-1" role="alert">
-            {uploadError}
+        {!question.attachmentRef ? (
+          <div className="flex flex-wrap items-center gap-3">
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              onChange={handleImageUpload}
+              className="hidden"
+              id="qImgFile"
+            />
+            <label
+              htmlFor="qImgFile"
+              className="btn ghost text-[12.5px] h-[34px] cursor-pointer inline-flex items-center gap-1.5 border border-dashed border-[#CBD5E1] hover:border-[#0D1526] bg-[#F8FAFC] px-3.5 rounded-[6px] transition-all"
+            >
+              {isUploadingImage ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <ImageIcon className="w-3.5 h-3.5 text-[#2563EB]" />
+              )}
+              <span className="font-medium text-[#0D1526]">
+                {isUploadingImage
+                  ? 'Mengunggah & Mengompresi…'
+                  : '+ Unggah Gambar Stimulus Soal'}
+              </span>
+            </label>
+            <span className="meta text-[11.5px]">
+              Tarik ujung gambar untuk membesarkan/mengecilkan seperti di Canva.
+            </span>
+          </div>
+        ) : (
+          <div className="p-3 border border-[#E2E8F0] rounded-[8px] bg-[#F8FAFC]">
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              onChange={handleImageUpload}
+              className="hidden"
+              id="qImgFile"
+            />
+            <CanvaImageResizer
+              src={question.attachmentRef}
+              alt="Lampiran Stimulus Soal"
+              widthPct={question.attachmentWidthPct || 100}
+              align={question.attachmentAlign || 'center'}
+              targetType="stem"
+              onChangeWidthPct={(w) =>
+                onChange({ ...question, attachmentWidthPct: w })
+              }
+              onChangeAlign={(a) =>
+                onChange({ ...question, attachmentAlign: a })
+              }
+              onRemove={handleRemoveImage}
+              onReplace={() => fileInputRef.current?.click()}
+            />
           </div>
         )}
 
-        {question.attachmentRef && (
-          <div className="p-2 border border-[#CBD5E1] rounded-[6px] bg-[#F8FAFC] max-w-xs mt-2">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={question.attachmentRef}
-              alt="Lampiran Soal"
-              className="max-h-36 w-full object-contain rounded"
-            />
+        {uploadError && (
+          <div
+            className="err text-[12.5px] text-[#B91C1C] font-medium pt-1 flex items-center gap-1.5"
+            role="alert"
+          >
+            <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+            <span>{uploadError}</span>
           </div>
         )}
       </div>
 
-      {/* 5. Bagian Spesifik Sesuai Tipe Soal */}
+      {/* 5. Bagian Spesifik Sesuai Tipe Soal (Termasuk Gambar Opsi Pilihan Ganda & Benar/Salah) */}
       <div className="pt-2 border-t border-[#F1F5F9]">
-        {/* PILIHAN GANDA (pg) */}
+        {/* PILIHAN GANDA (pg) DENGAN DUKUNGAN GAMBAR INTERAKTIF PER OPSI */}
         {currentType === 'pg' && (
           <div className="space-y-3">
             <div className="flex items-center justify-between">
-              <label className="f m-0">
-                Pilihan Jawaban (Tandai satu kunci jawaban yang benar)
-              </label>
+              <div>
+                <label className="f m-0">
+                  Pilihan Jawaban (Tandai satu kunci jawaban yang benar)
+                </label>
+                <div className="text-[11.5px] text-[#64748B]">
+                  Setiap opsi dapat berupa teks, gambar beresolusi Canva, atau gabungan keduanya.
+                </div>
+              </div>
               {(question.options || []).length < 5 && (
                 <button
                   type="button"
@@ -270,52 +504,126 @@ export function QuestionForm({
                   className="btn ghost text-[12px] h-[28px]"
                 >
                   <Plus className="w-3.5 h-3.5" />
-                  <span>Tambah Opsi ({optLetters[(question.options || []).length]})</span>
+                  <span>
+                    Tambah Opsi ({optLetters[(question.options || []).length]})
+                  </span>
                 </button>
               )}
             </div>
 
-            <div className="space-y-2">
+            <div className="space-y-3">
               {(question.options || ['', '', '', '']).map((opt, idx) => {
                 const letter = optLetters[idx];
                 const isKey = question.correctOptionIndex === idx;
+                const optDetail = question.optionsDetail?.[idx];
+                const hasImg = Boolean(optDetail?.imageUrl);
+                const isOptUploading = Boolean(optionUploading[idx]);
+
                 return (
-                  <div key={idx} className="flex items-center gap-2">
-                    <label
-                      className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-[4px] border cursor-pointer select-none font-mono text-[12.5px] font-bold ${
-                        isKey
-                          ? 'bg-[#DCFCE7] text-[#15803D] border-[#86EFAC]'
-                          : 'bg-[#F8FAFC] text-[#64748B] border-[#CBD5E1]'
-                      }`}
-                      title={`Tandai ${letter} sebagai kunci jawaban`}
-                    >
-                      <input
-                        type="radio"
-                        name="correctKey"
-                        checked={isKey}
-                        onChange={() => onChange({ ...question, correctOptionIndex: idx })}
-                        className="w-3.5 h-3.5 text-[#15803D] accent-[#15803D]"
-                      />
-                      <span>{letter}</span>
-                    </label>
-
-                    <input
-                      type="text"
-                      value={opt}
-                      onChange={(e) => handleOptionChange(idx, e.target.value)}
-                      placeholder={`Teks pilihan ${letter}…`}
-                      className="flex-1 px-3 py-1.5 text-[13px] border border-[#CBD5E1] rounded-[6px] focus:outline-none focus:border-[#0D1526]"
-                    />
-
-                    {(question.options || []).length > 2 && (
-                      <button
-                        type="button"
-                        onClick={() => handleRemoveOption(idx)}
-                        className="p-1.5 text-[#DC2626] hover:bg-[#FEF2F2] rounded"
-                        title="Hapus pilihan ini"
+                  <div
+                    key={idx}
+                    className="p-3 rounded-[8px] border border-[#E3E8F0] bg-white space-y-2 hover:border-[#CBD5E1] transition-all"
+                  >
+                    <div className="flex items-center gap-2">
+                      {/* Radio Kunci Jawaban */}
+                      <label
+                        className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-[4px] border cursor-pointer select-none font-mono text-[12.5px] font-bold shrink-0 ${
+                          isKey
+                            ? 'bg-[#DCFCE7] text-[#15803D] border-[#86EFAC]'
+                            : 'bg-[#F8FAFC] text-[#64748B] border-[#CBD5E1]'
+                        }`}
+                        title={`Tandai ${letter} sebagai kunci jawaban`}
                       >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
+                        <input
+                          type="radio"
+                          name="correctKey"
+                          checked={isKey}
+                          onChange={() =>
+                            onChange({ ...question, correctOptionIndex: idx })
+                          }
+                          className="w-3.5 h-3.5 text-[#15803D] accent-[#15803D]"
+                        />
+                        <span>{letter}</span>
+                      </label>
+
+                      {/* Input Teks Pilihan */}
+                      <input
+                        type="text"
+                        value={opt}
+                        onChange={(e) => handleOptionChange(idx, e.target.value)}
+                        placeholder={`Teks pilihan ${letter} (opsional jika gambar ada)…`}
+                        className="flex-1 px-3 py-1.5 text-[13px] border border-[#CBD5E1] rounded-[6px] focus:outline-none focus:border-[#0D1526]"
+                      />
+
+                      {/* Tombol Unggah Gambar Opsi */}
+                      <input
+                        ref={(el) => {
+                          optionFileInputRefs.current[idx] = el;
+                        }}
+                        type="file"
+                        accept="image/*"
+                        onChange={(e) => handleOptionImageUpload(idx, e)}
+                        className="hidden"
+                        id={`optImgFile_${idx}`}
+                      />
+
+                      {!hasImg ? (
+                        <label
+                          htmlFor={`optImgFile_${idx}`}
+                          className="px-2.5 py-1.5 rounded-[6px] border border-[#CBD5E1] text-[#334155] hover:bg-[#F8FAFC] hover:text-[#0D1526] text-[12px] font-medium inline-flex items-center gap-1.5 cursor-pointer shrink-0 transition-colors"
+                          title={`Tambahkan gambar ilustrasi untuk opsi ${letter}`}
+                        >
+                          {isOptUploading ? (
+                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          ) : (
+                            <ImageIcon className="w-3.5 h-3.5 text-[#2563EB]" />
+                          )}
+                          <span>{isOptUploading ? '...' : '+ Gambar'}</span>
+                        </label>
+                      ) : null}
+
+                      {/* Tombol Hapus Opsi (minimal 2 opsi tetap ada) */}
+                      {(question.options || []).length > 2 && (
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveOption(idx)}
+                          className="p-1.5 text-[#DC2626] hover:bg-[#FEF2F2] rounded shrink-0 transition-colors"
+                          title="Hapus pilihan ini"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
+
+                    {/* Pratinjau & Canva Resizer untuk Gambar Opsi */}
+                    {hasImg && (
+                      <div className="pt-2 pl-9 pr-2">
+                        <CanvaImageResizer
+                          src={optDetail!.imageUrl!}
+                          alt={`Gambar Opsi ${letter}`}
+                          widthPct={optDetail?.imageWidthPct || 75}
+                          align={optDetail?.imageAlign || 'left'}
+                          targetType="option"
+                          onChangeWidthPct={(w) => {
+                            const details = [...(question.optionsDetail || [])];
+                            if (details[idx]) {
+                              details[idx] = { ...details[idx], imageWidthPct: w };
+                              onChange({ ...question, optionsDetail: details });
+                            }
+                          }}
+                          onChangeAlign={(a) => {
+                            const details = [...(question.optionsDetail || [])];
+                            if (details[idx]) {
+                              details[idx] = { ...details[idx], imageAlign: a };
+                              onChange({ ...question, optionsDetail: details });
+                            }
+                          }}
+                          onRemove={() => handleRemoveOptionImage(idx)}
+                          onReplace={() =>
+                            optionFileInputRefs.current[idx]?.click()
+                          }
+                        />
+                      </div>
                     )}
                   </div>
                 );
@@ -324,12 +632,10 @@ export function QuestionForm({
           </div>
         )}
 
-        {/* BENAR / SALAH (bs) */}
+        {/* BENAR / SALAH (bs) DENGAN KUNCI JAWABAN */}
         {currentType === 'bs' && (
           <div className="space-y-2">
-            <label className="f m-0">
-              Kunci Jawaban Benar / Salah
-            </label>
+            <label className="f m-0">Kunci Jawaban Benar / Salah</label>
             <div className="flex items-center gap-6 pt-1">
               <label className="inline-flex items-center gap-2 cursor-pointer select-none text-[13.5px] font-semibold text-[#0D1526]">
                 <input
@@ -339,7 +645,9 @@ export function QuestionForm({
                   onChange={() => onChange({ ...question, correctBool: true })}
                   className="w-4 h-4 text-[#0D1526] accent-[#0D1526]"
                 />
-                <span>Benar</span>
+                <span className="px-2 py-0.5 rounded bg-[#F0FDF4] text-[#15803D] border border-[#BBF7D0]">
+                  Benar
+                </span>
               </label>
 
               <label className="inline-flex items-center gap-2 cursor-pointer select-none text-[13.5px] font-semibold text-[#0D1526]">
@@ -350,7 +658,9 @@ export function QuestionForm({
                   onChange={() => onChange({ ...question, correctBool: false })}
                   className="w-4 h-4 text-[#0D1526] accent-[#0D1526]"
                 />
-                <span>Salah</span>
+                <span className="px-2 py-0.5 rounded bg-[#FEF2F2] text-[#DC2626] border border-[#FECACA]">
+                  Salah
+                </span>
               </label>
             </div>
           </div>
@@ -392,11 +702,7 @@ export function QuestionForm({
 
       {/* 7. Tombol Aksi Bawah */}
       <div className="pt-3 border-t border-[#E3E8F0] flex items-center justify-between gap-3">
-        <button
-          type="button"
-          onClick={onCancel}
-          className="btn"
-        >
+        <button type="button" onClick={onCancel} className="btn">
           Batal
         </button>
 
@@ -410,11 +716,7 @@ export function QuestionForm({
             <span>Pratinjau</span>
           </button>
 
-          <button
-            type="button"
-            onClick={onSubmit}
-            className="btn primary"
-          >
+          <button type="button" onClick={onSubmit} className="btn primary">
             {isEdit ? 'Simpan Perubahan Soal' : 'Simpan Soal'}
           </button>
         </div>

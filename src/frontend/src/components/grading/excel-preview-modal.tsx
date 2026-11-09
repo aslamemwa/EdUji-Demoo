@@ -163,7 +163,7 @@ export const ExcelPreviewModal: React.FC<ExcelPreviewModalProps> = ({
           </div>
 
           {/* Sheet Preview Body */}
-          <div className="p-4 overflow-x-auto">
+          <div className="p-4 overflow-x-auto overflow-y-auto max-h-[58vh] relative">
             {/* Kop Madrasah */}
             <div className="text-center pb-4 mb-4 border-b border-dashed border-[#CBD5E1]">
               <div className="text-[11px] font-bold text-[#64748B] tracking-wider uppercase">
@@ -202,16 +202,16 @@ export const ExcelPreviewModal: React.FC<ExcelPreviewModalProps> = ({
 
             {/* Table Grid */}
             <table className="w-full text-left text-[12px] border-collapse">
-              <thead>
-                <tr className="bg-[#F1F5F9] text-[#1E293B] border-y border-[#CBD5E1]">
-                  <th className="py-2 px-2.5 font-bold border-r border-[#CBD5E1] text-center w-10">No</th>
-                  <th className="py-2 px-2.5 font-bold border-r border-[#CBD5E1] w-28">NISN</th>
-                  <th className="py-2 px-2.5 font-bold border-r border-[#CBD5E1]">Nama Lengkap Siswa</th>
-                  <th className="py-2 px-2.5 font-bold border-r border-[#CBD5E1] text-center w-28">Skor Objektif</th>
-                  <th className="py-2 px-2.5 font-bold border-r border-[#CBD5E1] text-center w-28">Skor Manual</th>
-                  <th className="py-2 px-2.5 font-bold border-r border-[#CBD5E1] text-center w-28">Nilai Akhir</th>
-                  <th className="py-2 px-2.5 font-bold border-r border-[#CBD5E1] text-center w-16">KKM</th>
-                  <th className="py-2 px-2.5 font-bold text-center w-32">Keterangan</th>
+              <thead className="sticky top-0 z-10 bg-[#F1F5F9] shadow-[0_1px_0_0_#CBD5E1]">
+                <tr className="bg-[#F1F5F9] text-[#1E293B]">
+                  <th className="py-2 px-2.5 font-bold border-r border-[#CBD5E1] text-center w-10 bg-[#F1F5F9]">No</th>
+                  <th className="py-2 px-2.5 font-bold border-r border-[#CBD5E1] w-28 bg-[#F1F5F9]">NISN</th>
+                  <th className="py-2 px-2.5 font-bold border-r border-[#CBD5E1] bg-[#F1F5F9]">Nama Lengkap Siswa</th>
+                  <th className="py-2 px-2.5 font-bold border-r border-[#CBD5E1] text-center w-28 bg-[#F1F5F9]">Skor Objektif</th>
+                  <th className="py-2 px-2.5 font-bold border-r border-[#CBD5E1] text-center w-28 bg-[#F1F5F9]">Skor Manual</th>
+                  <th className="py-2 px-2.5 font-bold border-r border-[#CBD5E1] text-center w-28 bg-[#F1F5F9]">Nilai Akhir</th>
+                  <th className="py-2 px-2.5 font-bold border-r border-[#CBD5E1] text-center w-16 bg-[#F1F5F9]">KKM</th>
+                  <th className="py-2 px-2.5 font-bold text-center w-32 bg-[#F1F5F9]">Keterangan</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E2E8F0]">

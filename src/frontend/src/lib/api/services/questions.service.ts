@@ -37,10 +37,16 @@ export const questionsService = {
     keys?: string[];
     rubric?: string;
     mediaUrl?: string | null;
+    attachmentRef?: string | null;
+    attachmentWidthPct?: number;
+    attachmentAlign?: 'left' | 'center' | 'right';
   }): Promise<QuestionData> {
     const { rubricCriteria, ...rest } = payload;
     const body: any = {
       ...rest,
+      attachmentRef: payload.attachmentRef || payload.mediaUrl || null,
+      attachmentWidthPct: payload.attachmentWidthPct ? Number(payload.attachmentWidthPct) : 100,
+      attachmentAlign: payload.attachmentAlign || 'center',
       rubric: payload.rubric || rubricCriteria,
       keys: payload.keys || payload.altKeys,
     };
@@ -58,7 +64,10 @@ export const questionsService = {
     return res.data.data;
   },
 
-  async uploadMedia(file: File): Promise<{
+  async uploadMedia(
+    file: File,
+    type: 'stem' | 'option' = 'stem',
+  ): Promise<{
     url: string;
     filename: string;
     mimeType: string;
@@ -69,7 +78,7 @@ export const questionsService = {
     const formData = new FormData();
     formData.append('file', file);
 
-    const res = await apiClient.post<ApiResponse<any>>('/questions/media/upload', formData, {
+    const res = await apiClient.post<ApiResponse<any>>(`/media/upload?type=${type}`, formData, {
       headers: {
         'Content-Type': 'multipart/form-data',
       },

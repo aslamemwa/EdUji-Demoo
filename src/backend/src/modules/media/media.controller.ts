@@ -5,6 +5,7 @@ import {
   UseInterceptors,
   UseGuards,
   Req,
+  Query,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { Request } from 'express';
@@ -35,8 +36,9 @@ export class MediaController {
     @UploadedFile() file: Express.Multer.File,
     @CurrentUser('id') actorId: string,
     @Req() req: Request,
+    @Query('type') type?: 'stem' | 'option',
   ) {
     const ip = req.ip || req.socket.remoteAddress || '127.0.0.1';
-    return this.mediaService.processAndSaveImage(file, actorId, ip);
+    return this.mediaService.processAndSaveImage(file, actorId, ip, type || 'stem');
   }
 }

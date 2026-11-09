@@ -40,6 +40,11 @@ export const examsService = {
     return res.data.data;
   },
 
+  async deleteExam(id: string): Promise<any> {
+    const res = await apiClient.delete<ApiResponse<any>>(`/exams/${id}`);
+    return res.data.data;
+  },
+
   async addQuestionToExam(
     examId: string,
     questionId: string,
@@ -59,9 +64,12 @@ export const examsService = {
     classGroupId: string,
     accessData: {
       status?: string;
+      accessStatus?: string;
       autoOpenAt?: string | null;
       autoCloseAt?: string | null;
-      manualOverride?: string | null;
+      manualOverride?: 'FORCE_OPEN' | 'LOCKED_CLOSED' | null;
+      manualOverrideStatus?: 'FORCE_OPEN' | 'LOCKED_CLOSED' | null;
+      reason?: string;
     },
   ): Promise<any> {
     const res = await apiClient.put<ApiResponse<any>>(`/exams/${examId}/access/${classGroupId}`, accessData);

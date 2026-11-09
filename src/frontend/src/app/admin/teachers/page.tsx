@@ -114,7 +114,7 @@ export default function AdminTeachersPage() {
       showToast(
         nextActive
           ? `Akun ${selectedTeacher.name} telah diaktifkan kembali.`
-          : `Akun ${selectedTeacher.name} dinonaktifkan. Data bank soal dan riwayat koreksi tetap aman (OQ-24).`
+          : `Akun ${selectedTeacher.name} dinonaktifkan. Data bank soal dan riwayat koreksi tetap aman.`
       );
     } catch (err: any) {
       console.error('Toggle active error:', err);
@@ -171,7 +171,7 @@ export default function AdminTeachersPage() {
               className="btn primary shrink-0 w-full sm:w-auto justify-center"
             >
               <UserPlus className="w-3.5 h-3.5" />
-              <span>+ Tambah Akun Guru</span>
+              <span>Tambah Akun Guru</span>
             </button>
           </div>
         </div>
@@ -274,7 +274,7 @@ export default function AdminTeachersPage() {
               />
             </div>
             <p className="meta mt-1">
-              Kata sandi sementara dibuat oleh sistem. Guru wajib menggantinya pada saat login pertama (W02).
+              Kata sandi sementara dibuat oleh sistem. Guru wajib menggantinya pada saat login pertama.
             </p>
           </form>
         </ModalDialog>
@@ -308,7 +308,7 @@ export default function AdminTeachersPage() {
               Kata sandi sementara baru akan diterbitkan untuk <b>{selectedTeacher?.name}</b> dan seluruh sesi aktif guru ini akan segera dicabut.
             </p>
             <p className="meta">
-              Guru wajib memasukkan kata sandi baru pada saat masuk kembali (W02).
+              Guru wajib memasukkan kata sandi baru pada saat masuk kembali.
             </p>
           </div>
         </ModalDialog>
@@ -344,7 +344,7 @@ export default function AdminTeachersPage() {
                 : `Akun guru (${selectedTeacher?.name}) akan diaktifkan kembali sehingga dapat masuk ke Portal Guru.`}
             </p>
             <p className="meta">
-              Data bank soal dan riwayat pemeriksaan jawaban tetap terjaga aman dan utuh (OQ-24).
+              Data bank soal dan riwayat pemeriksaan jawaban tetap terjaga aman dan utuh.
             </p>
           </div>
         </ModalDialog>

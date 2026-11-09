@@ -14,7 +14,7 @@ export default function ExamGradingRedirect() {
 
   return (
     <div className="min-h-screen bg-[#F3F5F9] flex items-center justify-center p-6 text-[#64748B] text-[13px]">
-      Mengalihkan ke Panel Penilaian Manual Guru (Layar W15)...
+      Mengalihkan ke Panel Penilaian Manual Guru...
     </div>
   );
 }

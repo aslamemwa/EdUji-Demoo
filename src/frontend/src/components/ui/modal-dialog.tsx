@@ -1,13 +1,14 @@
 'use client';
 
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 interface ModalDialogProps {
   isOpen: boolean;
   onClose: () => void;
-  title: string;
+  title?: string;
   children: React.ReactNode;
   actions?: React.ReactNode;
   maxWidth?: string;
@@ -21,6 +22,12 @@ export function ModalDialog({
   actions,
   maxWidth = 'max-w-[520px]',
 }: ModalDialogProps) {
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && isOpen) {
@@ -37,11 +44,12 @@ export function ModalDialog({
     };
   }, [isOpen, onClose]);
 
-  if (!isOpen) return null;
+  if (!isOpen || !mounted) return null;
 
-  return (
+  const content = (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/40 backdrop-blur-xs select-none"
+      className="fixed inset-0 z-[9999] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-[#0D1526]/80 backdrop-blur-md transition-all select-none"
+      style={{ top: 0, left: 0, right: 0, bottom: 0, margin: 0 }}
       onClick={onClose}
       role="dialog"
       aria-modal="true"
@@ -54,20 +62,34 @@ export function ModalDialog({
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header Modal */}
-        <div className="flex items-center justify-between px-4 sm:px-5 py-3.5 sm:py-4 border-b border-[#E3E8F0]">
-          <h3 className="text-[14.5px] sm:text-[15px] font-semibold text-[#0D1526] tracking-tight truncate pr-2">
-            {title}
-          </h3>
-          <button
-            type="button"
-            onClick={onClose}
-            className="text-[#64748B] hover:text-[#0D1526] transition-colors p-1.5 rounded hover:bg-[#F1F5F9] shrink-0"
-            aria-label="Tutup dialog"
-            title="Tutup"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
+        {title ? (
+          <div className="flex items-center justify-between px-4 sm:px-5 py-3.5 sm:py-4 border-b border-[#E3E8F0]">
+            <h3 className="text-[14.5px] sm:text-[15px] font-semibold text-[#0D1526] tracking-tight truncate pr-2">
+              {title}
+            </h3>
+            <button
+              type="button"
+              onClick={onClose}
+              className="text-[#64748B] hover:text-[#0D1526] transition-colors p-1.5 rounded hover:bg-[#F1F5F9] shrink-0"
+              aria-label="Tutup dialog"
+              title="Tutup"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        ) : (
+          <div className="flex items-center justify-end px-3 py-2 border-b border-[#E3E8F0]">
+            <button
+              type="button"
+              onClick={onClose}
+              className="text-[#64748B] hover:text-[#0D1526] transition-colors p-1 rounded hover:bg-[#F1F5F9] shrink-0"
+              aria-label="Tutup dialog"
+              title="Tutup"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        )}
 
         {/* Isi Modal */}
         <div className="p-4 sm:p-5 overflow-y-auto max-h-[calc(90dvh-130px)] sm:max-h-[calc(85vh-120px)] text-[13.5px] text-[#334155] leading-relaxed touch-scroll">
@@ -83,4 +105,6 @@ export function ModalDialog({
       </div>
     </div>
   );
+
+  return createPortal(content, document.body);
 }

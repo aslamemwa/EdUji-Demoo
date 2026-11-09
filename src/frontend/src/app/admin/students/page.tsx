@@ -253,7 +253,7 @@ export default function AdminStudentsPage() {
               className="btn primary"
             >
               <UserPlus className="w-3.5 h-3.5" />
-              <span>+ Tambah Siswa ke Roster</span>
+              <span>Tambah Siswa ke Roster</span>
             </button>
           </div>
         </div>

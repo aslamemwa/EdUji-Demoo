@@ -12,7 +12,7 @@ export default function CreateExamRedirect() {
 
   return (
     <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center p-6 text-[#64748B] text-[13px]">
-      Mengalihkan ke Form Pembuat Ujian Baru (Layar W10)...
+      Mengalihkan ke Form Pembuat Ujian Baru...
     </div>
   );
 }

@@ -26,12 +26,13 @@ export class MediaService {
   }
 
   /**
-   * Memproses, mengompresi, dan menyimpan media gambar ilustrasi soal (D-72)
+   * Memproses, mengompresi, dan menyimpan media gambar ilustrasi soal atau opsi jawaban (D-72)
    */
   async processAndSaveImage(
     file: Express.Multer.File,
     actorId: string,
     ip: string,
+    targetType: 'stem' | 'option' = 'stem',
   ) {
     if (!file) {
       throw new BadRequestException('Berkas gambar wajib diunggah.');
@@ -52,18 +53,23 @@ export class MediaService {
       );
     }
 
-    // 3. Kompresi & Konversi Otomatis ke WebP (< 80 KB) menggunakan Sharp
+    // 3. Kompresi & Konversi Otomatis ke WebP (< 80 KB untuk soal, < 35 KB untuk opsi) menggunakan Sharp
+    const isOption = targetType === 'option';
+    const initialWidth = isOption ? 600 : 1200;
+    const maxTargetBytes = isOption ? 35 * 1024 : 80 * 1024;
+
     let quality = 80;
     let compressedBuffer = await sharp(file.buffer)
-      .resize({ width: 1200, withoutEnlargement: true })
+      .resize({ width: initialWidth, withoutEnlargement: true })
       .webp({ quality })
       .toBuffer();
 
-    // Jika masih > 80 KB, lakukan optimasi sekunder
-    if (compressedBuffer.length > 80 * 1024) {
-      quality = 65;
+    // Jika masih melebihi ambang batas, lakukan optimasi sekunder
+    if (compressedBuffer.length > maxTargetBytes) {
+      quality = isOption ? 70 : 65;
+      const fallbackWidth = isOption ? 500 : 1000;
       compressedBuffer = await sharp(file.buffer)
-        .resize({ width: 1000, withoutEnlargement: true })
+        .resize({ width: fallbackWidth, withoutEnlargement: true })
         .webp({ quality })
         .toBuffer();
     }

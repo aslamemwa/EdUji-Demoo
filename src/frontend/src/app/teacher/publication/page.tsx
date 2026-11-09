@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { AppShell } from '@/components/layout/app-shell';
+import { ModalDialog } from '@/components/ui/modal-dialog';
 import {
   INITIAL_PUBLICATIONS,
   PublicationItem,
@@ -109,15 +110,15 @@ export default function TeacherPublicationPage() {
 
         {/* Table of Exams Pending Publication */}
         <div className="bg-white border border-[#CBD5E1] rounded-[8px] overflow-hidden shadow-sm">
-          <div className="overflow-x-auto touch-scroll">
+          <div className="overflow-x-auto overflow-y-auto max-h-[60vh] touch-scroll relative">
             <table className="w-full text-left text-[13px] border-collapse">
-            <thead>
-              <tr className="bg-[#F8FAFC] text-[#334155] border-b border-[#CBD5E1]">
-                <th className="py-3 px-4 font-semibold">Ujian</th>
-                <th className="py-3 px-4 font-semibold text-center w-28">Kelas</th>
-                <th className="py-3 px-4 font-semibold text-center w-64">Status Pemeriksaan</th>
-                <th className="py-3 px-4 font-semibold text-center w-48">Status Publikasi</th>
-                <th className="py-3 px-4 font-semibold text-right w-64">Aksi</th>
+            <thead className="sticky top-0 z-10 bg-[#F8FAFC] shadow-[0_1px_0_0_#CBD5E1]">
+              <tr className="bg-[#F8FAFC] text-[#334155]">
+                <th className="py-3 px-4 font-semibold bg-[#F8FAFC]">Ujian</th>
+                <th className="py-3 px-4 font-semibold text-center w-28 bg-[#F8FAFC]">Kelas</th>
+                <th className="py-3 px-4 font-semibold text-center w-64 bg-[#F8FAFC]">Status Pemeriksaan</th>
+                <th className="py-3 px-4 font-semibold text-center w-48 bg-[#F8FAFC]">Status Publikasi</th>
+                <th className="py-3 px-4 font-semibold text-right w-64 bg-[#F8FAFC]">Aksi</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#E2E8F0]">
@@ -247,39 +248,24 @@ export default function TeacherPublicationPage() {
           </div>
         </div>
 
-        {/* Open Note OQ-18 / OQ-12 */}
+        {/* Pedoman Publikasi Hasil Ujian */}
         <div className="p-3.5 bg-[#F8FAFC] border border-[#CBD5E1] rounded-[6px] text-[12px] text-[#475569] flex items-start gap-2">
           <Info className="w-4 h-4 text-[#2563EB] shrink-0 mt-0.5" />
           <div>
-            <span className="font-bold text-[#0D1526]">Catatan Terbuka OQ-18 / OQ-12:</span>{' '}
-            Kewenangan siapa yang berwenang memublikasikan hasil serta apakah Nilai Sementara Otomatis boleh dipublikasikan sebelum pemeriksaan manual selesai belum ditetapkan.
+            <span className="font-bold text-[#0D1526]">Pedoman Publikasi Hasil Ujian:</span>{' '}
+            Hasil ujian hanya dapat dipublikasikan setelah pemeriksaan butir esai dan seluruh penilaian manual diselesaikan oleh dewan guru pengampu.
           </div>
         </div>
 
         {/* Modal Konfirmasi Publikasi (pubDlg) */}
         {activeModalItem && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 animate-fade-in">
-            <div className="w-full max-w-lg bg-white rounded-[8px] p-6 space-y-4 shadow-xl">
-              <div className="flex items-center justify-between pb-3 border-b border-[#CBD5E1]">
-                <h3 className="text-[16px] font-bold text-[#0D1526]">
-                  Publikasikan Hasil Ujian Kelas {activeModalItem.cls}?
-                </h3>
-                <button
-                  type="button"
-                  onClick={() => setActiveModalItem(null)}
-                  className="text-[#64748B] hover:text-[#0D1526]"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-
-              <div className="space-y-3 text-[13px] text-[#334155] leading-relaxed">
-                <p>
-                  Ringkasan kelengkapan saat ini: Perlu Diperiksa <b className="font-mono">2</b> · Terlambat menunggu keputusan <b className="font-mono">1</b> · Nilai Akhir selesai <b className="font-mono">24</b> dari <b className="font-mono">27</b>.
-                </p>
-              </div>
-
-              <div className="flex items-center justify-end gap-2 pt-3 border-t border-[#CBD5E1]">
+          <ModalDialog
+            isOpen={true}
+            onClose={() => setActiveModalItem(null)}
+            title={`Publikasikan Hasil Ujian Kelas ${activeModalItem.cls}?`}
+            maxWidth="max-w-lg"
+            actions={
+              <>
                 <button
                   type="button"
                   onClick={() => setActiveModalItem(null)}
@@ -294,9 +280,15 @@ export default function TeacherPublicationPage() {
                 >
                   Publikasikan Hasil
                 </button>
-              </div>
+              </>
+            }
+          >
+            <div className="space-y-3 text-[13px] text-[#334155] leading-relaxed">
+              <p>
+                Ringkasan kelengkapan saat ini: Perlu Diperiksa <b className="font-mono">2</b> · Terlambat menunggu keputusan <b className="font-mono">1</b> · Nilai Akhir selesai <b className="font-mono">24</b> dari <b className="font-mono">27</b>.
+              </p>
             </div>
-          </div>
+          </ModalDialog>
         )}
       </div>
     </AppShell>

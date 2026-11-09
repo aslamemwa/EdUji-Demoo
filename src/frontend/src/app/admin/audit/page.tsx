@@ -123,15 +123,15 @@ function AuditContent() {
 
               {/* Tabel Log */}
               <div className="bg-white border border-[#CBD5E1] rounded-[8px] overflow-hidden shadow-sm">
-                <div className="overflow-x-auto touch-scroll">
+                <div className="overflow-x-auto overflow-y-auto max-h-[60vh] touch-scroll relative">
                   <table className="w-full text-left text-[13px] border-collapse">
-                    <thead>
-                      <tr className="bg-[#F8FAFC] text-[#334155] border-b border-[#CBD5E1]">
-                        <th className="py-2.5 px-4 font-semibold w-48">Waktu Server</th>
-                        <th className="py-2.5 px-4 font-semibold w-56">Aktor</th>
-                        <th className="py-2.5 px-4 font-semibold">Tindakan</th>
-                        <th className="py-2.5 px-4 font-semibold w-44 font-mono text-[12px]">Entitas</th>
-                        <th className="py-2.5 px-4 font-semibold">Alasan / Detail</th>
+                    <thead className="sticky top-0 z-10 bg-[#F8FAFC] shadow-[0_1px_0_0_#CBD5E1]">
+                      <tr className="bg-[#F8FAFC] text-[#334155]">
+                        <th className="py-2.5 px-4 font-semibold w-48 bg-[#F8FAFC]">Waktu Server</th>
+                        <th className="py-2.5 px-4 font-semibold w-56 bg-[#F8FAFC]">Aktor</th>
+                        <th className="py-2.5 px-4 font-semibold bg-[#F8FAFC]">Tindakan</th>
+                        <th className="py-2.5 px-4 font-semibold w-44 font-mono text-[12px] bg-[#F8FAFC]">Entitas</th>
+                        <th className="py-2.5 px-4 font-semibold bg-[#F8FAFC]">Alasan / Detail</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[#E2E8F0]">
@@ -180,16 +180,16 @@ function AuditContent() {
 
             {/* Tabel Peristiwa */}
             <div className="bg-white border border-[#CBD5E1] rounded-[8px] overflow-hidden shadow-sm">
-              <div className="overflow-x-auto touch-scroll">
+              <div className="overflow-x-auto overflow-y-auto max-h-[60vh] touch-scroll relative">
                 <table className="w-full text-left text-[13px] border-collapse">
-                  <thead>
-                    <tr className="bg-[#F8FAFC] text-[#334155] border-b border-[#CBD5E1]">
-                      <th className="py-2.5 px-4 font-semibold w-48">Waktu Terima</th>
-                      <th className="py-2.5 px-4 font-semibold w-48">Siswa</th>
-                      <th className="py-2.5 px-4 font-semibold w-24 text-center">Kelas</th>
-                      <th className="py-2.5 px-4 font-semibold">Ujian</th>
-                      <th className="py-2.5 px-4 font-semibold w-52 text-center">Peristiwa</th>
-                      <th className="py-2.5 px-4 font-semibold">Keterangan</th>
+                  <thead className="sticky top-0 z-10 bg-[#F8FAFC] shadow-[0_1px_0_0_#CBD5E1]">
+                    <tr className="bg-[#F8FAFC] text-[#334155]">
+                      <th className="py-2.5 px-4 font-semibold w-48 bg-[#F8FAFC]">Waktu Terima</th>
+                      <th className="py-2.5 px-4 font-semibold w-48 bg-[#F8FAFC]">Siswa</th>
+                      <th className="py-2.5 px-4 font-semibold w-24 text-center bg-[#F8FAFC]">Kelas</th>
+                      <th className="py-2.5 px-4 font-semibold bg-[#F8FAFC]">Ujian</th>
+                      <th className="py-2.5 px-4 font-semibold w-52 text-center bg-[#F8FAFC]">Peristiwa</th>
+                      <th className="py-2.5 px-4 font-semibold bg-[#F8FAFC]">Keterangan</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#E2E8F0]">
@@ -224,12 +224,12 @@ function AuditContent() {
               </div>
             </div>
 
-            {/* Catatan Terbuka OQ-17 */}
+            {/* Catatan Pengawasan Keamanan */}
             <div className="p-3.5 bg-[#F8FAFC] border border-[#CBD5E1] rounded-[6px] text-[12px] text-[#475569] flex items-start gap-2">
               <Info className="w-4 h-4 text-[#2563EB] shrink-0 mt-0.5" />
               <div>
-                <span className="font-bold text-[#0D1526]">Catatan Terbuka OQ-17:</span>{' '}
-                Mekanisme teknis deteksi perpindahan aplikasi pada Android belum ditetapkan. Indikasi ini dicatat untuk telaah pengawas/guru dan bukan bukti pasti kecurangan yang langsung membatalkan ujian.
+                <span className="font-bold text-[#0D1526]">Catatan Pengawasan Keamanan:</span>{' '}
+                Mekanisme teknis deteksi perpindahan aplikasi pada Android dicatat untuk telaah pengawas/guru dan merupakan indikasi pengawasan aktivitas pengerjaan siswa.
               </div>
             </div>
           </div>

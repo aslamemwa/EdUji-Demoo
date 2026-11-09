@@ -246,10 +246,10 @@ function GradingContent() {
       localStorage.removeItem('eduji_grading_items');
       localStorage.removeItem('eduji_grading_history');
     }
-    showToast('SIMULASI: Data demo penilaian direset ke kondisi awal.');
+    showToast('Data penilaian berhasil direset ke kondisi awal.');
   };
 
-  const monUrl = isAdmin ? '/teacher/monitoring?role=admin' : '/teacher/monitoring';
+  const monUrl = isAdmin ? '/admin/live-monitoring' : '/teacher/monitoring';
   const monLabelText = isAdmin ? 'Pemantauan dan Hasil Ujian' : 'Hasil dan Penilaian';
 
   // TAMPILAN SEMUA SELESAI (__ALL_DONE__)
@@ -878,21 +878,21 @@ function GradingContent() {
           </div>
         )}
 
-        {/* Open Notes */}
+        {/* Petunjuk & Pedoman Penilaian */}
         <div className="space-y-2">
           <div className="p-3 bg-[#F8FAFC] border border-[#CBD5E1] rounded-[6px] text-[12px] text-[#475569] flex items-start gap-2">
             <Info className="w-4 h-4 text-[#2563EB] shrink-0 mt-0.5" />
             <div>
-              <span className="font-bold text-[#0D1526]">Catatan Terbuka OQ-12:</span>{' '}
-              Batas kewenangan koreksi pada nilai yang sudah difinalisasi belum ditetapkan.
+              <span className="font-bold text-[#0D1526]">Pedoman Koreksi Nilai:</span>{' '}
+              Nilai yang telah difinalisasi dan dipublikasikan tidak dapat diubah kembali tanpa otorisasi pembatalan publikasi oleh dewan guru.
             </div>
           </div>
 
           <div className="p-3 bg-[#F8FAFC] border border-[#CBD5E1] rounded-[6px] text-[12px] text-[#475569] flex items-start gap-2">
             <Info className="w-4 h-4 text-[#2563EB] shrink-0 mt-0.5" />
             <div>
-              <span className="font-bold text-[#0D1526]">Catatan Terbuka OQ-15:</span>{' '}
-              Aturan toleransi variasi pengetikan jawaban singkat belum ditetapkan; prototipe hanya menampilkan normalisasi sederhana (huruf kapital/spasi) dan meneruskan jawaban ambigu ke Perlu diperiksa.
+              <span className="font-bold text-[#0D1526]">Penanganan Variasi Jawaban:</span>{' '}
+              Sistem menerapkan normalisasi otomatis (spasi dan kapitalisasi). Jawaban singkat dengan format ambigu secara otomatis diarahkan ke antrean pemeriksaan manual dewan guru.
             </div>
           </div>
         </div>

@@ -83,7 +83,7 @@ export function ShortAnswerKeys({ keys, onChange }: ShortAnswerKeysProps) {
         className="btn ghost text-[12.5px] h-[32px]"
       >
         <Plus className="w-3.5 h-3.5" />
-        <span>+ Tambah variasi</span>
+        <span>Tambah variasi</span>
       </button>
 
       {/* Petunjuk Penilaian */}

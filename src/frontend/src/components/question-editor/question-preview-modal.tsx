@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { QuestionItem, QUESTION_TYPE_LABELS } from '@/types/question';
 import { isArabicText } from '@/lib/arabic';
 import { ModalDialog } from '@/components/ui/modal-dialog';
+import { CanvaImageResizer } from '@/components/ui/canva-image-resizer';
 import { Eye, ShieldCheck } from 'lucide-react';
 
 interface QuestionPreviewModalProps {
@@ -29,7 +30,7 @@ export function QuestionPreviewModal({
     <ModalDialog
       isOpen={isOpen}
       onClose={onClose}
-      title="Pratinjau Keterbacaan Soal (W08)"
+      title="Pratinjau Keterbacaan Soal"
       maxWidth="max-w-4xl"
       actions={
         <div className="flex items-center justify-between w-full">
@@ -38,7 +39,7 @@ export function QuestionPreviewModal({
               href={`/teacher/question-banks/preview?id=${question.id}`}
               className="btn ghost text-[12px] h-[32px] px-2.5 inline-flex items-center gap-1"
             >
-              <span>Buka Halaman Penuh (W08)</span>
+              <span>Buka Halaman Penuh</span>
             </Link>
           ) : (
             <div />
@@ -81,41 +82,56 @@ export function QuestionPreviewModal({
               {question.text || <span className="text-[#94A3B8] italic">Teks pertanyaan belum diisi…</span>}
             </div>
 
-            {/* Lampiran Gambar */}
+            {/* Lampiran Gambar Stimulus (Canva Responsive) */}
             {question.attachmentRef && (
-              <div className="my-2 p-1.5 border border-[#E2E8F0] rounded-[6px] bg-[#F8FAFC] max-w-xs">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={question.attachmentRef}
-                  alt="Stimulus Soal"
-                  className="max-h-40 w-full object-contain rounded"
-                />
-              </div>
+              <CanvaImageResizer
+                src={question.attachmentRef}
+                alt="Stimulus Soal"
+                widthPct={question.attachmentWidthPct || 100}
+                align={question.attachmentAlign || 'center'}
+                mode="readonly"
+              />
             )}
 
             {/* Opsi Jawaban Interaktif Siswa */}
             <div className="space-y-2 pt-1">
               {/* PG */}
               {question.type === 'pg' && (
-                <div className="space-y-1.5">
+                <div className="space-y-2">
                   {(question.options || ['', '', '', '']).map((opt, i) => {
                     const letter = optLetters[i] || `${i + 1}`;
                     const isSelected = simulatedAnswer === letter;
+                    const optDetail = question.optionsDetail?.[i];
+                    const optImg = optDetail?.imageUrl;
+
                     return (
                       <button
                         key={i}
                         type="button"
                         onClick={() => setSimulatedAnswer(letter)}
-                        className={`w-full text-left p-2.5 rounded-[6px] border text-[13.5px] transition-colors flex items-center gap-2.5 ${
+                        className={`w-full text-left p-2.5 rounded-[6px] border text-[13.5px] transition-colors flex flex-col gap-1.5 ${
                           isSelected
                             ? 'border-[#0D1526] bg-[#F1F5F9] font-medium text-[#0D1526]'
                             : 'border-[#E2E8F0] bg-white hover:bg-[#F8FAFC] text-[#334155]'
                         }`}
                       >
-                        <span className="w-6 h-6 rounded-full border border-[#CBD5E1] flex items-center justify-center font-mono text-[12px] font-bold text-[#0D1526] shrink-0 bg-white">
-                          {letter}
-                        </span>
-                        <span className="flex-1">{opt || `Pilihan ${letter}`}</span>
+                        <div className="flex items-center gap-2.5 w-full">
+                          <span className="w-6 h-6 rounded-full border border-[#CBD5E1] flex items-center justify-center font-mono text-[12px] font-bold text-[#0D1526] shrink-0 bg-white">
+                            {letter}
+                          </span>
+                          <span className="flex-1">{opt || (optImg ? '' : `Pilihan ${letter}`)}</span>
+                        </div>
+                        {optImg && (
+                          <div className="pl-8 w-full">
+                            <CanvaImageResizer
+                              src={optImg}
+                              alt={`Gambar Opsi ${letter}`}
+                              widthPct={optDetail?.imageWidthPct || 75}
+                              align={optDetail?.imageAlign || 'left'}
+                              mode="readonly"
+                            />
+                          </div>
+                        )}
                       </button>
                     );
                   })}

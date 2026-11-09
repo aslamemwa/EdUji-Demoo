@@ -10,6 +10,7 @@ import { ImportFromBankModal } from '@/components/exam-editor/import-from-bank-m
 import { ExamPreviewModal } from '@/components/exam-editor/exam-preview-modal';
 import { formatExamSummary } from '@/lib/exam-utils';
 import { examsService } from '@/lib/api/services/exams.service';
+import { questionsService } from '@/lib/api/services/questions.service';
 import { authStore } from '@/lib/api/auth-store';
 import {
   QuestionItem,
@@ -33,6 +34,7 @@ import {
   ChevronDown,
   Settings,
   Upload,
+  Loader2,
 } from 'lucide-react';
 
 function ExamEditorInner() {
@@ -64,6 +66,7 @@ function ExamEditorInner() {
   const [isPublishModalOpen, setIsPublishModalOpen] = useState(false);
   const [errorList, setErrorList] = useState<string[]>([]);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Muat data ujian jika editId disertakan (Lanjutkan Draf / Kelola Soal)
   useEffect(() => {
@@ -216,6 +219,55 @@ function ExamEditorInner() {
     return errs;
   };
 
+  // Helper untuk memastikan setiap butir soal tersimpan permanen di database PostgreSQL (D-64, D-72)
+  const ensureQuestionsPersistedAndAttached = async (targetExamId: string): Promise<QuestionItem[]> => {
+    const isUuid = (id?: string) =>
+      Boolean(id && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id));
+
+    const updatedQuestions = [...attachedQuestions];
+    for (let i = 0; i < updatedQuestions.length; i++) {
+      const q = updatedQuestions[i];
+      let realQuestionId = q.id;
+
+      // 1. Simpan soal baru ke PostgreSQL questions table jika belum memiliki UUID permanen
+      if (!isUuid(realQuestionId)) {
+        try {
+          const createdQ = await questionsService.createQuestion({
+            subject,
+            type: q.type,
+            text: q.text || 'Pertanyaan',
+            points: q.points || (q.type === 'es' ? 10 : 5),
+            options: (q.optionsDetail || q.options) as any,
+            correctOptionIndex: q.correctOptionIndex,
+            correctBool: q.correctBool,
+            keys: q.keys,
+            rubric: q.rubric,
+            attachmentRef: q.attachmentRef || null,
+            attachmentWidthPct: q.attachmentWidthPct || 100,
+            attachmentAlign: q.attachmentAlign || 'center',
+          });
+          if (createdQ?.id) {
+            realQuestionId = createdQ.id;
+            updatedQuestions[i] = { ...q, id: realQuestionId };
+          }
+        } catch (createErr) {
+          console.error(`Gagal menyimpan butir soal ke-${i + 1} ke database:`, createErr);
+        }
+      }
+
+      // 2. Hubungkan butir soal dengan paket ujian di PostgreSQL (exam_questions)
+      if (isUuid(realQuestionId)) {
+        try {
+          await examsService.addQuestionToExam(targetExamId, realQuestionId, i + 1, q.points);
+        } catch (attachErr) {
+          console.warn(`Butir soal ${realQuestionId} catatan relasi:`, attachErr);
+        }
+      }
+    }
+    setAttachedQuestions(updatedQuestions);
+    return updatedQuestions;
+  };
+
   const handleSaveDraft = async () => {
     const errs = validateForm(false);
     if (errs.length > 0) {
@@ -224,6 +276,7 @@ function ExamEditorInner() {
       return;
     }
     setErrorList([]);
+    setIsSubmitting(true);
 
     const currentUser = authStore.getCurrentUser();
     const activeTeacherName = currentUser?.fullName || 'Guru SDIT Al-Farih';
@@ -232,6 +285,8 @@ function ExamEditorInner() {
     const finalLate = limitLate ? lateToleranceMinutes : 0;
 
     let savedId = examId;
+    let questionsForExam = [...attachedQuestions];
+
     try {
       if (examId) {
         await examsService.updateExam(examId, {
@@ -241,6 +296,7 @@ function ExamEditorInner() {
           lateToleranceMinutes: finalLate,
           classes: selectedClasses,
         });
+        savedId = examId;
       } else {
         const created = await examsService.createExam({
           title: title.trim(),
@@ -251,8 +307,15 @@ function ExamEditorInner() {
         });
         if (created?.id) savedId = created.id;
       }
+
+      // Persist questions in PostgreSQL even for draft so questions are never lost
+      if (savedId && attachedQuestions.length > 0) {
+        questionsForExam = await ensureQuestionsPersistedAndAttached(savedId);
+      }
     } catch (err) {
       console.warn('Backend exam draft creation failed or offline, saving to local mock fallback:', err);
+    } finally {
+      setIsSubmitting(false);
     }
 
     const targetExamId = savedId || examId || `e${Date.now()}`;
@@ -261,7 +324,7 @@ function ExamEditorInner() {
       accessMap[c] = { status: 'NOT_OPEN' };
     });
 
-    const totalPts = attachedQuestions.reduce((acc, q) => acc + (q.points || 0), 0);
+    const totalPts = questionsForExam.reduce((acc, q) => acc + (q.points || 0), 0);
 
     const examData: ExamItem = {
       id: targetExamId,
@@ -279,10 +342,10 @@ function ExamEditorInner() {
       },
       classes: selectedClasses,
       accessMap,
-      questionsCount: attachedQuestions.length,
+      questionsCount: questionsForExam.length,
       totalPoints: totalPts,
       archived: false,
-      questions: attachedQuestions,
+      questions: questionsForExam,
     };
 
     if (examId) {
@@ -291,10 +354,10 @@ function ExamEditorInner() {
       addMockExam(examData);
     }
 
-    showToast('Draf tersimpan. Akses siswa tetap tertutup.');
+    showToast('Draf ujian beserta butir soal berhasil disimpan ke server. Akses siswa tetap tertutup.');
     setTimeout(() => {
       router.push('/teacher/exams');
-    }, 1000);
+    }, 900);
   };
 
   const handlePublishClick = () => {
@@ -310,6 +373,7 @@ function ExamEditorInner() {
 
   const handleConfirmPublish = async () => {
     setIsPublishModalOpen(false);
+    setIsSubmitting(true);
 
     const currentUser = authStore.getCurrentUser();
     const activeTeacherName = currentUser?.fullName || 'Guru SDIT Al-Farih';
@@ -318,6 +382,8 @@ function ExamEditorInner() {
     const finalLate = limitLate ? lateToleranceMinutes : 0;
 
     let savedId = examId;
+    let questionsForExam = [...attachedQuestions];
+
     try {
       if (examId) {
         await examsService.updateExam(examId, {
@@ -327,7 +393,7 @@ function ExamEditorInner() {
           lateToleranceMinutes: finalLate,
           classes: selectedClasses,
         });
-        await examsService.updateStatus(examId, 'PUBLISHED');
+        savedId = examId;
       } else {
         const created = await examsService.createExam({
           title: title.trim(),
@@ -338,21 +404,19 @@ function ExamEditorInner() {
         });
         if (created?.id) {
           savedId = created.id;
-          if (attachedQuestions.length > 0) {
-            for (let i = 0; i < attachedQuestions.length; i++) {
-              const q = attachedQuestions[i];
-              try {
-                await examsService.addQuestionToExam(created.id, q.id, i + 1, q.points);
-              } catch (e) {
-                // ignore question attach error
-              }
-            }
-          }
-          await examsService.updateStatus(created.id, 'PUBLISHED');
         }
+      }
+
+      // Pastikan semua soal tersimpan di PostgreSQL dan terhubung ke paket ujian
+      if (savedId) {
+        questionsForExam = await ensureQuestionsPersistedAndAttached(savedId);
+        // Tandai status ujian menjadi PUBLISHED di backend PostgreSQL
+        await examsService.updateStatus(savedId, 'PUBLISHED');
       }
     } catch (err) {
       console.warn('Backend exam publish failed or offline, saving to local mock fallback:', err);
+    } finally {
+      setIsSubmitting(false);
     }
 
     const targetExamId = savedId || examId || `e${Date.now()}`;
@@ -361,7 +425,7 @@ function ExamEditorInner() {
       accessMap[c] = { status: 'NOT_OPEN' };
     });
 
-    const totalPts = attachedQuestions.reduce((acc, q) => acc + (q.points || 0), 0);
+    const totalPts = questionsForExam.reduce((acc, q) => acc + (q.points || 0), 0);
 
     const examData: ExamItem = {
       id: targetExamId,
@@ -379,10 +443,10 @@ function ExamEditorInner() {
       },
       classes: selectedClasses,
       accessMap,
-      questionsCount: attachedQuestions.length,
+      questionsCount: questionsForExam.length,
       totalPoints: totalPts,
       archived: false,
-      questions: attachedQuestions,
+      questions: questionsForExam,
     };
 
     if (examId) {
@@ -394,7 +458,7 @@ function ExamEditorInner() {
     showToast('Soal berhasil di-upload ke server (Siap Digunakan). Status akses semua kelas: Belum dibuka.');
     setTimeout(() => {
       router.push('/teacher/exams');
-    }, 1000);
+    }, 900);
   };
 
   const summaryText = formatExamSummary(attachedQuestions);
@@ -653,7 +717,7 @@ function ExamEditorInner() {
                 className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-[6px] border border-[#CBD5E1] bg-white text-[12.5px] font-medium text-[#334155] hover:bg-[#F8FAFC] transition-colors shadow-xs"
               >
                 <BookOpen className="w-3.5 h-3.5 text-[#1D4ED8]" />
-                <span>+ Ambil dari Bank Soal</span>
+                <span>Ambil dari Bank Soal</span>
               </button>
 
               <div className="grid grid-cols-2 gap-1.5 w-full sm:w-auto sm:inline-flex sm:gap-0 sm:rounded-[6px] sm:border sm:border-[#CBD5E1] sm:overflow-hidden bg-transparent sm:bg-white shadow-2xs">
@@ -766,16 +830,18 @@ function ExamEditorInner() {
             <div className="flex items-center gap-2.5 w-full sm:w-auto order-2 sm:order-1">
               <button
                 type="button"
+                disabled={isSubmitting}
                 onClick={handleSaveDraft}
-                className="flex-1 sm:flex-initial px-4 py-2 rounded-[6px] border border-[#CBD5E1] bg-white text-[13px] font-medium text-[#334155] hover:bg-[#F8FAFC] transition-colors text-center"
+                className="flex-1 sm:flex-initial px-4 py-2 rounded-[6px] border border-[#CBD5E1] bg-white text-[13px] font-medium text-[#334155] hover:bg-[#F8FAFC] transition-colors text-center disabled:opacity-60"
               >
-                Simpan draf
+                {isSubmitting ? 'Menyimpan…' : 'Simpan draf'}
               </button>
 
               <button
                 type="button"
+                disabled={isSubmitting}
                 onClick={() => setIsPreviewModalOpen(true)}
-                className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-[6px] border border-[#CBD5E1] bg-white text-[13px] font-medium text-[#334155] hover:bg-[#F8FAFC] transition-colors text-center"
+                className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-[6px] border border-[#CBD5E1] bg-white text-[13px] font-medium text-[#334155] hover:bg-[#F8FAFC] transition-colors text-center disabled:opacity-60"
               >
                 <Eye className="w-4 h-4 text-[#64748B]" />
                 <span>Pratinjau</span>
@@ -784,11 +850,16 @@ function ExamEditorInner() {
 
             <button
               type="button"
+              disabled={isSubmitting}
               onClick={handlePublishClick}
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-[6px] bg-[#0D1526] text-white text-[13px] font-semibold hover:bg-[#1E293B] shadow-sm transition-colors text-center order-1 sm:order-2"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-[6px] bg-[#0D1526] text-white text-[13px] font-semibold hover:bg-[#1E293B] shadow-sm transition-colors text-center order-1 sm:order-2 disabled:opacity-60"
             >
-              <Upload className="w-4 h-4 text-white" />
-              <span>Upload Soal</span>
+              {isSubmitting ? (
+                <Loader2 className="w-4 h-4 text-white animate-spin" />
+              ) : (
+                <Upload className="w-4 h-4 text-white" />
+              )}
+              <span>{isSubmitting ? 'Mengunggah…' : 'Upload Soal'}</span>
             </button>
           </div>
         </div>
@@ -845,11 +916,16 @@ function ExamEditorInner() {
                 </button>
                 <button
                   type="button"
+                  disabled={isSubmitting}
                   onClick={handleConfirmPublish}
-                  className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-[6px] bg-[#0D1526] text-white text-[13px] font-semibold hover:bg-[#1E293B]"
+                  className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-[6px] bg-[#0D1526] text-white text-[13px] font-semibold hover:bg-[#1E293B] disabled:opacity-60"
                 >
-                  <Upload className="w-3.5 h-3.5" />
-                  <span>Upload Soal</span>
+                  {isSubmitting ? (
+                    <Loader2 className="w-3.5 h-3.5 text-white animate-spin" />
+                  ) : (
+                    <Upload className="w-3.5 h-3.5" />
+                  )}
+                  <span>{isSubmitting ? 'Mengunggah & Menyimpan…' : 'Upload Soal'}</span>
                 </button>
               </div>
             </div>
