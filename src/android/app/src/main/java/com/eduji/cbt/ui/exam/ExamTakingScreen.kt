@@ -2,6 +2,7 @@ package com.eduji.cbt.ui.exam
 
 import android.graphics.Bitmap
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -23,11 +24,17 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -119,7 +126,11 @@ fun ExamTakingScreen(
     }
 
     BackHandler {
-        viewModel.setExitWarningVisible(true)
+        if (state.isExitWarningVisible) {
+            viewModel.setExitWarningVisible(false)
+        } else {
+            viewModel.setExitWarningVisible(true)
+        }
     }
 
     Column(
@@ -241,21 +252,25 @@ fun ExamTakingScreen(
                 modifier = Modifier.weight(1f),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(48.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(EdujiSurface)
-                        .border(1.dp, EdujiBorder, RoundedCornerShape(10.dp))
-                        .clickable { viewModel.setExitWarningVisible(true) },
-                    contentAlignment = Alignment.Center
+                Surface(
+                    onClick = { viewModel.setExitWarningVisible(true) },
+                    shape = CircleShape,
+                    color = EdujiSurface,
+                    border = BorderStroke(1.dp, EdujiBorder),
+                    shadowElevation = 1.dp,
+                    modifier = Modifier.size(48.dp)
                 ) {
-                    Text(
-                        text = "←",
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = EdujiSlate800
-                    )
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier.fillMaxSize()
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                            contentDescription = "Keluar ke Beranda",
+                            tint = EdujiSlate800,
+                            modifier = Modifier.size(24.dp)
+                        )
+                    }
                 }
                 Spacer(modifier = Modifier.width(10.dp))
                 Column(modifier = Modifier.weight(1f)) {
@@ -499,7 +514,14 @@ fun ExamTakingScreen(
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             SecondaryLargeButton(
-                text = "← Sebelumnya",
+                text = "Sebelumnya",
+                leadingIcon = {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                },
                 enabled = state.currentQuestionIndex > 0,
                 onClick = { viewModel.previousQuestion() },
                 modifier = Modifier.weight(1f)
@@ -507,6 +529,24 @@ fun ExamTakingScreen(
 
             PrimaryLargeButton(
                 text = if (isLastQuestion) "Periksa & Kirim" else "Berikutnya",
+                leadingIcon = if (isLastQuestion) {
+                    {
+                        Icon(
+                            imageVector = Icons.Rounded.Check,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                } else null,
+                trailingIcon = if (!isLastQuestion) {
+                    {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                } else null,
                 onClick = { viewModel.nextOrPromptSubmit() },
                 modifier = Modifier.weight(1f)
             )

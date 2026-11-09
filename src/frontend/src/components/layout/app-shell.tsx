@@ -127,9 +127,9 @@ export function AppShell({
   };
 
   return (
-    <div className="h-screen h-[100dvh] flex flex-col overflow-hidden bg-[#F3F5F9] text-[#0F172A] font-sans">
-      {/* Bagian Atas Web: Sticky Top (Nempel Permanen Saat Scroll) dengan Z-Index Tinggi */}
-      <div className="sticky top-0 z-50 flex-none w-full bg-white shadow-xs">
+    <div className="fixed inset-0 flex flex-col overflow-hidden bg-[#F3F5F9] text-[#0F172A] font-sans">
+      {/* Bagian Atas Web: Terkunci Permanen di Puncak Layar (Anti-Scroll di HP & Desktop) */}
+      <div className="relative z-50 flex-none w-full bg-white shadow-xs">
         {/* Banner Ketahanan Jaringan & Konektivitas */}
         <ConnectivityBanner />
 
@@ -179,11 +179,11 @@ export function AppShell({
           </div>
         )}
 
-        {/* Main Content Area */}
+        {/* Main Content Area: Pengguliran Murni di Dalam Elemen Ini */}
         <main
           id="main"
           tabIndex={-1}
-          className="flex-1 min-w-0 overflow-y-auto overflow-x-hidden outline-none bg-[#F3F5F9] bg-canvas-ornament touch-scroll scroll-smooth"
+          className="flex-1 min-w-0 overflow-y-auto overflow-x-hidden outline-none bg-[#F3F5F9] bg-canvas-ornament touch-scroll scroll-smooth overscroll-y-contain"
         >
           <div className="p-3.5 sm:p-5 md:px-7 md:py-6 pb-12 pb-safe max-w-[1280px] mx-auto w-full">
             {children}

@@ -92,7 +92,7 @@ export interface QuestionOptionData {
 export interface QuestionData {
   id: string;
   subject: string;
-  type: 'pg' | 'bs' | 'js' | 'esai' | 'MULTIPLE_CHOICE' | 'TRUE_FALSE' | 'SHORT_ANSWER' | 'ESSAY';
+  type: 'pg' | 'bs' | 'js' | 'es' | 'esai' | 'MULTIPLE_CHOICE' | 'TRUE_FALSE' | 'SHORT_ANSWER' | 'ESSAY';
   text: string;
   points: number;
   options?: QuestionOptionData[] | string[] | any[];

@@ -191,11 +191,11 @@ export default function TeacherQuestionBanksPage() {
               <span>Impor Soal dari Excel</span>
             </button>
             <Link
-              href="/teacher/question-banks/new"
+              href="/teacher/exams/new"
               className="btn primary w-full sm:w-auto justify-center"
             >
               <Plus className="w-3.5 h-3.5" />
-              <span>Buat Soal</span>
+              <span>Buat Ujian / Soal Baru</span>
             </Link>
           </div>
         </div>

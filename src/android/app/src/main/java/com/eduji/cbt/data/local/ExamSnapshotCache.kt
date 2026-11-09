@@ -446,44 +446,50 @@ object HtmlTextFormatter {
 
     fun toPlainDisplayText(raw: String?): String {
         if (raw.isNullOrBlank()) return ""
-        if (!raw.contains('<') && !raw.contains('&')) return raw.trim()
 
         var text = raw
+            .replace("\\r\\n", "\n")
+            .replace("\\n", "\n")
             .replace("\r\n", "\n")
-            .replace(listItemOpenRegex, "• ")
-            .replace(listItemCloseRegex, "\n")
-            .replace(blockBreakRegex, "\n")
-            .replace(anyTagRegex, "")
+            .replace("\r", "\n")
+            .replace("\\t", " ")
+            .replace("\t", " ")
 
-        text = text
-            .replace("&nbsp;", " ")
-            .replace("&amp;", "&")
-            .replace("&lt;", "<")
-            .replace("&gt;", ">")
-            .replace("&quot;", "\"")
-            .replace("&#39;", "'")
-            .replace("&apos;", "'")
-            .replace("&times;", "×")
-            .replace("&divide;", "÷")
-            .replace("&minus;", "−")
-            .replace("&plusmn;", "±")
-            .replace("&deg;", "°")
+        if (text.contains('<') || text.contains('&')) {
+            text = text
+                .replace(listItemOpenRegex, "• ")
+                .replace(listItemCloseRegex, "\n")
+                .replace(blockBreakRegex, "\n")
+                .replace(anyTagRegex, "")
+                .replace("&nbsp;", " ")
+                .replace("&amp;", "&")
+                .replace("&lt;", "<")
+                .replace("&gt;", ">")
+                .replace("&quot;", "\"")
+                .replace("&#39;", "'")
+                .replace("&apos;", "'")
+                .replace("&times;", "×")
+                .replace("&divide;", "÷")
+                .replace("&minus;", "−")
+                .replace("&plusmn;", "±")
+                .replace("&deg;", "°")
 
-        text = decimalEntityRegex.replace(text) { match ->
-            val codePoint = match.groupValues[1].toIntOrNull()
-            if (codePoint != null && codePoint in 1..0x10FFFF) {
-                String(Character.toChars(codePoint))
-            } else {
-                match.value
+            text = decimalEntityRegex.replace(text) { match ->
+                val codePoint = match.groupValues[1].toIntOrNull()
+                if (codePoint != null && codePoint in 1..0x10FFFF) {
+                    String(Character.toChars(codePoint))
+                } else {
+                    match.value
+                }
             }
-        }
 
-        text = hexEntityRegex.replace(text) { match ->
-            val codePoint = match.groupValues[1].toIntOrNull(16)
-            if (codePoint != null && codePoint in 1..0x10FFFF) {
-                String(Character.toChars(codePoint))
-            } else {
-                match.value
+            text = hexEntityRegex.replace(text) { match ->
+                val codePoint = match.groupValues[1].toIntOrNull(16)
+                if (codePoint != null && codePoint in 1..0x10FFFF) {
+                    String(Character.toChars(codePoint))
+                } else {
+                    match.value
+                }
             }
         }
 

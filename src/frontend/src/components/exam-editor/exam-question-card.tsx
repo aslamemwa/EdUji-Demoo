@@ -1,17 +1,26 @@
 'use client';
 
-import React, { useState } from 'react';
-import { QuestionItem, QuestionType, QUESTION_TYPE_LABELS } from '@/types/question';
+import React, { useState, useRef } from 'react';
+import {
+  QuestionItem,
+  QuestionOptionItem,
+  QuestionType,
+  QUESTION_TYPE_LABELS,
+} from '@/types/question';
 import { ShortAnswerKeys } from '@/components/question-editor/short-answer-keys';
 import { RichTextEditor } from '@/components/question-editor/rich-text-editor';
 import { RichOptionInput } from '@/components/question-editor/rich-option-input';
 import { ModalDialog } from '@/components/ui/modal-dialog';
 import { CanvaImageResizer } from '@/components/ui/canva-image-resizer';
+import { questionsService } from '@/lib/api/services/questions.service';
 import {
   ArrowUp,
   ArrowDown,
   Trash2,
   Plus,
+  Image as ImageIcon,
+  Loader2,
+  AlertCircle,
 } from 'lucide-react';
 
 interface ExamQuestionCardProps {
@@ -34,19 +43,58 @@ export function ExamQuestionCard({
   const isArabic = /[\u0600-\u06FF]/.test(question.text);
   const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
 
+  // Stimulus Upload Refs & State
+  const stemFileInputRef = useRef<HTMLInputElement>(null);
+  const [isUploadingStem, setIsUploadingStem] = useState(false);
+  const [stemError, setStemError] = useState<string | null>(null);
+
+  // Option Image Upload Refs & State
+  const optionFileInputRefs = useRef<{ [idx: number]: HTMLInputElement | null }>({});
+  const [optionUploading, setOptionUploading] = useState<{ [idx: number]: boolean }>({});
+
   // Pilihan Ganda (PG) Helpers
   const options = question.options || ['Pilihan A', 'Pilihan B', 'Pilihan C', 'Pilihan D'];
   const correctOptionIndex = question.correctOptionIndex ?? 0;
+  const optLetters = ['A', 'B', 'C', 'D', 'E'];
+
+  // Helper untuk sinkronisasi optionsDetail dengan options
+  const ensureOptionsDetailSynced = (currentOpts: string[]): QuestionOptionItem[] => {
+    const details = [...(question.optionsDetail || [])];
+    return currentOpts.map((text, idx) => {
+      const existing = details[idx];
+      return {
+        label: optLetters[idx] || `OPT${idx + 1}`,
+        content: text,
+        imageUrl: existing?.imageUrl || null,
+        imageWidthPct: existing?.imageWidthPct || 75,
+        imageAlign: existing?.imageAlign || 'left',
+        isCorrect: correctOptionIndex === idx,
+        displayOrder: idx + 1,
+      };
+    });
+  };
 
   const handleOptionTextChange = (optIdx: number, val: string) => {
     const next = [...options];
     next[optIdx] = val;
-    onUpdate({ options: next });
+    const synced = ensureOptionsDetailSynced(next);
+    synced[optIdx] = { ...synced[optIdx], content: val };
+    onUpdate({ options: next, optionsDetail: synced });
+  };
+
+  const handleKeyOptionChange = (optIdx: number) => {
+    const synced = ensureOptionsDetailSynced(options).map((opt, i) => ({
+      ...opt,
+      isCorrect: i === optIdx,
+    }));
+    onUpdate({ correctOptionIndex: optIdx, optionsDetail: synced });
   };
 
   const handleAddOption = () => {
     if (options.length < 5) {
-      onUpdate({ options: [...options, ''] });
+      const next = [...options, ''];
+      const synced = ensureOptionsDetailSynced(next);
+      onUpdate({ options: next, optionsDetail: synced });
     }
   };
 
@@ -59,7 +107,105 @@ export function ExamQuestionCard({
     } else if (correctOptionIndex > optIdx) {
       nextCorrect = correctOptionIndex - 1;
     }
-    onUpdate({ options: next, correctOptionIndex: nextCorrect });
+    const synced = ensureOptionsDetailSynced(next).map((opt, i) => ({
+      ...opt,
+      isCorrect: i === nextCorrect,
+    }));
+    onUpdate({ options: next, optionsDetail: synced, correctOptionIndex: nextCorrect });
+  };
+
+  // Unggah Media Stimulus Soal (Maks 5 MB sesuai Baseline D-72)
+  const handleStemUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    setStemError(null);
+    const files = e.target.files;
+    if (!files || files.length === 0) return;
+    const file = files[0];
+
+    if (file.size > 5 * 1024 * 1024) {
+      setStemError('Ukuran berkas melebihi batas 5 MB (Baseline D-72). Silakan gunakan gambar yang lebih kecil.');
+      return;
+    }
+
+    setIsUploadingStem(true);
+    try {
+      const uploadRes = await questionsService.uploadMedia(file, 'stem');
+      if (uploadRes?.url) {
+        onUpdate({
+          attachmentRef: uploadRes.url,
+          attachmentWidthPct: question.attachmentWidthPct || 100,
+          attachmentAlign: question.attachmentAlign || 'center',
+        });
+      }
+    } catch (err) {
+      console.warn('Gagal mengunggah media stimulus ke server, fallback data URL:', err);
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        onUpdate({
+          attachmentRef: ev.target?.result as string,
+          attachmentWidthPct: question.attachmentWidthPct || 100,
+          attachmentAlign: question.attachmentAlign || 'center',
+        });
+      };
+      reader.readAsDataURL(file);
+    } finally {
+      setIsUploadingStem(false);
+      if (stemFileInputRef.current) stemFileInputRef.current.value = '';
+    }
+  };
+
+  // Unggah Media Opsi Jawaban (Maks 5 MB sesuai Baseline D-72)
+  const handleOptionImageUpload = async (idx: number, e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (!files || files.length === 0) return;
+    const file = files[0];
+
+    if (file.size > 5 * 1024 * 1024) {
+      alert('Ukuran berkas melebihi batas 5 MB (Baseline D-72).');
+      return;
+    }
+
+    setOptionUploading((prev) => ({ ...prev, [idx]: true }));
+    try {
+      const uploadRes = await questionsService.uploadMedia(file, 'option');
+      if (uploadRes?.url) {
+        const synced = ensureOptionsDetailSynced(options);
+        synced[idx] = {
+          ...synced[idx],
+          imageUrl: uploadRes.url,
+          imageWidthPct: synced[idx].imageWidthPct || 75,
+          imageAlign: synced[idx].imageAlign || 'left',
+        };
+        onUpdate({ optionsDetail: synced });
+      }
+    } catch (err) {
+      console.warn('Gagal unggah gambar opsi ke server, fallback data URL:', err);
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const synced = ensureOptionsDetailSynced(options);
+        synced[idx] = {
+          ...synced[idx],
+          imageUrl: ev.target?.result as string,
+        };
+        onUpdate({ optionsDetail: synced });
+      };
+      reader.readAsDataURL(file);
+    } finally {
+      setOptionUploading((prev) => ({ ...prev, [idx]: false }));
+      if (optionFileInputRefs.current[idx]) {
+        optionFileInputRefs.current[idx]!.value = '';
+      }
+    }
+  };
+
+  const handleRemoveOptionImage = (idx: number) => {
+    const synced = ensureOptionsDetailSynced(options);
+    if (synced[idx]) {
+      synced[idx] = { ...synced[idx], imageUrl: null };
+      onUpdate({ optionsDetail: synced });
+    }
+    if (optionFileInputRefs.current[idx]) {
+      optionFileInputRefs.current[idx]!.value = '';
+    }
   };
 
   const handleTypeChange = (newType: QuestionType) => {
@@ -69,6 +215,12 @@ export function ExamQuestionCard({
     };
     if (newType === 'pg' && !question.options) {
       patch.options = ['Pilihan A', 'Pilihan B', 'Pilihan C', 'Pilihan D'];
+      patch.optionsDetail = [
+        { label: 'A', content: 'Pilihan A', imageUrl: null, imageWidthPct: 75, imageAlign: 'left', isCorrect: true, displayOrder: 1 },
+        { label: 'B', content: 'Pilihan B', imageUrl: null, imageWidthPct: 75, imageAlign: 'left', isCorrect: false, displayOrder: 2 },
+        { label: 'C', content: 'Pilihan C', imageUrl: null, imageWidthPct: 75, imageAlign: 'left', isCorrect: false, displayOrder: 3 },
+        { label: 'D', content: 'Pilihan D', imageUrl: null, imageWidthPct: 75, imageAlign: 'left', isCorrect: false, displayOrder: 4 },
+      ];
       patch.correctOptionIndex = 0;
     } else if (newType === 'bs' && question.correctBool === undefined) {
       patch.correctBool = true;
@@ -193,19 +345,58 @@ export function ExamQuestionCard({
         />
 
         {/* Lampiran Gambar Stimulus Soal */}
-        {question.attachmentRef && (
-          <div className="pt-2">
-            <CanvaImageResizer
-              src={question.attachmentRef}
-              alt="Stimulus Soal"
-              widthPct={question.attachmentWidthPct || 100}
-              align={question.attachmentAlign || 'center'}
-              onChangeWidthPct={(w) => onUpdate({ attachmentWidthPct: w })}
-              onChangeAlign={(a) => onUpdate({ attachmentAlign: a })}
-              onRemove={() => onUpdate({ attachmentRef: null, attachmentWidthPct: 100 })}
-            />
-          </div>
-        )}
+        <div className="pt-2 space-y-1.5">
+          <input
+            ref={stemFileInputRef}
+            type="file"
+            accept="image/*"
+            onChange={handleStemUpload}
+            className="hidden"
+            id={`stem-file-${question.id}-${index}`}
+          />
+
+          {!question.attachmentRef ? (
+            <div className="flex flex-wrap items-center gap-2.5">
+              <label
+                htmlFor={`stem-file-${question.id}-${index}`}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[6px] border border-dashed border-[#CBD5E1] bg-[#F8FAFC] hover:border-[#0D1526] hover:bg-white text-[12px] font-semibold text-[#0D1526] cursor-pointer transition-colors shadow-2xs"
+              >
+                {isUploadingStem ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin text-[#2563EB]" />
+                ) : (
+                  <ImageIcon className="w-3.5 h-3.5 text-[#2563EB]" />
+                )}
+                <span>
+                  {isUploadingStem ? 'Mengunggah & Mengompresi…' : '+ Unggah Gambar Stimulus Soal'}
+                </span>
+              </label>
+              <span className="text-[11px] text-[#64748B]">
+                Maks 5 MB · WebP &lt; 80 KB · Canva Drag Resizer
+              </span>
+            </div>
+          ) : (
+            <div className="p-3 border border-[#E2E8F0] rounded-[8px] bg-[#F8FAFC]">
+              <CanvaImageResizer
+                src={question.attachmentRef}
+                alt="Stimulus Soal"
+                widthPct={question.attachmentWidthPct || 100}
+                align={question.attachmentAlign || 'center'}
+                targetType="stem"
+                onChangeWidthPct={(w) => onUpdate({ attachmentWidthPct: w })}
+                onChangeAlign={(a) => onUpdate({ attachmentAlign: a })}
+                onRemove={() => onUpdate({ attachmentRef: null, attachmentWidthPct: 100 })}
+                onReplace={() => stemFileInputRef.current?.click()}
+              />
+            </div>
+          )}
+
+          {stemError && (
+            <div className="flex items-center gap-1.5 text-[11.5px] text-[#DC2626] font-medium pt-0.5">
+              <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+              <span>{stemError}</span>
+            </div>
+          )}
+        </div>
       </div>
 
       {/* Type-Specific Interactive Section */}
@@ -214,59 +405,129 @@ export function ExamQuestionCard({
         {question.type === 'pg' && (
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <span className="text-[12px] font-semibold text-[#334155]">
-                Pilihan jawaban <span className="text-[11px] text-[#64748B] font-normal">(pilih satu sebagai kunci jawaban; kunci tidak tampil di pratinjau siswa)</span>
-              </span>
-              <span className="text-[11px] text-[#64748B]">
+              <div>
+                <span className="text-[12px] font-semibold text-[#334155] block">
+                  Pilihan jawaban <span className="text-[11px] text-[#64748B] font-normal">(pilih satu sebagai kunci jawaban; kunci tidak tampil di pratinjau siswa)</span>
+                </span>
+                <span className="text-[11px] text-[#64748B]">
+                  Dapat menyertakan teks, gambar ilustrasi beresolusi Canva, atau keduanya.
+                </span>
+              </div>
+              <span className="text-[11px] text-[#64748B] font-medium">
                 {options.length} pilihan
               </span>
             </div>
 
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               {options.map((opt, optIdx) => {
-                const labelLetter = 'ABCDE'[optIdx];
+                const labelLetter = optLetters[optIdx] || `OPT${optIdx + 1}`;
                 const isCorrect = correctOptionIndex === optIdx;
-                const optIsArabic = /[\u0600-\u06FF]/.test(opt);
+                const optDetail = question.optionsDetail?.[optIdx];
+                const hasOptImg = Boolean(optDetail?.imageUrl);
+                const isOptUploading = Boolean(optionUploading[optIdx]);
 
                 return (
-                  <div key={optIdx} className="flex items-center gap-2">
-                    <input
-                      type="radio"
-                      name={`exam-key-${question.id}-${index}`}
-                      checked={isCorrect}
-                      onChange={() => onUpdate({ correctOptionIndex: optIdx })}
-                      className="w-4 h-4 text-[#0D1526] cursor-pointer"
-                      title={`Jadikan pilihan ${labelLetter} sebagai kunci`}
-                      aria-label={`Jadikan pilihan ${labelLetter} sebagai kunci`}
-                    />
+                  <div
+                    key={optIdx}
+                    className="p-2.5 rounded-[6px] border border-[#E2E8F0] bg-white space-y-1.5 hover:border-[#CBD5E1] transition-colors"
+                  >
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="radio"
+                        name={`exam-key-${question.id}-${index}`}
+                        checked={isCorrect}
+                        onChange={() => handleKeyOptionChange(optIdx)}
+                        className="w-4 h-4 text-[#0D1526] cursor-pointer"
+                        title={`Jadikan pilihan ${labelLetter} sebagai kunci`}
+                        aria-label={`Jadikan pilihan ${labelLetter} sebagai kunci`}
+                      />
 
-                    <span
-                      className={`w-6 h-6 rounded flex items-center justify-center font-mono text-[12px] font-bold shrink-0 ${
-                        isCorrect
-                          ? 'bg-[#15803D] text-white'
-                          : 'bg-[#F1F5F9] text-[#475569] border border-[#CBD5E1]'
-                      }`}
-                    >
-                      {labelLetter}
-                    </span>
-
-                    <RichOptionInput
-                      value={opt}
-                      onChange={(val) => handleOptionTextChange(optIdx, val)}
-                      placeholder={`Teks pilihan ${labelLetter}`}
-                      isCorrect={isCorrect}
-                    />
-
-                    {options.length > 2 && (
-                      <button
-                        type="button"
-                        onClick={() => handleRemoveOption(optIdx)}
-                        className="p-1 rounded text-[#94A3B8] hover:text-[#DC2626] hover:bg-[#FEF2F2] transition-colors"
-                        title={`Hapus pilihan ${labelLetter}`}
-                        aria-label={`Hapus pilihan ${labelLetter}`}
+                      <span
+                        className={`w-6 h-6 rounded flex items-center justify-center font-mono text-[12px] font-bold shrink-0 ${
+                          isCorrect
+                            ? 'bg-[#15803D] text-white'
+                            : 'bg-[#F1F5F9] text-[#475569] border border-[#CBD5E1]'
+                        }`}
                       >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
+                        {labelLetter}
+                      </span>
+
+                      <div className="flex-1 min-w-0">
+                        <RichOptionInput
+                          value={opt}
+                          onChange={(val) => handleOptionTextChange(optIdx, val)}
+                          placeholder={`Teks pilihan ${labelLetter} (opsional jika gambar ada)`}
+                          isCorrect={isCorrect}
+                        />
+                      </div>
+
+                      {/* Tombol Unggah Gambar Opsi */}
+                      <input
+                        ref={(el) => {
+                          optionFileInputRefs.current[optIdx] = el;
+                        }}
+                        type="file"
+                        accept="image/*"
+                        onChange={(e) => handleOptionImageUpload(optIdx, e)}
+                        className="hidden"
+                        id={`opt-img-file-${question.id}-${index}-${optIdx}`}
+                      />
+
+                      {!hasOptImg && (
+                        <label
+                          htmlFor={`opt-img-file-${question.id}-${index}-${optIdx}`}
+                          className="px-2 py-1 rounded-[4px] border border-[#CBD5E1] bg-[#F8FAFC] hover:bg-white hover:border-[#0D1526] text-[#334155] text-[11.5px] font-medium inline-flex items-center gap-1 cursor-pointer shrink-0 transition-colors shadow-2xs"
+                          title={`Tambahkan gambar ilustrasi untuk pilihan ${labelLetter}`}
+                        >
+                          {isOptUploading ? (
+                            <Loader2 className="w-3.5 h-3.5 animate-spin text-[#2563EB]" />
+                          ) : (
+                            <ImageIcon className="w-3.5 h-3.5 text-[#2563EB]" />
+                          )}
+                          <span>{isOptUploading ? '...' : '+ Gambar'}</span>
+                        </label>
+                      )}
+
+                      {options.length > 2 && (
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveOption(optIdx)}
+                          className="p-1 rounded text-[#94A3B8] hover:text-[#DC2626] hover:bg-[#FEF2F2] transition-colors"
+                          title={`Hapus pilihan ${labelLetter}`}
+                          aria-label={`Hapus pilihan ${labelLetter}`}
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
+
+                    {/* Pratinjau & Canva Resizer Gambar Opsi */}
+                    {hasOptImg && (
+                      <div className="pt-1.5 pl-8 pr-1">
+                        <CanvaImageResizer
+                          src={optDetail!.imageUrl!}
+                          alt={`Gambar Opsi ${labelLetter}`}
+                          widthPct={optDetail?.imageWidthPct || 75}
+                          align={optDetail?.imageAlign || 'left'}
+                          targetType="option"
+                          onChangeWidthPct={(w) => {
+                            const synced = ensureOptionsDetailSynced(options);
+                            if (synced[optIdx]) {
+                              synced[optIdx] = { ...synced[optIdx], imageWidthPct: w };
+                              onUpdate({ optionsDetail: synced });
+                            }
+                          }}
+                          onChangeAlign={(a) => {
+                            const synced = ensureOptionsDetailSynced(options);
+                            if (synced[optIdx]) {
+                              synced[optIdx] = { ...synced[optIdx], imageAlign: a };
+                              onUpdate({ optionsDetail: synced });
+                            }
+                          }}
+                          onRemove={() => handleRemoveOptionImage(optIdx)}
+                          onReplace={() => optionFileInputRefs.current[optIdx]?.click()}
+                        />
+                      </div>
                     )}
                   </div>
                 );
@@ -280,7 +541,7 @@ export function ExamQuestionCard({
                 className="inline-flex items-center gap-1 text-[12px] font-medium text-[#1D4ED8] hover:underline pt-1"
               >
                 <Plus className="w-3.5 h-3.5" />
-                <span>Tambah pilihan</span>
+                <span>Tambah pilihan ({optLetters[options.length]})</span>
               </button>
             )}
           </div>

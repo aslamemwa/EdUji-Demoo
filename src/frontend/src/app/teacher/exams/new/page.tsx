@@ -242,17 +242,19 @@ function ExamEditorInner() {
           errs.push(`${prefix}poin soal harus lebih dari 0.`);
         }
         if (q.type === 'pg') {
-          const filled = (q.options || []).filter((o) => o.trim()).length;
+          const filled = (q.options || []).filter((o, optIdx) => {
+            const hasText = Boolean(o && o.trim());
+            const hasImg = Boolean(q.optionsDetail?.[optIdx]?.imageUrl);
+            return hasText || hasImg;
+          }).length;
           if (filled < 2) {
-            errs.push(`${prefix}isi minimal dua pilihan jawaban.`);
+            errs.push(`${prefix}isi minimal dua pilihan jawaban (teks atau gambar).`);
           }
-          if (
-            q.correctOptionIndex === undefined ||
-            !q.options ||
-            !q.options[q.correctOptionIndex] ||
-            !q.options[q.correctOptionIndex].trim()
-          ) {
-            errs.push(`${prefix}tentukan kunci jawaban yang pilihannya terisi.`);
+          const keyIdx = q.correctOptionIndex ?? 0;
+          const keyHasText = Boolean(q.options?.[keyIdx]?.trim());
+          const keyHasImg = Boolean(q.optionsDetail?.[keyIdx]?.imageUrl);
+          if (q.correctOptionIndex === undefined || (!keyHasText && !keyHasImg)) {
+            errs.push(`${prefix}tentukan kunci jawaban yang pilihannya terisi (teks atau gambar).`);
           }
         }
         if (q.type === 'bs' && q.correctBool === undefined) {
@@ -306,6 +308,24 @@ function ExamEditorInner() {
           addMockQuestion({ ...q, subject });
         }
       } else {
+        try {
+          await questionsService.updateQuestion(realQuestionId, {
+            subject,
+            type: q.type,
+            text: q.text || 'Pertanyaan',
+            points: q.points || (q.type === 'es' ? 10 : 5),
+            options: (q.optionsDetail || q.options) as any,
+            correctOptionIndex: q.correctOptionIndex,
+            correctBool: q.correctBool,
+            keys: q.keys,
+            rubric: q.rubric,
+            attachmentRef: q.attachmentRef || null,
+            attachmentWidthPct: q.attachmentWidthPct || 100,
+            attachmentAlign: q.attachmentAlign || 'center',
+          });
+        } catch (updateErr) {
+          console.warn(`Pembaruan butir soal ${realQuestionId} di database:`, updateErr);
+        }
         addMockQuestion({ ...q, subject });
       }
 

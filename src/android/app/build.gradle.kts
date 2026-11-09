@@ -5,6 +5,9 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
+val localBuildDir = System.getenv("LOCALAPPDATA")?.replace('\\', '/') ?: "C:/tmp"
+layout.buildDirectory.set(file("$localBuildDir/eduji_android_build/app"))
+
 android {
     namespace = "com.eduji.cbt"
     compileSdk = 34
@@ -30,17 +33,15 @@ android {
             keyPassword = System.getenv("EDUJI_KEY_PASSWORD") ?: "eduji_sdit_alfarih_keystore_2026"
             enableV1Signing = true
             enableV2Signing = true
+            enableV3Signing = true
+            enableV4Signing = true
         }
     }
 
     buildTypes {
         release {
-            isMinifyEnabled = true
-            isShrinkResources = true
-            proguardFiles(
-                getDefaultProguardFile("proguard-android-optimize.txt"),
-                "proguard-rules.pro"
-            )
+            isMinifyEnabled = false
+            isShrinkResources = false
             signingConfig = signingConfigs.getByName("release")
         }
         debug {

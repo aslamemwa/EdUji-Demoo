@@ -1,14 +1,20 @@
 package com.eduji.cbt
 
+import android.app.Activity
 import android.content.res.Configuration
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -18,6 +24,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.eduji.cbt.data.local.entity.LocalSecurityEventEntity
 import com.eduji.cbt.security.KioskSecurityManager
 import com.eduji.cbt.ui.auth.ClassSelectionScreen
@@ -32,7 +42,10 @@ import com.eduji.cbt.ui.exam.ProvisionalScoreScreen
 import com.eduji.cbt.ui.navigation.Screen
 import com.eduji.cbt.ui.portal.StudentPortalScreen
 import com.eduji.cbt.ui.theme.EdujiCanvas
+import com.eduji.cbt.ui.theme.EdujiDanger
+import com.eduji.cbt.ui.theme.EdujiSlate700
 import com.eduji.cbt.ui.theme.EdujiSlateDark
+import com.eduji.cbt.ui.theme.EdujiSurface
 import com.eduji.cbt.ui.theme.EdujiTheme
 
 class MainActivity : ComponentActivity() {
@@ -220,6 +233,20 @@ fun StudentAppNavigation(
 
     when (val screen = currentScreen) {
         is Screen.ClassSelection -> {
+            var showExitAppDialog by remember { mutableStateOf(false) }
+            val context = LocalContext.current
+            BackHandler {
+                showExitAppDialog = true
+            }
+            if (showExitAppDialog) {
+                StudentExitAppDialog(
+                    onDismiss = { showExitAppDialog = false },
+                    onConfirmExit = {
+                        showExitAppDialog = false
+                        (context as? Activity)?.finish()
+                    }
+                )
+            }
             ClassSelectionScreen(
                 viewModel = authViewModel,
                 onClassSelected = {
@@ -228,6 +255,9 @@ fun StudentAppNavigation(
             )
         }
         is Screen.RosterSelection -> {
+            BackHandler {
+                currentScreen = Screen.ClassSelection
+            }
             RosterSelectionScreen(
                 viewModel = authViewModel,
                 onBackClick = {
@@ -239,6 +269,9 @@ fun StudentAppNavigation(
             )
         }
         is Screen.IdVerification -> {
+            BackHandler {
+                currentScreen = Screen.RosterSelection
+            }
             IdVerificationScreen(
                 viewModel = authViewModel,
                 onBackClick = {
@@ -250,6 +283,20 @@ fun StudentAppNavigation(
             )
         }
         is Screen.StudentPortal -> {
+            var showExitAppDialog by remember { mutableStateOf(false) }
+            val context = LocalContext.current
+            BackHandler {
+                showExitAppDialog = true
+            }
+            if (showExitAppDialog) {
+                StudentExitAppDialog(
+                    onDismiss = { showExitAppDialog = false },
+                    onConfirmExit = {
+                        showExitAppDialog = false
+                        (context as? Activity)?.finish()
+                    }
+                )
+            }
             StudentPortalScreen(
                 viewModel = authViewModel,
                 onOpenExamList = {
@@ -279,6 +326,9 @@ fun StudentAppNavigation(
             )
         }
         is Screen.ExamList -> {
+            BackHandler {
+                currentScreen = Screen.StudentPortal
+            }
             ExamListScreen(
                 viewModel = authViewModel,
                 onBackClick = {
@@ -290,6 +340,10 @@ fun StudentAppNavigation(
             )
         }
         is Screen.ExamInstructions -> {
+            BackHandler {
+                authViewModel.refreshLocalSession()
+                currentScreen = Screen.ExamList
+            }
             ExamInstructionsScreen(
                 examId = screen.examId,
                 viewModel = examTakingViewModel,
@@ -362,6 +416,10 @@ fun StudentAppNavigation(
             )
         }
         is Screen.ProvisionalScore -> {
+            BackHandler {
+                authViewModel.refreshLocalSession()
+                currentScreen = Screen.StudentPortal
+            }
             ProvisionalScoreScreen(
                 examTitle = screen.examTitle,
                 subjectName = screen.subjectName,
@@ -393,4 +451,52 @@ fun StudentAppNavigation(
             )
         }
     }
+}
+
+/**
+ * Dialog konfirmasi keluar aplikasi ramah anak SD (ANDROID_WIREFRAMES.md §0 & D-48).
+ */
+@Composable
+fun StudentExitAppDialog(
+    onDismiss: () -> Unit,
+    onConfirmExit: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(
+                text = "Tutup Aplikasi?",
+                fontWeight = FontWeight.Bold,
+                fontSize = 18.sp,
+                color = EdujiSlateDark
+            )
+        },
+        text = {
+            Text(
+                text = "Apakah kamu ingin keluar dari aplikasi EdUji sekarang?",
+                fontSize = 14.sp,
+                color = EdujiSlate700
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = onConfirmExit) {
+                Text(
+                    text = "Keluar",
+                    fontWeight = FontWeight.Bold,
+                    color = EdujiDanger
+                )
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(
+                    text = "Batal",
+                    fontWeight = FontWeight.SemiBold,
+                    color = EdujiSlate700
+                )
+            }
+        },
+        containerColor = EdujiSurface,
+        shape = RoundedCornerShape(16.dp)
+    )
 }
