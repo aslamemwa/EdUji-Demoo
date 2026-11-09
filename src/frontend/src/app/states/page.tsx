@@ -174,7 +174,7 @@ export default function GlobalStatesGalleryPage() {
             </h2>
             <div
               aria-busy="true"
-              aria-label="Memuat data contoh"
+              aria-label="Memuat data"
               className="space-y-2.5 p-3.5 bg-[#F8FAFC] border border-[#E2E8F0] rounded-[6px]"
             >
               <div className="h-4 bg-[#E2E8F0] rounded w-3/4 animate-pulse" />

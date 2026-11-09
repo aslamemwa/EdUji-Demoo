@@ -7,6 +7,9 @@ import { AppShell } from '@/components/layout/app-shell';
 import { ExcelPreviewModal } from '@/components/grading/excel-preview-modal';
 import { StudentDetailModal } from '@/components/monitoring/student-detail-modal';
 import { ExamItem, getMockExams, getMockExamById } from '@/lib/mock-exams';
+import { examsService } from '@/lib/api/services/exams.service';
+import { authService } from '@/lib/api/services/auth.service';
+import { authStore } from '@/lib/api/auth-store';
 import {
   StudentParticipant,
   getParticipantsForExam,
@@ -57,26 +60,68 @@ function ResultsContent() {
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [isExcelModalOpen, setIsExcelModalOpen] = useState(false);
 
-  // Sync state & default params on mount
+  // Sync state & default params on mount (Realtime PostgreSQL + Fallback Mock)
   useEffect(() => {
-    const allExams = getMockExams();
-    setExams(allExams);
+    let isMounted = true;
+    async function loadExams() {
+      let combinedExams = getMockExams().filter((e) => !e.title.toLowerCase().includes('simulasi'));
+      try {
+        if (!authStore.getAccessToken()) {
+          await authService.initSession().catch(() => {});
+        }
+        const data = await examsService.getExams();
+        if (data && data.length > 0) {
+          const mapped: ExamItem[] = data.map((e: any) => ({
+            id: e.id,
+            title: e.title,
+            subject: e.subject || e.subject_name || 'IPA',
+            prep: (e.status === 'DRAFT' ? 'DRAFT' : 'READY') as 'DRAFT' | 'READY',
+            created: e.createdAt || e.created_at || new Date().toISOString(),
+            teacherName: e.teacherName || e.teacher_name || 'Guru SDIT Al-Farih',
+            durationMinutes: Number(e.durationMinutes) || 60,
+            lateToleranceMinutes: Number(e.lateToleranceMinutes) || 15,
+            settings: {
+              shuffleQ: e.settings?.shuffleQ ?? true,
+              shuffleOpt: e.settings?.shuffleOpt ?? true,
+            },
+            classes: Array.isArray(e.classes) && e.classes.length > 0 ? e.classes : MASTER_CLASSES,
+            accessMap: e.accessMap || {},
+            questionsCount: Number(e.questionCount) || Number(e.questionsCount) || 0,
+            totalPoints: Number(e.totalPoints) || 100,
+            archived: e.status === 'ARCHIVED',
+          }));
+          const dbIds = new Set(mapped.map((m) => m.id));
+          const extraMocks = combinedExams.filter((m) => !dbIds.has(m.id));
+          combinedExams = [...mapped, ...extraMocks];
+        }
+      } catch (err) {
+        console.warn('Backend exams fetch failed, fallback to mock in results:', err);
+      }
 
-    const paramExam = searchParams.get('exam');
-    const paramClass = searchParams.get('class');
+      if (!isMounted) return;
+      setExams(combinedExams);
 
-    const activeExamId = paramExam && allExams.some((e) => e.id === paramExam) ? paramExam : 'e1';
-    setSelectedExamId(activeExamId);
+      const paramExam = searchParams.get('exam');
+      const paramClass = searchParams.get('class');
 
-    const ex = allExams.find((e) => e.id === activeExamId);
-    const availableClasses = ex?.classes && ex.classes.length > 0 ? ex.classes : MASTER_CLASSES;
+      const activeExamId = paramExam && combinedExams.some((e) => e.id === paramExam) 
+        ? paramExam 
+        : (combinedExams[0]?.id || 'e1');
+      setSelectedExamId(activeExamId);
 
-    const activeClass = paramClass && availableClasses.includes(paramClass) ? paramClass : availableClasses[0];
-    setSelectedClass(activeClass);
+      const ex = combinedExams.find((e) => e.id === activeExamId);
+      const availableClasses = ex?.classes && ex.classes.length > 0 ? ex.classes : MASTER_CLASSES;
 
-    // Initial participants
-    const list = getParticipantsForExam(activeExamId, activeClass);
-    setParticipants(list);
+      const activeClass = paramClass && availableClasses.includes(paramClass) ? paramClass : availableClasses[0];
+      setSelectedClass(activeClass);
+
+      const list = getParticipantsForExam(activeExamId, activeClass);
+      setParticipants(list);
+    }
+    loadExams();
+    return () => {
+      isMounted = false;
+    };
   }, [searchParams]);
 
   // Update participants when exam or class changes

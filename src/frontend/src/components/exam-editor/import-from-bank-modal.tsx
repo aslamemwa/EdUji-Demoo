@@ -1,9 +1,12 @@
 'use client';
 
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { ModalDialog } from '@/components/ui/modal-dialog';
 import { QuestionItem, QUESTION_TYPE_LABELS, SUBJECT_OPTIONS } from '@/types/question';
 import { getMockQuestions } from '@/lib/mock-questions';
+import { questionsService } from '@/lib/api/services/questions.service';
+import { authService } from '@/lib/api/services/auth.service';
+import { authStore } from '@/lib/api/auth-store';
 import {
   downloadQuestionExcelTemplate,
   parseQuestionsFromFile,
@@ -40,11 +43,70 @@ export function ImportFromBankModal({
 }: ImportFromBankModalProps) {
   const [activeTab, setActiveTab] = useState<'bank' | 'file'>(initialTab);
 
-  // Tab 1: Bank Soal state
-  const bankQuestions = getMockQuestions();
+  // Tab 1: Bank Soal state (Realtime dari Database PostgreSQL + Cache Lokal)
+  const [bankQuestions, setBankQuestions] = useState<QuestionItem[]>(() => getMockQuestions());
+  const [isLoadingBank, setIsLoadingBank] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedSubject, setSelectedSubject] = useState<string>(defaultSubject || 'Semua');
   const [selectedIds, setSelectedIds] = useState<Record<string, boolean>>({});
+
+  useEffect(() => {
+    if (!isOpen) return;
+    let isMounted = true;
+    async function loadBankQuestions() {
+      setIsLoadingBank(true);
+      try {
+        if (!authStore.getAccessToken()) {
+          await authService.initSession().catch(() => {});
+        }
+        const data = await questionsService.getQuestions();
+        const mockList = getMockQuestions();
+        if (data && data.length > 0 && isMounted) {
+          const mapped: QuestionItem[] = data.map((q: any) => ({
+            id: q.id,
+            subject: q.subject,
+            type: (q.type?.toLowerCase() === 'multiple_choice' ? 'pg' :
+                   q.type?.toLowerCase() === 'true_false' ? 'bs' :
+                   q.type?.toLowerCase() === 'short_answer' ? 'js' :
+                   q.type?.toLowerCase() === 'essay' ? 'es' : q.type?.toLowerCase() || 'pg') as any,
+            text: q.text || q.content,
+            points: Number(q.points || q.weight) || 1,
+            required: true,
+            usedInExamsCount: Number(q.usedInExamsCount) || 0,
+            options: Array.isArray(q.options) ? q.options.map((opt: any) => typeof opt === 'string' ? opt : opt.content || opt.optionText || '') : [],
+            optionsDetail: q.optionsDetail,
+            correctOptionIndex: q.correctOptionIndex,
+            correctBool: q.correctBool,
+            keys: q.keys,
+            rubric: q.rubric,
+            attachmentRef: q.attachmentRef || q.mediaUrl || null,
+            attachmentWidthPct: q.attachmentWidthPct ? Number(q.attachmentWidthPct) : 100,
+            attachmentAlign: q.attachmentAlign || 'center',
+            createdAt: q.createdAt || q.created_at,
+          }));
+
+          const dbIds = new Set(mapped.map((m) => m.id));
+          const extraMocks = mockList.filter((m) => !dbIds.has(m.id) && m.text.trim().length > 0);
+          setBankQuestions([...mapped, ...extraMocks]);
+        }
+      } catch (err) {
+        console.warn('Bank questions API unreachable, fallback to mock:', err);
+      } finally {
+        if (isMounted) setIsLoadingBank(false);
+      }
+    }
+    loadBankQuestions();
+    return () => {
+      isMounted = false;
+    };
+  }, [isOpen]);
+
+  const allSubjectOptions = Array.from(
+    new Set([
+      ...SUBJECT_OPTIONS,
+      ...bankQuestions.map((q) => q.subject).filter(Boolean),
+    ])
+  );
 
   // Tab 2: File Upload state
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -171,7 +233,7 @@ export function ImportFromBankModal({
                   className="px-2.5 py-1.5 text-[12.5px] border border-[#CBD5E1] rounded-[6px] bg-white font-medium text-[#0D1526] focus:outline-none focus:border-[#0D1526]"
                 >
                   <option value="Semua">Semua Mata Pelajaran</option>
-                  {SUBJECT_OPTIONS.map((subj) => (
+                  {allSubjectOptions.map((subj) => (
                     <option key={subj} value={subj}>
                       {subj}
                     </option>
@@ -182,7 +244,12 @@ export function ImportFromBankModal({
 
             {/* List of Questions */}
             <div className="max-h-80 overflow-y-auto divide-y divide-[#E3E8F0] border border-[#E3E8F0] rounded-[6px]">
-              {filteredQuestions.length === 0 ? (
+              {isLoadingBank ? (
+                <div className="p-8 text-center text-[#64748B] text-[13px] flex items-center justify-center gap-2">
+                  <Loader2 className="w-4 h-4 animate-spin text-[#1D4ED8]" />
+                  <span>Memuat butir soal dari Bank Soal...</span>
+                </div>
+              ) : filteredQuestions.length === 0 ? (
                 <div className="p-8 text-center text-[#64748B] text-[13px]">
                   Tidak ada butir soal yang cocok dengan filter pencarian.
                 </div>

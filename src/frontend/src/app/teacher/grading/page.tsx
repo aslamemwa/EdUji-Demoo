@@ -360,14 +360,6 @@ function GradingContent() {
               >
                 <span>Kembali ke {monLabelText}</span>
               </Link>
-              <button
-                type="button"
-                onClick={handleResetDemo}
-                className="inline-flex items-center gap-1.5 px-4 py-2 text-[13px] font-medium text-[#475569] bg-white border border-[#CBD5E1] rounded-[6px] hover:bg-[#F8FAFC] transition-colors"
-              >
-                <RotateCcw className="w-3.5 h-3.5" />
-                <span>Ulangi Demo Penilaian</span>
-              </button>
             </div>
           </div>
         </div>

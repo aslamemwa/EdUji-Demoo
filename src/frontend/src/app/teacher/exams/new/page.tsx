@@ -25,6 +25,7 @@ import {
   addMockExam,
   updateMockExam,
 } from '@/lib/mock-exams';
+import { addMockQuestion } from '@/lib/mock-questions';
 import {
   ArrowLeft,
   BookOpen,
@@ -76,9 +77,57 @@ function ExamEditorInner() {
     }
   }, []);
 
-  // Muat data ujian jika editId disertakan (Lanjutkan Draf / Kelola Soal)
+  // Muat data ujian jika editId disertakan (Lanjutkan Draf / Kelola Soal - PostgreSQL + Cache Lokal)
   useEffect(() => {
-    if (editId) {
+    let isMounted = true;
+    async function loadExam() {
+      if (!editId) {
+        setExamId(null);
+        setTitle('');
+        setSubject('Matematika');
+        setSelectedClasses([]);
+        setDurationMinutes(60);
+        setLateToleranceMinutes(15);
+        setShuffleQ(false);
+        setShuffleOpt(false);
+        setAttachedQuestions([]);
+        return;
+      }
+
+      // 1. Coba ambil data riil dari backend PostgreSQL
+      try {
+        if (!authStore.getAccessToken()) {
+          await authService.initSession().catch(() => {});
+        }
+        const backendExam = await examsService.getExamById(editId);
+        if (backendExam && isMounted) {
+          setExamId(backendExam.id);
+          setTitle(backendExam.title || '');
+          setSubject(backendExam.subject || 'Matematika');
+          setSelectedClasses(backendExam.classes || []);
+          if (backendExam.durationMinutes && backendExam.durationMinutes > 0) {
+            setLimitDuration(true);
+            setDurationMinutes(backendExam.durationMinutes);
+          } else {
+            setLimitDuration(false);
+          }
+          if (backendExam.lateToleranceMinutes && backendExam.lateToleranceMinutes > 0) {
+            setLimitLate(true);
+            setLateToleranceMinutes(backendExam.lateToleranceMinutes);
+          } else {
+            setLimitLate(false);
+          }
+          setShuffleQ(backendExam.settings?.shuffleQ ?? false);
+          setShuffleOpt(backendExam.settings?.shuffleOpt ?? false);
+          setAttachedQuestions(backendExam.questions || []);
+          return;
+        }
+      } catch (err) {
+        console.warn('Gagal memuat ujian dari backend PostgreSQL, mencoba fallback cache lokal:', err);
+      }
+
+      // 2. Fallback ke cache lokal jika server sedang offline
+      if (!isMounted) return;
       const existing = getMockExamById(editId);
       if (existing) {
         setExamId(existing.id);
@@ -101,18 +150,11 @@ function ExamEditorInner() {
         setShuffleOpt(existing.settings?.shuffleOpt ?? false);
         setAttachedQuestions(existing.questions || []);
       }
-    } else {
-      // Pastikan form baru bersih
-      setExamId(null);
-      setTitle('');
-      setSubject('Matematika');
-      setSelectedClasses([]);
-      setDurationMinutes(60);
-      setLateToleranceMinutes(15);
-      setShuffleQ(false);
-      setShuffleOpt(false);
-      setAttachedQuestions([]);
     }
+    loadExam();
+    return () => {
+      isMounted = false;
+    };
   }, [editId]);
 
   const showToast = (msg: string) => {
@@ -257,10 +299,14 @@ function ExamEditorInner() {
           if (createdQ?.id) {
             realQuestionId = createdQ.id;
             updatedQuestions[i] = { ...q, id: realQuestionId };
+            addMockQuestion({ ...q, id: realQuestionId, subject });
           }
         } catch (createErr) {
           console.error(`Gagal menyimpan butir soal ke-${i + 1} ke database:`, createErr);
+          addMockQuestion({ ...q, subject });
         }
+      } else {
+        addMockQuestion({ ...q, subject });
       }
 
       // 2. Hubungkan butir soal dengan paket ujian di PostgreSQL (exam_questions)
@@ -464,7 +510,7 @@ function ExamEditorInner() {
       addMockExam(examData);
     }
 
-    showToast('Soal berhasil di-upload ke server (Siap Digunakan). Status akses semua kelas: Belum dibuka.');
+    showToast('Paket ujian berhasil diterbitkan ke server sekolah (Siap Diuji). Status akses semua kelas: Belum Dibuka.');
     setTimeout(() => {
       router.push('/teacher/exams');
     }, 900);
@@ -741,7 +787,7 @@ function ExamEditorInner() {
                 className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-[6px] border border-[#BBF7D0] bg-[#F0FDF4] text-[12.5px] font-semibold text-[#166534] hover:bg-[#DCFCE7] transition-colors shadow-xs"
               >
                 <Upload className="w-3.5 h-3.5 text-[#16A34A]" />
-                <span>Unggah Berkas Soal</span>
+                <span>Impor Soal dari Excel</span>
               </button>
 
               <div className="grid grid-cols-2 gap-1.5 w-full sm:w-auto sm:inline-flex sm:gap-0 sm:rounded-[6px] sm:border sm:border-[#CBD5E1] sm:overflow-hidden bg-transparent sm:bg-white shadow-2xs">
@@ -881,9 +927,9 @@ function ExamEditorInner() {
               {isSubmitting ? (
                 <Loader2 className="w-4 h-4 text-white animate-spin" />
               ) : (
-                <Upload className="w-4 h-4 text-white" />
+                <CheckCircle className="w-4 h-4 text-[#BBF7D0]" />
               )}
-              <span>{isSubmitting ? 'Mengunggah…' : 'Upload Soal'}</span>
+              <span>{isSubmitting ? 'Menerbitkan…' : 'Terbitkan Paket Ujian'}</span>
             </button>
           </div>
         </div>
@@ -916,20 +962,20 @@ function ExamEditorInner() {
           questions={attachedQuestions}
         />
 
-        {/* Modal Konfirmasi Upload Soal (Baseline D-40 & D-39) */}
+        {/* Modal Konfirmasi Terbitkan Paket Ujian (Baseline D-40 & D-39) */}
         {isPublishModalOpen && (
           <ModalDialog
             isOpen={true}
             onClose={() => setIsPublishModalOpen(false)}
-            title="Upload soal dan tandai siap digunakan?"
+            title="Terbitkan paket ujian dan tandai siap diuji?"
             maxWidth="max-w-md"
           >
             <div className="space-y-3">
               <p className="text-[13px] text-[#334155]">
-                Paket soal <b>{title.trim()}</b> ({summaryText}) akan di-upload ke server sekolah untuk kelas: <b>{selectedClasses.join(', ')}</b>.
+                Paket ujian <b>{title.trim()}</b> ({summaryText}) akan diterbitkan ke sistem sekolah berstatus Siap Diuji (READY) untuk kelas: <b>{selectedClasses.join(', ')}</b>.
               </p>
               <div className="p-3 bg-[#FFFBEB] rounded-[6px] border border-[#FDE68A] text-[12px] text-[#B45309]">
-                Tindakan ini <b>tidak membuka akses siswa</b>. Admin yang membuka akses per kelas (Baseline D-40 &amp; D-39).
+                Tindakan ini <b>tidak membuka akses siswa</b>. Akses kelas diawali dengan status Belum Dibuka (NOT_OPEN) sampai dibuka oleh Admin (Baseline D-40 &amp; D-39).
               </div>
               <div className="flex items-center justify-end gap-2 pt-2">
                 <button
@@ -948,9 +994,9 @@ function ExamEditorInner() {
                   {isSubmitting ? (
                     <Loader2 className="w-3.5 h-3.5 text-white animate-spin" />
                   ) : (
-                    <Upload className="w-3.5 h-3.5" />
+                    <CheckCircle className="w-3.5 h-3.5 text-[#BBF7D0]" />
                   )}
-                  <span>{isSubmitting ? 'Mengunggah & Menyimpan…' : 'Upload Soal'}</span>
+                  <span>{isSubmitting ? 'Menerbitkan…' : 'Terbitkan Paket Ujian'}</span>
                 </button>
               </div>
             </div>

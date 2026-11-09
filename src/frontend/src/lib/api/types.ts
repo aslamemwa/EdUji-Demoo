@@ -95,7 +95,15 @@ export interface QuestionData {
   type: 'pg' | 'bs' | 'js' | 'esai' | 'MULTIPLE_CHOICE' | 'TRUE_FALSE' | 'SHORT_ANSWER' | 'ESSAY';
   text: string;
   points: number;
-  options?: QuestionOptionData[] | string[];
+  options?: QuestionOptionData[] | string[] | any[];
+  optionsDetail?: any[];
+  correctOptionIndex?: number;
+  correctBool?: boolean;
+  keys?: string[];
+  rubric?: string;
+  attachmentRef?: string | null;
+  attachmentWidthPct?: number;
+  attachmentAlign?: 'left' | 'center' | 'right';
   correctAnswer?: string | boolean | string[];
   explanation?: string;
   mediaUrl?: string | null;

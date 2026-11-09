@@ -7,22 +7,17 @@ import { ModalDialog } from '@/components/ui/modal-dialog';
 import {
   INITIAL_PUBLICATIONS,
   PublicationItem,
-  exportExamCsv,
 } from '@/lib/mock-grading';
 import {
   CheckCircle2,
   FileSearch,
   ArrowRight,
   Info,
-  Download,
-  AlertTriangle,
-  X,
 } from 'lucide-react';
 
 export default function TeacherPublicationPage() {
   const [publications, setPublications] = useState<PublicationItem[]>(INITIAL_PUBLICATIONS);
   const [activeModalItem, setActiveModalItem] = useState<PublicationItem | null>(null);
-  const [downloadNotice, setDownloadNotice] = useState<{ filename: string; label: string } | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   const showToast = (msg: string) => {
@@ -44,13 +39,6 @@ export default function TeacherPublicationPage() {
     setPublications(updated);
     showToast(`Status publikasi ${activeModalItem.title} Kelas ${activeModalItem.cls} berhasil diperbarui.`);
     setActiveModalItem(null);
-  };
-
-  const handleExport = (kind: 'rekap' | 'rincian', item: PublicationItem) => {
-    const res = exportExamCsv(kind, item.title, item.subject, item.cls);
-    const label = kind === 'rincian' ? 'File 2 — Rincian jawaban siswa' : 'File 1 — Rekap nilai siswa';
-    setDownloadNotice({ filename: res.filename, label });
-    showToast(`Berhasil mengunduh ${res.filename} (${item.title})`);
   };
 
   return (
@@ -88,25 +76,6 @@ export default function TeacherPublicationPage() {
         <div className="p-3 bg-[#F8FAFC] border border-[#CBD5E1] rounded-[6px] text-[12.5px] text-[#475569] leading-relaxed">
           Pilih <b>Buka detail ujian</b> untuk memeriksa nilai akhir siswa lalu memublikasikan hasil melalui tombol <b>Publikasi hasil</b> pada ujian terkait.
         </div>
-
-        {/* Download notice banner */}
-        {downloadNotice && (
-          <div className="p-3.5 bg-[#F0FDF4] border border-[#BBF7D0] rounded-[6px] text-[12.5px] text-[#166534] flex items-center justify-between gap-2 shadow-sm">
-            <div className="flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 text-[#16A34A] shrink-0" />
-              <span>
-                <b>BERKAS BERHASIL DIUNDUH:</b> Mengunduh berkas <b>{downloadNotice.filename}</b> ({downloadNotice.label}) ke perangkat Anda. Data hasil ujian tetap aman tersimpan di sistem.
-              </span>
-            </div>
-            <button
-              type="button"
-              onClick={() => setDownloadNotice(null)}
-              className="text-[#64748B] hover:text-[#0D1526]"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          </div>
-        )}
 
         {/* Table of Exams Pending Publication */}
         <div className="bg-white border border-[#CBD5E1] rounded-[8px] overflow-hidden shadow-sm">
@@ -186,65 +155,6 @@ export default function TeacherPublicationPage() {
               ))}
             </tbody>
           </table>
-          </div>
-        </div>
-
-        {/* Ekspor CSV Resmi Section (D-65) */}
-        <div className="p-5 bg-white border border-[#CBD5E1] rounded-[8px] space-y-3 shadow-sm">
-          <div className="flex items-center gap-2">
-            <Download className="w-4 h-4 text-[#2563EB]" />
-            <h2 className="text-[15px] font-bold text-[#0D1526]">
-              Ekspor Hasil Ujian Resmi SDIT Al-Farih (Format CSV UTF-8 BOM · Kepatuhan D-65)
-            </h2>
-          </div>
-          <p className="text-[12.5px] text-[#64748B] leading-relaxed">
-            Unduh data rekapitulasi nilai dan rincian jawaban siswa ke format berkas CSV bertanda BOM UTF-8 resmi agar nama siswa dan teks Arab terbuka rapi di Microsoft Excel.
-          </p>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
-            <div className="p-3.5 bg-[#F8FAFC] border border-[#CBD5E1] rounded-[6px] space-y-2">
-              <div className="font-bold text-[13px] text-[#0D1526]">
-                File 1 — Rekap Nilai Siswa (CSV)
-              </div>
-              <p className="text-[11.5px] text-[#64748B]">
-                Memuat daftar nama siswa, kelas, mata pelajaran, dan nilai akhir siswa (atau status &quot;Belum final&quot; jika masih menunggu pemeriksaan manual).
-              </p>
-              <div className="flex flex-wrap gap-2 pt-1">
-                {publications.map((p) => (
-                  <button
-                    key={`rekap-${p.examId}-${p.cls}`}
-                    type="button"
-                    onClick={() => handleExport('rekap', p)}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-medium text-[#334155] bg-white border border-[#CBD5E1] rounded hover:bg-[#F1F5F9] transition-colors"
-                  >
-                    <Download className="w-3 h-3 text-[#64748B]" />
-                    <span>Rekap Kelas {p.cls}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="p-3.5 bg-[#F8FAFC] border border-[#CBD5E1] rounded-[6px] space-y-2">
-              <div className="font-bold text-[13px] text-[#0D1526]">
-                File 2 — Rincian Jawaban Siswa (CSV)
-              </div>
-              <p className="text-[11.5px] text-[#64748B]">
-                Memuat seluruh lembar pengerjaan siswa butir demi butir: nama siswa, nomor soal, jawaban siswa, dan kunci resmi guru.
-              </p>
-              <div className="flex flex-wrap gap-2 pt-1">
-                {publications.map((p) => (
-                  <button
-                    key={`rincian-${p.examId}-${p.cls}`}
-                    type="button"
-                    onClick={() => handleExport('rincian', p)}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-medium text-[#334155] bg-white border border-[#CBD5E1] rounded hover:bg-[#F1F5F9] transition-colors"
-                  >
-                    <Download className="w-3 h-3 text-[#64748B]" />
-                    <span>Rincian Kelas {p.cls}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
           </div>
         </div>
 

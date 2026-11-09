@@ -344,7 +344,7 @@ export function ExamQuestionCard({
               aria-label={`Pedoman esai soal ${index + 1}`}
             />
             <p className="text-[11.5px] text-[#64748B]">
-              Esai diperiksa manual oleh Guru. Prototipe ini tidak menilai esai secara otomatis.
+              Esai diperiksa dan dinilai secara manual oleh Guru melalui menu Penilaian.
             </p>
           </div>
         )}

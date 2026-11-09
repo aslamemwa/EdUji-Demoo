@@ -10,6 +10,7 @@ import { ExamPreviewModal } from '@/components/exam-editor/exam-preview-modal';
 import { formatExamSummary } from '@/lib/exam-utils';
 import { formatDateWita } from '@/lib/date-utils';
 import { examsService } from '@/lib/api/services/exams.service';
+import { authService } from '@/lib/api/services/auth.service';
 import { authStore } from '@/lib/api/auth-store';
 import {
   ExamItem,
@@ -53,7 +54,11 @@ export default function TeacherExamsPage() {
 
   const fetchExams = async () => {
     try {
+      if (!authStore.getAccessToken()) {
+        await authService.initSession().catch(() => {});
+      }
       const data = await examsService.getExams();
+      const mockList = getMockExams();
       if (data && data.length > 0) {
         const mapped: ExamItem[] = data.map((e: any) => ({
           id: e.id,
@@ -74,13 +79,19 @@ export default function TeacherExamsPage() {
           totalPoints: Number(e.totalPoints) || 100,
           archived: e.status === 'ARCHIVED',
         }));
-        setExams(mapped);
+
+        // Sertakan ujian draf/lokal yang baru dibuat di memori bila belum tersinkron
+        const dbIds = new Set(mapped.map((m) => m.id));
+        const extraMocks = mockList.filter(
+          (m) => !dbIds.has(m.id) && m.title.trim().length > 0 && !m.title.toLowerCase().includes('simulasi'),
+        );
+        setExams([...mapped, ...extraMocks]);
       } else {
-        setExams(getMockExams());
+        setExams(mockList.filter((m) => !m.title.toLowerCase().includes('simulasi')));
       }
     } catch (err) {
       console.warn('API exams unreachable, using fallback:', err);
-      setExams(getMockExams());
+      setExams(getMockExams().filter((m) => !m.title.toLowerCase().includes('simulasi')));
     }
   };
 

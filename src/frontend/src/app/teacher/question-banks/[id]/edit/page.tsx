@@ -7,6 +7,8 @@ import { AppShell } from '@/components/layout/app-shell';
 import { QuestionForm } from '@/components/question-editor/question-form';
 import { QuestionItem } from '@/types/question';
 import { questionsService } from '@/lib/api/services/questions.service';
+import { authService } from '@/lib/api/services/auth.service';
+import { authStore } from '@/lib/api/auth-store';
 import { getMockQuestionById, updateMockQuestion } from '@/lib/mock-questions';
 import { ArrowLeft, CheckCircle, AlertTriangle } from 'lucide-react';
 
@@ -32,12 +34,53 @@ export default function EditQuestionPage() {
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   useEffect(() => {
-    if (qId) {
+    let isMounted = true;
+    async function loadQuestion() {
+      if (!qId) return;
+
+      try {
+        if (!authStore.getAccessToken()) {
+          await authService.initSession().catch(() => {});
+        }
+        const backendQ = await questionsService.getQuestionById(qId);
+        if (backendQ && isMounted) {
+          setQuestionData({
+            id: backendQ.id,
+            subject: backendQ.subject,
+            type: (backendQ.type?.toLowerCase() === 'multiple_choice' ? 'pg' :
+                   backendQ.type?.toLowerCase() === 'true_false' ? 'bs' :
+                   backendQ.type?.toLowerCase() === 'short_answer' ? 'js' :
+                   backendQ.type?.toLowerCase() === 'essay' ? 'es' : backendQ.type?.toLowerCase() || 'pg') as any,
+            text: backendQ.text || (backendQ as any).content || '',
+            points: Number(backendQ.points || (backendQ as any).weight) || 5,
+            required: true,
+            usedInExamsCount: Number(backendQ.usedInExamsCount) || 0,
+            options: Array.isArray(backendQ.options) ? backendQ.options.map((opt: any) => typeof opt === 'string' ? opt : opt.content || opt.optionText || '') : [],
+            optionsDetail: backendQ.optionsDetail,
+            correctOptionIndex: backendQ.correctOptionIndex,
+            correctBool: backendQ.correctBool,
+            keys: backendQ.keys,
+            rubric: backendQ.rubric,
+            attachmentRef: backendQ.attachmentRef || (backendQ as any).mediaUrl || null,
+            attachmentWidthPct: backendQ.attachmentWidthPct ? Number(backendQ.attachmentWidthPct) : 100,
+            attachmentAlign: backendQ.attachmentAlign || 'center',
+          });
+          return;
+        }
+      } catch (err) {
+        console.warn('Gagal mengambil soal dari backend, mencoba mock fallback:', err);
+      }
+
+      if (!isMounted) return;
       const found = getMockQuestionById(qId);
       if (found) {
         setQuestionData(found);
       }
     }
+    loadQuestion();
+    return () => {
+      isMounted = false;
+    };
   }, [qId]);
 
   const handleSave = async () => {

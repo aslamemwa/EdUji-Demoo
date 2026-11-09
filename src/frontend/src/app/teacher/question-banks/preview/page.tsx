@@ -37,8 +37,15 @@ function QuestionPreviewContent() {
             points: Number(data.points) || 1,
             required: true,
             usedInExamsCount: Number(data.usedInExamsCount) || 0,
-            options: Array.isArray(data.options) ? data.options.map((opt: any) => typeof opt === 'string' ? opt : opt.optionText || '') : [],
-            attachmentRef: data.mediaUrl,
+            options: Array.isArray(data.options) ? data.options.map((opt: any) => typeof opt === 'string' ? opt : opt.content || opt.optionText || '') : [],
+            optionsDetail: data.optionsDetail,
+            correctOptionIndex: data.correctOptionIndex,
+            correctBool: data.correctBool,
+            keys: data.keys,
+            rubric: data.rubric,
+            attachmentRef: data.attachmentRef || data.mediaUrl || null,
+            attachmentWidthPct: data.attachmentWidthPct ? Number(data.attachmentWidthPct) : 100,
+            attachmentAlign: data.attachmentAlign || 'center',
           };
           setQuestion(mapped);
           setSimulatedAnswer('');

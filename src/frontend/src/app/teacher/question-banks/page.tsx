@@ -9,6 +9,8 @@ import { ModalDialog } from '@/components/ui/modal-dialog';
 import { QuestionPreviewModal } from '@/components/question-editor/question-preview-modal';
 import { QuestionItem, QuestionType, QUESTION_TYPE_LABELS, SUBJECT_OPTIONS } from '@/types/question';
 import { questionsService } from '@/lib/api/services/questions.service';
+import { authService } from '@/lib/api/services/auth.service';
+import { authStore } from '@/lib/api/auth-store';
 import { getMockQuestions } from '@/lib/mock-questions';
 import { isArabicText } from '@/lib/arabic';
 import { ImportFromBankModal } from '@/components/exam-editor/import-from-bank-modal';
@@ -54,7 +56,11 @@ export default function TeacherQuestionBanksPage() {
   const fetchQuestions = async () => {
     setIsLoading(true);
     try {
+      if (!authStore.getAccessToken()) {
+        await authService.initSession().catch(() => {});
+      }
       const data = await questionsService.getQuestions();
+      const mockList = getMockQuestions();
       if (data && data.length > 0) {
         const mapped: QuestionItem[] = data.map((q: any) => ({
           id: q.id,
@@ -63,19 +69,28 @@ export default function TeacherQuestionBanksPage() {
                  q.type?.toLowerCase() === 'true_false' ? 'bs' :
                  q.type?.toLowerCase() === 'short_answer' ? 'js' :
                  q.type?.toLowerCase() === 'essay' ? 'es' : q.type?.toLowerCase() || 'pg') as QuestionType,
-          text: q.text,
-          points: Number(q.points) || 1,
+          text: q.text || q.content,
+          points: Number(q.points || q.weight) || 1,
           required: true,
           usedInExamsCount: Number(q.usedInExamsCount) || 0,
-          options: Array.isArray(q.options) ? q.options.map((opt: any) => typeof opt === 'string' ? opt : opt.optionText || '') : [],
+          options: Array.isArray(q.options) ? q.options.map((opt: any) => typeof opt === 'string' ? opt : opt.content || opt.optionText || '') : [],
+          optionsDetail: q.optionsDetail,
           correctOptionIndex: q.correctOptionIndex,
           correctBool: q.correctBool,
-          attachmentRef: q.mediaUrl,
+          keys: q.keys,
+          rubric: q.rubric,
+          attachmentRef: q.attachmentRef || q.mediaUrl || null,
+          attachmentWidthPct: q.attachmentWidthPct ? Number(q.attachmentWidthPct) : 100,
+          attachmentAlign: q.attachmentAlign || 'center',
+          createdAt: q.createdAt || q.created_at,
         }));
-        setQuestions(mapped);
+
+        // Gabungkan juga butir soal mock buatan lokal yang belum ada di backend
+        const dbIds = new Set(mapped.map((m) => m.id));
+        const extraMocks = mockList.filter((m) => !dbIds.has(m.id) && m.text.trim().length > 0);
+        setQuestions([...mapped, ...extraMocks]);
       } else {
-        // Fallback ke data mock awal jika bank soal di database masih kosong
-        setQuestions(getMockQuestions());
+        setQuestions(mockList);
       }
     } catch (err) {
       console.warn('API questions unreachable, fallback to initial state:', err);
@@ -93,6 +108,13 @@ export default function TeacherQuestionBanksPage() {
     setToastMessage(msg);
     setTimeout(() => setToastMessage(null), 3000);
   };
+
+  const allSubjectList = Array.from(
+    new Set([
+      ...SUBJECT_OPTIONS,
+      ...questions.map((q) => q.subject).filter(Boolean),
+    ])
+  );
 
   const filteredQuestions = questions.filter((q) => {
     if (selectedType !== 'Semua' && q.type !== selectedType) return false;
@@ -166,7 +188,7 @@ export default function TeacherQuestionBanksPage() {
               className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-[6px] border border-[#BBF7D0] bg-[#F0FDF4] text-[13px] font-semibold text-[#166534] hover:bg-[#DCFCE7] transition-colors shadow-2xs w-full sm:w-auto"
             >
               <Upload className="w-3.5 h-3.5 text-[#16A34A]" />
-              <span>Unggah Berkas Soal</span>
+              <span>Impor Soal dari Excel</span>
             </button>
             <Link
               href="/teacher/question-banks/new"
@@ -218,7 +240,7 @@ export default function TeacherQuestionBanksPage() {
                 className="px-2.5 py-1.5 text-[12.5px] border border-[#CBD5E1] rounded-[6px] focus:outline-none focus:border-[#0D1526] bg-white font-medium max-w-[180px]"
               >
                 <option value="Semua">Semua Mapel</option>
-                {SUBJECT_OPTIONS.map((s) => (
+                {allSubjectList.map((s) => (
                   <option key={s} value={s}>
                     {s}
                   </option>

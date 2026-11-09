@@ -133,7 +133,7 @@ export const INITIAL_NOTIFICATIONS: NotificationItem[] = [
     kind: 'Akses ujian',
     read: true,
     t: 'Ujian baru siap dibuka',
-    d: 'Evaluasi Bahasa Indonesia · Kelas 3A · disiapkan Guru Contoh',
+    d: 'Evaluasi Bahasa Indonesia · Kelas 3A · disiapkan Dewan Guru',
     time: '2 hari lalu',
     to: '/exams/access',
   },

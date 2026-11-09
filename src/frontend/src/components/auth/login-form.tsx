@@ -230,32 +230,6 @@ function LoginFormInner({ schoolName = 'SDIT Al-Farih' }: LoginFormProps) {
             )}
           </button>
 
-          {/* Quick Credential Helper for Instant Testing */}
-          <div className="mt-4 p-3 rounded-[8px] bg-[#F8FAFC] border border-[#E2E8F0] text-[12px] text-[#475569] space-y-2">
-            <div className="flex items-center justify-between text-[11.5px]">
-              <span className="font-bold text-[#0D1526]">Kredensial Pengujian:</span>
-              <span className="font-mono bg-[#E2E8F0] px-1.5 py-0.5 rounded text-[#0F172A] font-semibold">Password: AlFarih2026</span>
-            </div>
-            <div className="grid grid-cols-2 gap-2 text-[11px] pt-1.5 border-t border-[#E2E8F0]">
-              <button
-                type="button"
-                onClick={() => { setIdentifier('admin'); setPassword('AlFarih2026'); setValidationError(null); }}
-                className="text-left p-1.5 rounded bg-white hover:bg-[#F1F5F9] transition border border-[#CBD5E1] cursor-pointer shadow-xs"
-              >
-                <span className="font-bold text-[#0D1526] block">Akun Admin</span>
-                <span className="text-[#64748B]">Username: <code className="font-mono font-bold text-[#0D1526]">admin</code></span>
-              </button>
-              <button
-                type="button"
-                onClick={() => { setIdentifier('guru'); setPassword('AlFarih2026'); setValidationError(null); }}
-                className="text-left p-1.5 rounded bg-white hover:bg-[#F1F5F9] transition border border-[#CBD5E1] cursor-pointer shadow-xs"
-              >
-                <span className="font-bold text-[#0D1526] block">Akun Guru</span>
-                <span className="text-[#64748B]">Username: <code className="font-mono font-bold text-[#0D1526]">guru</code></span>
-              </button>
-            </div>
-          </div>
-
           {/* Catatan Bantuan Admin */}
           <div className="text-center mt-4 text-[12px] text-[#64748B]">
             Butuh bantuan?{' '}
