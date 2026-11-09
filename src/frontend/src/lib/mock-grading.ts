@@ -99,7 +99,7 @@ export const SCHOOL_METADATA = {
 export const INITIAL_GRADING_ITEMS: GradingItem[] = [
   {
     id: 'g1',
-    student: 'Siswa Contoh D',
+    student: 'Dzaki Al-Fatih',
     cls: '5A',
     examId: 'e2',
     examTitle: 'Ulangan IPAS Siklus Air',
@@ -120,7 +120,7 @@ export const INITIAL_GRADING_ITEMS: GradingItem[] = [
   },
   {
     id: 'g2',
-    student: 'Siswa Contoh D',
+    student: 'Dzaki Al-Fatih',
     cls: '5A',
     examId: 'e2',
     examTitle: 'Ulangan IPAS Siklus Air',
@@ -141,7 +141,7 @@ export const INITIAL_GRADING_ITEMS: GradingItem[] = [
   },
   {
     id: 'g3',
-    student: 'Siswa Contoh D',
+    student: 'Dzaki Al-Fatih',
     cls: '5A',
     examId: 'e2',
     examTitle: 'Ulangan IPAS Siklus Air',
@@ -160,7 +160,7 @@ export const INITIAL_GRADING_ITEMS: GradingItem[] = [
   },
   {
     id: 'g4',
-    student: 'Siswa Contoh D',
+    student: 'Dzaki Al-Fatih',
     cls: '5A',
     examId: 'e2',
     examTitle: 'Ulangan IPAS Siklus Air',
@@ -181,7 +181,7 @@ export const INITIAL_GRADING_ITEMS: GradingItem[] = [
   },
   {
     id: 'g5',
-    student: 'Siswa Contoh D',
+    student: 'Dzaki Al-Fatih',
     cls: '5A',
     examId: 'e2',
     examTitle: 'Ulangan IPAS Siklus Air',
@@ -200,7 +200,7 @@ export const INITIAL_GRADING_ITEMS: GradingItem[] = [
   },
   {
     id: 'g6',
-    student: 'Siswa Contoh G',
+    student: 'Ghazi Al-Ghifari',
     cls: '5A',
     examId: 'e2',
     examTitle: 'Ulangan IPAS Siklus Air',
@@ -221,7 +221,7 @@ export const INITIAL_GRADING_ITEMS: GradingItem[] = [
   },
   {
     id: 'g7',
-    student: 'Siswa Contoh G',
+    student: 'Ghazi Al-Ghifari',
     cls: '5A',
     examId: 'e2',
     examTitle: 'Ulangan IPAS Siklus Air',
@@ -242,7 +242,7 @@ export const INITIAL_GRADING_ITEMS: GradingItem[] = [
   },
   {
     id: 'g8',
-    student: 'Siswa Contoh H',
+    student: 'Hafizh Pratama',
     cls: '5A',
     examId: 'e2',
     examTitle: 'Ulangan IPAS Siklus Air',
@@ -264,7 +264,7 @@ export const INITIAL_GRADING_ITEMS: GradingItem[] = [
 export const INITIAL_STUDENT_RESULTS: StudentExamResult[] = [
   {
     id: 'res-d',
-    studentName: 'Siswa Contoh D',
+    studentName: 'Dzaki Al-Fatih',
     nisn: '0089218201',
     cls: '5A',
     examId: 'e2',
@@ -279,7 +279,7 @@ export const INITIAL_STUDENT_RESULTS: StudentExamResult[] = [
   },
   {
     id: 'res-g',
-    studentName: 'Siswa Contoh G',
+    studentName: 'Ghazi Al-Ghifari',
     nisn: '0089218202',
     cls: '5A',
     examId: 'e2',
@@ -294,7 +294,7 @@ export const INITIAL_STUDENT_RESULTS: StudentExamResult[] = [
   },
   {
     id: 'res-h',
-    studentName: 'Siswa Contoh H',
+    studentName: 'Hafizh Pratama',
     nisn: '0089218203',
     cls: '5A',
     examId: 'e2',
@@ -309,7 +309,7 @@ export const INITIAL_STUDENT_RESULTS: StudentExamResult[] = [
   },
   {
     id: 'res-b',
-    studentName: 'Siswa Contoh B',
+    studentName: 'Zahra Bilqis Humaira',
     nisn: '0091234501',
     cls: '4A',
     examId: 'e1',
@@ -324,7 +324,7 @@ export const INITIAL_STUDENT_RESULTS: StudentExamResult[] = [
   },
   {
     id: 'res-c',
-    studentName: 'Siswa Contoh C',
+    studentName: 'Cut Nyak Fakhira',
     nisn: '0091234502',
     cls: '4A',
     examId: 'e1',
@@ -343,7 +343,7 @@ export const INITIAL_STUDENT_RESULTS: StudentExamResult[] = [
 export const INITIAL_REMEDIAL_GRANTS: RemedialGrant[] = [
   {
     id: 'g1',
-    studentName: 'Siswa Contoh C',
+    studentName: 'Cut Nyak Fakhira',
     sid: 'SD-1005',
     uid: 'stu-seed-05',
     cls: '4A',
@@ -356,20 +356,20 @@ export const INITIAL_REMEDIAL_GRANTS: RemedialGrant[] = [
   },
   {
     id: 'g2',
-    studentName: 'Siswa Contoh E',
+    studentName: 'Elvira Salsabila',
     sid: 'SD-1009',
     uid: 'stu-seed-09',
     cls: '5A',
     examTitle: 'Ulangan IPAS Siklus Air',
     quota: '+1',
-    until: '21 Okt, 15.00 WITA (contoh)',
+    until: '21 Okt, 15.00 WITA',
     allowOutsideHours: true,
     status: 'ACTIVE',
     issuedAt: 'Kemarin 14.15 WITA',
   },
   {
     id: 'g3',
-    studentName: 'Siswa Contoh F',
+    studentName: 'Farhan Ar-Rayyan',
     sid: 'SD-1010',
     uid: 'stu-seed-10',
     cls: '4B',
@@ -390,16 +390,16 @@ export interface StudentRosterItem {
 }
 
 export const ROSTER_STUDENTS: StudentRosterItem[] = [
-  { uid: 'stu-seed-01', sid: 'SD-1001', name: 'Siswa Contoh A', cls: '4A' },
-  { uid: 'stu-seed-02', sid: 'SD-1002', name: 'Siswa Contoh B', cls: '4A' },
+  { uid: 'stu-seed-01', sid: 'SD-1001', name: 'Fathir Ahmad Pratama', cls: '4A' },
+  { uid: 'stu-seed-02', sid: 'SD-1002', name: 'Zahra Bilqis Humaira', cls: '4A' },
   { uid: 'stu-seed-03', sid: 'SD-1003', name: 'Ahmad Raihan Pratama', cls: '4A' },
   { uid: 'stu-seed-04', sid: 'SD-1004', name: 'Aisyah Putri Azzahra', cls: '4A' },
-  { uid: 'stu-seed-05', sid: 'SD-1005', name: 'Siswa Contoh C', cls: '4A' },
-  { uid: 'stu-seed-06', sid: 'SD-1006', name: 'Siswa Contoh D', cls: '5A' },
-  { uid: 'stu-seed-07', sid: 'SD-1007', name: 'Siswa Contoh G', cls: '5A' },
-  { uid: 'stu-seed-08', sid: 'SD-1008', name: 'Siswa Contoh H', cls: '5A' },
-  { uid: 'stu-seed-09', sid: 'SD-1009', name: 'Siswa Contoh E', cls: '5A' },
-  { uid: 'stu-seed-10', sid: 'SD-1010', name: 'Siswa Contoh F', cls: '4B' },
+  { uid: 'stu-seed-05', sid: 'SD-1005', name: 'Cut Nyak Fakhira', cls: '4A' },
+  { uid: 'stu-seed-06', sid: 'SD-1006', name: 'Dzaki Al-Fatih', cls: '5A' },
+  { uid: 'stu-seed-07', sid: 'SD-1007', name: 'Ghazi Al-Ghifari', cls: '5A' },
+  { uid: 'stu-seed-08', sid: 'SD-1008', name: 'Hafizh Pratama', cls: '5A' },
+  { uid: 'stu-seed-09', sid: 'SD-1009', name: 'Elvira Salsabila', cls: '5A' },
+  { uid: 'stu-seed-10', sid: 'SD-1010', name: 'Farhan Ar-Rayyan', cls: '4B' },
   { uid: 'stu-seed-11', sid: 'SD-1011', name: 'Ibrahim Khalil', cls: '4B' },
   { uid: 'stu-seed-12', sid: 'SD-1012', name: 'Bilal Al-Ghifari', cls: '3A' },
   { uid: 'stu-seed-13', sid: 'SD-1013', name: 'Maryam Salsabila', cls: '3B' },
@@ -455,17 +455,17 @@ export function exportExamCsv(
     filename = `Rekap_Nilai_${cls}_${safeSubj}.csv`;
     dataRows = [
       ['Nama', 'Kelas', 'Pelajaran', 'Nilai'],
-      ['Siswa Contoh B', cls, subject, '85'],
-      ['Siswa Contoh A', cls, subject, 'Belum final (menunggu pemeriksaan)'],
-      ['Siswa Contoh D', cls, subject, 'Belum final (menunggu pemeriksaan)'],
+      ['Zahra Bilqis Humaira', cls, subject, '85'],
+      ['Fathir Ahmad Pratama', cls, subject, 'Belum final (menunggu pemeriksaan)'],
+      ['Dzaki Al-Fatih', cls, subject, 'Belum final (menunggu pemeriksaan)'],
     ];
   } else {
     filename = `Rincian_Jawaban_${cls}_${safeSubj}.csv`;
     dataRows = [
       ['Nama', 'No. soal', 'Jawaban siswa', 'Kunci'],
-      ['Siswa Contoh B', '1', 'B', 'B'],
-      ['Siswa Contoh B', '2', 'A', 'A'],
-      ['Siswa Contoh A', '9', 'Uap air naik dan membentuk awan…', 'Pedoman esai guru'],
+      ['Zahra Bilqis Humaira', '1', 'B', 'B'],
+      ['Zahra Bilqis Humaira', '2', 'A', 'A'],
+      ['Fathir Ahmad Pratama', '9', 'Uap air naik dan membentuk awan…', 'Pedoman esai guru'],
     ];
   }
 

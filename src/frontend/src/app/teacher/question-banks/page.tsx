@@ -11,7 +11,8 @@ import { QuestionItem, QuestionType, QUESTION_TYPE_LABELS, SUBJECT_OPTIONS } fro
 import { questionsService } from '@/lib/api/services/questions.service';
 import { getMockQuestions } from '@/lib/mock-questions';
 import { isArabicText } from '@/lib/arabic';
-import { Plus, Search, Eye, Edit, Trash2, CheckCircle, Loader2, ArrowLeft } from 'lucide-react';
+import { ImportFromBankModal } from '@/components/exam-editor/import-from-bank-modal';
+import { Plus, Search, Eye, Edit, Trash2, CheckCircle, Loader2, ArrowLeft, Upload } from 'lucide-react';
 
 export default function TeacherQuestionBanksPage() {
   const [questions, setQuestions] = useState<QuestionItem[]>([]);
@@ -24,6 +25,31 @@ export default function TeacherQuestionBanksPage() {
   const [previewQuestion, setPreviewQuestion] = useState<QuestionItem | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<QuestionItem | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [isImportModalOpen, setIsImportModalOpen] = useState(false);
+
+  const handleImportQuestions = async (imported: QuestionItem[]) => {
+    let successCount = 0;
+    for (const q of imported) {
+      try {
+        await questionsService.createQuestion({
+          subject: q.subject,
+          type: q.type,
+          text: q.text,
+          points: q.points || 5,
+          options: q.optionsDetail || q.options,
+          correctOptionIndex: q.correctOptionIndex,
+          correctBool: q.correctBool,
+          keys: q.keys,
+          rubric: q.rubric,
+        });
+        successCount++;
+      } catch (err) {
+        console.warn('Failed to save imported question to database:', err);
+      }
+    }
+    showToast(`${successCount} soal berhasil diunggah dan disimpan ke Bank Soal.`);
+    await fetchQuestions();
+  };
 
   const fetchQuestions = async () => {
     setIsLoading(true);
@@ -133,13 +159,23 @@ export default function TeacherQuestionBanksPage() {
             </p>
           </div>
 
-          <Link
-            href="/teacher/question-banks/new"
-            className="btn primary w-full sm:w-auto justify-center"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            <span>Buat Soal</span>
-          </Link>
+          <div className="flex items-center gap-2 w-full sm:w-auto">
+            <button
+              type="button"
+              onClick={() => setIsImportModalOpen(true)}
+              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-[6px] border border-[#BBF7D0] bg-[#F0FDF4] text-[13px] font-semibold text-[#166534] hover:bg-[#DCFCE7] transition-colors shadow-2xs w-full sm:w-auto"
+            >
+              <Upload className="w-3.5 h-3.5 text-[#16A34A]" />
+              <span>Unggah Berkas Soal</span>
+            </button>
+            <Link
+              href="/teacher/question-banks/new"
+              className="btn primary w-full sm:w-auto justify-center"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>Buat Soal</span>
+            </Link>
+          </div>
         </div>
 
         {/* Filter Bar */}
@@ -344,6 +380,15 @@ export default function TeacherQuestionBanksPage() {
           isOpen={previewQuestion !== null}
           onClose={() => setPreviewQuestion(null)}
           question={previewQuestion}
+        />
+
+        {/* Modal Unggah Berkas Soal Excel/CSV */}
+        <ImportFromBankModal
+          isOpen={isImportModalOpen}
+          onClose={() => setIsImportModalOpen(false)}
+          attachedQuestionIds={[]}
+          onImport={handleImportQuestions}
+          initialTab="file"
         />
       </div>
     </AppShell>

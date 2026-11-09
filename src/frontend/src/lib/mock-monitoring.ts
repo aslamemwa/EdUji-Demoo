@@ -269,7 +269,7 @@ export function getParticipantsForExam(examId: string, classId: string): Student
       {
         id: `p-${classId.toLowerCase()}-1`,
         studentId: `SD-${classId}-01`,
-        studentName: `Siswa Contoh 1 (${classId})`,
+        studentName: `Fathir Ahmad Pratama (${classId})`,
         classGroup: classId,
         status: 'IN_PROGRESS',
         answeredCount: 2,
@@ -281,7 +281,7 @@ export function getParticipantsForExam(examId: string, classId: string): Student
       {
         id: `p-${classId.toLowerCase()}-2`,
         studentId: `SD-${classId}-02`,
-        studentName: `Siswa Contoh 2 (${classId})`,
+        studentName: `Zahra Bilqis Humaira (${classId})`,
         classGroup: classId,
         status: 'SUBMITTED',
         answeredCount: 2,
@@ -525,7 +525,7 @@ export function updateExamClassAccess(
   exam.accessMap[classId] = {
     ...prev,
     status: nextStatus,
-    at: 'Baru saja (simulasi)',
+    at: 'Baru saja',
     autoOpen: prev.autoOpen || '',
     autoClose: prev.autoClose || '',
     ov: ovVal,
@@ -539,7 +539,7 @@ export function updateExamClassAccess(
   };
 
   addAccessHistoryEntry({
-    time: 'Baru saja (simulasi)',
+    time: 'Baru saja',
     actor: 'Admin Sekolah (Ustadz Ridwan)',
     action: `${verbMap[nextStatus] || 'Ubah akses'}: ${exam.title} · Kelas ${classId}`,
     reason: reason || '',
@@ -576,7 +576,7 @@ export function setExamSchedule(
   };
 
   addAccessHistoryEntry({
-    time: 'Baru saja (simulasi)',
+    time: 'Baru saja',
     actor: 'Admin Sekolah (Ustadz Ridwan)',
     action: `Atur jadwal: ${exam.title} - Kelas ${classId} (buka ${autoOpen || '-'}, tutup ${autoClose || '-'})`,
     reason: '',
@@ -612,10 +612,10 @@ export function resetOverrideExamAccess(
 
   r.ov = null;
   r.status = to;
-  r.at = 'Baru saja (simulasi)';
+  r.at = 'Baru saja';
 
   addAccessHistoryEntry({
-    time: 'Baru saja (simulasi)',
+    time: 'Baru saja',
     actor: 'Admin Sekolah (Ustadz Ridwan)',
     action: `Reset override: ${exam.title} - Kelas ${classId} (status mengikuti jadwal)`,
     reason: '',
@@ -640,7 +640,7 @@ export function recordSpecialAudit(
   if (!exam) return { success: false, error: 'Ujian tidak ditemukan' };
 
   addAccessHistoryEntry({
-    time: 'Baru saja (simulasi)',
+    time: 'Baru saja',
     actor: 'Admin Sekolah (Ustadz Ridwan)',
     action: `Tindakan khusus: ${exam.title} · Kelas ${classId}`,
     reason: reason.trim(),

@@ -1,17 +1,25 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { AppShell } from '@/components/layout/app-shell';
 import { QuestionForm } from '@/components/question-editor/question-form';
 import { QuestionItem } from '@/types/question';
 import { questionsService } from '@/lib/api/services/questions.service';
+import { authService } from '@/lib/api/services/auth.service';
+import { authStore } from '@/lib/api/auth-store';
 import { addMockQuestion } from '@/lib/mock-questions';
 import { ArrowLeft, CheckCircle, AlertTriangle } from 'lucide-react';
 
 export default function NewQuestionPage() {
   const router = useRouter();
+
+  useEffect(() => {
+    if (!authStore.getAccessToken()) {
+      authService.initSession().catch(() => {});
+    }
+  }, []);
 
   const [questionData, setQuestionData] = useState<Partial<QuestionItem>>({
     type: 'pg',
@@ -76,8 +84,12 @@ export default function NewQuestionPage() {
         attachmentAlign: questionData.attachmentAlign || 'center',
       });
       if (created?.id) savedId = created.id;
-    } catch (err) {
-      console.warn('Backend createQuestion unreachable, fallback to local mock:', err);
+    } catch (err: any) {
+      console.warn('Backend createQuestion error:', err);
+      if (err?.response?.status === 401) {
+        setErrorMessage('Sesi akun belum terhubung ke server. Silakan masuk kembali melalui halaman login.');
+        return;
+      }
     }
 
     const newItem: QuestionItem = {
@@ -100,7 +112,11 @@ export default function NewQuestionPage() {
       createdAt: new Date().toISOString().split('T')[0],
     };
     addMockQuestion(newItem);
-    setToastMessage('Soal berhasil disimpan ke Bank Soal!');
+    setToastMessage(
+      savedId
+        ? 'Soal berhasil disimpan permanen ke database Bank Soal!'
+        : 'Soal berhasil disimpan ke memori Bank Soal!'
+    );
 
     setTimeout(() => {
       router.push('/teacher/question-banks');

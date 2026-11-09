@@ -11,6 +11,7 @@ import { ExamPreviewModal } from '@/components/exam-editor/exam-preview-modal';
 import { formatExamSummary } from '@/lib/exam-utils';
 import { examsService } from '@/lib/api/services/exams.service';
 import { questionsService } from '@/lib/api/services/questions.service';
+import { authService } from '@/lib/api/services/auth.service';
 import { authStore } from '@/lib/api/auth-store';
 import {
   QuestionItem,
@@ -62,11 +63,18 @@ function ExamEditorInner() {
 
   // Modals & Feedback
   const [isBankModalOpen, setIsBankModalOpen] = useState(false);
+  const [bankModalTab, setBankModalTab] = useState<'bank' | 'file'>('bank');
   const [isPreviewModalOpen, setIsPreviewModalOpen] = useState(false);
   const [isPublishModalOpen, setIsPublishModalOpen] = useState(false);
   const [errorList, setErrorList] = useState<string[]>([]);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  useEffect(() => {
+    if (!authStore.getAccessToken()) {
+      authService.initSession().catch(() => {});
+    }
+  }, []);
 
   // Muat data ujian jika editId disertakan (Lanjutkan Draf / Kelola Soal)
   useEffect(() => {
@@ -364,6 +372,7 @@ function ExamEditorInner() {
     const errs = validateForm(true);
     if (errs.length > 0) {
       setErrorList(errs);
+      showToast(`Harap perbaiki: ${errs[0]}`);
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
@@ -713,11 +722,26 @@ function ExamEditorInner() {
             <div className="flex items-center gap-2 flex-wrap w-full sm:w-auto">
               <button
                 type="button"
-                onClick={() => setIsBankModalOpen(true)}
+                onClick={() => {
+                  setBankModalTab('bank');
+                  setIsBankModalOpen(true);
+                }}
                 className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-[6px] border border-[#CBD5E1] bg-white text-[12.5px] font-medium text-[#334155] hover:bg-[#F8FAFC] transition-colors shadow-xs"
               >
                 <BookOpen className="w-3.5 h-3.5 text-[#1D4ED8]" />
                 <span>Ambil dari Bank Soal</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setBankModalTab('file');
+                  setIsBankModalOpen(true);
+                }}
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-[6px] border border-[#BBF7D0] bg-[#F0FDF4] text-[12.5px] font-semibold text-[#166534] hover:bg-[#DCFCE7] transition-colors shadow-xs"
+              >
+                <Upload className="w-3.5 h-3.5 text-[#16A34A]" />
+                <span>Unggah Berkas Soal</span>
               </button>
 
               <div className="grid grid-cols-2 gap-1.5 w-full sm:w-auto sm:inline-flex sm:gap-0 sm:rounded-[6px] sm:border sm:border-[#CBD5E1] sm:overflow-hidden bg-transparent sm:bg-white shadow-2xs">
@@ -872,13 +896,14 @@ function ExamEditorInner() {
           </span>
         </p>
 
-        {/* Modal Ambil dari Bank Soal */}
+        {/* Modal Ambil dari Bank Soal & Unggah Berkas */}
         <ImportFromBankModal
           isOpen={isBankModalOpen}
           onClose={() => setIsBankModalOpen(false)}
           attachedQuestionIds={attachedQuestions.map((q) => q.id)}
           onImport={handleImportFromBank}
           defaultSubject={subject}
+          initialTab={bankModalTab}
         />
 
         {/* Modal Pratinjau Siswa */}

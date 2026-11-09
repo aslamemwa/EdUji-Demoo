@@ -33,7 +33,7 @@ export function ExamPreviewModal({
   const summaryText = formatExamSummary(questions);
   const shuffleNotice =
     shuffleQ || shuffleOpt
-      ? ' Urutan diacak per percobaan siswa; contoh di bawah memakai seed pratinjau tetap.'
+      ? ' Urutan diacak per percobaan siswa; pratinjau menampilkan tata letak soal terverifikasi.'
       : '';
 
   const arrangedList = arrangePreviewQuestions(

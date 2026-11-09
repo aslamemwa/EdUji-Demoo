@@ -298,6 +298,185 @@ function AdminAccessControlInner() {
     return sum;
   };
 
+  const renderActionButtons = (e: ExamItem, acc: ExamAccessInfo, isCardView = false) => {
+    const showResetOverride = acc.ov && hasSched(acc);
+
+    return (
+      <div className={`flex items-center gap-1.5 ${isCardView ? 'w-full' : 'flex-wrap sm:flex-nowrap'}`}>
+        {/* A. Status: OPEN (Sedang Berjalan) -> Tutup Akses atau Selesaikan */}
+        {acc.status === 'OPEN' && (
+          <>
+            <button
+              type="button"
+              onClick={() => openActionModal('close', [e.id])}
+              className={`${
+                isCardView ? 'flex-1 py-2 text-center' : 'px-2.5 py-1.5'
+              } text-[12px] font-semibold text-[#DC2626] bg-[#FEF2F2] border border-[#FECACA] hover:bg-[#FEE2E2] rounded-[4px] transition-colors shadow-2xs`}
+              title="Tutup akses ujian sekarang"
+            >
+              Tutup Akses
+            </button>
+            <button
+              type="button"
+              onClick={() => openActionModal('finish', [e.id])}
+              className={`${
+                isCardView ? 'flex-1 py-2 text-center' : 'px-2.5 py-1.5'
+              } text-[12px] font-medium text-[#334155] bg-white border border-[#CBD5E1] hover:bg-[#F8FAFC] rounded-[4px] transition-colors shadow-2xs`}
+              title="Selesaikan ujian permanen"
+            >
+              Selesaikan
+            </button>
+          </>
+        )}
+
+        {/* B. Status: NOT_OPEN (Belum Berjalan) -> Buka Akses sama Atur Jadwal */}
+        {acc.status === 'NOT_OPEN' && (
+          <>
+            <button
+              type="button"
+              onClick={() => openActionModal('open', [e.id])}
+              className={`${
+                isCardView ? 'flex-1 py-2 text-center' : 'px-2.5 py-1.5'
+              } text-[12px] font-semibold text-white bg-[#0D1526] hover:bg-[#1E293B] rounded-[4px] shadow-2xs transition-colors`}
+              title="Buka akses ujian untuk kelas ini"
+            >
+              Buka Akses
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                setScheduleModal({
+                  exam: e,
+                  autoOpen: acc.autoOpen || '',
+                  autoClose: acc.autoClose || '',
+                })
+              }
+              className={`${
+                isCardView ? 'flex-1 py-2 text-center' : 'px-2.5 py-1.5'
+              } text-[12px] font-medium text-[#334155] bg-white border border-[#CBD5E1] hover:bg-[#F8FAFC] rounded-[4px] transition-colors shadow-2xs`}
+              title="Atur jadwal buka/tutup otomatis"
+            >
+              Atur Jadwal
+            </button>
+          </>
+        )}
+
+        {/* C. Status: ACCESS_CLOSED (Ditutup Sementara) -> Buka Akses atau Selesaikan */}
+        {acc.status === 'ACCESS_CLOSED' && (
+          <>
+            <button
+              type="button"
+              onClick={() => openActionModal('open', [e.id])}
+              className={`${
+                isCardView ? 'flex-1 py-2 text-center' : 'px-2.5 py-1.5'
+              } text-[12px] font-semibold text-white bg-[#0D1526] hover:bg-[#1E293B] rounded-[4px] shadow-2xs transition-colors`}
+              title="Buka kembali akses ujian"
+            >
+              Buka Akses
+            </button>
+            <button
+              type="button"
+              onClick={() => openActionModal('finish', [e.id])}
+              className={`${
+                isCardView ? 'flex-1 py-2 text-center' : 'px-2.5 py-1.5'
+              } text-[12px] font-medium text-[#334155] bg-white border border-[#CBD5E1] hover:bg-[#F8FAFC] rounded-[4px] transition-colors shadow-2xs`}
+              title="Selesaikan ujian permanen"
+            >
+              Selesaikan
+            </button>
+          </>
+        )}
+
+        {/* D. Status: COMPLETED (Selesai Permanen) -> Riwayat */}
+        {acc.status === 'COMPLETED' && (
+          <button
+            type="button"
+            onClick={() => setIsHistModalOpen(true)}
+            className={`${
+              isCardView ? 'flex-1 py-2 text-center' : 'px-2.5 py-1.5'
+            } text-[12px] font-medium text-[#334155] bg-white border border-[#CBD5E1] hover:bg-[#F8FAFC] rounded-[4px] transition-colors shadow-2xs`}
+          >
+            Riwayat
+          </button>
+        )}
+
+        {/* E. Dropdown Menu untuk Aksi Tambahan */}
+        <div className="relative inline-block text-left shrink-0">
+          <button
+            type="button"
+            onClick={() => setOpenDropdownId(openDropdownId === e.id ? null : e.id)}
+            aria-label="Aksi lainnya"
+            className={`${
+              isCardView ? 'h-[36px] px-2.5' : 'px-2 py-1.5'
+            } text-[12px] font-medium text-[#475569] bg-white border border-[#CBD5E1] hover:bg-[#F8FAFC] hover:text-[#0D1526] rounded-[4px] transition-colors inline-flex items-center gap-1 shadow-2xs`}
+          >
+            <span>Aksi</span>
+            <ChevronDown className="w-3.5 h-3.5 text-[#64748B]" />
+          </button>
+
+          {openDropdownId === e.id && (
+            <>
+              <div
+                className="fixed inset-0 z-30"
+                onClick={() => setOpenDropdownId(null)}
+              />
+              <div className="absolute right-0 mt-1 w-44 rounded-[6px] bg-white border border-[#CBD5E1] shadow-lg z-40 py-1 text-left animate-in fade-in zoom-in-95 duration-100">
+                {acc.status !== 'NOT_OPEN' && acc.status !== 'COMPLETED' && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setOpenDropdownId(null);
+                      setScheduleModal({
+                        exam: e,
+                        autoOpen: acc.autoOpen || '',
+                        autoClose: acc.autoClose || '',
+                      });
+                    }}
+                    className="w-full text-left px-3 py-1.5 text-[12px] text-[#334155] hover:bg-[#F1F5F9] transition-colors"
+                  >
+                    Atur Jadwal
+                  </button>
+                )}
+
+                {showResetOverride && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setOpenDropdownId(null);
+                      setResetOverrideModal(e);
+                    }}
+                    className="w-full text-left px-3 py-1.5 text-[12px] text-[#B45309] hover:bg-[#FFFBEB] font-semibold transition-colors"
+                  >
+                    Reset Override
+                  </button>
+                )}
+
+                <Link
+                  href={`/admin/live-monitoring?class=${selectedClass}`}
+                  onClick={() => setOpenDropdownId(null)}
+                  className="w-full text-left px-3 py-1.5 text-[12px] text-[#334155] hover:bg-[#F1F5F9] transition-colors block"
+                >
+                  Pantau Langsung
+                </Link>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOpenDropdownId(null);
+                    setSpecialActionModal({ exam: e, reason: '' });
+                  }}
+                  className="w-full text-left px-3 py-1.5 text-[12px] text-[#DC2626] hover:bg-[#FEF2F2] transition-colors"
+                >
+                  Tindakan Khusus…
+                </button>
+              </div>
+            </>
+          )}
+        </div>
+      </div>
+    );
+  };
+
   return (
     <AppShell initialRole="admin" currentPath="/admin/monitoring">
       <div className="space-y-6">
@@ -453,22 +632,124 @@ function AdminAccessControlInner() {
               </div>
             )}
 
-            {/* Tabel Kontrol Akses Kelas Ujian — 5 Kolom Sesuai PRD & Standar Responsif */}
+            {/* Tabel Kontrol Akses Kelas Ujian — 5 Kolom Sesuai PRD & Standar Responsif (Desktop >= 1024px) */}
             {readyExams.length > 0 && (
-              <DataTable
-                headers={[
-                  'Judul Ujian',
-                  'Guru yang buat',
-                  'Kelas',
-                  'Status Akses',
-                  'Aksi',
-                ]}
-              >
+              <div className="hidden lg:block">
+                <DataTable
+                  headers={[
+                    'Judul Ujian',
+                    'Guru yang buat',
+                    'Kelas',
+                    'Status Akses',
+                    'Aksi',
+                  ]}
+                >
+                  {readyExams.map((e) => {
+                    const isChecked = !!selectedIds[e.id];
+                    const acc = e.accessMap[selectedClass] || { status: 'NOT_OPEN' };
+                    const isCompleted = acc.status === 'COMPLETED';
+
+                    const participants = getParticipantsForExam(e.id, selectedClass);
+                    const workingCount = participants.filter((p) => p.status === 'IN_PROGRESS').length;
+
+                    let tone: 'neutral' | 'positive' | 'critical' | 'info' = 'neutral';
+                    let statusLabel = 'Belum Dimulai';
+
+                    if (acc.status === 'OPEN') {
+                      tone = 'positive';
+                      statusLabel = 'Sedang Berlangsung';
+                    } else if (acc.status === 'ACCESS_CLOSED') {
+                      tone = 'critical';
+                      statusLabel = 'Akses Ditutup';
+                    } else if (acc.status === 'COMPLETED') {
+                      tone = 'info';
+                      statusLabel = 'Selesai';
+                    }
+
+                    return (
+                      <tr key={e.id} className="hover:bg-[#F8FAFC] transition-colors border-b border-[#F1F5F9] last:border-b-0">
+                        {/* 1. Kolom: Judul Ujian (Terintegrasi Checkbox Seleksi Cepat) */}
+                        <td className="px-3.5 py-3 min-w-[200px] max-w-sm">
+                          <div className="flex items-start gap-2.5">
+                            <input
+                              type="checkbox"
+                              disabled={isCompleted}
+                              checked={isChecked}
+                              onChange={(evt) =>
+                                setSelectedIds({ ...selectedIds, [e.id]: evt.target.checked })
+                              }
+                              aria-label={`Pilih ujian ${e.title}`}
+                              className="w-4 h-4 text-[#0D1526] rounded border-[#CBD5E1] mt-0.5 shrink-0 focus:ring-0 cursor-pointer disabled:opacity-30"
+                            />
+                            <div className="min-w-0 flex-1">
+                              <div className="font-bold text-[13.5px] text-[#0D1526] leading-snug break-words">
+                                {e.title}
+                              </div>
+                              <div className="text-[12px] text-[#64748B] flex items-center gap-1.5 mt-0.5 flex-wrap">
+                                <span>{e.subject}</span>
+                                <span>·</span>
+                                <span>{e.durationMinutes ? `${e.durationMinutes} menit` : 'Tanpa batas waktu'}</span>
+                                {workingCount > 0 && (
+                                  <>
+                                    <span>·</span>
+                                    <span className="text-[#15803D] font-semibold inline-flex items-center gap-1">
+                                      <span className="w-1.5 h-1.5 rounded-full bg-[#15803D] inline-block animate-pulse" />
+                                      {workingCount} siswa aktif
+                                    </span>
+                                  </>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+                        </td>
+
+                        {/* 2. Kolom: Guru yang buat */}
+                        <td className="px-3.5 py-3 whitespace-nowrap text-[13px] font-medium text-[#334155]">
+                          {e.teacherName || 'Guru Pengampu'}
+                        </td>
+
+                        {/* 3. Kolom: Kelas */}
+                        <td className="px-3.5 py-3 whitespace-nowrap">
+                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-[4px] bg-[#F1F5F9] border border-[#CBD5E1] text-[12px] font-bold text-[#0D1526]">
+                            Kelas {selectedClass}
+                          </span>
+                        </td>
+
+                        {/* 4. Kolom: Status Akses */}
+                        <td className="px-3.5 py-3 whitespace-nowrap">
+                          <div className="space-y-1">
+                            <StatusBadge tone={tone} label={statusLabel} />
+                            {hasSched(acc) && (
+                              <div className="text-[11px] text-[#64748B]">
+                                Jadwal: {fmtDt(acc.autoOpen)} – {fmtDt(acc.autoClose)}
+                              </div>
+                            )}
+                            {acc.ov && (
+                              <div className="text-[11px] font-semibold text-[#B45309]">
+                                Override aktif ({acc.ov === 'LOCKED_CLOSED' ? 'ditutup' : 'dibuka'})
+                              </div>
+                            )}
+                          </div>
+                        </td>
+
+                        {/* 5. Kolom: Aksi (Smart Visible Buttons + Dropdown Aksi Lain) */}
+                        <td className="px-3.5 py-3 whitespace-nowrap">
+                          {renderActionButtons(e, acc, false)}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </DataTable>
+              </div>
+            )}
+
+            {/* Tampilan Responsif Kartu Kompak untuk Layar Tablet & HP (< 1024px) */}
+            {readyExams.length > 0 && (
+              <div className="lg:hidden space-y-3">
                 {readyExams.map((e) => {
                   const isChecked = !!selectedIds[e.id];
                   const acc = e.accessMap[selectedClass] || { status: 'NOT_OPEN' };
                   const isCompleted = acc.status === 'COMPLETED';
-
                   const participants = getParticipantsForExam(e.id, selectedClass);
                   const workingCount = participants.filter((p) => p.status === 'IN_PROGRESS').length;
 
@@ -486,13 +767,14 @@ function AdminAccessControlInner() {
                     statusLabel = 'Selesai';
                   }
 
-                  const showResetOverride = acc.ov && hasSched(acc);
-
                   return (
-                    <tr key={e.id} className="hover:bg-[#F8FAFC] transition-colors border-b border-[#F1F5F9] last:border-b-0">
-                      {/* 1. Kolom: Judul Ujian (Terintegrasi Checkbox Seleksi Cepat) */}
-                      <td className="px-3.5 py-3 min-w-[200px] max-w-sm">
-                        <div className="flex items-start gap-2.5">
+                    <div
+                      key={e.id}
+                      className="p-4 bg-white border border-[#CBD5E1] rounded-[8px] shadow-xs space-y-3"
+                    >
+                      {/* Header Kartu: Checkbox, Judul, Kelas */}
+                      <div className="flex items-start justify-between gap-2.5">
+                        <div className="flex items-start gap-2.5 min-w-0 flex-1">
                           <input
                             type="checkbox"
                             disabled={isCompleted}
@@ -501,222 +783,63 @@ function AdminAccessControlInner() {
                               setSelectedIds({ ...selectedIds, [e.id]: evt.target.checked })
                             }
                             aria-label={`Pilih ujian ${e.title}`}
-                            className="w-4 h-4 text-[#0D1526] rounded border-[#CBD5E1] mt-0.5 shrink-0 focus:ring-0 cursor-pointer disabled:opacity-30"
+                            className="w-4 h-4 text-[#0D1526] rounded border-[#CBD5E1] mt-0.5 shrink-0 cursor-pointer disabled:opacity-30"
                           />
-                          <div className="min-w-0 flex-1">
-                            <div className="font-bold text-[13.5px] text-[#0D1526] leading-snug break-words">
+                          <div className="min-w-0">
+                            <h3 className="font-bold text-[14px] text-[#0D1526] leading-snug break-words">
                               {e.title}
-                            </div>
+                            </h3>
                             <div className="text-[12px] text-[#64748B] flex items-center gap-1.5 mt-0.5 flex-wrap">
                               <span>{e.subject}</span>
                               <span>·</span>
-                              <span>{e.durationMinutes ? `${e.durationMinutes} menit` : 'Tanpa batas waktu'}</span>
+                              <span>{e.durationMinutes ? `${e.durationMinutes} mnt` : 'Tanpa batas'}</span>
                               {workingCount > 0 && (
                                 <>
                                   <span>·</span>
                                   <span className="text-[#15803D] font-semibold inline-flex items-center gap-1">
                                     <span className="w-1.5 h-1.5 rounded-full bg-[#15803D] inline-block animate-pulse" />
-                                    {workingCount} siswa aktif
+                                    {workingCount} aktif
                                   </span>
                                 </>
                               )}
                             </div>
                           </div>
                         </div>
-                      </td>
 
-                      {/* 2. Kolom: Guru yang buat */}
-                      <td className="px-3.5 py-3 whitespace-nowrap text-[13px] font-medium text-[#334155]">
-                        {e.teacherName || 'Guru Pengampu'}
-                      </td>
-
-                      {/* 3. Kolom: Kelas */}
-                      <td className="px-3.5 py-3 whitespace-nowrap">
-                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-[4px] bg-[#F1F5F9] border border-[#CBD5E1] text-[12px] font-bold text-[#0D1526]">
+                        <span className="shrink-0 inline-flex items-center px-2 py-0.5 rounded-[4px] bg-[#F1F5F9] border border-[#CBD5E1] text-[11px] font-bold text-[#0D1526]">
                           Kelas {selectedClass}
                         </span>
-                      </td>
+                      </div>
 
-                      {/* 4. Kolom: Status Akses */}
-                      <td className="px-3.5 py-3 whitespace-nowrap">
-                        <div className="space-y-1">
-                          <StatusBadge tone={tone} label={statusLabel} />
-                          {hasSched(acc) && (
-                            <div className="text-[11px] text-[#64748B]">
-                              Jadwal: {fmtDt(acc.autoOpen)} – {fmtDt(acc.autoClose)}
-                            </div>
-                          )}
+                      {/* Metadata: Guru & Status Badge */}
+                      <div className="flex items-center justify-between text-[12.5px] border-t border-[#F1F5F9] pt-2.5 flex-wrap gap-2">
+                        <div className="text-[#475569]">
+                          <span className="text-[#64748B]">Guru: </span>
+                          <span className="font-medium text-[#1E293B]">{e.teacherName || 'Guru Pengampu'}</span>
+                        </div>
+                        <StatusBadge tone={tone} label={statusLabel} />
+                      </div>
+
+                      {/* Jadwal Info jika ada */}
+                      {hasSched(acc) && (
+                        <div className="text-[11.5px] text-[#64748B] bg-[#F8FAFC] p-2 rounded border border-[#E2E8F0]">
+                          Jadwal: {fmtDt(acc.autoOpen)} – {fmtDt(acc.autoClose)}
                           {acc.ov && (
-                            <div className="text-[11px] font-semibold text-[#B45309]">
+                            <div className="text-[#B45309] font-semibold mt-0.5">
                               Override aktif ({acc.ov === 'LOCKED_CLOSED' ? 'ditutup' : 'dibuka'})
                             </div>
                           )}
                         </div>
-                      </td>
+                      )}
 
-                      {/* 5. Kolom: Aksi (Smart Visible Buttons + Dropdown Aksi Lain) */}
-                      <td className="px-3.5 py-3 whitespace-nowrap">
-                        <div className="flex items-center gap-1.5 flex-wrap sm:flex-nowrap">
-                          {/* A. Status: OPEN (Sedang Berjalan) -> Tutup Akses atau Selesaikan */}
-                          {acc.status === 'OPEN' && (
-                            <>
-                              <button
-                                type="button"
-                                onClick={() => openActionModal('close', [e.id])}
-                                className="px-2.5 py-1.5 text-[12px] font-semibold text-[#DC2626] bg-[#FEF2F2] border border-[#FECACA] hover:bg-[#FEE2E2] rounded-[4px] transition-colors shadow-2xs"
-                                title="Tutup akses ujian sekarang"
-                              >
-                                Tutup Akses
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => openActionModal('finish', [e.id])}
-                                className="px-2.5 py-1.5 text-[12px] font-medium text-[#334155] bg-white border border-[#CBD5E1] hover:bg-[#F8FAFC] rounded-[4px] transition-colors shadow-2xs"
-                                title="Selesaikan ujian permanen"
-                              >
-                                Selesaikan
-                              </button>
-                            </>
-                          )}
-
-                          {/* B. Status: NOT_OPEN (Belum Berjalan) -> Buka Akses sama Atur Jadwal */}
-                          {acc.status === 'NOT_OPEN' && (
-                            <>
-                              <button
-                                type="button"
-                                onClick={() => openActionModal('open', [e.id])}
-                                className="px-2.5 py-1.5 text-[12px] font-semibold text-white bg-[#0D1526] hover:bg-[#1E293B] rounded-[4px] shadow-2xs transition-colors"
-                                title="Buka akses ujian untuk kelas ini"
-                              >
-                                Buka Akses
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  setScheduleModal({
-                                    exam: e,
-                                    autoOpen: acc.autoOpen || '',
-                                    autoClose: acc.autoClose || '',
-                                  })
-                                }
-                                className="px-2.5 py-1.5 text-[12px] font-medium text-[#334155] bg-white border border-[#CBD5E1] hover:bg-[#F8FAFC] rounded-[4px] transition-colors shadow-2xs"
-                                title="Atur jadwal buka/tutup otomatis"
-                              >
-                                Atur Jadwal
-                              </button>
-                            </>
-                          )}
-
-                          {/* C. Status: ACCESS_CLOSED (Ditutup Sementara) -> Buka Akses atau Selesaikan */}
-                          {acc.status === 'ACCESS_CLOSED' && (
-                            <>
-                              <button
-                                type="button"
-                                onClick={() => openActionModal('open', [e.id])}
-                                className="px-2.5 py-1.5 text-[12px] font-semibold text-white bg-[#0D1526] hover:bg-[#1E293B] rounded-[4px] shadow-2xs transition-colors"
-                                title="Buka kembali akses ujian"
-                              >
-                                Buka Akses
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => openActionModal('finish', [e.id])}
-                                className="px-2.5 py-1.5 text-[12px] font-medium text-[#334155] bg-white border border-[#CBD5E1] hover:bg-[#F8FAFC] rounded-[4px] transition-colors shadow-2xs"
-                                title="Selesaikan ujian permanen"
-                              >
-                                Selesaikan
-                              </button>
-                            </>
-                          )}
-
-                          {/* D. Status: COMPLETED (Selesai Permanen) -> Riwayat */}
-                          {acc.status === 'COMPLETED' && (
-                            <button
-                              type="button"
-                              onClick={() => setIsHistModalOpen(true)}
-                              className="px-2.5 py-1.5 text-[12px] font-medium text-[#334155] bg-white border border-[#CBD5E1] hover:bg-[#F8FAFC] rounded-[4px] transition-colors shadow-2xs"
-                            >
-                              Riwayat
-                            </button>
-                          )}
-
-                          {/* E. Dropdown Menu untuk Aksi Tambahan (Mencegah Tombol Numpuk) */}
-                          <div className="relative inline-block text-left">
-                            <button
-                              type="button"
-                              onClick={() => setOpenDropdownId(openDropdownId === e.id ? null : e.id)}
-                              aria-label="Aksi lainnya"
-                              className="px-2 py-1.5 text-[12px] font-medium text-[#475569] bg-white border border-[#CBD5E1] hover:bg-[#F8FAFC] hover:text-[#0D1526] rounded-[4px] transition-colors inline-flex items-center gap-1 shadow-2xs"
-                            >
-                              <span>Aksi</span>
-                              <ChevronDown className="w-3.5 h-3.5 text-[#64748B]" />
-                            </button>
-
-                            {openDropdownId === e.id && (
-                              <>
-                                <div
-                                  className="fixed inset-0 z-30"
-                                  onClick={() => setOpenDropdownId(null)}
-                                />
-                                <div className="absolute right-0 mt-1 w-44 rounded-[6px] bg-white border border-[#CBD5E1] shadow-lg z-40 py-1 text-left animate-in fade-in zoom-in-95 duration-100">
-                                  {acc.status !== 'NOT_OPEN' && acc.status !== 'COMPLETED' && (
-                                    <button
-                                      type="button"
-                                      onClick={() => {
-                                        setOpenDropdownId(null);
-                                        setScheduleModal({
-                                          exam: e,
-                                          autoOpen: acc.autoOpen || '',
-                                          autoClose: acc.autoClose || '',
-                                        });
-                                      }}
-                                      className="w-full text-left px-3 py-1.5 text-[12px] text-[#334155] hover:bg-[#F1F5F9] transition-colors"
-                                    >
-                                      Atur Jadwal
-                                    </button>
-                                  )}
-
-                                  {showResetOverride && (
-                                    <button
-                                      type="button"
-                                      onClick={() => {
-                                        setOpenDropdownId(null);
-                                        setResetOverrideModal(e);
-                                      }}
-                                      className="w-full text-left px-3 py-1.5 text-[12px] text-[#B45309] hover:bg-[#FFFBEB] font-semibold transition-colors"
-                                    >
-                                      Reset Override
-                                    </button>
-                                  )}
-
-                                  <Link
-                                    href={`/admin/live-monitoring?class=${selectedClass}`}
-                                    onClick={() => setOpenDropdownId(null)}
-                                    className="w-full text-left px-3 py-1.5 text-[12px] text-[#334155] hover:bg-[#F1F5F9] transition-colors block"
-                                  >
-                                    Pantau Langsung
-                                  </Link>
-
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      setOpenDropdownId(null);
-                                      setSpecialActionModal({ exam: e, reason: '' });
-                                    }}
-                                    className="w-full text-left px-3 py-1.5 text-[12px] text-[#DC2626] hover:bg-[#FEF2F2] transition-colors"
-                                  >
-                                    Tindakan Khusus…
-                                  </button>
-                                </div>
-                              </>
-                            )}
-                          </div>
-                        </div>
-                      </td>
-                    </tr>
+                      {/* Tombol Aksi Adaptif Card */}
+                      <div className="pt-1">
+                        {renderActionButtons(e, acc, true)}
+                      </div>
+                    </div>
                   );
                 })}
-              </DataTable>
+              </div>
             )}
 
             {/* Section: Ujian Masih Draf (Belum bisa diatur) - Prototype lines 1204-1206 */}

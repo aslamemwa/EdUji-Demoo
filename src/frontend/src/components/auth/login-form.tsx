@@ -149,7 +149,7 @@ function LoginFormInner({ schoolName = 'SDIT Al-Farih' }: LoginFormProps) {
                 setIdentifier(e.target.value);
                 setValidationError(null);
               }}
-              placeholder="Contoh: gurutest atau fatimah"
+              placeholder="Contoh: aslam atau fatimah"
               disabled={isSubmitting}
               className="w-full h-[40px] px-3 border border-[#CBD5E1] rounded-[6px] bg-white text-[13px] text-[#0D1526] focus:outline-none focus:border-[#0D1526] focus:ring-[2px] focus:ring-[#0D1526]/10 transition-all placeholder:text-[#94A3B8]"
             />

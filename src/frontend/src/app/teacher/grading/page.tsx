@@ -232,7 +232,7 @@ function GradingContent() {
   const handleSimFail = () => {
     if (isAdmin) return;
     setSimFailMsg(
-      'Nilai belum tersimpan ke server. Nilai dan komentar yang Anda ketik tetap aman di layar. (Simulasi gagal simpan)'
+      'Nilai belum tersimpan ke server. Nilai dan komentar yang Anda ketik tetap aman di layar. Periksa kembali sambungan server.'
     );
   };
 

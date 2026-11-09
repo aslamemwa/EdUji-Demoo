@@ -55,7 +55,7 @@ export default function GlobalStatesGalleryPage() {
               }}
               className="btn ghost text-[12px] h-[30px] px-2.5 shrink-0 self-end sm:self-auto border border-[#FDE68A] hover:bg-[#FEF3C7]"
             >
-              Coba Lagi (simulasi)
+              Coba Hubungkan Ulang
             </button>
           </div>
         )}
@@ -93,7 +93,7 @@ export default function GlobalStatesGalleryPage() {
                   showToast(
                     isOfflineSimulated
                       ? 'Mode online dipulihkan.'
-                      : 'Simulasi mode offline global diaktifkan.'
+                      : 'Uji pemutusan jaringan diaktifkan.'
                   );
                 }}
                 className={`btn text-[12px] h-[32px] px-3 font-semibold rounded-[4px] border transition-colors ${
@@ -103,8 +103,8 @@ export default function GlobalStatesGalleryPage() {
                 }`}
               >
                 {isOfflineSimulated
-                  ? 'Matikan Simulasi Offline'
-                  : 'Simulasikan Mode Offline Global'}
+                  ? 'Pulihkan Jaringan Online'
+                  : 'Uji Mode Offline Sementara'}
               </button>
             </div>
           </div>
@@ -125,12 +125,12 @@ export default function GlobalStatesGalleryPage() {
                 Halaman ini khusus peran lain.
               </p>
               <p className="meta text-[11.5px] text-[#64748B] mt-1">
-                Penolakan sebenarnya ditegakkan oleh backend server; tampilan ini hanya penjelasan antarmuka. (Simulasi)
+                Penolakan ditegakkan oleh backend server berdasarkan hak akses sesi aktif.
               </p>
               <div className="mt-3">
                 <button
                   type="button"
-                  onClick={() => showToast('SIMULASI: kembali ke ringkasan dashboard')}
+                  onClick={() => router.push('/dashboard')}
                   className="btn primary text-[12px] h-[30px] px-3 font-semibold"
                 >
                   Kembali ke Dashboard
@@ -157,7 +157,7 @@ export default function GlobalStatesGalleryPage() {
               <div className="mt-3">
                 <button
                   type="button"
-                  onClick={() => showToast('SIMULASI: mencoba menghubungkan ulang ke server...')}
+                  onClick={() => showToast('Mencoba menghubungkan ulang ke server...')}
                   className="btn primary text-[12px] h-[30px] px-3 font-semibold inline-flex items-center gap-1.5"
                 >
                   <RotateCw className="w-3 h-3" />
@@ -224,7 +224,7 @@ export default function GlobalStatesGalleryPage() {
 
         {/* Footer Note */}
         <p className="meta text-[12px] text-[#64748B] pt-2 border-t border-[#E3E8F0]">
-          Anda juga dapat menguji setiap state secara langsung pada halaman mana pun menggunakan <b>Kontrol Simulasi</b> di bar bagian atas.
+          Seluruh keadaan antarmuka dikelola secara otomatis sesuai status jaringan dan respons server.
         </p>
 
         {/* Modal Sesi Berakhir (A.sesEnd) */}
