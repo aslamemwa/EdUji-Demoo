@@ -106,3 +106,20 @@ body {
 .tone-caution { color: var(--caution-fg); background: var(--caution-bg); border-color: var(--caution-bd); }
 .tone-info { color: var(--info-fg); background: var(--info-bg); border-color: var(--info-bd); }
 .tone-critical { color: var(--critical-fg); background: var(--critical-bg); border-color: var(--critical-bd); }
+
+
+/* Smooth & nyaman di-scroll untuk desktop & HP */
+html {
+  scroll-behavior: smooth;
+  -webkit-overflow-scrolling: touch;
+}
+
+body,
+* {
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Mencegah scroll nyangkut/patah-patah di area yang bisa di-scroll */
+body {
+  overscroll-behavior-y: contain;
+}
