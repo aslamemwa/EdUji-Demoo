@@ -111,16 +111,18 @@ body {
 /* Smooth & nyaman di-scroll untuk desktop & HP */
 html {
   scroll-behavior: smooth;
+  overflow-x: hidden;
   -webkit-overflow-scrolling: touch;
 }
 
-body,
+body {
+  overflow-x: hidden;
+  overscroll-behavior-y: contain;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Scroll momentum & responsif sentuhan di area yang bisa di-scroll (tabel, modal, sidebar) */
 * {
   -webkit-overflow-scrolling: touch;
+  touch-action: manipulation;
 }
-
-/* Mencegah scroll nyangkut/patah-patah di area yang bisa di-scroll */
-body {
-  overscroll-behavior-y: contain;
-}
-
