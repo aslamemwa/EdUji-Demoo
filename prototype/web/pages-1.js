@@ -90,7 +90,7 @@
     '<rect x="254" y="146" width="38" height="4" rx="1" fill="#FDE68A" opacity="0.9"/>' +
   '</svg>';
 
-  P("/login", {
+ P("/login", {
     bare: true, wf: "W01", title: "Login",
     render: R(function (S, H) {
       var st = S.loginState, off = st === "offline";
@@ -101,7 +101,17 @@
       var chips = [["normal", "Normal"], ["loading", "Loading"], ["error", "Kredensial salah"], ["nonaktif", "Akun nonaktif"], ["offline", "Offline"]];
       var dis = (st === "loading" || off) ? "disabled" : "";
 
-      return '<div class="auth">' +
+      return '<style>' +
+        '.auth{min-height:100vh;min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:24px 16px;box-sizing:border-box;overflow-y:auto;}' +
+        '.auth-shell{width:100%;max-width:440px;margin:0 auto;}' +
+        '.auth-card{width:100%;max-width:100%;padding:28px 24px;box-sizing:border-box;}' +
+        '@media(max-width:480px){' +
+          '.auth{padding:16px 12px;align-items:flex-start;}' +
+          '.auth-card{padding:20px 16px;border-radius:12px;}' +
+          '.auth-card h1{font-size:21px !important;}' +
+        '}' +
+      '</style>' +
+      '<div class="auth">' +
         '<div class="auth-shell">' +
           '<div class="auth-illo" style="display:none" aria-hidden="true">' + LOGIN_SVG + '</div>' +
           '<div class="card auth-card">' +
