@@ -14,6 +14,9 @@
   h1 { font-size: 20px; font-weight: 600; letter-spacing: -0.02em; margin: 0; }
   h2 { font-size: 15px; font-weight: 600; letter-spacing: -0.01em; margin: 28px 0 10px; color: var(--text-primary); }
   .sub { font-size: 13px; color: var(--text-secondary); margin: 4px 0 0; }
+  .about-box { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 8px; padding: 16px 20px; margin-bottom: 16px; font-size: 13.5px; color: var(--text-secondary); line-height: 1.6; }
+  .about-box h3 { font-size: 14px; font-weight: 600; color: var(--text-primary); margin: 0 0 6px; }
+  .about-box p { margin: 0; }
   .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 16px 0; }
   @media (max-width: 640px) { .grid { grid-template-columns: 1fr; } }
   .card { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 8px; padding: 20px; display: flex; flex-direction: column; justify-content: space-between; }
@@ -29,15 +32,22 @@
   td { border-bottom: 1px solid var(--border); padding: 10px 14px; text-align: left; color: var(--text-primary); vertical-align: top; }
   tr:last-child td { border-bottom: 0; }
   .tag { font-family: var(--font-mono); font-size: 11px; font-weight: 500; background: var(--bg-subtle); color: var(--text-secondary); border: 1px solid var(--border); border-radius: 4px; padding: 2px 6px; }
+  .hub-ftr { margin-top: 36px; padding-top: 16px; border-top: 1px solid var(--border); text-align: center; font-size: 13px; color: var(--text-secondary); }
+  .hub-ftr strong { color: var(--text-primary); }
 </style>
 </head>
 <body>
 <div class="hub-hdr">
   <div>
     <h1>Prototipe UI/UX <span id="an"></span> — Tahap 3</h1>
-    <p class="sub">Institusi Awal: <strong id="sn" style="color:var(--text-primary)"></strong> · Konsep Visual: Clean Slate &amp; Calm Precision</p>
+    <p class="sub">Dirancang &amp; Dikembangkan oleh <strong style="color:var(--text-primary)">Shalahuddin Aslam</strong> · Institusi Awal: <strong id="sn" style="color:var(--text-primary)"></strong> · Konsep Visual: Clean Slate &amp; Calm Precision</p>
   </div>
   <span class="tag">SIMULASI STATIS · DATA CONTOH</span>
+</div>
+
+<div class="about-box">
+  <h3>Tentang Proyek Ini</h3>
+  <p><strong>EdUji (Digital Examination System)</strong> adalah platform sistem ujian digital terpadu yang dirancang untuk lingkungan sekolah. Dalam satu ekosistem, proyek ini terdiri dari <strong>Website Admin &amp; Guru</strong> untuk pengelolaan data sekolah, bank soal, pengaturan ujian, serta penilaian, dan <strong>Aplikasi Android Siswa</strong> untuk pengerjaan ujian siswa secara praktis dan responsif.</p>
 </div>
 
 <div class="notice">
@@ -73,6 +83,10 @@
     </tbody>
   </table>
 </div>
+
+<footer class="hub-ftr">
+  &copy; 2026 EdUji — Dikembangkan oleh <strong>Shalahuddin Aslam</strong>
+</footer>
 
 <script src="assets/config.js"></script>
 <script>
